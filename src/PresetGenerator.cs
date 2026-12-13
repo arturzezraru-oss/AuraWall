@@ -370,16 +370,46 @@ window.__auraDispose = function() {
     if (sysRamBar) sysRamBar.style.transform = 'scaleX(' + Math.max(0.03, Math.min(1, (st.ram || 0) / 100)) + ')';
   };
 
+  // Universal Smart Night Dimmer & Eye-Care Overlay (applies cleanly over ANY wallpaper)
+  var dimEl = null;
+  function renderDimmerOverlay() {
+    if (!clkCfg) return;
+    var str = clkCfg.DimmerStrength || 0;
+    var autoNight = !!clkCfg.AutoNightDimmer;
+    var warm = !!clkCfg.WarmNightFilter;
+    var hr = new Date().getHours();
+    var isNight = (hr >= 22 || hr < 7);
+    var effective = autoNight ? (isNight ? Math.max(str, 35) : str) : str;
+    if (effective <= 0 && !(warm && (!autoNight || isNight))) {
+      if (dimEl) dimEl.style.display = 'none';
+      return;
+    }
+    if (!dimEl && document.body) {
+      dimEl = document.createElement('div');
+      dimEl.id = '__auraDimmer';
+      dimEl.style.cssText = 'position:fixed;inset:0;z-index:9997;pointer-events:none;transition:background 450ms ease,opacity 450ms ease;';
+      document.body.appendChild(dimEl);
+    }
+    if (!dimEl) return;
+    dimEl.style.display = 'block';
+    var op = Math.max(0, Math.min(0.78, effective / 100));
+    dimEl.style.background = (warm && (!autoNight || isNight))
+      ? ('rgba(24, 12, 4, ' + Math.max(op, 0.16).toFixed(2) + ')')
+      : ('rgba(2, 4, 10, ' + op.toFixed(2) + ')');
+  }
+
   window.__auraUpdateClock = function(cfg) {
     clkCfg = cfg;
     renderGlobalClock();
     renderSysHudLayout();
+    renderDimmerOverlay();
     if (hasOverlayActive()) {
       if (!visRaf) visRaf = requestAnimationFrame(drawGlobalVis);
     } else if (visCv) {
       visCv.style.display = 'none';
     }
   };
+  setInterval(function(){ if (clkCfg && clkCfg.AutoNightDimmer) renderDimmerOverlay(); }, 30000);
   setInterval(function(){ if (clkCfg && clkCfg.Enabled) renderGlobalClock(); }, 250);
 })();
 

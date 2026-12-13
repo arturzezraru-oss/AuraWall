@@ -84,6 +84,9 @@ namespace AuraWall
         public string CursorColor { get; set; }
         public bool SystemHudEnabled { get; set; }
         public string SystemHudPosition { get; set; } // "top-right", "top-left", "bottom-right", "bottom-left"
+        public int DimmerStrength { get; set; } // 0..75
+        public bool AutoNightDimmer { get; set; }
+        public bool WarmNightFilter { get; set; }
 
         public ClockSettings()
         {
@@ -109,6 +112,9 @@ namespace AuraWall
             CursorColor = "#38bdf8";
             SystemHudEnabled = false;
             SystemHudPosition = "top-right";
+            DimmerStrength = 0;
+            AutoNightDimmer = false;
+            WarmNightFilter = false;
         }
     }
 

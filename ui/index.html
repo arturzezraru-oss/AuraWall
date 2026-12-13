@@ -384,6 +384,19 @@
                 </select>
               </div>
             </div>
+
+            <hr class="sep" />
+            <h3 style="margin-bottom:10px;">Умное затемнение и защита глаз (Night Dimmer)</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Затемнение любых обоев: <span class="param-val" id="dimStrengthVal">0%</span></label>
+                <input type="range" id="dimStrength" min="0" max="75" step="5" value="0" />
+              </div>
+            </div>
+            <div style="display:flex; gap:18px; flex-wrap:wrap; margin-top: 8px;">
+              <label class="toggle-label"><input type="checkbox" id="dimAutoNight" /><span>Авто-затемнение ночью (22:00 – 07:00)</span></label>
+              <label class="toggle-label"><input type="checkbox" id="dimWarmFilter" /><span>Тёплый ночной фильтр (Eye Care)</span></label>
+            </div>
           </div>
         </section>
 
@@ -663,6 +676,7 @@
               <button class="btn btn-ghost" id="btnImportFolder" data-i18n="btnImportFolder">📂 Импорт папки</button>
               <button class="btn btn-ghost" id="btnPruneMissing" data-i18n="btnPruneMissing">✂ Убрать битые</button>
               <button class="btn btn-ghost" id="btnClearCache" data-i18n="btnClearCache">🧹 Очистить кэш</button>
+              <button class="btn btn-ghost" id="btnCreateShortcuts">Создать ярлыки (Рабочий стол + Пуск)</button>
               <button class="btn btn-ghost" id="btnOpenDataDir" data-i18n="btnOpenDataDir">📁 Папка данных</button>
             </div>
 

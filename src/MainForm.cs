@@ -334,6 +334,10 @@ namespace AuraWall
                         SendToUi(new { type = "toast", message = "Оперативная память оптимизирована" });
                         break;
 
+                    case "createShortcuts":
+                        CreateUserShortcuts();
+                        break;
+
                     case "applyWallpaper":
                         string wpId = Convert.ToString(msg["wallpaperId"]);
                         int monIdx = msg.ContainsKey("monitorIndex") ? Convert.ToInt32(msg["monitorIndex"]) : -1;
@@ -629,6 +633,39 @@ namespace AuraWall
                 }
                 catch { }
             });
+        }
+
+        private void CreateUserShortcuts()
+        {
+            try
+            {
+                string exe = Application.ExecutablePath;
+                string workDir = Path.GetDirectoryName(exe);
+                string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                string startMenu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "AuraWall.lnk");
+                string deskLnk = Path.Combine(desktop, "AuraWall.lnk");
+
+                string ps =
+                    "$ws = New-Object -ComObject WScript.Shell; " +
+                    "$s1 = $ws.CreateShortcut('" + deskLnk.Replace("'", "''") + "'); $s1.TargetPath = '" + exe.Replace("'", "''") + "'; $s1.WorkingDirectory = '" + workDir.Replace("'", "''") + "'; $s1.IconLocation = '" + exe.Replace("'", "''") + ",0'; $s1.Save(); " +
+                    "$s2 = $ws.CreateShortcut('" + startMenu.Replace("'", "''") + "'); $s2.TargetPath = '" + exe.Replace("'", "''") + "'; $s2.WorkingDirectory = '" + workDir.Replace("'", "''") + "'; $s2.IconLocation = '" + exe.Replace("'", "''") + ",0'; $s2.Save();";
+
+                System.Diagnostics.ProcessStartInfo psi = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = "powershell.exe",
+                    Arguments = "-NoProfile -WindowStyle Hidden -Command \"" + ps.Replace("\"", "\\\"") + "\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+                System.Diagnostics.Process p = System.Diagnostics.Process.Start(psi);
+                if (p != null) p.WaitForExit(4000);
+                SendToUi(new { type = "toast", message = "Ярлыки созданы на Рабочем столе и в меню Пуск" });
+            }
+            catch (Exception ex)
+            {
+                Program.LogError("CreateUserShortcuts: " + ex.Message);
+                SendToUi(new { type = "toast", message = "Не удалось создать ярлыки: " + ex.Message });
+            }
         }
 
         private async void HandleCaptureSnapshotAsync()

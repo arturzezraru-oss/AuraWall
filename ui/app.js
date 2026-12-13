@@ -642,7 +642,10 @@
       CursorEffect: (document.getElementById('curEffect') && document.getElementById('curEffect').value) || 'none',
       CursorColor: (document.getElementById('curColor') && document.getElementById('curColor').value) || '#38bdf8',
       SystemHudEnabled: !!(document.getElementById('sysHudEnabled') && document.getElementById('sysHudEnabled').checked),
-      SystemHudPosition: (document.getElementById('sysHudPos') && document.getElementById('sysHudPos').value) || 'top-right'
+      SystemHudPosition: (document.getElementById('sysHudPos') && document.getElementById('sysHudPos').value) || 'top-right',
+      DimmerStrength: parseInt((document.getElementById('dimStrength') && document.getElementById('dimStrength').value) || '0', 10) || 0,
+      AutoNightDimmer: !!(document.getElementById('dimAutoNight') && document.getElementById('dimAutoNight').checked),
+      WarmNightFilter: !!(document.getElementById('dimWarmFilter') && document.getElementById('dimWarmFilter').checked)
     };
   }
 
@@ -652,6 +655,7 @@
     document.getElementById('clkOpacityVal').textContent = c.Opacity + '%';
     var vh = document.getElementById('visHeightVal'); if (vh) vh.textContent = (c.VisualizerHeight || 110) + 'px';
     var vo = document.getElementById('visOpacityVal'); if (vo) vo.textContent = (c.VisualizerOpacity || 80) + '%';
+    var dm = document.getElementById('dimStrengthVal'); if (dm) dm.textContent = (c.DimmerStrength || 0) + '%';
 
     var box = document.getElementById('clockPreviewInner');
     var tEl = document.getElementById('clkPrevTime');
@@ -686,7 +690,7 @@
     tEl.textContent = p2(h) + ':' + p2(now.getMinutes()) + (c.ShowSeconds ? ':' + p2(now.getSeconds()) : '') + suf;
   }
 
-  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity', 'curEffect', 'curColor', 'sysHudEnabled', 'sysHudPos'].forEach(function (id) {
+  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity', 'curEffect', 'curColor', 'sysHudEnabled', 'sysHudPos', 'dimStrength', 'dimAutoNight', 'dimWarmFilter'].forEach(function (id) {
     var el = document.getElementById(id);
     if (!el) return;
     var evt = (el.type === 'range' || el.type === 'color') ? 'input' : 'change';
@@ -1237,6 +1241,9 @@
     if (document.getElementById('curColor')) document.getElementById('curColor').value = c.CursorColor || '#38bdf8';
     if (document.getElementById('sysHudEnabled')) document.getElementById('sysHudEnabled').checked = !!c.SystemHudEnabled;
     if (document.getElementById('sysHudPos')) document.getElementById('sysHudPos').value = c.SystemHudPosition || 'top-right';
+    if (document.getElementById('dimStrength')) document.getElementById('dimStrength').value = c.DimmerStrength || 0;
+    if (document.getElementById('dimAutoNight')) document.getElementById('dimAutoNight').checked = !!c.AutoNightDimmer;
+    if (document.getElementById('dimWarmFilter')) document.getElementById('dimWarmFilter').checked = !!c.WarmNightFilter;
     updateClockPreviewDom(readClockForm());
   }
 
@@ -1783,6 +1790,8 @@
   if (btnCmdPalette) btnCmdPalette.addEventListener('click', openCommandPalette);
   var btnTrimMemory = document.getElementById('btnTrimMemory');
   if (btnTrimMemory) btnTrimMemory.addEventListener('click', function () { send('trimMemory'); });
+  var btnCreateShortcuts = document.getElementById('btnCreateShortcuts');
+  if (btnCreateShortcuts) btnCreateShortcuts.addEventListener('click', function () { send('createShortcuts'); });
 
   send('getState');
 })();
