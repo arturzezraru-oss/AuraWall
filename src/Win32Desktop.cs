@@ -100,6 +100,42 @@ namespace AuraWall
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool BringWindowToTop(IntPtr hWnd);
+
+        [DllImport("kernel32.dll")]
+        private static extern uint GetCurrentThreadId();
+
+        public static void ForceForegroundWindow(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            try
+            {
+                IntPtr fg = GetForegroundWindow();
+                uint curTid = GetCurrentThreadId();
+                uint fgPid;
+                uint fgTid = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out fgPid) : 0;
+                bool attached = false;
+                if (fgTid != 0 && fgTid != curTid)
+                {
+                    attached = AttachThreadInput(curTid, fgTid, true);
+                }
+                ShowWindow(hwnd, 9 /* SW_RESTORE */);
+                BringWindowToTop(hwnd);
+                SetForegroundWindow(hwnd);
+                if (attached)
+                {
+                    AttachThreadInput(curTid, fgTid, false);
+                }
+            }
+            catch { }
+        }
+
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 

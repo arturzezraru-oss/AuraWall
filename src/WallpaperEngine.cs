@@ -271,11 +271,22 @@ namespace AuraWall
             try { _trayIcon.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
             catch { _trayIcon.Icon = SystemIcons.Application; }
             _trayIcon.Visible = true;
+            DateTime lastTrayOpen = DateTime.MinValue;
+            Action triggerShow = delegate
+            {
+                if ((DateTime.UtcNow - lastTrayOpen).TotalMilliseconds < 300) return;
+                lastTrayOpen = DateTime.UtcNow;
+                if (OnShowMainWindow != null) OnShowMainWindow();
+            };
+            _trayIcon.MouseUp += delegate(object s, MouseEventArgs me)
+            {
+                if (me.Button == MouseButtons.Left) triggerShow();
+            };
             _trayIcon.MouseClick += delegate(object s, MouseEventArgs me)
             {
-                if (me.Button == MouseButtons.Left && OnShowMainWindow != null) OnShowMainWindow();
+                if (me.Button == MouseButtons.Left) triggerShow();
             };
-            _trayIcon.DoubleClick += delegate { if (OnShowMainWindow != null) OnShowMainWindow(); };
+            _trayIcon.DoubleClick += delegate { triggerShow(); };
 
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.ShowImageMargin = false;

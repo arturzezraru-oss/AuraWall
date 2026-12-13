@@ -22,7 +22,6 @@ namespace AuraWall
         private CoreWebView2Environment _uiEnv;
         private bool _uiReady;
         private bool _uiHibernated;
-        private bool _wakingUi;
         private bool _allowExit;
         private bool _initStarted;
         private uint _wakeMsg;
@@ -704,100 +703,22 @@ namespace AuraWall
             catch { }
         }
 
-        private void HibernateUiWebView()
+        private async void HibernateUiWebView()
         {
-            if (_uiHibernated || _wakingUi || this.Visible || IsDisposed) return;
+            if (_uiHibernated || this.Visible || IsDisposed) return;
             try
             {
-                _uiReady = false;
-                _uiHibernated = true;
-                if (_watchdogTimer != null) _watchdogTimer.Stop();
-                if (_webView != null)
+                if (_webView != null && !_webView.IsDisposed && _webView.CoreWebView2 != null)
                 {
-                    WebView2 old = _webView;
-                    _webView = null;
-                    try { Controls.Remove(old); } catch { }
-                    try { old.Dispose(); } catch { }
+                    _webView.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+                    bool ok = await _webView.CoreWebView2.TrySuspendAsync();
+                    _uiHibernated = ok;
                 }
                 Win32Desktop.TrimMemory();
             }
             catch (Exception ex)
             {
                 Program.LogError("HibernateUiWebView: " + ex);
-            }
-        }
-
-        private async void WakeUiWebViewAsync()
-        {
-            if (!_uiHibernated || _wakingUi || IsDisposed) return;
-            _wakingUi = true;
-            try
-            {
-                if (_bootOverlay == null || _bootOverlay.IsDisposed)
-                {
-                    _bootOverlay = new BootOverlayControl();
-                    _bootOverlay.Dock = DockStyle.Fill;
-                    Controls.Add(_bootOverlay);
-                    _bootOverlay.BringToFront();
-                }
-                SetBootStatus("Пробуждение студии...", 0.55f);
-
-                _webView = new WebView2();
-                ((ISupportInitialize)_webView).BeginInit();
-                _webView.Dock = DockStyle.Fill;
-                _webView.DefaultBackgroundColor = Color.FromArgb(5, 8, 17);
-                Controls.Add(_webView);
-                ((ISupportInitialize)_webView).EndInit();
-                if (_bootOverlay != null && !_bootOverlay.IsDisposed) _bootOverlay.BringToFront();
-
-                if (_uiEnv == null)
-                {
-                    string uiUdf = Path.Combine(ConfigStore.DataDir, "WebView2_UI");
-                    if (!Directory.Exists(uiUdf)) Directory.CreateDirectory(uiUdf);
-                    CoreWebView2EnvironmentOptions opts = new CoreWebView2EnvironmentOptions(
-                        "--allow-file-access-from-files --js-flags=--max-old-space-size=192 --disable-background-networking --disable-component-update --disable-extensions --disable-sync");
-                    _uiEnv = await CoreWebView2Environment.CreateAsync(null, uiUdf, opts);
-                }
-
-                await _webView.EnsureCoreWebView2Async(_uiEnv);
-                if (IsDisposed || _webView == null || _webView.IsDisposed || _webView.CoreWebView2 == null) return;
-
-                _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
-                _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
-                _webView.CoreWebView2.Settings.IsZoomControlEnabled = false;
-                _webView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
-                _webView.CoreWebView2.ProcessFailed += delegate(object s, CoreWebView2ProcessFailedEventArgs args)
-                {
-                    Program.LogError("MainForm WebView2 ProcessFailed (wake): " + args.ProcessFailedKind);
-                    try { BeginInvoke(new Action(delegate { LoadInlineFallbackUi(); })); } catch { }
-                };
-                _webView.CoreWebView2.NavigationCompleted += delegate(object s, CoreWebView2NavigationCompletedEventArgs args)
-                {
-                    if (args.IsSuccess)
-                    {
-                        _uiReady = true;
-                        _uiHibernated = false;
-                        SetBootStatus("Готово", 1.0f);
-                        DismissBootOverlay();
-                        PushFullState();
-                    }
-                    else
-                    {
-                        LoadInlineFallbackUi();
-                    }
-                };
-
-                string indexPath = Path.Combine(ResolveUiDirectory(), "index.html");
-                if (File.Exists(indexPath)) _webView.CoreWebView2.Navigate(new Uri(indexPath).AbsoluteUri);
-                else LoadInlineFallbackUi();
-            }
-            catch (Exception ex)
-            {
-                Program.LogError("WakeUiWebViewAsync: " + ex);
-            }
-            finally
-            {
-                _wakingUi = false;
             }
         }
 
@@ -809,19 +730,31 @@ namespace AuraWall
                 return;
             }
             if (_hibernateTimer != null) _hibernateTimer.Stop();
+            try
+            {
+                if (_webView != null && !_webView.IsDisposed && _webView.CoreWebView2 != null)
+                {
+                    if (_uiHibernated || _webView.CoreWebView2.IsSuspended)
+                    {
+                        _webView.CoreWebView2.Resume();
+                    }
+                    _webView.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
+                    _uiHibernated = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                Program.LogError("ShowFromTray Resume: " + ex);
+            }
+
             if (!Visible) Show();
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
-            Win32Desktop.ShowWindow(this.Handle, 9 /* SW_RESTORE */);
+            Opacity = 1.0;
+            Win32Desktop.ForceForegroundWindow(this.Handle);
             TopMost = true;
             TopMost = false;
             BringToFront();
             Activate();
-            Win32Desktop.SetForegroundWindow(this.Handle);
-            if (_uiHibernated)
-            {
-                WakeUiWebViewAsync();
-                return;
-            }
             if (_webView != null && !_webView.IsDisposed) _webView.Invalidate();
             this.Refresh();
             if (_uiReady)
