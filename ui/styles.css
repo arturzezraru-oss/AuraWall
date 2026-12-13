@@ -534,7 +534,7 @@ kbd {
 .toolbar {
   display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;
 }
-.search-box { width: 270px; border-radius: var(--radius-pill); padding-left: 16px; }
+.search-box { flex: 1 1 200px; max-width: 280px; min-width: 140px; border-radius: var(--radius-pill); padding-left: 16px; }
 .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 .filter-pill {
   padding: 7px 14px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 500; cursor: pointer;
@@ -855,17 +855,32 @@ input[type="range"]::-webkit-slider-thumb:hover {
 .sep { border: none; border-top: 1px solid rgba(255, 255, 255, 0.08); margin: 18px 0; }
 
 /* === EDITOR === */
-.editor-header { display: flex; gap: 10px; margin-bottom: 12px; align-items: center; }
-.editor-header .input-field { flex: 1; }
-.editor-split { display: flex; gap: 12px; flex: 1; min-height: 0; }
+.editor-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  align-items: center;
+  min-width: 0;
+}
+.editor-header .input-field { flex: 1 1 180px; min-width: 140px; }
+.editor-header .select-pill { flex: 1 1 200px; min-width: 150px; max-width: 280px; }
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+}
+.editor-split { display: flex; gap: 12px; flex: 1; min-height: 0; min-width: 0; }
 .code-editor {
-  flex: 1; background: rgba(4, 7, 16, 0.78); color: #e2e8f0;
+  flex: 1; min-width: 0; background: rgba(4, 7, 16, 0.78); color: #e2e8f0;
   border-radius: var(--radius-md); padding: 16px;
   font-family: var(--font-hud); font-size: 12.5px;
   resize: none; outline: none; line-height: 1.55; user-select: text;
 }
 .preview-pane {
-  flex: 1; border-radius: var(--radius-md); overflow: hidden;
+  flex: 1; min-width: 0; border-radius: var(--radius-md); overflow: hidden;
   position: relative; background: #000; display: flex; flex-direction: column;
 }
 .preview-label {
@@ -882,7 +897,8 @@ input[type="range"]::-webkit-slider-thumb:hover {
 .card-panel h2 { font-size: 19px; font-weight: 700; margin-bottom: 16px; }
 .sub-heading { font-size: 13px; color: var(--text-secondary); margin: 18px 0 10px; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-.form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; min-width: 0; }
+.form-group .select-pill, .form-group .input-field { width: 100%; min-width: 0; max-width: 100%; }
 .form-group label { font-size: 12px; color: var(--text-secondary); }
 .form-row { margin: 12px 0; }
 
