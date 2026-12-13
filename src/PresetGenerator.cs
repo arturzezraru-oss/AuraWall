@@ -18,6 +18,8 @@ window.__aura = {
   muted: false,
   fpsLimit: 60,
   lastFrameTime: 0,
+  lastRenderTime: 0,
+  dt: 0.016667,
   disposed: false,
   rafId: 0
 };
@@ -45,10 +47,20 @@ window.__auraState = function(s) {
 window.__auraShouldRender = function(now) {
   if (window.__aura.disposed || window.__aura.paused) return false;
   var fps = window.__aura.fpsLimit || 0;
-  if (fps <= 0) return true;
+  // At 60+ FPS or Unlimited, never manually drop VSync frames (eliminates 16ms/33ms frame-pacing judder!)
+  if (fps <= 0 || fps >= 60) {
+    if (window.__aura.lastRenderTime > 0) {
+      var rawDt = (now - window.__aura.lastRenderTime) * 0.001;
+      window.__aura.dt = Math.min(0.05, Math.max(0.001, rawDt));
+    }
+    window.__aura.lastRenderTime = now;
+    return true;
+  }
   var interval = 1000 / fps;
-  if (now - window.__aura.lastFrameTime < interval - 1) return false;
+  var elapsed = now - window.__aura.lastFrameTime;
+  if (elapsed < interval * 0.92) return false;
   window.__aura.lastFrameTime = now;
+  window.__aura.dt = Math.min(0.1, Math.max(0.004, elapsed * 0.001));
   return true;
 };
 window.__auraFallback = function(reason) {
@@ -1170,7 +1182,7 @@ function loop(now){
   if(!window.__auraShouldRender(now)) return;
   var p = window.__aura.params;
   var spd = p.speed !== undefined ? p.speed : 1.0;
-  simT += 0.016 * spd;
+  simT += (window.__aura.dt || 0.016) * spd;
   gl.uniform2f(gl.getUniformLocation(prog,'res'), canvas.width, canvas.height);
   gl.uniform1f(gl.getUniformLocation(prog,'time'), simT);
   gl.uniform2f(gl.getUniformLocation(prog,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
@@ -1472,7 +1484,7 @@ function loop(now){
   requestAnimationFrame(loop);
   if(!window.__auraShouldRender(now)) return;
   var p = window.__aura.params;
-  simT += 0.016 * (p.speed !== undefined ? p.speed : 0.9);
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 0.9);
   gl.uniform2f(gl.getUniformLocation(prog,'res'), canvas.width, canvas.height);
   gl.uniform1f(gl.getUniformLocation(prog,'time'), simT);
   gl.uniform2f(gl.getUniformLocation(prog,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
@@ -1738,7 +1750,7 @@ function loop(now){
   window.__aura.rafId = requestAnimationFrame(loop);
   if(!window.__auraShouldRender(now)) return;
   var p = window.__aura.params || {};
-  simT += 0.016 * (p.spin !== undefined ? p.spin : 1.0);
+  simT += (window.__aura.dt || 0.016) * (p.spin !== undefined ? p.spin : 1.0);
   gl.uniform2f(gl.getUniformLocation(prog,'res'), canvas.width, canvas.height);
   gl.uniform1f(gl.getUniformLocation(prog,'time'), simT);
   gl.uniform2f(gl.getUniformLocation(prog,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
@@ -1896,7 +1908,7 @@ function loop(now){
   window.__aura.rafId = requestAnimationFrame(loop);
   if(!window.__auraShouldRender(now)) return;
   var p = window.__aura.params || {};
-  simT += 0.016 * (p.speed !== undefined ? p.speed : 0.8);
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 0.8);
   gl.uniform2f(gl.getUniformLocation(prog,'res'), canvas.width, canvas.height);
   gl.uniform1f(gl.getUniformLocation(prog,'time'), simT);
   gl.uniform2f(gl.getUniformLocation(prog,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
@@ -1982,7 +1994,7 @@ function loop(now){
   window.__aura.rafId = requestAnimationFrame(loop);
   if(!window.__auraShouldRender(now)) return;
   var p = window.__aura.params || {};
-  simT += 0.016 * (p.speed !== undefined ? p.speed : 0.7);
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 0.7);
   gl.uniform2f(gl.getUniformLocation(prog,'res'), canvas.width, canvas.height);
   gl.uniform1f(gl.getUniformLocation(prog,'time'), simT);
   gl.uniform2f(gl.getUniformLocation(prog,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
@@ -2162,7 +2174,7 @@ function loop(now){
   window.__aura.rafId = requestAnimationFrame(loop);
   if(!window.__auraShouldRender(now)) return;
   var p = window.__aura.params || {};
-  simT += 0.016 * (p.speed !== undefined ? p.speed : 0.75);
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 0.75);
   gl.uniform2f(gl.getUniformLocation(prog,'res'), canvas.width, canvas.height);
   gl.uniform1f(gl.getUniformLocation(prog,'time'), simT);
   gl.uniform2f(gl.getUniformLocation(prog,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
@@ -2186,7 +2198,7 @@ requestAnimationFrame(loop);
 var canvas = document.getElementById('c');
 var gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
 if(!gl){ window.__auraFallback('WebGL unavailable'); }
-function resize(){ var dpr = Math.min(window.devicePixelRatio||1, 1.5); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
+function resize(){ var dpr = Math.min(window.devicePixelRatio||1, (innerWidth > 1920 ? 0.85 : 1.0)); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
 addEventListener('resize', resize); resize();
 var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
 var fs = `precision highp float;
@@ -2230,7 +2242,7 @@ function loop(now){
   window.__aura.rafId = requestAnimationFrame(loop);
   if(!window.__auraShouldRender(now)) return;
   var p = window.__aura.params || {};
-  simT += 0.016 * (p.speed !== undefined ? p.speed : 0.85);
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 0.85);
   gl.uniform2f(gl.getUniformLocation(pr,'res'), canvas.width, canvas.height);
   gl.uniform1f(gl.getUniformLocation(pr,'time'), simT);
   gl.uniform2f(gl.getUniformLocation(pr,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
@@ -2322,7 +2334,7 @@ requestAnimationFrame(loop);
 var canvas = document.getElementById('c');
 var gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
 if(!gl){ window.__auraFallback('WebGL unavailable'); }
-function resize(){ var dpr = Math.min(window.devicePixelRatio||1, 1.5); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
+function resize(){ var dpr = Math.min(window.devicePixelRatio||1, (innerWidth > 1920 ? 0.85 : 1.0)); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
 addEventListener('resize', resize); resize();
 var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
 var fs = `precision highp float;
@@ -2356,7 +2368,7 @@ function loop(now){
   window.__aura.rafId = requestAnimationFrame(loop);
   if(!window.__auraShouldRender(now)) return;
   var p = window.__aura.params || {};
-  simT += 0.016 * (p.speed !== undefined ? p.speed : 1.0);
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 1.0);
   var boost = p.audioBoost !== undefined ? p.audioBoost : 1.3;
   gl.uniform2f(gl.getUniformLocation(pr,'res'), canvas.width, canvas.height);
   gl.uniform1f(gl.getUniformLocation(pr,'time'), simT);
@@ -2379,7 +2391,7 @@ requestAnimationFrame(loop);
 var canvas = document.getElementById('c');
 var gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
 if(!gl){ window.__auraFallback('WebGL unavailable'); }
-function resize(){ var dpr = Math.min(window.devicePixelRatio||1, 1.5); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
+function resize(){ var dpr = Math.min(window.devicePixelRatio||1, (innerWidth > 1920 ? 0.85 : 1.0)); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
 addEventListener('resize', resize); resize();
 var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
 var fs = `precision highp float;
@@ -2411,7 +2423,7 @@ function loop(now){
   window.__aura.rafId = requestAnimationFrame(loop);
   if(!window.__auraShouldRender(now)) return;
   var p = window.__aura.params || {};
-  simT += 0.016 * (p.speed !== undefined ? p.speed : 0.7);
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 0.7);
   gl.uniform2f(gl.getUniformLocation(pr,'res'), canvas.width, canvas.height);
   gl.uniform1f(gl.getUniformLocation(pr,'time'), simT);
   gl.uniform2f(gl.getUniformLocation(pr,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
@@ -2434,7 +2446,7 @@ requestAnimationFrame(loop);
 var canvas = document.getElementById('c');
 var gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
 if(!gl){ window.__auraFallback('WebGL unavailable'); }
-function resize(){ var dpr = Math.min(window.devicePixelRatio||1, 1.5); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
+function resize(){ var dpr = Math.min(window.devicePixelRatio||1, (innerWidth > 1920 ? 0.85 : 1.0)); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
 addEventListener('resize', resize); resize();
 var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
 var fs = `precision highp float;
@@ -2466,7 +2478,7 @@ function loop(now){
   window.__aura.rafId = requestAnimationFrame(loop);
   if(!window.__auraShouldRender(now)) return;
   var p = window.__aura.params || {};
-  simT += 0.016 * (p.speed !== undefined ? p.speed : 1.2);
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 1.2);
   gl.uniform2f(gl.getUniformLocation(pr,'res'), canvas.width, canvas.height);
   gl.uniform1f(gl.getUniformLocation(pr,'time'), simT);
   gl.uniform2f(gl.getUniformLocation(pr,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);

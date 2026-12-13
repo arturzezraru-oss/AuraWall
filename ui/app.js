@@ -466,7 +466,7 @@
   // === HOLD-TO-PEEK (UI FADE-OUT) ===
   function setPeeking(active) {
     document.body.classList.toggle('peeking', !!active);
-    syncAmbientState(active ? 60 : 30);
+    syncAmbientState(60);
   }
 
   var btnPeek = document.getElementById('btnPeek');
@@ -583,7 +583,7 @@
           if (frame.contentWindow && frame.contentWindow.__auraUpdateParams && wp.Params) {
             frame.contentWindow.__auraUpdateParams(wp.Params);
           }
-          syncAmbientState(30);
+          syncAmbientState(60);
         } catch (e) {}
       };
     }
@@ -1138,7 +1138,7 @@
         if (peakBar && data.audioPeak !== undefined) peakBar.style.width = Math.round(Math.min(1, data.audioPeak) * 100) + '%';
       } else if (data.type === 'uiVisibility') {
         uiHidden = !!data.hidden;
-        syncAmbientState(30);
+        syncAmbientState(60);
         var frame = document.getElementById('ambientPreview');
         if (uiHidden) {
           setTimeout(function () {
