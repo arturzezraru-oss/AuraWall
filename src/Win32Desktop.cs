@@ -315,14 +315,26 @@ namespace AuraWall
             GetClassName(fg, sb, sb.Capacity);
             string cls = sb.ToString();
 
-            // Ignore desktop shell windows and our own process
-            if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd")
+            // Ignore desktop shell windows, overlays, toolwindows, and our own process
+            if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd" || cls == "Windows.UI.Core.CoreWindow")
+                return false;
+
+            int exStyle = GetWindowLong(fg, GWL_EXSTYLE);
+            if ((exStyle & WS_EX_TOOLWINDOW) != 0)
                 return false;
 
             uint pid;
             GetWindowThreadProcessId(fg, out pid);
             if (pid == (uint)Process.GetCurrentProcess().Id)
                 return false;
+
+            try
+            {
+                string procName = Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant();
+                if (procName == "explorer" || procName == "seelen-ui" || procName.Contains("nvidia") || procName == "glassfolders" || procName == "glassclockwidget")
+                    return false;
+            }
+            catch { }
 
             RECT rect;
             if (!GetWindowRect(fg, out rect))

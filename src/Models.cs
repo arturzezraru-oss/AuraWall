@@ -140,7 +140,7 @@ namespace AuraWall
         {
             FullscreenAction = "pause";
             PauseOnMaximized = false;
-            PauseOnBattery = true;
+            PauseOnBattery = false;
             FpsLimit = 60;
             AudioReactiveEnabled = true;
             AudioSensitivity = 1.0;

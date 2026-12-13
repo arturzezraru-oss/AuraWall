@@ -43,7 +43,7 @@ window.__auraState = function(s) {
   if (typeof window.onAuraState === 'function') window.onAuraState(s);
 };
 window.__auraShouldRender = function(now) {
-  if (window.__aura.disposed || window.__aura.paused || document.hidden) return false;
+  if (window.__aura.disposed || window.__aura.paused) return false;
   var fps = window.__aura.fpsLimit || 0;
   if (fps <= 0) return true;
   var interval = 1000 / fps;

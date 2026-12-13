@@ -166,7 +166,10 @@ namespace AuraWall
             string udf = Path.Combine(ConfigStore.DataDir, "WebView2_Wall");
             if (!Directory.Exists(udf)) Directory.CreateDirectory(udf);
             CoreWebView2EnvironmentOptions opts = new CoreWebView2EnvironmentOptions(
-                "--allow-file-access-from-files --autoplay-policy=no-user-gesture-required --disable-background-networking --disable-component-update --disable-extensions --disable-sync");
+                "--allow-file-access-from-files --autoplay-policy=no-user-gesture-required " +
+                "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding " +
+                "--disable-features=CalculateNativeWinOcclusion " +
+                "--disable-background-networking --disable-component-update --disable-extensions --disable-sync");
             WebViewEnv = await CoreWebView2Environment.CreateAsync(null, udf, opts);
         }
 
