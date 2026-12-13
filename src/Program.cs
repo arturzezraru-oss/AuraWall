@@ -88,7 +88,19 @@ namespace AuraWall
                 bool startMin = args.Contains("--minimized") || engine.State.Settings.StartMinimized;
                 mainForm.StartMinimizedOnLaunch = startMin;
 
-                Application.Run(mainForm);
+                if (!startMin)
+                {
+                    mainForm.Show();
+                }
+                else
+                {
+                    IntPtr h = mainForm.Handle;
+                    mainForm.ShowInTaskbar = false;
+                    mainForm.Hide();
+                }
+
+                // Decouple message loop from MainForm so closing/hiding UI NEVER kills desktop wallpapers
+                Application.Run();
 
                 GC.KeepAlive(_mutex);
             }

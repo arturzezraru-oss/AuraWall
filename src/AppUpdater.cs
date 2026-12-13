@@ -24,7 +24,7 @@ namespace AuraWall
 
     public static class AppUpdater
     {
-        public const string CurrentVersion = "6.9.1";
+        public const string CurrentVersion = "6.9.2";
 
         public static Task<UpdateCheckResult> CheckAsync(string manifestUrl, string sourceDir)
         {

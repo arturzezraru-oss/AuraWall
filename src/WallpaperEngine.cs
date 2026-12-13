@@ -173,9 +173,27 @@ namespace AuraWall
             WebViewEnv = await CoreWebView2Environment.CreateAsync(null, udf, opts);
         }
 
+        private bool _balloonShown;
+
+        public void EnsureTray()
+        {
+            if (_trayIcon == null) SetupTray();
+        }
+
+        public void ShowMinimizedBalloonOnce()
+        {
+            if (_balloonShown || _trayIcon == null) return;
+            _balloonShown = true;
+            try
+            {
+                _trayIcon.ShowBalloonTip(2500, "AuraWall работает в фоне", "Обои продолжают работать. Нажмите на иконку в трее, чтобы открыть студию.", ToolTipIcon.None);
+            }
+            catch { }
+        }
+
         public void StartHostsAndTimers()
         {
-            SetupTray();
+            EnsureTray();
             SpawnMonitorHosts();
 
             _audio = new AudioLoopback();
@@ -232,10 +250,14 @@ namespace AuraWall
         private void SetupTray()
         {
             _trayIcon = new NotifyIcon();
-            _trayIcon.Text = "AuraWall — Живые обои";
+            _trayIcon.Text = "AuraWall — Живые обои (нажмите, чтобы открыть)";
             try { _trayIcon.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
             catch { _trayIcon.Icon = SystemIcons.Application; }
             _trayIcon.Visible = true;
+            _trayIcon.MouseClick += delegate(object s, MouseEventArgs me)
+            {
+                if (me.Button == MouseButtons.Left && OnShowMainWindow != null) OnShowMainWindow();
+            };
             _trayIcon.DoubleClick += delegate { if (OnShowMainWindow != null) OnShowMainWindow(); };
 
             ContextMenuStrip menu = new ContextMenuStrip();

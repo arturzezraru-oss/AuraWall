@@ -55,12 +55,14 @@ namespace AuraWall
             _engine.OnStateChanged += delegate { PushFullState(); };
             _engine.OnShowMainWindow += delegate { ShowFromTray(); };
             _engine.OnExitRequested += delegate { ForceExit(); };
+            _engine.EnsureTray();
 
             this.HandleCreated += delegate
             {
                 Win32Desktop.EnableDarkTitleBar(this.Handle);
                 SyncGlobalHotkeys();
             };
+            this.Load += MainForm_Shown;
             this.Shown += MainForm_Shown;
             this.FormClosing += MainForm_FormClosing;
             this.VisibleChanged += MainForm_VisibilityOrResize;
@@ -657,6 +659,7 @@ namespace AuraWall
                 BeginInvoke(new Action(ShowFromTray));
                 return;
             }
+            ShowInTaskbar = true;
             Show();
             WindowState = FormWindowState.Normal;
             Activate();
@@ -671,10 +674,12 @@ namespace AuraWall
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            if (!_allowExit && e.CloseReason == CloseReason.UserClosing)
+            if (!_allowExit && e.CloseReason != CloseReason.WindowsShutDown && e.CloseReason != CloseReason.TaskManagerClosing)
             {
                 e.Cancel = true;
+                ShowInTaskbar = false;
                 Hide();
+                _engine.ShowMinimizedBalloonOnce();
             }
         }
 
