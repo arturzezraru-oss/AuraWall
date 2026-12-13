@@ -1,0 +1,1893 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+
+namespace AuraWall
+{
+    public static class PresetGenerator
+    {
+        private const string CommonBridgeScript = @"
+<style>html{background:#03050c;}body{animation:__auraFadeIn 420ms ease-out both;}@keyframes __auraFadeIn{from{opacity:0;}to{opacity:1;}}</style>
+<script>
+window.__aura = {
+  params: {},
+  audio: { bands: new Array(32).fill(0), bass: 0, mid: 0, treble: 0, peak: 0 },
+  mouse: { x: 0.5, y: 0.5, down: false },
+  paused: false,
+  muted: false,
+  fpsLimit: 60,
+  lastFrameTime: 0,
+  disposed: false,
+  rafId: 0
+};
+window.__auraUpdateParams = function(p) {
+  window.__aura.params = Object.assign({}, window.__aura.params, p || {});
+  if (typeof window.onAuraParams === 'function') window.onAuraParams(window.__aura.params);
+};
+window.__auraAudioData = function(a) {
+  if (a) window.__aura.audio = a;
+  if (typeof window.onAuraAudio === 'function') window.onAuraAudio(window.__aura.audio);
+};
+window.__auraMouse = function(x, y, down) {
+  window.__aura.mouse.x = x;
+  window.__aura.mouse.y = y;
+  window.__aura.mouse.down = !!down;
+  if (typeof window.onAuraMouse === 'function') window.onAuraMouse(window.__aura.mouse);
+};
+window.__auraState = function(s) {
+  if (!s) return;
+  window.__aura.paused = !!s.paused;
+  window.__aura.muted = !!s.muted;
+  if (s.fpsLimit !== undefined) window.__aura.fpsLimit = s.fpsLimit;
+  if (typeof window.onAuraState === 'function') window.onAuraState(s);
+};
+window.__auraShouldRender = function(now) {
+  if (window.__aura.disposed || window.__aura.paused || document.hidden) return false;
+  var fps = window.__aura.fpsLimit || 0;
+  if (fps <= 0) return true;
+  var interval = 1000 / fps;
+  if (now - window.__aura.lastFrameTime < interval - 1) return false;
+  window.__aura.lastFrameTime = now;
+  return true;
+};
+window.__auraFallback = function(reason) {
+  document.body.innerHTML = '<div style=""position:fixed;inset:0;background:radial-gradient(circle at 25% 25%, rgba(0,240,255,0.16), transparent 55%), radial-gradient(circle at 80% 75%, rgba(139,92,246,0.2), transparent 55%), #050811;display:flex;align-items:flex-end;justify-content:flex-end;padding:24px;font-family:Segoe UI,sans-serif;color:rgba(255,255,255,0.45);font-size:12px;"">AuraWall Fallback: ' + (reason || 'safe mode') + '</div>';
+};
+window.__auraDispose = function() {
+  window.__aura.disposed = true;
+  if (window.__aura.rafId) cancelAnimationFrame(window.__aura.rafId);
+  try {
+    document.querySelectorAll('video').forEach(function(v){ v.pause(); v.removeAttribute('src'); v.load(); });
+    document.querySelectorAll('canvas').forEach(function(cv){
+      var gl = cv.getContext('webgl') || cv.getContext('webgl2');
+      if (gl) { var ext = gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); }
+    });
+  } catch(e){}
+};
+
+// Universal Global Customizable Clock Overlay
+(function(){
+  var clkEl = null, clkTime = null, clkDate = null, clkCfg = null;
+  var daysRu = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+  var monthsRu = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+
+  function ensureClockDom() {
+    if (clkEl || !document.body) return;
+    clkEl = document.createElement('div');
+    clkEl.id = '__auraGlobalClock';
+    clkEl.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;display:none;transition:all 0.25s ease;text-align:center;';
+    clkTime = document.createElement('div');
+    clkTime.style.cssText = 'line-height:1;letter-spacing:3px;';
+    clkDate = document.createElement('div');
+    clkDate.style.cssText = 'margin-top:10px;opacity:0.82;letter-spacing:1.2px;text-transform:capitalize;';
+    clkEl.appendChild(clkTime);
+    clkEl.appendChild(clkDate);
+    document.body.appendChild(clkEl);
+  }
+
+  function renderGlobalClock() {
+    if (!clkCfg || !clkCfg.Enabled) {
+      if (clkEl) clkEl.style.display = 'none';
+      return;
+    }
+    ensureClockDom();
+    if (!clkEl) return;
+
+    var c = clkCfg;
+    clkEl.style.display = 'block';
+    clkEl.style.opacity = ((c.Opacity !== undefined ? c.Opacity : 95) / 100);
+    clkEl.style.fontFamily = (c.Font || 'Segoe UI') + ', Segoe UI, sans-serif';
+    clkEl.style.color = c.TextColor || '#ffffff';
+
+    // Positioning
+    clkEl.style.top = 'auto'; clkEl.style.bottom = 'auto';
+    clkEl.style.left = 'auto'; clkEl.style.right = 'auto';
+    clkEl.style.transform = 'none';
+    var pos = c.Position || 'center';
+    if (pos === 'center') { clkEl.style.top = '50%'; clkEl.style.left = '50%'; clkEl.style.transform = 'translate(-50%,-50%)'; clkEl.style.textAlign = 'center'; }
+    else if (pos === 'top-center') { clkEl.style.top = '56px'; clkEl.style.left = '50%'; clkEl.style.transform = 'translateX(-50%)'; clkEl.style.textAlign = 'center'; }
+    else if (pos === 'bottom-left') { clkEl.style.bottom = '52px'; clkEl.style.left = '60px'; clkEl.style.textAlign = 'left'; }
+    else if (pos === 'bottom-right') { clkEl.style.bottom = '52px'; clkEl.style.right = '60px'; clkEl.style.textAlign = 'right'; }
+    else if (pos === 'top-left') { clkEl.style.top = '52px'; clkEl.style.left = '60px'; clkEl.style.textAlign = 'left'; }
+    else if (pos === 'top-right') { clkEl.style.top = '52px'; clkEl.style.right = '60px'; clkEl.style.textAlign = 'right'; }
+
+    // Style presets
+    var st = c.Style || 'glass';
+    var glow = c.GlowStrength !== undefined ? c.GlowStrength : 18;
+    var gCol = c.GlowColor || '#00f0ff';
+    var useGlass = c.GlassBackdrop !== false && (st === 'glass' || st === 'neon');
+    if (useGlass) {
+      clkEl.style.padding = '26px 46px';
+      clkEl.style.borderRadius = '24px';
+      clkEl.style.background = st === 'neon' ? 'rgba(5,8,17,0.52)' : 'rgba(255,255,255,0.06)';
+      clkEl.style.backdropFilter = 'blur(20px)';
+      clkEl.style.border = st === 'neon' ? ('1.5px solid ' + gCol + '88') : '1px solid rgba(255,255,255,0.16)';
+      clkEl.style.boxShadow = st === 'neon' ? ('0 0 ' + (glow + 12) + 'px ' + gCol + '44, inset 0 0 20px ' + gCol + '22') : '0 20px 60px rgba(0,0,0,0.45)';
+    } else {
+      clkEl.style.padding = '0';
+      clkEl.style.background = 'transparent';
+      clkEl.style.backdropFilter = 'none';
+      clkEl.style.border = 'none';
+      clkEl.style.boxShadow = 'none';
+    }
+
+    var sz = c.FontSize || 84;
+    clkTime.style.fontSize = sz + 'px';
+    clkTime.style.fontWeight = st === 'poster' ? '800' : (st === 'neon' ? '600' : '200');
+    clkTime.style.textShadow = glow > 0 ? ('0 0 ' + glow + 'px ' + gCol + ', 0 4px 20px rgba(0,0,0,0.65)') : '0 4px 20px rgba(0,0,0,0.65)';
+    clkDate.style.fontSize = Math.max(13, Math.round(sz * 0.22)) + 'px';
+    clkDate.style.display = c.ShowDate !== false ? 'block' : 'none';
+
+    var now = new Date();
+    var h = now.getHours();
+    var suf = '';
+    if (c.Use24h === false) { suf = h >= 12 ? ' PM' : ' AM'; h = h % 12; if (h === 0) h = 12; }
+    clkTime.textContent = pad2(h) + ':' + pad2(now.getMinutes()) + (c.ShowSeconds !== false ? ':' + pad2(now.getSeconds()) : '') + suf;
+    clkDate.textContent = daysRu[now.getDay()] + ', ' + now.getDate() + ' ' + monthsRu[now.getMonth()] + ' ' + now.getFullYear();
+  }
+
+  window.__auraUpdateClock = function(cfg) {
+    clkCfg = cfg;
+    renderGlobalClock();
+  };
+  setInterval(function(){ if (clkCfg && clkCfg.Enabled) renderGlobalClock(); }, 250);
+})();
+
+window.addEventListener('beforeunload', window.__auraDispose);
+</script>";
+
+        public static List<WallpaperItem> EnsureBuiltInPresets()
+        {
+            string presetsDir = ConfigStore.PresetsDir;
+            string verFile = Path.Combine(presetsDir, ".presets_ver");
+            bool needsWrite = true;
+            try
+            {
+                if (File.Exists(verFile) && File.ReadAllText(verFile).Trim() == AppUpdater.CurrentVersion)
+                    needsWrite = false;
+            }
+            catch { }
+
+            List<WallpaperItem> items = new List<WallpaperItem>();
+
+            // 1. Aurora Borealis Shader (WebGL)
+            string auroraPath = Path.Combine(presetsDir, "aurora_shader.html");
+            if (needsWrite || !File.Exists(auroraPath)) File.WriteAllText(auroraPath, GetAuroraShaderHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_aurora",
+                Title = "Северное сияние (WebGL)",
+                Type = "shader",
+                Category = "Шейдеры",
+                Author = "AuraWall",
+                Description = "Процедурный GLSL-шейдер северного сияния со звёздами и реакцией на звук.",
+                EntryPath = auroraPath,
+                AccentColor = "#22d3ee",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Range("speed", "Скорость", 0.1, 3.0, 0.1, 1.0),
+                    Color("color1", "Основной цвет", "#00f5a0"),
+                    Color("color2", "Вторичный цвет", "#00d9f5"),
+                    Range("stars", "Яркость звёзд", 0.0, 2.0, 0.1, 1.0),
+                    Range("audioBoost", "Реакция на звук", 0.0, 2.5, 0.1, 1.0)
+                },
+                Params = DefaultParams(
+                    "speed", 1.0, "color1", "#00f5a0", "color2", "#00d9f5", "stars", 1.0, "audioBoost", 1.0)
+            });
+
+            // 2. Neon Audio Spectrum
+            string neonPath = Path.Combine(presetsDir, "neon_spectrum.html");
+            if (needsWrite || !File.Exists(neonPath)) File.WriteAllText(neonPath, GetNeonSpectrumHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_neon_audio",
+                Title = "Неоновый аудио-спектр",
+                Type = "audio",
+                Category = "Аудио-реактивные",
+                Author = "AuraWall",
+                Description = "64-полосный круговой и линейный WASAPI-визуализатор с басовым импульсом.",
+                EntryPath = neonPath,
+                AccentColor = "#f43f5e",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("primaryColor", "Цвет спектра", "#f43f5e"),
+                    Color("secondaryColor", "Цвет свечения", "#38bdf8"),
+                    Range("sensitivity", "Чувствительность", 0.3, 3.0, 0.1, 1.2),
+                    Toggle("showClock", "Показывать часы", true),
+                    Select("mode", "Режим", "Кольцо + Волны", new List<string> { "Кольцо + Волны", "Только кольцо", "Горизонтальные бары" })
+                },
+                Params = DefaultParams(
+                    "primaryColor", "#f43f5e", "secondaryColor", "#38bdf8", "sensitivity", 1.2, "showClock", true, "mode", "Кольцо + Волны")
+            });
+
+            // 3. Cyberpunk Matrix Rain
+            string matrixPath = Path.Combine(presetsDir, "cyber_matrix.html");
+            if (needsWrite || !File.Exists(matrixPath)) File.WriteAllText(matrixPath, GetMatrixHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_matrix",
+                Title = "Киберпанк Матрица",
+                Type = "web",
+                Category = "Интерактивные",
+                Author = "AuraWall",
+                Description = "Потоки неоновых символов с отталкиванием от курсора и аудио-ускорением.",
+                EntryPath = matrixPath,
+                AccentColor = "#10b981",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("glyphColor", "Цвет символов", "#10b981"),
+                    Color("bgColor", "Цвет фона", "#030712"),
+                    Range("speed", "Скорость падения", 0.3, 3.0, 0.1, 1.0),
+                    Range("density", "Плотность", 10, 32, 2, 18),
+                    Toggle("mouseRepel", "Реакция на курсор", true)
+                },
+                Params = DefaultParams(
+                    "glyphColor", "#10b981", "bgColor", "#030712", "speed", 1.0, "density", 18, "mouseRepel", true)
+            });
+
+            // 4. Constellation Particles
+            string particlesPath = Path.Combine(presetsDir, "constellation.html");
+            if (needsWrite || !File.Exists(particlesPath)) File.WriteAllText(particlesPath, GetConstellationHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_constellation",
+                Title = "Созвездия и Частицы",
+                Type = "web",
+                Category = "Интерактивные",
+                Author = "AuraWall",
+                Description = "Интерактивная сеть частиц, притягивающихся к курсору и пульсирующих под бит.",
+                EntryPath = particlesPath,
+                AccentColor = "#8b5cf6",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("particleColor", "Цвет частиц", "#a78bfa"),
+                    Color("bgTop", "Градиент верх", "#0f172a"),
+                    Color("bgBottom", "Градиент низ", "#1e1b4b"),
+                    Range("count", "Количество частиц", 30, 180, 10, 90),
+                    Range("speed", "Скорость", 0.2, 2.5, 0.1, 1.0)
+                },
+                Params = DefaultParams(
+                    "particleColor", "#a78bfa", "bgTop", "#0f172a", "bgBottom", "#1e1b4b", "count", 90, "speed", 1.0)
+            });
+
+            // 5. Liquid Plasma Shader
+            string plasmaPath = Path.Combine(presetsDir, "liquid_plasma.html");
+            if (needsWrite || !File.Exists(plasmaPath)) File.WriteAllText(plasmaPath, GetPlasmaShaderHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_plasma",
+                Title = "Жидкая плазма (WebGL)",
+                Type = "shader",
+                Category = "Шейдеры",
+                Author = "AuraWall",
+                Description = "Плавные металлические волны в реальном времени с интерактивным откликом на мышь.",
+                EntryPath = plasmaPath,
+                AccentColor = "#ec4899",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("tintA", "Оттенок A", "#6366f1"),
+                    Color("tintB", "Оттенок B", "#ec4899"),
+                    Range("speed", "Скорость течения", 0.2, 2.5, 0.1, 0.9),
+                    Range("scale", "Масштаб волн", 1.0, 6.0, 0.5, 3.0)
+                },
+                Params = DefaultParams(
+                    "tintA", "#6366f1", "tintB", "#ec4899", "speed", 0.9, "scale", 3.0)
+            });
+
+            // 6. Minimalist Glass Clock HUD
+            string clockPath = Path.Combine(presetsDir, "glass_hud.html");
+            if (needsWrite || !File.Exists(clockPath)) File.WriteAllText(clockPath, GetGlassHudHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_glass_hud",
+                Title = "Стеклянный HUD и Часы",
+                Type = "web",
+                Category = "Виджеты",
+                Author = "AuraWall",
+                Description = "Минималистичный рабочий стол с живым градиентом, часами и аудио-кольцом.",
+                EntryPath = clockPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("accent", "Акцентный цвет", "#38bdf8"),
+                    Color("bg1", "Фон 1", "#090d16"),
+                    Color("bg2", "Фон 2", "#111827"),
+                    Toggle("showSeconds", "Показывать секунды", true),
+                    Toggle("use24h", "24-часовой формат", true)
+                },
+                Params = DefaultParams(
+                    "accent", "#00f0ff", "bg1", "#050811", "bg2", "#111827", "showSeconds", true, "use24h", true)
+            });
+
+            // 7. Cyberpunk Synthwave Horizon
+            string synthPath = Path.Combine(presetsDir, "synthwave_horizon.html");
+            if (needsWrite || !File.Exists(synthPath)) File.WriteAllText(synthPath, GetSynthwaveHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_synthwave",
+                Title = "Синтвейв Горизонт (3D)",
+                Type = "web",
+                Category = "Интерактивные",
+                Author = "AuraWall",
+                Description = "Бесконечная 3D-сетка ретровейва, неоновое солнце, горы и пульсация под бас.",
+                EntryPath = synthPath,
+                AccentColor = "#f472b6",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("gridColor", "Цвет сетки", "#00f0ff"),
+                    Color("sunTop", "Солнце (верх)", "#fde047"),
+                    Color("sunBottom", "Солнце (низ)", "#f43f5e"),
+                    Range("speed", "Скорость полёта", 0.2, 3.0, 0.1, 1.0),
+                    Toggle("showSun", "Показывать солнце", true)
+                },
+                Params = DefaultParams(
+                    "gridColor", "#00f0ff", "sunTop", "#fde047", "sunBottom", "#f43f5e", "speed", 1.0, "showSun", true)
+            });
+
+            // 8. Black Hole Event Horizon (WebGL)
+            string bhPath = Path.Combine(presetsDir, "black_hole.html");
+            if (needsWrite || !File.Exists(bhPath)) File.WriteAllText(bhPath, GetBlackHoleShaderHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_blackhole",
+                Title = "Горизонт Событий (WebGL)",
+                Type = "shader",
+                Category = "Шейдеры",
+                Author = "AuraWall",
+                Description = "Аккреционный диск чёрной дыры с гравитационным свечением и реакцией на звук.",
+                EntryPath = bhPath,
+                AccentColor = "#fb923c",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("ringColor", "Цвет аккреции", "#fb923c"),
+                    Color("glowColor", "Цвет ореола", "#8b5cf6"),
+                    Range("spin", "Скорость вращения", 0.2, 3.0, 0.1, 1.0),
+                    Range("radius", "Размер ядра", 0.12, 0.35, 0.01, 0.22)
+                },
+                Params = DefaultParams(
+                    "ringColor", "#fb923c", "glowColor", "#8b5cf6", "spin", 1.0, "radius", 0.22)
+            });
+
+            // 9. Starfield Warp 3D
+            string warpPath = Path.Combine(presetsDir, "starfield_warp.html");
+            if (needsWrite || !File.Exists(warpPath)) File.WriteAllText(warpPath, GetStarfieldWarpHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_warp",
+                Title = "Гиперпрыжок (3D Warp)",
+                Type = "web",
+                Category = "Интерактивные",
+                Author = "AuraWall",
+                Description = "Полёт сквозь звёздное поле в 3D с управлением курсором и ускорением под бас.",
+                EntryPath = warpPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("starColor", "Цвет звёзд", "#e0f2fe"),
+                    Color("trailColor", "Цвет шлейфа", "#38bdf8"),
+                    Range("speed", "Скорость варпа", 0.3, 4.0, 0.1, 1.2),
+                    Range("count", "Количество звёзд", 150, 700, 50, 350)
+                },
+                Params = DefaultParams("starColor", "#e0f2fe", "trailColor", "#38bdf8", "speed", 1.2, "count", 350)
+            });
+
+            // 10. Glacial Ocean Waves (WebGL)
+            string oceanPath = Path.Combine(presetsDir, "glacial_ocean.html");
+            if (needsWrite || !File.Exists(oceanPath)) File.WriteAllText(oceanPath, GetOceanShaderHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_ocean",
+                Title = "Ночной Океан (WebGL)",
+                Type = "shader",
+                Category = "Шейдеры",
+                Author = "AuraWall",
+                Description = "Спокойные ночные волны с ледяным отражением горизонта и реакцией на звук.",
+                EntryPath = oceanPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("waterColor", "Оттенок воды", "#0c4a6e"),
+                    Color("glintColor", "Цвет бликов", "#38bdf8"),
+                    Range("speed", "Скорость волн", 0.2, 2.5, 0.1, 0.8),
+                    Range("chop", "Высота волн", 0.5, 2.5, 0.1, 1.2)
+                },
+                Params = DefaultParams("waterColor", "#0c4a6e", "glintColor", "#38bdf8", "speed", 0.8, "chop", 1.2)
+            });
+
+            // 11. Minimalist Topography Lines
+            string topoPath = Path.Combine(presetsDir, "topography_lines.html");
+            if (needsWrite || !File.Exists(topoPath)) File.WriteAllText(topoPath, GetTopographyHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_topography",
+                Title = "Топография (Minimal)",
+                Type = "web",
+                Category = "Шейдеры",
+                Author = "AuraWall",
+                Description = "Минималистичные анимированные топографические линии с реакцией на мышь и звук.",
+                EntryPath = topoPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("lineColor", "Цвет линий", "#38bdf8"),
+                    Color("bgColor", "Цвет фона", "#040710"),
+                    Range("speed", "Скорость течения", 0.2, 2.5, 0.1, 0.7),
+                    Range("levels", "Плотность линий", 6, 18, 1, 11)
+                },
+                Params = DefaultParams("lineColor", "#38bdf8", "bgColor", "#040710", "speed", 0.7, "levels", 11)
+            });
+
+            // 12. 3D Isometric Glass Wave
+            string isoPath = Path.Combine(presetsDir, "isometric_wave.html");
+            if (needsWrite || !File.Exists(isoPath)) File.WriteAllText(isoPath, GetIsometricWaveHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_isometric",
+                Title = "Изометрическая Волна (3D)",
+                Type = "web",
+                Category = "Интерактивные",
+                Author = "AuraWall",
+                Description = "Минималистичная 3D-матрица изометрических колонн с волной от курсора и баса.",
+                EntryPath = isoPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("topColor", "Цвет граней", "#38bdf8"),
+                    Color("bgColor", "Цвет фона", "#040710"),
+                    Range("speed", "Скорость волны", 0.2, 2.5, 0.1, 1.0),
+                    Range("height", "Амплитуда", 15, 75, 5, 42)
+                },
+                Params = DefaultParams("topColor", "#38bdf8", "bgColor", "#040710", "speed", 1.0, "height", 42)
+            });
+
+            // 13. Fluid Ink Silk Shader (WebGL)
+            string inkPath = Path.Combine(presetsDir, "fluid_ink.html");
+            if (needsWrite || !File.Exists(inkPath)) File.WriteAllText(inkPath, GetFluidInkShaderHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_ink",
+                Title = "Жидкие Чернила (WebGL)",
+                Type = "shader",
+                Category = "Шейдеры",
+                Author = "AuraWall",
+                Description = "Гипнотические тёмные шёлковые потоки с вихрями от курсора и аудио-свечением.",
+                EntryPath = inkPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("inkColor", "Цвет свечения", "#38bdf8"),
+                    Color("baseColor", "Цвет базы", "#040710"),
+                    Range("speed", "Скорость потока", 0.2, 2.5, 0.1, 0.75),
+                    Range("contrast", "Контраст шёлка", 0.6, 2.2, 0.1, 1.3)
+                },
+                Params = DefaultParams("inkColor", "#38bdf8", "baseColor", "#040710", "speed", 0.75, "contrast", 1.3)
+            });
+
+            if (needsWrite)
+            {
+                try { File.WriteAllText(verFile, AppUpdater.CurrentVersion); } catch { }
+            }
+            return items;
+        }
+
+        private static ParamDef Range(string key, string label, double min, double max, double step, double def)
+        {
+            return new ParamDef { Key = key, Label = label, Type = "range", Min = min, Max = max, Step = step, DefaultValue = def };
+        }
+
+        private static ParamDef Color(string key, string label, string def)
+        {
+            return new ParamDef { Key = key, Label = label, Type = "color", DefaultValue = def };
+        }
+
+        private static ParamDef Toggle(string key, string label, bool def)
+        {
+            return new ParamDef { Key = key, Label = label, Type = "toggle", DefaultValue = def };
+        }
+
+        private static ParamDef Select(string key, string label, string def, List<string> opts)
+        {
+            return new ParamDef { Key = key, Label = label, Type = "select", DefaultValue = def, Options = opts };
+        }
+
+        private static Dictionary<string, object> DefaultParams(params object[] kv)
+        {
+            Dictionary<string, object> d = new Dictionary<string, object>();
+            for (int i = 0; i + 1 < kv.Length; i += 2)
+            {
+                d[kv[i].ToString()] = kv[i + 1];
+            }
+            return d;
+        }
+
+        public static string GenerateMediaWrapperHtml(string mediaUrl, bool isVideo)
+        {
+            string tag = isVideo
+                ? "<video id='media' src='" + mediaUrl + "' autoplay loop playsinline onerror=\"window.__auraFallback('Ошибка видеофайла')\"></video>"
+                : "<img id='media' src='" + mediaUrl + "' onerror=\"window.__auraFallback('Ошибка изображения')\" />";
+
+            return @"<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8'>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000; perspective:1200px; }
+  #wrap { width:100%; height:100%; display:flex; align-items:center; justify-content:center; transition: transform 0.14s ease-out; will-change: transform; }
+  #media { width:100%; height:100%; object-fit:cover; display:block; will-change: filter; }
+  #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; display:none; }
+  #vignette { position:fixed; inset:0; pointer-events:none; z-index:6; transition: opacity 0.25s; opacity:0; }
+  #scanlines {
+    position:fixed; inset:0; pointer-events:none; z-index:7; display:none;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0.22) 0px, rgba(0,0,0,0.22) 1px, transparent 1px, transparent 3px);
+  }
+  #clockOverlay {
+    position:fixed; bottom:48px; left:64px; z-index:20; color:rgba(255,255,255,0.94);
+    font-family:'Segoe UI',sans-serif; text-shadow:0 4px 24px rgba(0,0,0,0.75);
+    pointer-events:none; display:none;
+  }
+  #clockOverlay .time { font-size:72px; font-weight:200; letter-spacing:2px; line-height:1; }
+  #clockOverlay .date { font-size:18px; opacity:0.8; margin-top:6px; text-transform:capitalize; }
+</style>
+" + CommonBridgeScript + @"
+</head>
+<body>
+<div id='wrap'>" + tag + @"</div>
+<canvas id='fx'></canvas>
+<div id='vignette'></div>
+<div id='scanlines'></div>
+<div id='clockOverlay'><div class='time' id='ct'></div><div class='date' id='cd'></div></div>
+<script>
+var media = document.getElementById('media');
+var wrap = document.getElementById('wrap');
+var fxCanvas = document.getElementById('fx');
+var fxCtx = fxCanvas.getContext('2d');
+var vigEl = document.getElementById('vignette');
+var scanEl = document.getElementById('scanlines');
+var clockEl = document.getElementById('clockOverlay');
+
+var fxLoopActive = false;
+var particles = [];
+var lastEffect = 'Нет';
+var curMouse = { x: 0.5, y: 0.5 };
+var curBass = 0;
+
+function resizeFx() {
+  fxCanvas.width = window.innerWidth;
+  fxCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeFx);
+resizeFx();
+
+function initParticles(type) {
+  particles = [];
+  if (!type || type === 'Нет') return;
+  var count = type === 'Дождь' ? 110 : (type === 'Снег' ? 85 : 55);
+  for (var i = 0; i < count; i++) {
+    particles.push({
+      x: Math.random() * fxCanvas.width,
+      y: Math.random() * fxCanvas.height,
+      r: type === 'Светлячки' ? (2 + Math.random() * 4.5) : (1.2 + Math.random() * 3.2),
+      vx: (Math.random() - 0.5) * 0.8,
+      vy: type === 'Искры' ? -(0.8 + Math.random() * 2.2) : (type === 'Дождь' ? (10 + Math.random() * 8) : (0.6 + Math.random() * 1.6)),
+      a: 0.35 + Math.random() * 0.65,
+      ph: Math.random() * 6.28
+    });
+  }
+}
+
+function updateTransform() {
+  var p = window.__aura.params || {};
+  var baseZoom = (p.zoom !== undefined ? p.zoom : 100) / 100;
+  var scale = baseZoom;
+  var tx = 0, ty = 0, rx = 0, ry = 0;
+  if (p.parallax) {
+    var str = p.parallaxStrength !== undefined ? p.parallaxStrength : 22;
+    scale = baseZoom * (1.05 + (str / 400));
+    tx = (curMouse.x - 0.5) * -str;
+    ty = (curMouse.y - 0.5) * -str;
+    ry = (curMouse.x - 0.5) * (str * 0.14);
+    rx = (curMouse.y - 0.5) * -(str * 0.14);
+  }
+  if (p.audioPulse && curBass > 0.01) {
+    scale += curBass * 0.055;
+  }
+  var sx = p.flipX ? -scale : scale;
+  var glitchX = (p.audioGlitch && curBass > 0.42) ? ((Math.random() - 0.5) * curBass * 18) : 0;
+  wrap.style.transform = 'scale(' + sx.toFixed(4) + ',' + scale.toFixed(4) + ') translate3d(' + (tx + glitchX).toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+  if (p.audioGlitch && curBass > 0.45) {
+    media.style.filter = 'brightness(' + (p.brightness || 100) + '%) contrast(' + ((p.contrast || 100) + 25) + '%) saturate(' + ((p.saturation || 100) + 35) + '%) hue-rotate(' + (((p.hue || 0) + Math.round(curBass * 28)) % 360) + 'deg) blur(' + (p.blur || 0) + 'px)';
+  }
+}
+
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+function updateClock() {
+  if (clockEl.style.display === 'none') return;
+  var now = new Date();
+  document.getElementById('ct').textContent = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+  try {
+    document.getElementById('cd').textContent = now.toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'});
+  } catch(e) {
+    document.getElementById('cd').textContent = pad2(now.getDate()) + '.' + pad2(now.getMonth()+1) + '.' + now.getFullYear();
+  }
+}
+
+function fxLoop(now) {
+  if (!fxLoopActive) return;
+  window.__aura.rafId = requestAnimationFrame(fxLoop);
+  if (!window.__auraShouldRender(now)) return;
+
+  var p = window.__aura.params || {};
+  var w = fxCanvas.width, h = fxCanvas.height;
+  fxCtx.clearRect(0, 0, w, h);
+
+  var eff = p.particleEffect || 'Нет';
+  var wind = (curMouse.x - 0.5) * 2.2;
+  if (eff !== 'Нет') {
+    for (var i = 0; i < particles.length; i++) {
+      var pt = particles[i];
+      pt.ph += 0.03;
+      if (eff === 'Снег') {
+        pt.x += pt.vx + Math.sin(pt.ph) * 0.6 + wind * 0.5;
+        pt.y += pt.vy;
+        if (pt.y > h) { pt.y = -6; pt.x = Math.random() * w; }
+        fxCtx.fillStyle = 'rgba(255,255,255,' + pt.a + ')';
+        fxCtx.beginPath(); fxCtx.arc(pt.x, pt.y, pt.r, 0, 6.283); fxCtx.fill();
+      } else if (eff === 'Дождь') {
+        pt.x += -2.5 + wind * 1.2;
+        pt.y += pt.vy;
+        if (pt.y > h) { pt.y = -20; pt.x = Math.random() * (w + 100); }
+        fxCtx.strokeStyle = 'rgba(0,240,255,' + (pt.a * 0.55) + ')';
+        fxCtx.lineWidth = 1.2;
+        fxCtx.beginPath(); fxCtx.moveTo(pt.x, pt.y); fxCtx.lineTo(pt.x - 4, pt.y + 18); fxCtx.stroke();
+      } else if (eff === 'Искры') {
+        pt.x += Math.sin(pt.ph) * 1.1 + wind * 0.4;
+        pt.y += pt.vy * (1 + curBass);
+        if (pt.y < -10) { pt.y = h + 10; pt.x = Math.random() * w; }
+        fxCtx.fillStyle = 'rgba(255,' + Math.floor(110 + pt.a * 110) + ',40,' + pt.a + ')';
+        fxCtx.beginPath(); fxCtx.arc(pt.x, pt.y, pt.r, 0, 6.283); fxCtx.fill();
+      } else if (eff === 'Светлячки') {
+        pt.x += Math.cos(pt.ph * 0.7) * 0.8 + wind * 0.25;
+        pt.y += Math.sin(pt.ph * 0.9) * 0.6;
+        if (pt.x < 0) pt.x = w; if (pt.x > w) pt.x = 0;
+        if (pt.y < 0) pt.y = h; if (pt.y > h) pt.y = 0;
+        var glowA = 0.25 + 0.75 * Math.abs(Math.sin(pt.ph));
+        fxCtx.fillStyle = 'rgba(130,245,255,' + (glowA * 0.75) + ')';
+        fxCtx.beginPath(); fxCtx.arc(pt.x, pt.y, pt.r + curBass * 3, 0, 6.283); fxCtx.fill();
+      } else if (eff === 'Сакура') {
+        pt.x += 0.9 + Math.sin(pt.ph) * 0.9 + wind * 0.6;
+        pt.y += pt.vy * 0.9;
+        if (pt.y > h || pt.x > w + 20) { pt.y = -10; pt.x = Math.random() * w; }
+        fxCtx.save();
+        fxCtx.translate(pt.x, pt.y);
+        fxCtx.rotate(pt.ph);
+        fxCtx.fillStyle = 'rgba(255,175,205,' + pt.a + ')';
+        fxCtx.beginPath(); fxCtx.ellipse(0, 0, pt.r * 1.8, pt.r * 0.9, 0, 0, 6.283); fxCtx.fill();
+        fxCtx.restore();
+      }
+      if (pt.x < -30) pt.x = w + 20;
+      if (pt.x > w + 30) pt.x = -20;
+    }
+  }
+
+  if (p.audioBars) {
+    var bands = (window.__aura.audio && window.__aura.audio.bands) || [];
+    var bars = 48;
+    var bw = w / bars;
+    for (var b = 0; b < bars; b++) {
+      var v = bands[b % 32] || 0;
+      var bh = Math.max(3, v * h * 0.22);
+      fxCtx.fillStyle = b % 2 === 0 ? 'rgba(0,240,255,0.72)' : 'rgba(139,92,246,0.72)';
+      fxCtx.fillRect(b * bw + 3, h - bh, Math.max(2, bw - 6), bh);
+    }
+  }
+}
+
+function applyAll() {
+  var p = window.__aura.params || {};
+  media.style.objectFit = p.fit || 'cover';
+  var br = p.brightness !== undefined ? p.brightness : 100;
+  var ct = p.contrast !== undefined ? p.contrast : 100;
+  var sat = p.saturation !== undefined ? p.saturation : 100;
+  var blur = p.blur !== undefined ? p.blur : 0;
+  var hue = p.hue !== undefined ? p.hue : 0;
+  media.style.filter = 'brightness(' + br + '%) contrast(' + ct + '%) saturate(' + sat + '%) hue-rotate(' + hue + 'deg) blur(' + blur + 'px)';
+
+  if (media.tagName === 'VIDEO') {
+    media.playbackRate = p.speed !== undefined ? p.speed : 1.0;
+    media.muted = window.__aura.muted || (p.volume !== undefined && p.volume <= 0);
+    media.volume = Math.max(0, Math.min(1, (p.volume !== undefined ? p.volume : 50) / 100));
+  }
+
+  var vig = p.vignette !== undefined ? p.vignette : 0;
+  vigEl.style.opacity = vig > 0 ? (vig / 100) : 0;
+  vigEl.style.background = 'radial-gradient(circle at center, transparent 42%, rgba(0,0,0,0.92) 100%)';
+  scanEl.style.display = p.scanlines ? 'block' : 'none';
+  clockEl.style.display = p.showClock ? 'block' : 'none';
+  updateClock();
+  updateTransform();
+
+  var eff = p.particleEffect || 'Нет';
+  if (eff !== lastEffect) {
+    lastEffect = eff;
+    initParticles(eff);
+  }
+  var needFx = (eff !== 'Нет') || !!p.audioBars;
+  fxCanvas.style.display = needFx ? 'block' : 'none';
+  if (needFx && !fxLoopActive) {
+    fxLoopActive = true;
+    requestAnimationFrame(fxLoop);
+  } else if (!needFx) {
+    fxLoopActive = false;
+  }
+}
+
+window.onAuraParams = applyAll;
+window.onAuraState = function(s) {
+  if (media.tagName === 'VIDEO') {
+    if (s.paused) media.pause(); else media.play().catch(function(){});
+    media.muted = !!s.muted || (window.__aura.params.volume !== undefined && window.__aura.params.volume <= 0);
+  }
+};
+window.onAuraMouse = function(m) {
+  curMouse = m;
+  updateTransform();
+};
+window.onAuraAudio = function(a) {
+  curBass = (a && a.bass) || 0;
+  if (window.__aura.params && (window.__aura.params.audioPulse || window.__aura.params.audioGlitch)) updateTransform();
+};
+setInterval(updateClock, 1000);
+applyAll();
+</script>
+</body>
+</html>";
+        }
+
+        private static string GetAuroraShaderHtml()
+        {
+            return @"<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#020617;display:block;}</style>
+" + CommonBridgeScript + @"
+</head><body>
+<canvas id='gl'></canvas>
+<script>
+var canvas = document.getElementById('gl');
+var gl = canvas.getContext('webgl', { powerPreference: 'low-power', antialias: false });
+if (!gl) { window.__auraFallback('WebGL недоступен'); throw new Error('No WebGL'); }
+canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); window.__auraFallback('WebGL context lost'); });
+function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; gl.viewport(0,0,canvas.width,canvas.height); }
+window.addEventListener('resize', resize); resize();
+
+var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+var fs = `
+precision highp float;
+uniform vec2 res;
+uniform float time;
+uniform vec2 mouse;
+uniform vec3 c1;
+uniform vec3 c2;
+uniform float stars;
+uniform float audio;
+
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
+float noise(vec2 p){
+  vec2 i = floor(p); vec2 f = fract(p);
+  f = f*f*(3.0-2.0*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
+}
+float fbm(vec2 p){
+  float v=0.0, a=0.5;
+  for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.02; a*=0.5; }
+  return v;
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy / res;
+  vec2 m = (mouse - 0.5) * 0.25;
+  vec3 sky = mix(vec3(0.01,0.02,0.07), vec3(0.03,0.07,0.16), uv.y);
+
+  // Stars
+  vec2 sg = uv * vec2(res.x/res.y, 1.0) * 90.0;
+  float st = hash(floor(sg));
+  if(st > 0.992) {
+    float tw = 0.5 + 0.5*sin(time*3.0 + st*100.0);
+    sky += vec3(0.8,0.9,1.0) * tw * stars * (uv.y * 0.9 + 0.1);
+  }
+
+  // Aurora ribbons
+  float t = time * 0.22;
+  vec2 p = vec2(uv.x * 2.5 + m.x, uv.y * 1.4 - 0.35 + m.y);
+  float n1 = fbm(vec2(p.x * 1.4 + t, p.y * 2.0 - t*0.5));
+  float n2 = fbm(vec2(p.x * 2.1 - t*0.7, p.y * 3.0 + n1));
+  float band = exp(-pow((uv.y - 0.55 - 0.18*sin(uv.x*3.14 + n1*3.0)) * 5.2, 2.0));
+  float rays = smoothstep(0.32, 0.78, n2) * band;
+  vec3 aur = mix(c1, c2, n1) * rays * (1.2 + audio * 1.6);
+
+  // Horizon glow
+  float hor = exp(-uv.y * 5.0) * 0.25;
+  vec3 col = sky + aur + mix(c1,c2,0.5) * hor;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+function compile(type, src){ var s = gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s; }
+var prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+gl.linkProgram(prog); gl.useProgram(prog);
+
+var buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+var loc = gl.getAttribLocation(prog, 'p');
+gl.enableVertexAttribArray(loc);
+gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+function hexToRgb(hex){
+  hex = (hex||'#00f5a0').replace('#','');
+  var n = parseInt(hex,16);
+  return [((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255];
+}
+
+var simT = 0;
+function loop(now){
+  requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params;
+  var spd = p.speed !== undefined ? p.speed : 1.0;
+  simT += 0.016 * spd;
+  gl.uniform2f(gl.getUniformLocation(prog,'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(prog,'time'), simT);
+  gl.uniform2f(gl.getUniformLocation(prog,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
+  var c1 = hexToRgb(p.color1 || '#00f5a0');
+  var c2 = hexToRgb(p.color2 || '#00d9f5');
+  gl.uniform3f(gl.getUniformLocation(prog,'c1'), c1[0], c1[1], c1[2]);
+  gl.uniform3f(gl.getUniformLocation(prog,'c2'), c2[0], c2[1], c2[2]);
+  gl.uniform1f(gl.getUniformLocation(prog,'stars'), p.stars !== undefined ? p.stars : 1.0);
+  var boost = p.audioBoost !== undefined ? p.audioBoost : 1.0;
+  gl.uniform1f(gl.getUniformLocation(prog,'audio'), (window.__aura.audio.bass || 0) * boost);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetNeonSpectrumHtml()
+        {
+            return @"<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050814;display:block;}</style>
+" + CommonBridgeScript + @"
+</head><body>
+<canvas id='c'></canvas>
+<script>
+var c = document.getElementById('c'), ctx = c.getContext('2d');
+function resize(){ c.width = window.innerWidth; c.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+
+var rot = 0;
+function loop(now){
+  requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params;
+  var a = window.__aura.audio;
+  var sens = p.sensitivity !== undefined ? p.sensitivity : 1.2;
+  var col1 = p.primaryColor || '#f43f5e';
+  var col2 = p.secondaryColor || '#38bdf8';
+  var mode = p.mode || 'Кольцо + Волны';
+  var w = c.width, h = c.height, cx = w/2, cy = h/2;
+
+  ctx.fillStyle = 'rgba(5, 8, 20, 0.28)';
+  ctx.fillRect(0, 0, w, h);
+
+  var bass = Math.min(1.5, (a.bass || 0) * sens);
+  var grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w,h)*0.55);
+  grad.addColorStop(0, 'rgba(56,189,248,' + (0.08 + bass*0.18) + ')');
+  grad.addColorStop(1, 'rgba(5,8,20,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,w,h);
+
+  var bands = a.bands || [];
+  if (mode === 'Горизонтальные бары') {
+    var count = 64, bw = w / count;
+    for(var i=0;i<count;i++){
+      var bVal = (bands[i % 32] || 0) * sens;
+      var bh = Math.max(4, bVal * h * 0.55);
+      ctx.fillStyle = i % 2 === 0 ? col1 : col2;
+      ctx.shadowColor = col1; ctx.shadowBlur = 14;
+      ctx.fillRect(i*bw + 2, h - bh, bw - 4, bh);
+    }
+    ctx.shadowBlur = 0;
+  } else {
+    rot += 0.003 + bass * 0.015;
+    var baseR = Math.min(w, h) * 0.22 + bass * 28;
+    var bars = 64;
+    ctx.save();
+    ctx.translate(cx, cy);
+    for(var i=0;i<bars;i++){
+      var ang = rot + (i / bars) * Math.PI * 2;
+      var val = (bands[i % 32] || 0) * sens;
+      var len = 12 + val * Math.min(w,h) * 0.22;
+      var x1 = Math.cos(ang) * baseR, y1 = Math.sin(ang) * baseR;
+      var x2 = Math.cos(ang) * (baseR + len), y2 = Math.sin(ang) * (baseR + len);
+      ctx.strokeStyle = i % 2 === 0 ? col1 : col2;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = col1; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    if (mode === 'Кольцо + Волны') {
+      ctx.beginPath();
+      for(var x=0;x<=w;x+=12){
+        var idx = Math.floor((x/w)*31);
+        var amp = (bands[idx] || 0) * sens * 90;
+        var y = h - 70 - Math.sin(x*0.02 + rot*6) * (10 + amp);
+        if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.strokeStyle = col2; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+  }
+
+  if (p.showClock !== false) {
+    var d = new Date();
+    var ts = d.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.font = '300 ' + Math.round(Math.min(w,h)*0.075) + 'px Segoe UI';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(ts, cx, cy);
+  }
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetMatrixHtml()
+        {
+            return @"<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#030712;display:block;}</style>
+" + CommonBridgeScript + @"
+</head><body>
+<canvas id='c'></canvas>
+<script>
+var c = document.getElementById('c'), ctx = c.getContext('2d');
+var chars = 'アイウエオカキクケコサシスセソタチツテト0123456789ABCDEFZ';
+var cols = 0, drops = [], fontSize = 18;
+function init(){
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  fontSize = window.__aura.params.density || 18;
+  cols = Math.ceil(c.width / fontSize);
+  drops = [];
+  for(var i=0;i<cols;i++) drops[i] = Math.random() * -50;
+}
+window.addEventListener('resize', init);
+window.onAuraParams = function(p){
+  if ((p.density || 18) !== fontSize) init();
+};
+init();
+
+function loop(now){
+  requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params;
+  var bg = p.bgColor || '#030712';
+  var fg = p.glyphColor || '#10b981';
+  var spd = (p.speed !== undefined ? p.speed : 1.0) * (1 + (window.__aura.audio.bass || 0) * 1.4);
+  var mx = window.__aura.mouse.x * c.width;
+  var my = window.__aura.mouse.y * c.height;
+
+  ctx.fillStyle = bg + '18';
+  ctx.fillRect(0,0,c.width,c.height);
+  ctx.font = fontSize + 'px Consolas, monospace';
+
+  for(var i=0;i<drops.length;i++){
+    var x = i * fontSize;
+    var y = drops[i] * fontSize;
+    if (p.mouseRepel !== false) {
+      var dx = x - mx, dy = y - my;
+      if (dx*dx + dy*dy < 14000) x += (dx > 0 ? 18 : -18);
+    }
+    var ch = chars[Math.floor(Math.random()*chars.length)];
+    ctx.fillStyle = Math.random() > 0.94 ? '#ffffff' : fg;
+    ctx.fillText(ch, x, y);
+    if (y > c.height && Math.random() > 0.975) drops[i] = 0;
+    drops[i] += 0.55 * spd;
+  }
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetConstellationHtml()
+        {
+            return @"<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;display:block;}</style>
+" + CommonBridgeScript + @"
+</head><body>
+<canvas id='c'></canvas>
+<script>
+var c = document.getElementById('c'), ctx = c.getContext('2d');
+var pts = [];
+function resize(){ c.width = window.innerWidth; c.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+
+function syncCount(n){
+  while(pts.length < n) pts.push({ x:Math.random()*c.width, y:Math.random()*c.height, vx:(Math.random()-0.5)*1.2, vy:(Math.random()-0.5)*1.2, r:1.5+Math.random()*2 });
+  if(pts.length > n) pts.length = n;
+}
+syncCount(90);
+
+function loop(now){
+  requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params;
+  syncCount(p.count || 90);
+  var spd = p.speed !== undefined ? p.speed : 1.0;
+  var pCol = p.particleColor || '#a78bfa';
+  var bass = window.__aura.audio.bass || 0;
+
+  var g = ctx.createLinearGradient(0,0,0,c.height);
+  g.addColorStop(0, p.bgTop || '#0f172a');
+  g.addColorStop(1, p.bgBottom || '#1e1b4b');
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,c.width,c.height);
+
+  var mx = window.__aura.mouse.x * c.width;
+  var my = window.__aura.mouse.y * c.height;
+
+  for(var i=0;i<pts.length;i++){
+    var a = pts[i];
+    a.x += a.vx * spd * (1 + bass*1.5);
+    a.y += a.vy * spd * (1 + bass*1.5);
+    if(a.x < 0 || a.x > c.width) a.vx *= -1;
+    if(a.y < 0 || a.y > c.height) a.vy *= -1;
+
+    var dm = Math.hypot(a.x - mx, a.y - my);
+    if(dm < 200){
+      a.x += (mx - a.x) * 0.01;
+      a.y += (my - a.y) * 0.01;
+    }
+
+    ctx.fillStyle = pCol;
+    ctx.beginPath();
+    ctx.arc(a.x, a.y, a.r + bass*2.5, 0, Math.PI*2);
+    ctx.fill();
+
+    for(var j=i+1;j<pts.length;j++){
+      var b = pts[j];
+      var d = Math.hypot(a.x - b.x, a.y - b.y);
+      if(d < 135){
+        ctx.strokeStyle = pCol;
+        ctx.globalAlpha = (1 - d/135) * (0.35 + bass*0.4);
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetPlasmaShaderHtml()
+        {
+            return @"<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#09090b;display:block;}</style>
+" + CommonBridgeScript + @"
+</head><body>
+<canvas id='gl'></canvas>
+<script>
+var canvas = document.getElementById('gl'), gl = canvas.getContext('webgl', { powerPreference: 'low-power', antialias: false });
+if (!gl) { window.__auraFallback('WebGL недоступен'); throw new Error('No WebGL'); }
+canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); window.__auraFallback('WebGL context lost'); });
+function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; gl.viewport(0,0,canvas.width,canvas.height); }
+window.addEventListener('resize', resize); resize();
+
+var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+var fs = `
+precision highp float;
+uniform vec2 res;
+uniform float time;
+uniform vec2 mouse;
+uniform vec3 cA;
+uniform vec3 cB;
+uniform float scale;
+uniform float audio;
+
+void main(){
+  vec2 uv = (gl_FragCoord.xy / res - 0.5) * scale;
+  uv.x *= res.x / res.y;
+  uv += (mouse - 0.5) * 0.8;
+  float t = time;
+  for(int i=1;i<5;i++){
+    float fi = float(i);
+    uv.x += 0.35 / fi * sin(fi * uv.y + t + 0.3 * fi) + audio * 0.08;
+    uv.y += 0.35 / fi * cos(fi * uv.x + t + 0.3 * (fi + 10.0));
+  }
+  float v = 0.5 + 0.5 * sin(uv.x + uv.y);
+  vec3 col = mix(cA * 0.25, cB, pow(v, 1.4));
+  col += vec3(0.08, 0.05, 0.14) * (0.5 + 0.5*cos(uv.x - uv.y));
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function compile(type, src){ var s = gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s; }
+var prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+gl.linkProgram(prog); gl.useProgram(prog);
+var buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+var loc = gl.getAttribLocation(prog, 'p');
+gl.enableVertexAttribArray(loc);
+gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+function hexToRgb(hex){
+  hex = (hex||'#6366f1').replace('#','');
+  var n = parseInt(hex,16);
+  return [((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255];
+}
+var simT = 0;
+function loop(now){
+  requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params;
+  simT += 0.016 * (p.speed !== undefined ? p.speed : 0.9);
+  gl.uniform2f(gl.getUniformLocation(prog,'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(prog,'time'), simT);
+  gl.uniform2f(gl.getUniformLocation(prog,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
+  var a = hexToRgb(p.tintA || '#6366f1');
+  var b = hexToRgb(p.tintB || '#ec4899');
+  gl.uniform3f(gl.getUniformLocation(prog,'cA'), a[0], a[1], a[2]);
+  gl.uniform3f(gl.getUniformLocation(prog,'cB'), b[0], b[1], b[2]);
+  gl.uniform1f(gl.getUniformLocation(prog,'scale'), p.scale !== undefined ? p.scale : 3.0);
+  gl.uniform1f(gl.getUniformLocation(prog,'audio'), window.__aura.audio.bass || 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetGlassHudHtml()
+        {
+            return @"<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;font-family:'Segoe UI',sans-serif;color:#fff;}
+  #bg{position:fixed;inset:0;transition:background 0.5s;}
+  .center{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .card{
+    padding:44px 72px; border-radius:28px;
+    background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12);
+    backdrop-filter:blur(24px); text-align:center; box-shadow:0 24px 80px rgba(0,0,0,0.45);
+    transition:transform 0.15s ease-out;
+  }
+  .time{font-size:92px;font-weight:200;letter-spacing:4px;line-height:1;}
+  .date{font-size:20px;opacity:0.75;margin-top:12px;text-transform:capitalize;letter-spacing:1px;}
+  .bars{display:flex;gap:4px;justify-content:center;align-items:flex-end;height:36px;margin-top:24px;}
+  .bar{width:4px;border-radius:2px;background:#38bdf8;transition:height 0.06s;}
+</style>
+" + CommonBridgeScript + @"
+</head><body>
+<div id='bg'></div>
+<div class='center'>
+  <div class='card' id='card'>
+    <div class='time' id='time'>00:00</div>
+    <div class='date' id='date'></div>
+    <div class='bars' id='bars'></div>
+  </div>
+</div>
+<script>
+var barsEl = document.getElementById('bars');
+var barEls = [];
+for(var i=0;i<24;i++){ var b=document.createElement('div'); b.className='bar'; b.style.height='4px'; barsEl.appendChild(b); barEls.push(b); }
+
+var daysRu = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+var monthsRu = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+
+function update(){
+  var p = window.__aura.params || {};
+  var bg1 = p.bg1 || '#050811', bg2 = p.bg2 || '#111827', acc = p.accent || '#00f0ff';
+  document.getElementById('bg').style.background = 'radial-gradient(circle at 30% 25%, ' + acc + '26, transparent 52%), linear-gradient(135deg,' + bg1 + ',' + bg2 + ')';
+  var now = new Date();
+  var h = now.getHours();
+  var suffix = '';
+  if (p.use24h === false) {
+    suffix = h >= 12 ? ' PM' : ' AM';
+    h = h % 12;
+    if (h === 0) h = 12;
+  }
+  var timeStr = pad2(h) + ':' + pad2(now.getMinutes()) + (p.showSeconds !== false ? ':' + pad2(now.getSeconds()) : '') + suffix;
+  document.getElementById('time').textContent = timeStr;
+  document.getElementById('date').textContent = daysRu[now.getDay()] + ', ' + now.getDate() + ' ' + monthsRu[now.getMonth()] + ' ' + now.getFullYear();
+  var bands = (window.__aura.audio && window.__aura.audio.bands) || [];
+  for(var i=0;i<barEls.length;i++){
+    barEls[i].style.background = acc;
+    barEls[i].style.height = Math.max(4, (bands[i]||0)*36) + 'px';
+  }
+}
+window.onAuraParams = update;
+window.onAuraMouse = function(m){
+  var dx = (m.x - 0.5) * 18, dy = (m.y - 0.5) * 18;
+  document.getElementById('card').style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0)';
+};
+setInterval(update, 100);
+update();
+</script></body></html>";
+        }
+
+        private static string GetSynthwaveHtml()
+        {
+            return @"<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#070312;display:block;}</style>
+" + CommonBridgeScript + @"
+</head><body>
+<canvas id='c'></canvas>
+<script>
+var c = document.getElementById('c'), ctx = c.getContext('2d');
+var stars = [];
+function resize(){
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  stars = [];
+  for(var i=0;i<110;i++) stars.push({x:Math.random()*c.width, y:Math.random()*c.height*0.52, r:0.6+Math.random()*1.6, p:Math.random()*6.28});
+}
+window.addEventListener('resize', resize); resize();
+
+var zOff = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  var bass = (window.__aura.audio && window.__aura.audio.bass) || 0;
+  var spd = p.speed !== undefined ? p.speed : 1.0;
+  var gridCol = p.gridColor || '#00f0ff';
+  var sunT = p.sunTop || '#fde047';
+  var sunB = p.sunBottom || '#f43f5e';
+  var w = c.width, h = c.height;
+  var hor = h * 0.56 + (window.__aura.mouse.y - 0.5) * 28;
+  var vx = w * 0.5 + (window.__aura.mouse.x - 0.5) * 90;
+
+  // Sky
+  var sky = ctx.createLinearGradient(0, 0, 0, hor);
+  sky.addColorStop(0, '#050214');
+  sky.addColorStop(0.55, '#190a36');
+  sky.addColorStop(1, '#3b0c4f');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, hor);
+
+  // Stars
+  for(var i=0;i<stars.length;i++){
+    var s = stars[i];
+    var tw = 0.4 + 0.6 * Math.sin(now * 0.003 + s.p);
+    ctx.fillStyle = 'rgba(255,255,255,' + tw + ')';
+    ctx.fillRect(s.x, s.y, s.r, s.r);
+  }
+
+  // Sun
+  if (p.showSun !== false) {
+    var sr = Math.min(w, h) * 0.16 + bass * 22;
+    var sy = hor - sr * 0.42;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(vx, sy, sr, 0, Math.PI*2); ctx.clip();
+    var sg = ctx.createLinearGradient(vx, sy - sr, vx, sy + sr);
+    sg.addColorStop(0, sunT); sg.addColorStop(1, sunB);
+    ctx.fillStyle = sg; ctx.fillRect(vx - sr, sy - sr, sr*2, sr*2);
+    ctx.fillStyle = '#1b0830';
+    for(var k=0;k<7;k++){
+      var ly = sy + sr * 0.1 + k * (sr * 0.13);
+      ctx.fillRect(vx - sr, ly, sr*2, 2 + k*1.5);
+    }
+    ctx.restore();
+  }
+
+  // Ground
+  var grd = ctx.createLinearGradient(0, hor, 0, h);
+  grd.addColorStop(0, '#120526');
+  grd.addColorStop(1, '#05020d');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, hor, w, h - hor);
+
+  // Horizon glow
+  ctx.strokeStyle = sunB; ctx.lineWidth = 2.5;
+  ctx.shadowColor = sunB; ctx.shadowBlur = 18 + bass * 20;
+  ctx.beginPath(); ctx.moveTo(0, hor); ctx.lineTo(w, hor); ctx.stroke();
+
+  // Perspective Grid
+  ctx.strokeStyle = gridCol;
+  ctx.shadowColor = gridCol; ctx.shadowBlur = 10;
+  ctx.lineWidth = 1.2;
+  for(var i=-14;i<=14;i++){
+    ctx.beginPath();
+    ctx.moveTo(vx + i * 28, hor);
+    ctx.lineTo(vx + i * 210, h);
+    ctx.stroke();
+  }
+
+  zOff = (zOff + 0.018 * spd * (1 + bass * 0.9)) % 1;
+  for(var j=0;j<16;j++){
+    var t = (j + zOff) / 16;
+    var y = hor + Math.pow(t, 2.35) * (h - hor);
+    ctx.globalAlpha = 0.2 + t * 0.8;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetBlackHoleShaderHtml()
+        {
+            return @"<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#020308;display:block;}</style>
+" + CommonBridgeScript + @"
+</head><body>
+<canvas id='gl'></canvas>
+<script>
+var canvas = document.getElementById('gl');
+var gl = canvas.getContext('webgl', { powerPreference: 'low-power', antialias: false });
+if (!gl) { window.__auraFallback('WebGL недоступен'); throw new Error('No WebGL'); }
+canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); window.__auraFallback('WebGL context lost'); });
+function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; gl.viewport(0,0,canvas.width,canvas.height); }
+window.addEventListener('resize', resize); resize();
+
+var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+var fs = `
+precision highp float;
+uniform vec2 res;
+uniform float time;
+uniform vec2 mouse;
+uniform vec3 cRing;
+uniform vec3 cGlow;
+uniform float radius;
+uniform float audio;
+
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 p){
+  vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
+}
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*res) / min(res.x, res.y);
+  uv -= (mouse - 0.5) * 0.14;
+  float r = length(uv);
+  float a = atan(uv.y, uv.x);
+
+  // Swirling accretion disk
+  float swirl = noise(vec2(a * 3.0 + time * 1.4, r * 12.0 - time * 1.2));
+  float swirl2 = noise(vec2(a * 6.0 - time * 2.1, r * 22.0));
+  float disk = exp(-pow((r - (radius + 0.055)) * 12.0, 2.0)) * (0.75 + 0.55 * swirl + 0.3 * swirl2);
+  float halo = exp(-abs(r - radius) * 5.2) * (0.55 + audio * 0.85);
+  float photon = exp(-pow((r - (radius + 0.008)) * 68.0, 2.0)) * (1.4 + audio * 1.2);
+
+  // Horizontal relativistic jet / disk plane
+  float plane = exp(-abs(uv.y) * 16.0) * exp(-r * 2.2) * (0.65 + 0.4 * swirl);
+
+  vec3 col = vec3(0.01, 0.015, 0.035);
+  col += cGlow * halo * 0.9;
+  col += cRing * (disk + plane * 0.9) * (1.1 + audio * 0.8);
+  col += vec3(1.0, 0.95, 0.88) * photon;
+
+  // Event horizon black core
+  float core = smoothstep(radius - 0.008, radius + 0.008, r);
+  col *= core;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function compile(type, src){ var s = gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s; }
+var prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+gl.linkProgram(prog); gl.useProgram(prog);
+var buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+var loc = gl.getAttribLocation(prog, 'p');
+gl.enableVertexAttribArray(loc);
+gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+function hexToRgb(hex){
+  hex = (hex||'#fb923c').replace('#','');
+  var n = parseInt(hex,16);
+  return [((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255];
+}
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  simT += 0.016 * (p.spin !== undefined ? p.spin : 1.0);
+  gl.uniform2f(gl.getUniformLocation(prog,'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(prog,'time'), simT);
+  gl.uniform2f(gl.getUniformLocation(prog,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
+  var rC = hexToRgb(p.ringColor || '#fb923c');
+  var gC = hexToRgb(p.glowColor || '#8b5cf6');
+  gl.uniform3f(gl.getUniformLocation(prog,'cRing'), rC[0], rC[1], rC[2]);
+  gl.uniform3f(gl.getUniformLocation(prog,'cGlow'), gC[0], gC[1], gC[2]);
+  gl.uniform1f(gl.getUniformLocation(prog,'radius'), p.radius !== undefined ? p.radius : 0.22);
+  gl.uniform1f(gl.getUniformLocation(prog,'audio'), (window.__aura.audio && window.__aura.audio.bass) || 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetStarfieldWarpHtml()
+        {
+            return @"<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#03050c;display:block;}</style>
+" + CommonBridgeScript + @"
+</head><body>
+<canvas id='c'></canvas>
+<script>
+var c = document.getElementById('c'), ctx = c.getContext('2d');
+var stars = [];
+function resize(){ c.width = window.innerWidth; c.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+
+function syncStars(n){
+  while(stars.length < n) stars.push({ x:(Math.random()-0.5)*2, y:(Math.random()-0.5)*2, z:Math.random() });
+  if(stars.length > n) stars.length = n;
+}
+syncStars(350);
+
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  syncStars(p.count || 350);
+  var bass = (window.__aura.audio && window.__aura.audio.bass) || 0;
+  var spd = (p.speed !== undefined ? p.speed : 1.2) * (0.008 + bass * 0.025);
+  var w = c.width, h = c.height;
+  var cx = w * 0.5 + (window.__aura.mouse.x - 0.5) * 160;
+  var cy = h * 0.5 + (window.__aura.mouse.y - 0.5) * 120;
+
+  ctx.fillStyle = 'rgba(3, 5, 12, 0.34)';
+  ctx.fillRect(0, 0, w, h);
+
+  var sCol = p.starColor || '#e0f2fe';
+  var tCol = p.trailColor || '#38bdf8';
+
+  for(var i=0;i<stars.length;i++){
+    var st = stars[i];
+    var prevZ = st.z;
+    st.z -= spd;
+    if(st.z <= 0.01){
+      st.x = (Math.random()-0.5)*2;
+      st.y = (Math.random()-0.5)*2;
+      st.z = 1.0;
+      prevZ = 1.0;
+    }
+    var x1 = cx + (st.x / prevZ) * (w * 0.55);
+    var y1 = cy + (st.y / prevZ) * (h * 0.55);
+    var x2 = cx + (st.x / st.z) * (w * 0.55);
+    var y2 = cy + (st.y / st.z) * (h * 0.55);
+    var alpha = Math.min(1, (1 - st.z) * 1.4);
+    ctx.strokeStyle = tCol;
+    ctx.globalAlpha = alpha * 0.75;
+    ctx.lineWidth = Math.max(0.8, (1 - st.z) * 2.6);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+    ctx.fillStyle = sCol;
+    ctx.globalAlpha = alpha;
+    ctx.fillRect(x2 - 1, y2 - 1, 2.2, 2.2);
+  }
+  ctx.globalAlpha = 1;
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetOceanShaderHtml()
+        {
+            return @"<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#03060f;display:block;}</style>
+" + CommonBridgeScript + @"
+</head><body>
+<canvas id='gl'></canvas>
+<script>
+var canvas = document.getElementById('gl');
+var gl = canvas.getContext('webgl', { powerPreference: 'low-power', antialias: false });
+if (!gl) { window.__auraFallback('WebGL недоступен'); throw new Error('No WebGL'); }
+canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); window.__auraFallback('WebGL context lost'); });
+function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; gl.viewport(0,0,canvas.width,canvas.height); }
+window.addEventListener('resize', resize); resize();
+
+var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+var fs = `
+precision highp float;
+uniform vec2 res;
+uniform float time;
+uniform vec2 mouse;
+uniform vec3 cWater;
+uniform vec3 cGlint;
+uniform float chop;
+uniform float audio;
+
+void main(){
+  vec2 uv = gl_FragCoord.xy / res;
+  float hor = 0.54 + (mouse.y - 0.5) * 0.08;
+  vec3 sky = mix(vec3(0.015, 0.03, 0.07), vec3(0.03, 0.09, 0.17), smoothstep(hor, 1.0, uv.y));
+  float moonX = 0.5 + (mouse.x - 0.5) * 0.18;
+  float moonD = length(vec2((uv.x - moonX) * (res.x/res.y), uv.y - (hor + 0.2)));
+  sky += cGlint * exp(-moonD * 8.0) * (0.45 + audio * 0.4);
+  sky += vec3(0.9, 0.96, 1.0) * smoothstep(0.055, 0.048, moonD);
+
+  if (uv.y >= hor) {
+    gl_FragColor = vec4(sky, 1.0);
+    return;
+  }
+  float depth = (hor - uv.y) / hor;
+  float z = 1.0 / (depth + 0.04);
+  float x = (uv.x - 0.5) * z * 1.4;
+  float w1 = sin(x * 1.6 + time * 1.4 + z * 0.45) * 0.5;
+  float w2 = cos(x * 2.7 - time * 1.9 + z * 0.7) * 0.35;
+  float wave = (w1 + w2) * chop;
+  float refl = exp(-abs((uv.x - moonX) + wave * 0.035) * (9.0 + depth * 12.0));
+  float shimmer = pow(max(0.0, 0.5 + 0.5 * sin(z * 2.2 - time * 2.5 + wave * 3.0)), 4.0);
+  vec3 col = mix(cWater * 0.25, cWater, 1.0 - depth * 0.7);
+  col += cGlint * refl * (0.55 + shimmer * 0.75 + audio * 0.65) * (1.0 - depth * 0.45);
+  col = mix(col, sky * 0.85, exp(-depth * 14.0));
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function compile(type, src){ var s = gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s; }
+var prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+gl.linkProgram(prog); gl.useProgram(prog);
+var buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+var loc = gl.getAttribLocation(prog, 'p');
+gl.enableVertexAttribArray(loc);
+gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+function hexToRgb(hex){
+  hex = (hex||'#38bdf8').replace('#','');
+  var n = parseInt(hex,16);
+  return [((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255];
+}
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  simT += 0.016 * (p.speed !== undefined ? p.speed : 0.8);
+  gl.uniform2f(gl.getUniformLocation(prog,'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(prog,'time'), simT);
+  gl.uniform2f(gl.getUniformLocation(prog,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
+  var wC = hexToRgb(p.waterColor || '#0c4a6e');
+  var gC = hexToRgb(p.glintColor || '#38bdf8');
+  gl.uniform3f(gl.getUniformLocation(prog,'cWater'), wC[0], wC[1], wC[2]);
+  gl.uniform3f(gl.getUniformLocation(prog,'cGlint'), gC[0], gC[1], gC[2]);
+  gl.uniform1f(gl.getUniformLocation(prog,'chop'), p.chop !== undefined ? p.chop : 1.2);
+  gl.uniform1f(gl.getUniformLocation(prog,'audio'), (window.__aura.audio && window.__aura.audio.bass) || 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetTopographyHtml()
+        {
+            return @"<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#040710;display:block;}</style>
+" + CommonBridgeScript + @"
+</head><body>
+<canvas id='gl'></canvas>
+<script>
+var canvas = document.getElementById('gl');
+var gl = canvas.getContext('webgl', { powerPreference: 'low-power', antialias: false });
+if (!gl) { window.__auraFallback('WebGL недоступен'); throw new Error('No WebGL'); }
+canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); window.__auraFallback('WebGL context lost'); });
+function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; gl.viewport(0,0,canvas.width,canvas.height); }
+window.addEventListener('resize', resize); resize();
+
+var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+var fs = `
+precision highp float;
+uniform vec2 res;
+uniform float time;
+uniform vec2 mouse;
+uniform vec3 cLine;
+uniform vec3 cBg;
+uniform float levels;
+uniform float audio;
+
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
+float noise(vec2 p){
+  vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
+}
+float fbm(vec2 p){
+  float v=0.0, a=0.5;
+  for(int i=0;i<4;i++){ v+=a*noise(p); p*=2.03; a*=0.5; }
+  return v;
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy / res;
+  vec2 p = uv * vec2(res.x/res.y, 1.0) * 2.4;
+  float md = length(uv - mouse);
+  float elev = fbm(p + vec2(time * 0.08, -time * 0.06)) + exp(-md * 5.0) * 0.22 + audio * 0.14;
+  float bands = elev * levels;
+  float line = smoothstep(0.06, 0.0, abs(fract(bands) - 0.5));
+  float major = smoothstep(0.08, 0.0, abs(fract(bands * 0.25) - 0.5));
+  vec3 col = mix(cBg, cLine, line * 0.42 + major * 0.45);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function compile(type, src){ var s = gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s; }
+var prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+gl.linkProgram(prog); gl.useProgram(prog);
+var buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+var loc = gl.getAttribLocation(prog, 'p');
+gl.enableVertexAttribArray(loc);
+gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+function hexToRgb(hex){
+  hex = (hex||'#38bdf8').replace('#','');
+  var n = parseInt(hex,16);
+  return [((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255];
+}
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  simT += 0.016 * (p.speed !== undefined ? p.speed : 0.7);
+  gl.uniform2f(gl.getUniformLocation(prog,'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(prog,'time'), simT);
+  gl.uniform2f(gl.getUniformLocation(prog,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
+  var lC = hexToRgb(p.lineColor || '#38bdf8');
+  var bC = hexToRgb(p.bgColor || '#040710');
+  gl.uniform3f(gl.getUniformLocation(prog,'cLine'), lC[0], lC[1], lC[2]);
+  gl.uniform3f(gl.getUniformLocation(prog,'cBg'), bC[0], bC[1], bC[2]);
+  gl.uniform1f(gl.getUniformLocation(prog,'levels'), p.levels !== undefined ? p.levels : 11);
+  gl.uniform1f(gl.getUniformLocation(prog,'audio'), (window.__aura.audio && window.__aura.audio.bass) || 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetIsometricWaveHtml()
+        {
+            return @"<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#040710;display:block;}</style>
+" + CommonBridgeScript + @"
+</head><body>
+<canvas id='c'></canvas>
+<script>
+var c = document.getElementById('c'), ctx = c.getContext('2d');
+function resize(){ c.width = window.innerWidth; c.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  var spd = p.speed !== undefined ? p.speed : 1.0;
+  var amp = p.height !== undefined ? p.height : 42;
+  var accent = p.topColor || '#38bdf8';
+  var bass = (window.__aura.audio && window.__aura.audio.bass) || 0;
+  simT += 0.03 * spd;
+
+  var w = c.width, h = c.height;
+  ctx.fillStyle = p.bgColor || '#040710';
+  ctx.fillRect(0, 0, w, h);
+
+  var cols = 12, rows = 12;
+  var tileW = Math.min(w, h) * 0.068;
+  var tileH = tileW * 0.52;
+  var ox = w * 0.5;
+  var oy = h * 0.5 - (rows * tileH * 0.45);
+  var mx = window.__aura.mouse.x * cols;
+  var my = window.__aura.mouse.y * rows;
+
+  for(var y=0;y<rows;y++){
+    for(var x=0;x<cols;x++){
+      var dx = x - mx, dy = y - my;
+      var md = Math.sqrt(dx*dx + dy*dy);
+      var wave = Math.sin(x * 0.55 + simT) * Math.cos(y * 0.55 + simT * 0.8);
+      var ripple = Math.exp(-md * 0.45) * 1.4;
+      var elev = (wave * 0.5 + 0.5 + ripple + bass * 0.8) * amp;
+
+      var sx = ox + (x - y) * (tileW * 0.52);
+      var sy = oy + (x + y) * (tileH * 0.52) - elev;
+
+      // Top face
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + tileW*0.5, sy + tileH*0.5);
+      ctx.lineTo(sx, sy + tileH);
+      ctx.lineTo(sx - tileW*0.5, sy + tileH*0.5);
+      ctx.closePath();
+      ctx.fillStyle = accent;
+      ctx.globalAlpha = 0.14 + Math.min(0.65, elev / (amp * 2.2));
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Left face
+      ctx.beginPath();
+      ctx.moveTo(sx - tileW*0.5, sy + tileH*0.5);
+      ctx.lineTo(sx, sy + tileH);
+      ctx.lineTo(sx, sy + tileH + elev + 30);
+      ctx.lineTo(sx - tileW*0.5, sy + tileH*0.5 + elev + 30);
+      ctx.closePath();
+      ctx.fillStyle = '#0a1224';
+      ctx.globalAlpha = 0.92;
+      ctx.fill();
+
+      // Right face
+      ctx.beginPath();
+      ctx.moveTo(sx + tileW*0.5, sy + tileH*0.5);
+      ctx.lineTo(sx, sy + tileH);
+      ctx.lineTo(sx, sy + tileH + elev + 30);
+      ctx.lineTo(sx + tileW*0.5, sy + tileH*0.5 + elev + 30);
+      ctx.closePath();
+      ctx.fillStyle = '#060b16';
+      ctx.globalAlpha = 0.96;
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetFluidInkShaderHtml()
+        {
+            return @"<!DOCTYPE html>
+<html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#040710;display:block;}</style>
+" + CommonBridgeScript + @"
+</head><body>
+<canvas id='gl'></canvas>
+<script>
+var canvas = document.getElementById('gl');
+var gl = canvas.getContext('webgl', { powerPreference: 'low-power', antialias: false });
+if (!gl) { window.__auraFallback('WebGL недоступен'); throw new Error('No WebGL'); }
+canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); window.__auraFallback('WebGL context lost'); });
+function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; gl.viewport(0,0,canvas.width,canvas.height); }
+window.addEventListener('resize', resize); resize();
+
+var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+var fs = `
+precision highp float;
+uniform vec2 res;
+uniform float time;
+uniform vec2 mouse;
+uniform vec3 cInk;
+uniform vec3 cBase;
+uniform float contrast;
+uniform float audio;
+
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
+float noise(vec2 p){
+  vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
+}
+float fbm(vec2 p){
+  float v=0.0, a=0.5;
+  for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.02; a*=0.5; }
+  return v;
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy / res;
+  vec2 p = uv * vec2(res.x/res.y, 1.0) * 2.2;
+  vec2 q = vec2(fbm(p + vec2(0.0, time * 0.14)), fbm(p + vec2(5.2, -time * 0.12)));
+  vec2 m = (mouse - 0.5) * 0.6;
+  vec2 r = vec2(fbm(p + 3.2 * q + m + vec2(1.7, 9.2) + time * 0.08),
+                fbm(p + 3.2 * q - m + vec2(8.3, 2.8) - time * 0.09));
+  float f = fbm(p + 2.8 * r);
+  float silk = pow(clamp(f * contrast, 0.0, 1.0), 2.2);
+  float ridge = smoothstep(0.45, 0.72, length(r)) * (0.45 + audio * 0.9);
+  vec3 col = mix(cBase, cInk * 0.55, silk);
+  col += cInk * ridge * 0.65;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function compile(type, src){ var s = gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s; }
+var prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+gl.linkProgram(prog); gl.useProgram(prog);
+var buf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+var loc = gl.getAttribLocation(prog, 'p');
+gl.enableVertexAttribArray(loc);
+gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+function hexToRgb(hex){
+  hex = (hex||'#38bdf8').replace('#','');
+  var n = parseInt(hex,16);
+  return [((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255];
+}
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  simT += 0.016 * (p.speed !== undefined ? p.speed : 0.75);
+  gl.uniform2f(gl.getUniformLocation(prog,'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(prog,'time'), simT);
+  gl.uniform2f(gl.getUniformLocation(prog,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
+  var iC = hexToRgb(p.inkColor || '#38bdf8');
+  var bC = hexToRgb(p.baseColor || '#040710');
+  gl.uniform3f(gl.getUniformLocation(prog,'cInk'), iC[0], iC[1], iC[2]);
+  gl.uniform3f(gl.getUniformLocation(prog,'cBase'), bC[0], bC[1], bC[2]);
+  gl.uniform1f(gl.getUniformLocation(prog,'contrast'), p.contrast !== undefined ? p.contrast : 1.3);
+  gl.uniform1f(gl.getUniformLocation(prog,'audio'), (window.__aura.audio && window.__aura.audio.bass) || 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+    }
+}

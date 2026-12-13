@@ -1,0 +1,275 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Web.Script.Serialization;
+
+namespace AuraWall
+{
+    public class ParamDef
+    {
+        public string Key { get; set; }
+        public string Label { get; set; }
+        public string Type { get; set; } // "range", "color", "toggle", "select"
+        public double Min { get; set; }
+        public double Max { get; set; }
+        public double Step { get; set; }
+        public object DefaultValue { get; set; }
+        public List<string> Options { get; set; }
+
+        public ParamDef()
+        {
+            Options = new List<string>();
+        }
+    }
+
+    public class WallpaperItem
+    {
+        public string Id { get; set; }
+        public string Title { get; set; }
+        public string Type { get; set; } // "shader", "audio", "web", "video", "image", "url", "scene"
+        public string Category { get; set; }
+        public string Author { get; set; }
+        public string Description { get; set; }
+        public string EntryPath { get; set; } // relative to DataDir/presets or absolute file/URL
+        public string AccentColor { get; set; }
+        public bool IsBuiltIn { get; set; }
+        public bool IsAudioReactive { get; set; }
+        public bool IsFavorite { get; set; }
+        public List<ParamDef> ParamSchema { get; set; }
+        public Dictionary<string, object> Params { get; set; }
+
+        public WallpaperItem()
+        {
+            ParamSchema = new List<ParamDef>();
+            Params = new Dictionary<string, object>();
+        }
+    }
+
+    public class Playlist
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public List<string> WallpaperIds { get; set; }
+        public int IntervalSeconds { get; set; }
+        public bool Shuffle { get; set; }
+
+        public Playlist()
+        {
+            WallpaperIds = new List<string>();
+            IntervalSeconds = 300;
+        }
+    }
+
+    public class ClockSettings
+    {
+        public bool Enabled { get; set; }
+        public string Style { get; set; } // "minimal", "glass", "neon", "poster"
+        public string Font { get; set; }  // "Segoe UI", "Cascadia Mono", "Impact", "Georgia"
+        public int FontSize { get; set; } // 36..140
+        public string Position { get; set; } // "center", "top-center", "bottom-left", "bottom-right", "top-left", "top-right"
+        public string TextColor { get; set; }
+        public string GlowColor { get; set; }
+        public int GlowStrength { get; set; } // 0..40
+        public int Opacity { get; set; } // 20..100
+        public bool Use24h { get; set; }
+        public bool ShowSeconds { get; set; }
+        public bool ShowDate { get; set; }
+        public bool GlassBackdrop { get; set; }
+
+        public ClockSettings()
+        {
+            Enabled = false;
+            Style = "glass";
+            Font = "Segoe UI";
+            FontSize = 84;
+            Position = "center";
+            TextColor = "#ffffff";
+            GlowColor = "#00f0ff";
+            GlowStrength = 18;
+            Opacity = 95;
+            Use24h = true;
+            ShowSeconds = true;
+            ShowDate = true;
+            GlassBackdrop = true;
+        }
+    }
+
+    public class DayNightSettings
+    {
+        public bool Enabled { get; set; }
+        public int DayStartHour { get; set; }
+        public int NightStartHour { get; set; }
+        public string DayWallpaperId { get; set; }
+        public string NightWallpaperId { get; set; }
+
+        public DayNightSettings()
+        {
+            Enabled = false;
+            DayStartHour = 7;
+            NightStartHour = 20;
+            DayWallpaperId = "";
+            NightWallpaperId = "";
+        }
+    }
+
+    public class AppSettings
+    {
+        public string FullscreenAction { get; set; } // "pause", "mute", "none"
+        public bool PauseOnMaximized { get; set; }
+        public bool PauseOnBattery { get; set; }
+        public int FpsLimit { get; set; } // 0 = unlimited, 60, 30, 15
+        public bool AudioReactiveEnabled { get; set; }
+        public double AudioSensitivity { get; set; }
+        public bool StartWithWindows { get; set; }
+        public bool StartMinimized { get; set; }
+        public bool GlobalMute { get; set; }
+        public bool GlobalPause { get; set; }
+        public bool SpanMonitors { get; set; }
+        public string ActivePlaylistId { get; set; }
+        public bool PlaylistEnabled { get; set; }
+        public string UpdateSourceDir { get; set; }
+        public string UpdateManifestUrl { get; set; }
+        public string Language { get; set; }
+        public string UiTheme { get; set; } // "ice", "silver", "emerald", "amber", "crimson"
+        public bool GlobalHotkeysEnabled { get; set; }
+        public ClockSettings Clock { get; set; }
+        public DayNightSettings DayNight { get; set; }
+        public Dictionary<string, string> MonitorWallpapers { get; set; }
+
+        public AppSettings()
+        {
+            FullscreenAction = "pause";
+            PauseOnMaximized = false;
+            PauseOnBattery = true;
+            FpsLimit = 60;
+            AudioReactiveEnabled = true;
+            AudioSensitivity = 1.0;
+            StartWithWindows = false;
+            StartMinimized = false;
+            GlobalMute = false;
+            GlobalPause = false;
+            SpanMonitors = false;
+            ActivePlaylistId = "";
+            PlaylistEnabled = false;
+            UpdateSourceDir = @"C:\gemini wok\AuraWall";
+            UpdateManifestUrl = "";
+            Language = "ru";
+            UiTheme = "ice";
+            GlobalHotkeysEnabled = true;
+            Clock = new ClockSettings();
+            DayNight = new DayNightSettings();
+            MonitorWallpapers = new Dictionary<string, string>();
+        }
+    }
+
+    public class AppStateData
+    {
+        public AppSettings Settings { get; set; }
+        public List<WallpaperItem> Library { get; set; }
+        public List<Playlist> Playlists { get; set; }
+
+        public AppStateData()
+        {
+            Settings = new AppSettings();
+            Library = new List<WallpaperItem>();
+            Playlists = new List<Playlist>();
+        }
+    }
+
+    public static class ConfigStore
+    {
+        public static string DataDir
+        {
+            get
+            {
+                string dir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "AuraWall");
+                if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                return dir;
+            }
+        }
+
+        public static string PresetsDir
+        {
+            get
+            {
+                string dir = Path.Combine(DataDir, "presets");
+                if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                return dir;
+            }
+        }
+
+        public static string CustomScenesDir
+        {
+            get
+            {
+                string dir = Path.Combine(DataDir, "custom_scenes");
+                if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                return dir;
+            }
+        }
+
+        public static string DownloadsDir
+        {
+            get
+            {
+                string dir = Path.Combine(DataDir, "downloads");
+                if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                return dir;
+            }
+        }
+
+        public static string StateFilePath
+        {
+            get { return Path.Combine(DataDir, "state.json"); }
+        }
+
+        public static AppStateData Load()
+        {
+            try
+            {
+                if (File.Exists(StateFilePath))
+                {
+                    string json = File.ReadAllText(StateFilePath);
+                    JavaScriptSerializer ser = new JavaScriptSerializer();
+                    ser.MaxJsonLength = int.MaxValue;
+                    AppStateData data = ser.Deserialize<AppStateData>(json);
+                    if (data != null)
+                    {
+                        if (data.Settings == null) data.Settings = new AppSettings();
+                        if (data.Settings.Clock == null) data.Settings.Clock = new ClockSettings();
+                        if (data.Settings.DayNight == null) data.Settings.DayNight = new DayNightSettings();
+                        if (data.Settings.MonitorWallpapers == null) data.Settings.MonitorWallpapers = new Dictionary<string, string>();
+                        if (data.Library == null) data.Library = new List<WallpaperItem>();
+                        if (data.Playlists == null) data.Playlists = new List<Playlist>();
+                        return data;
+                    }
+                }
+            }
+            catch { }
+
+            return new AppStateData();
+        }
+
+        private static readonly object _saveLock = new object();
+
+        public static void Save(AppStateData data)
+        {
+            lock (_saveLock)
+            {
+                try
+                {
+                    JavaScriptSerializer ser = new JavaScriptSerializer();
+                    ser.MaxJsonLength = int.MaxValue;
+                    string json = ser.Serialize(data);
+                    string tmpPath = StateFilePath + ".tmp";
+                    File.WriteAllText(tmpPath, json);
+                    File.Copy(tmpPath, StateFilePath, true);
+                    try { File.Delete(tmpPath); } catch { }
+                }
+                catch { }
+            }
+        }
+    }
+}

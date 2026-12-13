@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraWall Studio — Futuristic Glass</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Futuristic Glass Boot Splash -->
+  <div class="boot-splash" id="bootSplash">
+    <div class="boot-core">
+      <div class="boot-rings">
+        <div class="boot-ring r1"></div>
+        <div class="boot-ring r2"></div>
+        <div class="boot-ring r3"></div>
+        <div class="boot-emblem">A</div>
+      </div>
+      <div class="boot-title">A U R A W A L L</div>
+      <div class="boot-bar"><div class="boot-bar-fill" id="bootBarFill"></div></div>
+      <div class="boot-log" id="bootLog">СИНХРОНИЗАЦИЯ ЯДРА И ШЕЙДЕРОВ...</div>
+    </div>
+  </div>
+
+  <!-- Live Ambient Wallpaper Backdrop (for Spatial Liquid Glass depth & Hold-to-Peek) -->
+  <div class="ambient-stage" id="ambientStage">
+    <div class="aurora-mesh"></div>
+    <iframe id="ambientPreview" sandbox="allow-scripts allow-same-origin" tabindex="-1"></iframe>
+    <video id="ambientVideo" muted loop playsinline style="display:none;"></video>
+    <img id="ambientImg" style="display:none;" />
+    <div class="ambient-scrim" id="ambientScrim"></div>
+  </div>
+
+  <!-- Hold-to-Peek Floating Hint -->
+  <div class="peek-indicator" id="peekIndicator">ЧИСТЫЙ ПРОСМОТР — ОТПУСТИТЕ ДЛЯ ВОЗВРАТА UI</div>
+
+  <div class="app-shell launching" id="appShell">
+    <!-- Top Glass HUD Bar -->
+    <header class="topbar glass-surface">
+      <div class="brand">
+        <div class="brand-logo">
+          <span>A</span>
+          <div class="logo-ring"></div>
+        </div>
+        <div>
+          <div class="brand-title">AURAWALL <span class="hud-ver" id="appVersionBadge">v2.1.0</span></div>
+          <div class="brand-sub">NEURAL GLASS WALLPAPER ENGINE</div>
+        </div>
+      </div>
+
+      <div class="hud-telemetry" id="hudTelemetry">
+        <button class="hud-chip hud-chip-btn" id="btnFpsCycle" title="Нажмите для переключения режима производительности (Eco 15 / Balanced 30 / Ultra 60)">
+          <i class="hud-dot"></i><span id="hudFps">ULTRA · 60 FPS</span>
+        </button>
+        <span class="hud-chip" id="hudRes">1920×1080</span>
+        <span class="hud-chip" id="hudRam" title="Потребление ОЗУ процессом AuraWall">RAM —</span>
+        <span class="hud-chip hud-chip-accent"><span class="island-eq"><i></i><i></i><i></i></span><span id="hudAudio">WASAPI</span></span>
+      </div>
+
+      <div class="topbar-controls">
+        <select id="monitorSelect" class="select-pill" title="Целевой монитор"></select>
+        <button class="btn btn-ghost btn-peek" id="btnPeek" title="Удерживайте (или зажмите Пробел) для скрытия интерфейса" data-i18n="peekBtn">👁 Просмотр</button>
+        <button class="btn btn-primary" id="btnImportFile" data-i18n="importBtn">+ Импорт</button>
+        <button class="btn btn-ghost" id="btnImportUrl">+ URL</button>
+        <div class="divider-v"></div>
+        <button class="btn btn-icon" id="btnPause" title="Пауза / Продолжить">⏸</button>
+        <button class="btn btn-icon" id="btnMute" title="Звук вкл/выкл">🔊</button>
+        <button class="btn btn-icon" id="btnNext" title="Следующие обои">⏭</button>
+        <button class="btn btn-icon" id="btnRandom" title="Случайные обои">🎲</button>
+        <button class="btn btn-icon" id="btnReattach" title="Перепривязать к рабочему столу">🖥</button>
+        <button class="btn btn-icon" id="btnQuickUpdate" title="Обновить AuraWall в 1 клик">🔄</button>
+      </div>
+    </header>
+
+    <div class="main-body">
+      <!-- Left Glass Rail -->
+      <aside class="sidebar glass-surface">
+        <div class="nav-group-label" data-i18n="navTitle">НАВИГАЦИЯ</div>
+        <div class="nav-list" id="navList">
+          <div class="nav-glider" id="navGlider"></div>
+          <button class="nav-item active" data-tab="library">
+            <span class="nav-ico">◈</span> <span data-i18n="navLibrary">Библиотека</span>
+            <span class="nav-count" id="navLibCount">0</span>
+          </button>
+          <button class="nav-item" data-tab="catalog">
+            <span class="nav-ico">🌐</span> <span data-i18n="navCatalog">Сайты обоев</span>
+          </button>
+          <button class="nav-item" data-tab="clock">
+            <span class="nav-ico">🕒</span> <span data-i18n="navClock">Часы (HUD)</span>
+          </button>
+          <button class="nav-item" data-tab="editor">
+            <span class="nav-ico">✦</span> <span data-i18n="navEditor">Редактор сцен</span>
+          </button>
+          <button class="nav-item" data-tab="playlists">
+            <span class="nav-ico">⟐</span> <span data-i18n="navPlaylists">Плейлисты</span>
+          </button>
+          <button class="nav-item" data-tab="settings">
+            <span class="nav-ico">⚙</span> <span data-i18n="navSettings">Настройки</span>
+          </button>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="status-pill" id="statusPill">
+            <span class="dot"></span>
+            <span id="statusText">Движок активен</span>
+          </div>
+          <div class="shortcut-hint">Зажмите <kbd>Space</kbd> для чистого предпросмотра</div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="content">
+        <!-- TAB: LIBRARY -->
+        <section id="tab-library" class="tab-panel active">
+          <div class="toolbar glass-bar">
+            <input type="text" id="searchInput" class="search-box" placeholder="Поиск обоев, шейдеров, видео..." />
+            <div class="filter-pills" id="categoryPills"></div>
+            <select id="sortSelect" class="select-pill" style="margin-left:auto;" title="Сортировка">
+              <option value="default">По умолчанию</option>
+              <option value="fav">★ Сначала избранные</option>
+              <option value="name">По названию (А–Я)</option>
+              <option value="type">По типу</option>
+            </select>
+            <div class="density-group" id="densityGroup" title="Размер карточек">
+              <button class="density-btn" data-size="sm">S</button>
+              <button class="density-btn active" data-size="md">M</button>
+              <button class="density-btn" data-size="lg">L</button>
+            </div>
+          </div>
+          <div class="wallpaper-grid" id="wallpaperGrid">
+            <!-- Futuristic loading skeletons on initial paint -->
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+          </div>
+        </section>
+
+        <!-- TAB: WEB CATALOG -->
+        <section id="tab-catalog" class="tab-panel">
+          <div class="card-panel glass-surface" style="max-width: 960px;">
+            <div class="panel-kicker">NATIVE WEB STORE · AUTO-INSTALL</div>
+            <h2 data-i18n="catTitle">Установка обоев с сайтов в 1 клик</h2>
+            <p class="insp-desc" style="margin-bottom: 16px;" data-i18n="catDesc">
+              Откройте любой сайт во встроенном браузере AuraWall и нажмите Download (или кнопку «Поставить видео со страницы») — файл автоматически скачается, добавится в библиотеку и установится на рабочий стол.
+            </p>
+            <div style="display:flex; gap:10px; margin-bottom:18px;">
+              <input type="text" id="catalogCustomUrl" class="input-field" style="flex:1;" placeholder="https://..." />
+              <button class="btn btn-primary" id="btnOpenCustomCatalog" data-i18n="catOpenBtn">🌐 Открыть сайт</button>
+            </div>
+            <div class="site-grid">
+              <div class="site-card" data-url="https://moewalls.com/">
+                <div class="site-name">MoeWalls</div>
+                <div class="site-desc">Аниме, киберпанк, 4K MP4 живые обои</div>
+                <span class="site-tag">AUTO DOWNLOAD</span>
+              </div>
+              <div class="site-card" data-url="https://motionbgs.com/">
+                <div class="site-name">MotionBGs</div>
+                <div class="site-desc">Абстракции, игры, неон, пейзажи в MP4</div>
+                <span class="site-tag">AUTO DOWNLOAD</span>
+              </div>
+              <div class="site-card" data-url="https://mylivewallpapers.com/">
+                <div class="site-name">MyLiveWallpapers</div>
+                <div class="site-desc">Огромная коллекция бесплатных видео-обоев</div>
+                <span class="site-tag">AUTO DOWNLOAD</span>
+              </div>
+              <div class="site-card" data-url="https://www.desktophut.com/">
+                <div class="site-name">DesktopHut</div>
+                <div class="site-desc">Популярные HD/4K живые фоны</div>
+                <span class="site-tag">AUTO DOWNLOAD</span>
+              </div>
+              <div class="site-card" data-url="https://www.pexels.com/videos/">
+                <div class="site-name">Pexels Video</div>
+                <div class="site-desc">Кинематографичные 4K-видео без водяных знаков</div>
+                <span class="site-tag">4K FREE</span>
+              </div>
+              <div class="site-card" data-url="https://pixabay.com/videos/">
+                <div class="site-name">Pixabay Video</div>
+                <div class="site-desc">Природа, космос, лупы и фоновые видео</div>
+                <span class="site-tag">4K FREE</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: CLOCK STUDIO -->
+        <section id="tab-clock" class="tab-panel">
+          <div class="card-panel glass-surface" style="max-width: 920px;">
+            <div class="panel-kicker">GLOBAL OVERLAY · REALTIME</div>
+            <h2 data-i18n="clkTitle">Настройка часов поверх любых обоев</h2>
+            <div class="form-row">
+              <label class="toggle-label">
+                <input type="checkbox" id="clkEnabled" />
+                <span data-i18n="clkEnable">Включить часы поверх активных обоев (видео, шейдеры, фото)</span>
+              </label>
+            </div>
+            <div class="grade-pills" id="clkPresets" style="margin-bottom: 10px;">
+              <button class="grade-pill" data-preset="lockscreen">🍎 Lockscreen</button>
+              <button class="grade-pill" data-preset="glasshud">💎 Glass HUD</button>
+              <button class="grade-pill" data-preset="cybermono">⚡ Cyber Mono</button>
+              <button class="grade-pill" data-preset="poster">🎬 Giant Poster</button>
+              <button class="grade-pill" data-preset="corner">✨ Minimal Corner</button>
+            </div>
+
+            <div class="clock-preview-box" id="clockPreviewBox">
+              <div id="clockPreviewInner">
+                <div id="clkPrevTime">14:35:08</div>
+                <div id="clkPrevDate">воскресенье, 13 декабря 2026</div>
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-top: 16px;">
+              <div class="form-group">
+                <label>Стиль оформления</label>
+                <select id="clkStyle" class="select-pill">
+                  <option value="glass">Стеклянная карточка (Glass HUD)</option>
+                  <option value="neon">Неоновый киберпанк</option>
+                  <option value="minimal">Минимализм (без рамки)</option>
+                  <option value="poster">Крупный постер (жирный)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Шрифт</label>
+                <select id="clkFont" class="select-pill">
+                  <option value="Segoe UI">Segoe UI (Современный)</option>
+                  <option value="Cascadia Mono">Cascadia Mono (HUD / Код)</option>
+                  <option value="Impact">Impact (Футуризм / Постер)</option>
+                  <option value="Georgia">Georgia (Классика)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Позиция на экране</label>
+                <select id="clkPosition" class="select-pill">
+                  <option value="center">По центру</option>
+                  <option value="top-center">Сверху по центру</option>
+                  <option value="bottom-left">Снизу слева</option>
+                  <option value="bottom-right">Снизу справа</option>
+                  <option value="top-left">Сверху слева</option>
+                  <option value="top-right">Сверху справа</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-top: 8px;">
+              <div class="form-group">
+                <label>Размер шрифта: <span class="param-val" id="clkSizeVal">84px</span></label>
+                <input type="range" id="clkSize" min="36" max="140" step="2" value="84" />
+              </div>
+              <div class="form-group">
+                <label>Сила свечения: <span class="param-val" id="clkGlowVal">18px</span></label>
+                <input type="range" id="clkGlow" min="0" max="40" step="1" value="18" />
+              </div>
+              <div class="form-group">
+                <label>Прозрачность: <span class="param-val" id="clkOpacityVal">95%</span></label>
+                <input type="range" id="clkOpacity" min="20" max="100" step="5" value="95" />
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-top: 8px;">
+              <div class="form-group">
+                <label>Цвет цифр</label>
+                <input type="color" id="clkTextColor" value="#ffffff" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
+              </div>
+              <div class="form-group">
+                <label>Цвет неонового свечения</label>
+                <input type="color" id="clkGlowColor" value="#00f0ff" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
+              </div>
+            </div>
+
+            <div style="display:flex; gap:18px; flex-wrap:wrap; margin-top: 14px;">
+              <label class="toggle-label"><input type="checkbox" id="clkUse24h" checked /><span>24-часовой формат</span></label>
+              <label class="toggle-label"><input type="checkbox" id="clkShowSeconds" checked /><span>Показывать секунды</span></label>
+              <label class="toggle-label"><input type="checkbox" id="clkShowDate" checked /><span>Показывать дату</span></label>
+              <label class="toggle-label"><input type="checkbox" id="clkGlassBg" checked /><span>Стеклянная подложка (Blur)</span></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: EDITOR -->
+        <section id="tab-editor" class="tab-panel">
+          <div class="editor-header glass-bar">
+            <input type="text" id="sceneTitle" class="input-field" placeholder="Название сцены..." value="Моя интерактивная сцена" />
+            <select id="sceneTemplateSelect" class="select-pill">
+              <option value="">Новый шаблон (Canvas + Аудио)</option>
+            </select>
+            <button class="btn btn-ghost" id="btnPreviewScene">▶ Предпросмотр</button>
+            <button class="btn btn-ghost" id="btnToggleCode" title="Свернуть/развернуть код">⛶ Код</button>
+            <button class="btn btn-primary" id="btnSaveScene">💾 Сохранить и применить</button>
+          </div>
+          <div class="editor-split">
+            <textarea id="sceneCode" class="code-editor glass-surface" spellcheck="false"></textarea>
+            <div class="preview-pane glass-surface">
+              <div class="preview-label">LIVE PREVIEW · SANDBOX</div>
+              <iframe id="scenePreviewFrame" sandbox="allow-scripts"></iframe>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: PLAYLISTS -->
+        <section id="tab-playlists" class="tab-panel">
+          <div class="card-panel glass-surface">
+            <div class="panel-kicker">AUTOMATION</div>
+            <h2 data-i18n="plTitle">Автоматическое слайд-шоу (Плейлист)</h2>
+            <div class="form-row">
+              <label class="toggle-label">
+                <input type="checkbox" id="plEnabled" />
+                <span data-i18n="plEnable">Включить автосмену обоев по таймеру</span>
+              </label>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label data-i18n="plNameLbl">Название плейлиста</label>
+                <input type="text" id="plName" class="input-field" />
+              </div>
+              <div class="form-group">
+                <label data-i18n="plIntervalLbl">Интервал смены</label>
+                <select id="plInterval" class="select-pill">
+                  <option value="30">30s</option>
+                  <option value="60">1m</option>
+                  <option value="180">3m</option>
+                  <option value="300">5m</option>
+                  <option value="900">15m</option>
+                  <option value="1800">30m</option>
+                  <option value="3600">1h</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="toggle-label" style="margin-top: 26px;">
+                  <input type="checkbox" id="plShuffle" />
+                  <span data-i18n="plShuffleLbl">Случайный порядок</span>
+                </label>
+              </div>
+            </div>
+            <h3 class="sub-heading" data-i18n="plItemsLbl">Обои в плейлисте</h3>
+            <div id="plWallpapersList" class="pl-list"></div>
+            <div style="margin-top: 20px;">
+              <button class="btn btn-primary" id="btnSavePlaylist" data-i18n="plSaveBtn">Сохранить плейлист</button>
+            </div>
+          </div>
+
+          <div class="card-panel glass-surface" style="margin-top: 14px;">
+            <div class="panel-kicker">DAY / NIGHT CYCLE</div>
+            <h2>☀ День / 🌙 Ночь — Автосмена по времени суток</h2>
+            <div class="form-row">
+              <label class="toggle-label">
+                <input type="checkbox" id="dnEnabled" />
+                <span>Автоматически менять обои утром и вечером</span>
+              </label>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>☀ Дневные обои (с часа)</label>
+                <div style="display:flex; gap:8px;">
+                  <select id="dnDayWp" class="select-pill" style="flex:1;"></select>
+                  <input type="number" id="dnDayHour" class="input-field" min="0" max="23" value="7" style="width:68px;" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>🌙 Ночные обои (с часа)</label>
+                <div style="display:flex; gap:8px;">
+                  <select id="dnNightWp" class="select-pill" style="flex:1;"></select>
+                  <input type="number" id="dnNightHour" class="input-field" min="0" max="23" value="20" style="width:68px;" />
+                </div>
+              </div>
+            </div>
+            <div style="margin-top: 14px;">
+              <button class="btn btn-primary" id="btnSaveDayNight">Сохранить расписание День/Ночь</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: SETTINGS -->
+        <section id="tab-settings" class="tab-panel">
+          <div class="card-panel glass-surface">
+            <div class="panel-kicker">PERFORMANCE &amp; POWER</div>
+            <h2 data-i18n="secPerf">Производительность и Автоматизация</h2>
+            <div class="form-grid">
+              <div class="form-group">
+                <label data-i18n="lblFullscreen">При полноэкранном приложении / игре</label>
+                <select id="setFullscreen" class="select-pill">
+                  <option value="pause" data-i18n="optFsPause">Ставить на паузу (экономия GPU/CPU)</option>
+                  <option value="mute" data-i18n="optFsMute">Только отключать звук</option>
+                  <option value="none" data-i18n="optFsNone">Ничего не делать</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label data-i18n="lblFps">Ограничение FPS для шейдеров/сцен</label>
+                <select id="setFps" class="select-pill">
+                  <option value="60">60 FPS (Ultra)</option>
+                  <option value="30">30 FPS (Balanced)</option>
+                  <option value="15">15 FPS (Eco)</option>
+                  <option value="0">∞ FPS (Max)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label class="toggle-label">
+                <input type="checkbox" id="setPauseMax" />
+                <span data-i18n="lblPauseMax">Также ставить на паузу при развёрнутом окне на весь экран</span>
+              </label>
+            </div>
+            <div class="form-row">
+              <label class="toggle-label">
+                <input type="checkbox" id="setPauseBattery" />
+                <span data-i18n="lblPauseBattery">Автопауза при работе ноутбука от батареи (и при блокировке экрана)</span>
+              </label>
+            </div>
+
+            <hr class="sep" />
+            <div class="panel-kicker">AUDIO &amp; DISPLAYS</div>
+            <h2 data-i18n="secAudio">Аудио (WASAPI Loopback) и Мониторы</h2>
+            <div class="form-row">
+              <label class="toggle-label">
+                <input type="checkbox" id="setAudioEnabled" />
+                <span data-i18n="lblAudioEnable">Захватывать системный звук для аудио-реактивных обоев</span>
+              </label>
+            </div>
+            <div class="form-group" style="max-width: 340px;">
+              <label><span data-i18n="lblAudioSens">Чувствительность аудио</span>: <span id="setAudioSensVal">1.0</span>x</label>
+              <input type="range" id="setAudioSens" min="0.2" max="3.0" step="0.1" value="1.0" />
+              <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;margin-top:6px;">
+                <div id="audioPeakBar" style="height:100%;width:0%;background:var(--grad-prism);transition:width 140ms ease;"></div>
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="toggle-label">
+                <input type="checkbox" id="setSpanMonitors" />
+                <span data-i18n="lblSpanMonitors">Единые обои (клонировать на все мониторы)</span>
+              </label>
+            </div>
+            <div class="form-grid" style="margin-top: 10px;">
+              <div class="form-group">
+                <label>🎧 Фоновый амбиент-звук (WebAudio)</label>
+                <select id="ambientSoundSelect" class="select-pill">
+                  <option value="off">Выключен</option>
+                  <option value="rain">🌧 Мягкий дождь (Rain)</option>
+                  <option value="brown">🌊 Глубокий фокус (Brown Noise)</option>
+                  <option value="space">🌌 Космический дрон (Deep Space)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Громкость амбиента: <span class="param-val" id="ambientVolVal">35%</span></label>
+                <input type="range" id="ambientSoundVol" min="0" max="100" step="5" value="35" />
+              </div>
+            </div>
+
+            <hr class="sep" />
+            <div class="panel-kicker">SYSTEM &amp; LANGUAGE</div>
+            <h2 data-i18n="secSystem">Система и Язык</h2>
+            <div class="form-grid" style="margin-bottom: 14px;">
+              <div class="form-group">
+                <label data-i18n="lblLanguage">Язык интерфейса / Language</label>
+                <select id="setLanguage" class="select-pill">
+                  <option value="uk">🇺🇦 Українська</option>
+                  <option value="ru">🇷🇺 Русский</option>
+                  <option value="en">🇬🇧 English</option>
+                  <option value="pl">🇵🇱 Polski</option>
+                  <option value="de">🇩🇪 Deutsch</option>
+                  <option value="fr">🇫🇷 Français</option>
+                  <option value="es">🇪🇸 Español</option>
+                  <option value="it">🇮🇹 Italiano</option>
+                  <option value="ja">🇯🇵 日本語</option>
+                  <option value="ko">🇰🇷 한국어</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Единая тема акцента</label>
+                <select id="setUiTheme" class="select-pill">
+                  <option value="ice">❄ Glacial Ice (Голубой лёд)</option>
+                  <option value="silver">⚪ Platinum Silver (Монохром)</option>
+                  <option value="emerald">🟢 Emerald Obsidian (Изумруд)</option>
+                  <option value="amber">🟡 Solar Amber (Янтарь)</option>
+                  <option value="crimson">🔴 Crimson Edge (Кармин)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="toggle-label">
+                <input type="checkbox" id="setAutostart" />
+                <span data-i18n="lblAutostart">Запускать AuraWall автоматически вместе с Windows</span>
+              </label>
+            </div>
+            <div class="form-row">
+              <label class="toggle-label">
+                <input type="checkbox" id="setMinimized" />
+                <span data-i18n="lblMinimized">Запускать свёрнутым в системный трей</span>
+              </label>
+            </div>
+            <div class="form-row">
+              <label class="toggle-label">
+                <input type="checkbox" id="setGlobalHotkeys" checked />
+                <span>Глобальные горячие клавиши Windows: <kbd>Ctrl+Alt+P</kbd> пауза · <kbd>Ctrl+Alt+M</kbd> звук · <kbd>Ctrl+Alt+N</kbd> далее · <kbd>Ctrl+Alt+R</kbd> случайные</span>
+              </label>
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 22px;">
+              <button class="btn btn-primary" id="btnSaveSettings" data-i18n="btnSaveSettings">Применить настройки</button>
+              <button class="btn btn-ghost" id="btnExportBackup">💾 Экспорт копии</button>
+              <button class="btn btn-ghost" id="btnImportBackup">📥 Восстановить</button>
+              <button class="btn btn-ghost" id="btnImportFolder">📂 Импорт папки</button>
+              <button class="btn btn-ghost" id="btnPruneMissing">✂ Убрать битые</button>
+              <button class="btn btn-ghost" id="btnClearCache">🧹 Очистить кэш</button>
+              <button class="btn btn-ghost" id="btnOpenDataDir">📁 Папка данных</button>
+            </div>
+
+            <hr class="sep" />
+            <div class="panel-kicker">AUTO-UPDATER</div>
+            <h2 data-i18n="secUpdater">Обновление приложения</h2>
+            <div class="status-pill" id="updateStatusBox" style="margin-bottom: 14px;">
+              <span class="dot"></span>
+              <span id="updateStatusText" data-i18n="updHint">Нажмите «Проверить обновления» или обновите в 1 клик.</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label data-i18n="lblUpdateSource">Папка проекта (для локального обновления в 1 клик)</label>
+                <input type="text" id="setUpdateSource" class="input-field" placeholder="C:\gemini wok\AuraWall" />
+              </div>
+              <div class="form-group">
+                <label data-i18n="lblUpdateUrl">URL манифеста (update.json или GitHub Releases API)</label>
+                <input type="text" id="setUpdateUrl" class="input-field" placeholder="https://api.github.com/repos/.../releases/latest" />
+              </div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 12px;">
+              <button class="btn btn-ghost" id="btnCheckUpdate" data-i18n="btnCheckUpd">🔍 Проверить обновления</button>
+              <button class="btn btn-primary" id="btnLocalUpdate" data-i18n="btnLocalUpd">⚡ Обновить и перезапустить (1 клик)</button>
+              <button class="btn btn-primary" id="btnRemoteUpdate" style="display:none;" data-i18n="btnRemoteUpd">⬇ Скачать и установить</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right Glass Inspector -->
+      <aside class="inspector glass-surface" id="inspector">
+        <div class="inspector-empty" id="inspectorEmpty">
+          <div class="empty-orb">◈</div>
+          <div>Выберите обои в каталоге для предпросмотра и тонкой настройки</div>
+        </div>
+        <div id="inspectorBody" class="inspector-body" style="display:none;">
+          <div class="insp-top-row">
+            <div class="insp-badge" id="inspType">ШЕЙДЕР</div>
+            <div class="insp-size" id="inspSize">5.2 KB</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <h2 id="inspTitle" class="insp-title" style="flex:1; margin:12px 0 6px;">Название</h2>
+            <button class="btn btn-icon" id="btnRenameWp" title="Переименовать" style="width:28px;height:28px;font-size:12px;">✎</button>
+          </div>
+          <p id="inspDesc" class="insp-desc"></p>
+
+          <div class="insp-hud-specs" id="inspSpecs"></div>
+
+          <div class="insp-actions">
+            <button class="btn btn-primary full-w" id="btnApplySelected" data-i18n="btnApply">⚡ Применить обои</button>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button class="btn btn-ghost" id="btnResetParams" style="flex:1;" title="Сбросить все параметры">↺ Сброс</button>
+              <button class="btn btn-ghost" id="btnSnapshot" style="flex:1;" title="Сделать PNG-снимок активных обоев">📸 Снимок</button>
+              <button class="btn btn-ghost" id="btnRevealFile" style="flex:1; display:none;" title="Показать файл в Проводнике">📂 Файл</button>
+            </div>
+            <button class="btn btn-danger full-w" id="btnDeleteSelected" style="display:none; margin-top:8px;" data-i18n="btnDelete">Удалить из библиотеки</button>
+          </div>
+          <hr class="sep" />
+          <div class="insp-params-title" data-i18n="lblSceneParams">ПАРАМЕТРЫ СЦЕНЫ</div>
+          <div id="inspGrades" class="grade-pills" style="display:none; margin-bottom:14px;"></div>
+          <div id="inspParams"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Glass Card Context Menu -->
+  <div class="ctx-menu glass-surface" id="ctxMenu" style="display:none;">
+    <button class="ctx-item" data-act="apply">⚡ Применить обои</button>
+    <button class="ctx-item" data-act="fav">★ Избранное</button>
+    <button class="ctx-item" data-act="rename">✎ Переименовать</button>
+    <button class="ctx-item" data-act="reset">↺ Сбросить параметры</button>
+    <button class="ctx-item" data-act="reveal" id="ctxReveal">📂 Показать в Проводнике</button>
+    <div class="ctx-sep" id="ctxDelSep"></div>
+    <button class="ctx-item ctx-danger" data-act="delete" id="ctxDelete">🗑 Удалить</button>
+  </div>
+
+  <!-- Drag & Drop Overlay -->
+  <div class="drop-overlay" id="dropOverlay">
+    <div class="drop-box glass-surface">
+      <div class="drop-icon">⬇</div>
+      <div class="drop-title">Отпустите файлы для импорта</div>
+      <div class="drop-sub">MP4 · WEBM · MKV · GIF · PNG · JPG · HTML5</div>
+    </div>
+  </div>
+
+  <!-- URL Modal -->
+  <div class="modal-backdrop" id="urlModal" style="display:none;">
+    <div class="modal glass-surface">
+      <div class="panel-kicker">WEB SOURCE</div>
+      <h3>Добавить веб-страницу как обои</h3>
+      <div class="form-group">
+        <label>Название</label>
+        <input type="text" id="urlTitle" class="input-field" placeholder="Например: Three.js Shader" />
+      </div>
+      <div class="form-group">
+        <label>URL адрес</label>
+        <input type="text" id="urlAddress" class="input-field" placeholder="https://..." />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btnCancelUrl">Отмена</button>
+        <button class="btn btn-primary" id="btnConfirmUrl">Добавить</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

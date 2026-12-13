@@ -1,0 +1,865 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Win32;
+
+namespace AuraWall
+{
+    public class WallpaperEngine : IDisposable
+    {
+        public AppStateData State { get; private set; }
+        public CoreWebView2Environment WebViewEnv { get; private set; }
+        public List<WallpaperHostForm> Hosts { get; private set; }
+
+        private AudioLoopback _audio;
+        private Timer _tickTimer;
+        private Timer _ruleTimer;
+        private Timer _playlistTimer;
+        private NotifyIcon _trayIcon;
+        private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
+        private readonly Random _rng = new Random();
+
+        private Point _lastCursor;
+        private DateTime _lastMousePush = DateTime.MinValue;
+        private bool _wasAudioSilent = true;
+        private DateTime _lastPlaylistSwitch = DateTime.UtcNow;
+        private int _playlistPos = 0;
+        private int _lastDayNightPhase = -1; // 1 = day, 0 = night
+
+        private Dictionary<int, bool> _lastPaused = new Dictionary<int, bool>();
+        private Dictionary<int, bool> _lastMuted = new Dictionary<int, bool>();
+        private volatile bool _isSessionLocked;
+        private volatile bool _isSuspended;
+
+        public event Action OnStateChanged;
+        public event Action OnShowMainWindow;
+        public event Action OnExitRequested;
+
+        public WallpaperEngine()
+        {
+            Hosts = new List<WallpaperHostForm>();
+            State = ConfigStore.Load();
+            MergeBuiltInPresets();
+            EnsureDefaultPlaylist();
+        }
+
+        private void MergeBuiltInPresets()
+        {
+            List<WallpaperItem> builtIns = PresetGenerator.EnsureBuiltInPresets();
+            foreach (WallpaperItem b in builtIns)
+            {
+                WallpaperItem existing = State.Library.FirstOrDefault(x => x.Id == b.Id);
+                if (existing == null)
+                {
+                    State.Library.Add(b);
+                }
+                else
+                {
+                    existing.EntryPath = b.EntryPath;
+                    existing.ParamSchema = b.ParamSchema;
+                    existing.IsAudioReactive = b.IsAudioReactive;
+                    if (existing.Params == null) existing.Params = b.Params;
+                }
+            }
+
+            if (State.Settings.MonitorWallpapers.Count == 0 && State.Library.Count > 0)
+            {
+                State.Settings.MonitorWallpapers["0"] = State.Library[0].Id;
+            }
+
+            // Upgrade any already-imported video/image wallpapers with the new v4.0 effects schema
+            foreach (WallpaperItem w in State.Library)
+            {
+                if (w.Type == "video" || w.Type == "image")
+                {
+                    w.IsAudioReactive = true;
+                    w.ParamSchema = BuildMediaParamSchema(w.Type == "video");
+                    if (w.Params == null) w.Params = new Dictionary<string, object>();
+                    EnsureDefaultMediaParams(w.Params, w.Type == "video");
+                }
+            }
+            ConfigStore.Save(State);
+        }
+
+        private static List<ParamDef> BuildMediaParamSchema(bool isVideo)
+        {
+            List<ParamDef> list = new List<ParamDef>
+            {
+                new ParamDef { Key = "particleEffect", Label = "Погода / Частицы", Type = "select", DefaultValue = "Нет", Options = new List<string> { "Нет", "Снег", "Дождь", "Искры", "Светлячки", "Сакура" } },
+                new ParamDef { Key = "parallax", Label = "3D Параллакс от мыши", Type = "toggle", DefaultValue = true },
+                new ParamDef { Key = "parallaxStrength", Label = "Сила параллакса", Type = "range", Min = 5, Max = 45, Step = 1, DefaultValue = 22 },
+                new ParamDef { Key = "audioPulse", Label = "Аудио-пульс (бас)", Type = "toggle", DefaultValue = false },
+                new ParamDef { Key = "audioBars", Label = "Неоновый эквалайзер", Type = "toggle", DefaultValue = false },
+                new ParamDef { Key = "audioGlitch", Label = "RGB-глитч под бас", Type = "toggle", DefaultValue = false },
+                new ParamDef { Key = "vignette", Label = "Виньетка (%)", Type = "range", Min = 0, Max = 80, Step = 5, DefaultValue = 0 },
+                new ParamDef { Key = "scanlines", Label = "Кибер-сканлайны (CRT)", Type = "toggle", DefaultValue = false },
+                new ParamDef { Key = "flipX", Label = "Отразить по горизонтали", Type = "toggle", DefaultValue = false },
+                new ParamDef { Key = "hue", Label = "Сдвиг оттенка (°)", Type = "range", Min = 0, Max = 360, Step = 5, DefaultValue = 0 },
+                new ParamDef { Key = "brightness", Label = "Яркость (%)", Type = "range", Min = 20, Max = 180, Step = 5, DefaultValue = 100 },
+                new ParamDef { Key = "contrast", Label = "Контраст (%)", Type = "range", Min = 50, Max = 180, Step = 5, DefaultValue = 100 },
+                new ParamDef { Key = "saturation", Label = "Насыщенность (%)", Type = "range", Min = 0, Max = 200, Step = 5, DefaultValue = 100 },
+                new ParamDef { Key = "blur", Label = "Размытие (px)", Type = "range", Min = 0, Max = 24, Step = 1, DefaultValue = 0 },
+                new ParamDef { Key = "fit", Label = "Масштабирование", Type = "select", DefaultValue = "cover", Options = new List<string> { "cover", "contain", "fill" } },
+                new ParamDef { Key = "zoom", Label = "Зум / Кадрирование (%)", Type = "range", Min = 100, Max = 160, Step = 2, DefaultValue = 100 },
+                new ParamDef { Key = "showClock", Label = "Мини-часы поверх", Type = "toggle", DefaultValue = false }
+            };
+            if (isVideo)
+            {
+                list.Add(new ParamDef { Key = "speed", Label = "Скорость видео", Type = "range", Min = 0.25, Max = 2.0, Step = 0.05, DefaultValue = 1.0 });
+                list.Add(new ParamDef { Key = "volume", Label = "Громкость (%)", Type = "range", Min = 0, Max = 100, Step = 5, DefaultValue = 0 });
+            }
+            return list;
+        }
+
+        private static void EnsureDefaultMediaParams(Dictionary<string, object> p, bool isVideo)
+        {
+            if (!p.ContainsKey("particleEffect")) p["particleEffect"] = "Нет";
+            if (!p.ContainsKey("parallax")) p["parallax"] = true;
+            if (!p.ContainsKey("parallaxStrength")) p["parallaxStrength"] = 22;
+            if (!p.ContainsKey("audioPulse")) p["audioPulse"] = false;
+            if (!p.ContainsKey("audioBars")) p["audioBars"] = false;
+            if (!p.ContainsKey("audioGlitch")) p["audioGlitch"] = false;
+            if (!p.ContainsKey("vignette")) p["vignette"] = 0;
+            if (!p.ContainsKey("scanlines")) p["scanlines"] = false;
+            if (!p.ContainsKey("flipX")) p["flipX"] = false;
+            if (!p.ContainsKey("hue")) p["hue"] = 0;
+            if (!p.ContainsKey("fit")) p["fit"] = "cover";
+            if (!p.ContainsKey("zoom")) p["zoom"] = 100;
+            if (!p.ContainsKey("brightness")) p["brightness"] = 100;
+            if (!p.ContainsKey("contrast")) p["contrast"] = 100;
+            if (!p.ContainsKey("saturation")) p["saturation"] = 100;
+            if (!p.ContainsKey("blur")) p["blur"] = 0;
+            if (!p.ContainsKey("showClock")) p["showClock"] = false;
+            if (isVideo)
+            {
+                if (!p.ContainsKey("speed")) p["speed"] = 1.0;
+                if (!p.ContainsKey("volume")) p["volume"] = 0;
+            }
+        }
+
+        private void EnsureDefaultPlaylist()
+        {
+            if (State.Playlists.Count == 0)
+            {
+                Playlist pl = new Playlist
+                {
+                    Id = "pl_default",
+                    Name = "Избранное слайд-шоу",
+                    IntervalSeconds = 180,
+                    Shuffle = false,
+                    WallpaperIds = State.Library.Take(4).Select(x => x.Id).ToList()
+                };
+                State.Playlists.Add(pl);
+                State.Settings.ActivePlaylistId = pl.Id;
+                ConfigStore.Save(State);
+            }
+        }
+
+        public async System.Threading.Tasks.Task InitEnvironmentAsync()
+        {
+            if (WebViewEnv != null) return;
+            string udf = Path.Combine(ConfigStore.DataDir, "WebView2_Wall");
+            if (!Directory.Exists(udf)) Directory.CreateDirectory(udf);
+            CoreWebView2EnvironmentOptions opts = new CoreWebView2EnvironmentOptions(
+                "--allow-file-access-from-files --autoplay-policy=no-user-gesture-required --disable-background-networking --disable-component-update --disable-extensions --disable-sync");
+            WebViewEnv = await CoreWebView2Environment.CreateAsync(null, udf, opts);
+        }
+
+        public void StartHostsAndTimers()
+        {
+            SetupTray();
+            SpawnMonitorHosts();
+
+            _audio = new AudioLoopback();
+            if (State.Settings.AudioReactiveEnabled)
+            {
+                _audio.Start();
+            }
+
+            _tickTimer = new Timer { Interval = 33 };
+            _tickTimer.Tick += TickTimer_Tick;
+            _tickTimer.Start();
+
+            _ruleTimer = new Timer { Interval = 500 };
+            _ruleTimer.Tick += RuleTimer_Tick;
+            _ruleTimer.Start();
+
+            _playlistTimer = new Timer { Interval = 1000 };
+            _playlistTimer.Tick += PlaylistTimer_Tick;
+            _playlistTimer.Start();
+
+            SystemEvents.SessionSwitch += SystemEvents_SessionSwitch;
+            SystemEvents.PowerModeChanged += SystemEvents_PowerModeChanged;
+            SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
+
+            ApplyAutostart(State.Settings.StartWithWindows);
+        }
+
+        private void SystemEvents_DisplaySettingsChanged(object sender, EventArgs e)
+        {
+            try
+            {
+                if (Hosts.Count > 0 && Hosts[0] != null && !Hosts[0].IsDisposed)
+                {
+                    Hosts[0].BeginInvoke(new Action(delegate { SpawnMonitorHosts(); }));
+                }
+            }
+            catch { }
+        }
+
+        private void SystemEvents_SessionSwitch(object sender, SessionSwitchEventArgs e)
+        {
+            if (e.Reason == SessionSwitchReason.SessionLock || e.Reason == SessionSwitchReason.ConsoleDisconnect)
+                _isSessionLocked = true;
+            else if (e.Reason == SessionSwitchReason.SessionUnlock || e.Reason == SessionSwitchReason.ConsoleConnect)
+                _isSessionLocked = false;
+        }
+
+        private void SystemEvents_PowerModeChanged(object sender, PowerModeChangedEventArgs e)
+        {
+            if (e.Mode == PowerModes.Suspend) _isSuspended = true;
+            else if (e.Mode == PowerModes.Resume) _isSuspended = false;
+        }
+
+        private void SetupTray()
+        {
+            _trayIcon = new NotifyIcon();
+            _trayIcon.Text = "AuraWall — Живые обои";
+            try { _trayIcon.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
+            catch { _trayIcon.Icon = SystemIcons.Application; }
+            _trayIcon.Visible = true;
+            _trayIcon.DoubleClick += delegate { if (OnShowMainWindow != null) OnShowMainWindow(); };
+
+            ContextMenuStrip menu = new ContextMenuStrip();
+            menu.Items.Add("Открыть AuraWall", null, delegate { if (OnShowMainWindow != null) OnShowMainWindow(); });
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Пауза / Продолжить", null, delegate { ToggleGlobalPause(); });
+            menu.Items.Add("Без звука / Вкл. звук", null, delegate { ToggleGlobalMute(); });
+            menu.Items.Add("Следующие обои", null, delegate { NextWallpaper(); });
+            menu.Items.Add("Случайные обои", null, delegate { RandomWallpaper(); });
+            menu.Items.Add("Открыть папку загрузок", null, delegate
+            {
+                try { System.Diagnostics.Process.Start("explorer.exe", ConfigStore.DownloadsDir); } catch { }
+            });
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Перепривязать к рабочему столу", null, delegate { ReattachAll(); });
+            menu.Items.Add("Выход", null, delegate { if (OnExitRequested != null) OnExitRequested(); });
+
+            _trayIcon.ContextMenuStrip = menu;
+        }
+
+        public void SpawnMonitorHosts()
+        {
+            if (_tickTimer != null) _tickTimer.Stop();
+            if (_ruleTimer != null) _ruleTimer.Stop();
+
+            foreach (WallpaperHostForm h in Hosts)
+            {
+                if (h != null && !h.IsDisposed) h.Close();
+            }
+            Hosts.Clear();
+            _lastPaused.Clear();
+            _lastMuted.Clear();
+
+            Screen[] screens = Screen.AllScreens;
+            for (int i = 0; i < screens.Length; i++)
+            {
+                Screen scr = screens[i];
+                WallpaperHostForm host = new WallpaperHostForm(scr, i);
+                host.Show();
+
+                string key = State.Settings.SpanMonitors ? "0" : i.ToString();
+                string wpId = null;
+                if (!State.Settings.MonitorWallpapers.TryGetValue(key, out wpId))
+                {
+                    State.Settings.MonitorWallpapers.TryGetValue("0", out wpId);
+                }
+
+                WallpaperItem item = State.Library.FirstOrDefault(x => x.Id == wpId) ?? State.Library.FirstOrDefault();
+                host.InitializeAsync(
+                    WebViewEnv,
+                    item,
+                    State.Settings.GlobalPause,
+                    State.Settings.GlobalMute,
+                    State.Settings.FpsLimit,
+                    State.Settings.Clock);
+
+                Hosts.Add(host);
+            }
+
+            if (_tickTimer != null) _tickTimer.Start();
+            if (_ruleTimer != null) _ruleTimer.Start();
+        }
+
+        private void TickTimer_Tick(object sender, EventArgs e)
+        {
+            try
+            {
+                // 1. Audio spectrum broadcast (skip serialization & IPC completely when silent -> ~0% idle CPU)
+                if (State.Settings.AudioReactiveEnabled && _audio != null && _audio.IsActive)
+                {
+                    AudioData data = _audio.GetLatest();
+                    bool isSilent = data.Peak < 0.002f;
+                    if (!isSilent || !_wasAudioSilent)
+                    {
+                        _wasAudioSilent = isSilent;
+                        float sens = (float)State.Settings.AudioSensitivity;
+                        if (!isSilent && Math.Abs(sens - 1.0f) > 0.01f)
+                        {
+                            for (int i = 0; i < 32; i++) data.Bands[i] = Math.Min(1f, data.Bands[i] * sens);
+                            data.Bass = Math.Min(1f, data.Bass * sens);
+                            data.Mid = Math.Min(1f, data.Mid * sens);
+                            data.Treble = Math.Min(1f, data.Treble * sens);
+                            data.Peak = Math.Min(1f, data.Peak * sens);
+                        }
+
+                        string audioJson = _json.Serialize(new
+                        {
+                            bands = data.Bands,
+                            bass = data.Bass,
+                            mid = data.Mid,
+                            treble = data.Treble,
+                            peak = data.Peak
+                        });
+
+                        for (int i = 0; i < Hosts.Count; i++)
+                        {
+                            WallpaperHostForm h = Hosts[i];
+                            if (h != null && !h.IsDisposed && h.CurrentWallpaper != null && (h.CurrentWallpaper.IsAudioReactive || h.CurrentWallpaper.Type == "web" || h.CurrentWallpaper.Type == "scene"))
+                            {
+                                h.PushAudio(audioJson);
+                            }
+                        }
+                    }
+                }
+
+                // 2. Mouse cursor forwarding throttled to 20Hz (CSS transitions interpolate smoothly at 60-144Hz on GPU)
+                DateTime nowUtc = DateTime.UtcNow;
+                if ((nowUtc - _lastMousePush).TotalMilliseconds >= 50)
+                {
+                    Win32Desktop.POINT pt;
+                    if (Win32Desktop.GetCursorPos(out pt))
+                    {
+                        bool moved = (pt.X != _lastCursor.X || pt.Y != _lastCursor.Y);
+                        if (moved)
+                        {
+                            _lastCursor = new Point(pt.X, pt.Y);
+                            _lastMousePush = nowUtc;
+                            bool down = (Win32Desktop.GetAsyncKeyState(0x01) & 0x8000) != 0;
+                            for (int i = 0; i < Hosts.Count; i++)
+                            {
+                                WallpaperHostForm h = Hosts[i];
+                                if (h == null || h.IsDisposed) continue;
+                                Rectangle b = h.TargetScreen.Bounds;
+                                double nx = Math.Max(0.0, Math.Min(1.0, (double)(pt.X - b.Left) / Math.Max(1, b.Width)));
+                                double ny = Math.Max(0.0, Math.Min(1.0, (double)(pt.Y - b.Top) / Math.Max(1, b.Height)));
+                                h.PushMouse(nx, ny, down);
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private void RuleTimer_Tick(object sender, EventArgs e)
+        {
+            try
+            {
+                bool onBattery = State.Settings.PauseOnBattery &&
+                                 SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline;
+
+                for (int i = 0; i < Hosts.Count; i++)
+                {
+                    WallpaperHostForm h = Hosts[i];
+                    if (h == null || h.IsDisposed) continue;
+                    bool fs = false;
+                    if (State.Settings.FullscreenAction != "none")
+                    {
+                        fs = Win32Desktop.IsFullscreenAppRunning(h.TargetScreen, State.Settings.PauseOnMaximized);
+                    }
+
+                    bool paused = State.Settings.GlobalPause || _isSessionLocked || _isSuspended || onBattery || (fs && State.Settings.FullscreenAction == "pause");
+                    bool muted = State.Settings.GlobalMute || (fs && State.Settings.FullscreenAction == "mute") || paused;
+
+                    bool prevP, prevM;
+                    bool hasP = _lastPaused.TryGetValue(i, out prevP);
+                    bool hasM = _lastMuted.TryGetValue(i, out prevM);
+
+                    if (!hasP || !hasM || prevP != paused || prevM != muted)
+                    {
+                        _lastPaused[i] = paused;
+                        _lastMuted[i] = muted;
+                        h.UpdateState(paused, muted, State.Settings.FpsLimit);
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private void PlaylistTimer_Tick(object sender, EventArgs e)
+        {
+            try
+            {
+                // 1. Automatic Day / Night Wallpaper Scheduler
+                if (State.Settings.DayNight != null && State.Settings.DayNight.Enabled)
+                {
+                    int h = DateTime.Now.Hour;
+                    int dayStart = State.Settings.DayNight.DayStartHour;
+                    int nightStart = State.Settings.DayNight.NightStartHour;
+                    bool isDay = (dayStart < nightStart)
+                        ? (h >= dayStart && h < nightStart)
+                        : (h >= dayStart || h < nightStart);
+                    int phase = isDay ? 1 : 0;
+                    if (phase != _lastDayNightPhase)
+                    {
+                        _lastDayNightPhase = phase;
+                        string targetId = isDay ? State.Settings.DayNight.DayWallpaperId : State.Settings.DayNight.NightWallpaperId;
+                        if (!string.IsNullOrEmpty(targetId)) ApplyWallpaper(targetId, -1);
+                    }
+                    return;
+                }
+
+                // 2. Timed Playlist Slideshow
+                if (!State.Settings.PlaylistEnabled || string.IsNullOrEmpty(State.Settings.ActivePlaylistId))
+                    return;
+
+                Playlist pl = State.Playlists.FirstOrDefault(x => x.Id == State.Settings.ActivePlaylistId);
+                if (pl == null || pl.WallpaperIds.Count == 0) return;
+
+                if ((DateTime.UtcNow - _lastPlaylistSwitch).TotalSeconds >= Math.Max(10, pl.IntervalSeconds))
+                {
+                    _lastPlaylistSwitch = DateTime.UtcNow;
+                    string nextId;
+                    if (pl.Shuffle && pl.WallpaperIds.Count > 1)
+                    {
+                        nextId = pl.WallpaperIds[_rng.Next(pl.WallpaperIds.Count)];
+                    }
+                    else
+                    {
+                        _playlistPos = (_playlistPos + 1) % pl.WallpaperIds.Count;
+                        nextId = pl.WallpaperIds[_playlistPos];
+                    }
+                    ApplyWallpaper(nextId, -1);
+                }
+            }
+            catch { }
+        }
+
+        public void ApplyWallpaper(string wallpaperId, int monitorIndex)
+        {
+            WallpaperItem item = State.Library.FirstOrDefault(x => x.Id == wallpaperId);
+            if (item == null) return;
+
+            if (monitorIndex < 0 || State.Settings.SpanMonitors)
+            {
+                for (int i = 0; i < Hosts.Count; i++)
+                {
+                    State.Settings.MonitorWallpapers[i.ToString()] = wallpaperId;
+                    Hosts[i].LoadWallpaper(item);
+                }
+            }
+            else if (monitorIndex < Hosts.Count)
+            {
+                State.Settings.MonitorWallpapers[monitorIndex.ToString()] = wallpaperId;
+                Hosts[monitorIndex].LoadWallpaper(item);
+            }
+
+            ConfigStore.Save(State);
+            if (OnStateChanged != null) OnStateChanged();
+        }
+
+        public void UpdateClockSettings(ClockSettings clock)
+        {
+            if (clock == null) return;
+            State.Settings.Clock = clock;
+            for (int i = 0; i < Hosts.Count; i++)
+            {
+                if (Hosts[i] != null && !Hosts[i].IsDisposed)
+                {
+                    Hosts[i].UpdateClock(clock);
+                }
+            }
+            ConfigStore.Save(State);
+        }
+
+        public void UpdateWallpaperParams(string wallpaperId, Dictionary<string, object> newParams)
+        {
+            WallpaperItem item = State.Library.FirstOrDefault(x => x.Id == wallpaperId);
+            if (item == null) return;
+
+            foreach (KeyValuePair<string, object> kv in newParams)
+            {
+                item.Params[kv.Key] = kv.Value;
+            }
+
+            foreach (WallpaperHostForm h in Hosts)
+            {
+                if (h.CurrentWallpaper != null && h.CurrentWallpaper.Id == wallpaperId)
+                {
+                    h.UpdateParams(item.Params);
+                }
+            }
+
+            ConfigStore.Save(State);
+        }
+
+        public WallpaperItem ImportLocalFile(string filePath)
+        {
+            if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return null;
+            string ext = Path.GetExtension(filePath).ToLowerInvariant();
+            string name = Path.GetFileNameWithoutExtension(filePath);
+            string id = "imp_" + DateTime.UtcNow.Ticks;
+
+            string type = "image";
+            string category = "Изображения";
+            string accent = "#38bdf8";
+
+            if (ext == ".mp4" || ext == ".webm" || ext == ".mkv" || ext == ".mov" || ext == ".avi")
+            {
+                type = "video";
+                category = "Видео";
+                accent = "#f59e0b";
+            }
+            else if (ext == ".html" || ext == ".htm")
+            {
+                type = "web";
+                category = "Интерактивные";
+                accent = "#10b981";
+            }
+
+            WallpaperItem item = new WallpaperItem
+            {
+                Id = id,
+                Title = name,
+                Type = type,
+                Category = category,
+                Author = "Локальный файл",
+                Description = filePath,
+                EntryPath = filePath,
+                AccentColor = accent,
+                IsBuiltIn = false,
+                IsAudioReactive = (type == "web")
+            };
+
+            if (type == "video" || type == "image")
+            {
+                item.IsAudioReactive = true;
+                item.ParamSchema = BuildMediaParamSchema(type == "video");
+                EnsureDefaultMediaParams(item.Params, type == "video");
+            }
+
+            State.Library.Add(item);
+            ConfigStore.Save(State);
+            if (OnStateChanged != null) OnStateChanged();
+            return item;
+        }
+
+        public WallpaperItem ImportUrl(string title, string url)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return null;
+            WallpaperItem item = new WallpaperItem
+            {
+                Id = "url_" + DateTime.UtcNow.Ticks,
+                Title = string.IsNullOrWhiteSpace(title) ? url : title,
+                Type = "url",
+                Category = "Веб-сайты",
+                Author = "URL",
+                Description = url,
+                EntryPath = url,
+                AccentColor = "#6366f1",
+                IsBuiltIn = false,
+                IsAudioReactive = false
+            };
+            State.Library.Add(item);
+            ConfigStore.Save(State);
+            if (OnStateChanged != null) OnStateChanged();
+            return item;
+        }
+
+        public WallpaperItem SaveCustomScene(string id, string title, string htmlContent)
+        {
+            if (string.IsNullOrWhiteSpace(id)) id = "scene_" + DateTime.UtcNow.Ticks;
+            string filePath = Path.Combine(ConfigStore.CustomScenesDir, id + ".html");
+            File.WriteAllText(filePath, htmlContent);
+
+            WallpaperItem existing = State.Library.FirstOrDefault(x => x.Id == id);
+            if (existing == null)
+            {
+                existing = new WallpaperItem
+                {
+                    Id = id,
+                    Title = string.IsNullOrWhiteSpace(title) ? "Моя сцена" : title,
+                    Type = "scene",
+                    Category = "Редактор",
+                    Author = "Вы",
+                    Description = "Пользовательская HTML5/WebGL сцена",
+                    EntryPath = filePath,
+                    AccentColor = "#a855f7",
+                    IsBuiltIn = false,
+                    IsAudioReactive = true
+                };
+                State.Library.Add(existing);
+            }
+            else
+            {
+                existing.Title = string.IsNullOrWhiteSpace(title) ? existing.Title : title;
+                existing.EntryPath = filePath;
+            }
+
+            ConfigStore.Save(State);
+            // Reload any host currently using this scene
+            foreach (WallpaperHostForm h in Hosts)
+            {
+                if (h.CurrentWallpaper != null && h.CurrentWallpaper.Id == existing.Id)
+                {
+                    h.LoadWallpaper(existing);
+                }
+            }
+            if (OnStateChanged != null) OnStateChanged();
+            return existing;
+        }
+
+        public void DeleteWallpaper(string id)
+        {
+            WallpaperItem item = State.Library.FirstOrDefault(x => x.Id == id);
+            if (item == null || item.IsBuiltIn) return;
+            State.Library.Remove(item);
+            ConfigStore.Save(State);
+            if (OnStateChanged != null) OnStateChanged();
+        }
+
+        public void ToggleFavorite(string id)
+        {
+            WallpaperItem item = State.Library.FirstOrDefault(x => x.Id == id);
+            if (item == null) return;
+            item.IsFavorite = !item.IsFavorite;
+            ConfigStore.Save(State);
+            if (OnStateChanged != null) OnStateChanged();
+        }
+
+        public void RenameWallpaper(string id, string newTitle)
+        {
+            if (string.IsNullOrWhiteSpace(newTitle)) return;
+            WallpaperItem item = State.Library.FirstOrDefault(x => x.Id == id);
+            if (item == null) return;
+            item.Title = newTitle.Trim();
+            ConfigStore.Save(State);
+            if (OnStateChanged != null) OnStateChanged();
+        }
+
+        public int ImportFolder(string folderPath)
+        {
+            if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath)) return 0;
+            string[] exts = new string[] { ".mp4", ".webm", ".mkv", ".mov", ".avi", ".gif", ".png", ".jpg", ".jpeg", ".webp" };
+            int added = 0;
+            foreach (string file in Directory.GetFiles(folderPath))
+            {
+                string ext = Path.GetExtension(file).ToLowerInvariant();
+                if (!exts.Contains(ext)) continue;
+                bool exists = State.Library.Any(x => string.Equals(x.EntryPath, file, StringComparison.OrdinalIgnoreCase));
+                if (exists) continue;
+                if (ImportLocalFile(file) != null) added++;
+            }
+            return added;
+        }
+
+        public int PruneMissingFiles()
+        {
+            int removed = State.Library.RemoveAll(x => !x.IsBuiltIn && x.Type != "url" && (string.IsNullOrEmpty(x.EntryPath) || !File.Exists(x.EntryPath)));
+            if (removed > 0)
+            {
+                ConfigStore.Save(State);
+                if (OnStateChanged != null) OnStateChanged();
+            }
+            return removed;
+        }
+
+        public void ResetWallpaperParams(string id)
+        {
+            WallpaperItem item = State.Library.FirstOrDefault(x => x.Id == id);
+            if (item == null || item.ParamSchema == null) return;
+            item.Params = new Dictionary<string, object>();
+            foreach (ParamDef def in item.ParamSchema)
+            {
+                item.Params[def.Key] = def.DefaultValue;
+            }
+            for (int i = 0; i < Hosts.Count; i++)
+            {
+                if (Hosts[i] != null && !Hosts[i].IsDisposed && Hosts[i].CurrentWallpaper != null && Hosts[i].CurrentWallpaper.Id == id)
+                {
+                    Hosts[i].UpdateParams(item.Params);
+                }
+            }
+            ConfigStore.Save(State);
+            if (OnStateChanged != null) OnStateChanged();
+        }
+
+        public void RandomWallpaper()
+        {
+            if (State.Library.Count == 0) return;
+            string currentId = null;
+            State.Settings.MonitorWallpapers.TryGetValue("0", out currentId);
+            List<WallpaperItem> pool = State.Library.Where(x => x.Id != currentId).ToList();
+            if (pool.Count == 0) pool = State.Library;
+            WallpaperItem pick = pool[_rng.Next(pool.Count)];
+            ApplyWallpaper(pick.Id, -1);
+        }
+
+        public void UpdateSettings(AppSettings s)
+        {
+            bool audioChanged = State.Settings.AudioReactiveEnabled != s.AudioReactiveEnabled;
+            bool fpsChanged = State.Settings.FpsLimit != s.FpsLimit;
+            bool spanChanged = State.Settings.SpanMonitors != s.SpanMonitors;
+
+            State.Settings.FullscreenAction = s.FullscreenAction;
+            State.Settings.PauseOnMaximized = s.PauseOnMaximized;
+            State.Settings.PauseOnBattery = s.PauseOnBattery;
+            State.Settings.FpsLimit = s.FpsLimit;
+            State.Settings.AudioReactiveEnabled = s.AudioReactiveEnabled;
+            State.Settings.AudioSensitivity = s.AudioSensitivity;
+            State.Settings.StartWithWindows = s.StartWithWindows;
+            State.Settings.StartMinimized = s.StartMinimized;
+            State.Settings.GlobalMute = s.GlobalMute;
+            State.Settings.GlobalPause = s.GlobalPause;
+            State.Settings.SpanMonitors = s.SpanMonitors;
+            State.Settings.PlaylistEnabled = s.PlaylistEnabled;
+            State.Settings.ActivePlaylistId = s.ActivePlaylistId;
+            if (s.UpdateSourceDir != null) State.Settings.UpdateSourceDir = s.UpdateSourceDir;
+            if (s.UpdateManifestUrl != null) State.Settings.UpdateManifestUrl = s.UpdateManifestUrl;
+            if (!string.IsNullOrWhiteSpace(s.Language)) State.Settings.Language = s.Language;
+            if (!string.IsNullOrWhiteSpace(s.UiTheme)) State.Settings.UiTheme = s.UiTheme;
+            if (s.DayNight != null)
+            {
+                State.Settings.DayNight = s.DayNight;
+                _lastDayNightPhase = -1;
+            }
+            State.Settings.GlobalHotkeysEnabled = s.GlobalHotkeysEnabled;
+
+            if (audioChanged && _audio != null)
+            {
+                if (s.AudioReactiveEnabled) _audio.Start();
+                else _audio.Stop();
+            }
+
+            if (fpsChanged)
+            {
+                foreach (WallpaperHostForm h in Hosts)
+                {
+                    h.UpdateState(State.Settings.GlobalPause, State.Settings.GlobalMute, State.Settings.FpsLimit);
+                }
+            }
+
+            if (spanChanged)
+            {
+                SpawnMonitorHosts();
+            }
+
+            ApplyAutostart(s.StartWithWindows);
+            ConfigStore.Save(State);
+            if (OnStateChanged != null) OnStateChanged();
+        }
+
+        public void SavePlaylist(Playlist pl)
+        {
+            if (string.IsNullOrEmpty(pl.Id)) pl.Id = "pl_" + DateTime.UtcNow.Ticks;
+            Playlist existing = State.Playlists.FirstOrDefault(x => x.Id == pl.Id);
+            if (existing == null)
+            {
+                State.Playlists.Add(pl);
+            }
+            else
+            {
+                existing.Name = pl.Name;
+                existing.WallpaperIds = pl.WallpaperIds ?? new List<string>();
+                existing.IntervalSeconds = pl.IntervalSeconds;
+                existing.Shuffle = pl.Shuffle;
+            }
+            ConfigStore.Save(State);
+            if (OnStateChanged != null) OnStateChanged();
+        }
+
+        public float GetAudioPeak()
+        {
+            if (_audio == null || !_audio.IsActive) return 0f;
+            return Math.Min(1f, _audio.GetLatest().Peak * (float)State.Settings.AudioSensitivity);
+        }
+
+        public void ToggleGlobalPause()
+        {
+            State.Settings.GlobalPause = !State.Settings.GlobalPause;
+            ConfigStore.Save(State);
+            if (OnStateChanged != null) OnStateChanged();
+        }
+
+        public void ToggleGlobalMute()
+        {
+            State.Settings.GlobalMute = !State.Settings.GlobalMute;
+            ConfigStore.Save(State);
+            if (OnStateChanged != null) OnStateChanged();
+        }
+
+        public void NextWallpaper()
+        {
+            if (State.Library.Count == 0) return;
+            string currentId = null;
+            State.Settings.MonitorWallpapers.TryGetValue("0", out currentId);
+            int idx = State.Library.FindIndex(x => x.Id == currentId);
+            int next = (idx + 1) % State.Library.Count;
+            ApplyWallpaper(State.Library[next].Id, -1);
+        }
+
+        public void ReattachAll()
+        {
+            foreach (WallpaperHostForm h in Hosts) h.Reattach();
+        }
+
+        public void ApplyAutostart(bool enable)
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Run", true))
+                {
+                    if (key == null) return;
+                    if (enable)
+                    {
+                        string exe = Application.ExecutablePath;
+                        key.SetValue("AuraWall", "\"" + exe + "\" --minimized");
+                    }
+                    else
+                    {
+                        if (key.GetValue("AuraWall") != null)
+                            key.DeleteValue("AuraWall", false);
+                    }
+                }
+            }
+            catch { }
+        }
+
+        public void Dispose()
+        {
+            SystemEvents.SessionSwitch -= SystemEvents_SessionSwitch;
+            SystemEvents.PowerModeChanged -= SystemEvents_PowerModeChanged;
+            SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
+            if (_tickTimer != null) _tickTimer.Dispose();
+            if (_ruleTimer != null) _ruleTimer.Dispose();
+            if (_playlistTimer != null) _playlistTimer.Dispose();
+            if (_audio != null) _audio.Dispose();
+            if (_trayIcon != null)
+            {
+                _trayIcon.Visible = false;
+                _trayIcon.Dispose();
+            }
+            foreach (WallpaperHostForm h in Hosts)
+            {
+                if (!h.IsDisposed) h.Close();
+            }
+            Win32Desktop.RefreshDesktopWallpaper();
+        }
+    }
+}

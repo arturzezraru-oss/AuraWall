@@ -1,0 +1,909 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace AuraWall
+{
+    public class MainForm : Form
+    {
+        private readonly WallpaperEngine _engine;
+        private WebView2 _webView;
+        private BootOverlayControl _bootOverlay;
+        private WebCatalogForm _catalogForm;
+        private bool _uiReady;
+        private bool _allowExit;
+        private bool _initStarted;
+        private Timer _watchdogTimer;
+        private Timer _telemetryTimer;
+        private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+        public bool StartMinimizedOnLaunch { get; set; }
+
+        public MainForm(WallpaperEngine engine)
+        {
+            _engine = engine;
+            Text = "AuraWall — Live Wallpaper Studio";
+            Size = new Size(1260, 800);
+            MinimumSize = new Size(960, 620);
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.FromArgb(5, 8, 17);
+            AllowDrop = true;
+
+            try { this.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+
+            _webView = new WebView2();
+            ((ISupportInitialize)_webView).BeginInit();
+            _webView.Dock = DockStyle.Fill;
+            _webView.DefaultBackgroundColor = Color.FromArgb(5, 8, 17);
+            Controls.Add(_webView);
+            ((ISupportInitialize)_webView).EndInit();
+
+            // Instant 0ms native GDI+ loading animation while WebView2 initializes
+            _bootOverlay = new BootOverlayControl();
+            _bootOverlay.Dock = DockStyle.Fill;
+            Controls.Add(_bootOverlay);
+            _bootOverlay.BringToFront();
+
+            _engine.OnStateChanged += delegate { PushFullState(); };
+            _engine.OnShowMainWindow += delegate { ShowFromTray(); };
+            _engine.OnExitRequested += delegate { ForceExit(); };
+
+            this.HandleCreated += delegate
+            {
+                Win32Desktop.EnableDarkTitleBar(this.Handle);
+                SyncGlobalHotkeys();
+            };
+            this.Shown += MainForm_Shown;
+            this.FormClosing += MainForm_FormClosing;
+            this.VisibleChanged += MainForm_VisibilityOrResize;
+            this.Resize += MainForm_VisibilityOrResize;
+            this.DragEnter += MainForm_DragEnter;
+            this.DragDrop += MainForm_DragDrop;
+        }
+
+        private void MainForm_DragEnter(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetDataPresent(DataFormats.FileDrop))
+                e.Effect = DragDropEffects.Copy;
+        }
+
+        private void MainForm_DragDrop(object sender, DragEventArgs e)
+        {
+            try
+            {
+                string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
+                if (files != null && files.Length > 0)
+                {
+                    WallpaperItem last = null;
+                    foreach (string f in files)
+                    {
+                        last = _engine.ImportLocalFile(f);
+                    }
+                    if (last != null) _engine.ApplyWallpaper(last.Id, -1);
+                }
+            }
+            catch { }
+        }
+
+        private void MainForm_VisibilityOrResize(object sender, EventArgs e)
+        {
+            if (!_uiReady) return;
+            bool hidden = !this.Visible || this.WindowState == FormWindowState.Minimized;
+            try
+            {
+                if (_webView != null && !_webView.IsDisposed && _webView.CoreWebView2 != null)
+                {
+                    _webView.CoreWebView2.MemoryUsageTargetLevel = hidden
+                        ? CoreWebView2MemoryUsageTargetLevel.Low
+                        : CoreWebView2MemoryUsageTargetLevel.Normal;
+                }
+            }
+            catch { }
+            if (hidden) Win32Desktop.TrimMemory();
+            SendToUi(new { type = "uiVisibility", hidden = hidden });
+        }
+
+        private async void MainForm_Shown(object sender, EventArgs e)
+        {
+            Win32Desktop.EnableDarkTitleBar(this.Handle);
+            if (_initStarted) return;
+            _initStarted = true;
+
+            if (StartMinimizedOnLaunch)
+            {
+                Hide();
+            }
+
+            try
+            {
+                SetBootStatus("Инициализация среды WebView2...", 0.35f);
+                // Dedicated UI WebView2 profile so it NEVER deadlocks with desktop wallpaper hosts
+                string uiUdf = Path.Combine(ConfigStore.DataDir, "WebView2_UI");
+                if (!Directory.Exists(uiUdf)) Directory.CreateDirectory(uiUdf);
+
+                CoreWebView2EnvironmentOptions opts = new CoreWebView2EnvironmentOptions(
+                    "--allow-file-access-from-files --disable-background-networking --disable-component-update --disable-extensions --disable-sync");
+                CoreWebView2Environment uiEnv = await CoreWebView2Environment.CreateAsync(null, uiUdf, opts);
+                SetBootStatus("Запуск графического ядра...", 0.65f);
+                await _webView.EnsureCoreWebView2Async(uiEnv);
+
+                _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+                _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
+                _webView.CoreWebView2.Settings.IsZoomControlEnabled = false;
+
+                string uiDir = ResolveUiDirectory();
+                string indexPath = Path.Combine(uiDir, "index.html");
+
+                _webView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
+                _webView.CoreWebView2.ProcessFailed += delegate(object s, CoreWebView2ProcessFailedEventArgs args)
+                {
+                    Program.LogError("MainForm WebView2 ProcessFailed: " + args.ProcessFailedKind);
+                    try { BeginInvoke(new Action(delegate { LoadInlineFallbackUi(); })); } catch { }
+                };
+                _webView.CoreWebView2.NavigationCompleted += delegate(object s, CoreWebView2NavigationCompletedEventArgs args)
+                {
+                    if (args.IsSuccess)
+                    {
+                        _uiReady = true;
+                        if (_watchdogTimer != null) _watchdogTimer.Stop();
+                        SetBootStatus("Готово", 1.0f);
+                        DismissBootOverlay();
+                        PushFullState();
+                    }
+                    else
+                    {
+                        LoadInlineFallbackUi();
+                    }
+                };
+
+                // Watchdog: if file:/// doesn't complete within 2.5s, load inline HTML directly
+                _watchdogTimer = new Timer { Interval = 2500 };
+                _watchdogTimer.Tick += delegate
+                {
+                    _watchdogTimer.Stop();
+                    if (!_uiReady && _webView.CoreWebView2 != null)
+                    {
+                        LoadInlineFallbackUi();
+                    }
+                };
+                _watchdogTimer.Start();
+
+                if (File.Exists(indexPath))
+                {
+                    _webView.CoreWebView2.Navigate(new Uri(indexPath).AbsoluteUri);
+                }
+                else
+                {
+                    LoadInlineFallbackUi();
+                }
+
+                // Defer desktop WebView2 hosts by 450ms so the UI splash reveal renders at locked 60 FPS
+                await System.Threading.Tasks.Task.Delay(450);
+                if (!IsDisposed)
+                {
+                    await _engine.InitEnvironmentAsync();
+                    _engine.StartHostsAndTimers();
+
+                    _telemetryTimer = new Timer { Interval = 1000 };
+                    _telemetryTimer.Tick += delegate
+                    {
+                        if (_uiReady && !IsDisposed && Visible && WindowState != FormWindowState.Minimized)
+                        {
+                            try
+                            {
+                                long mb = System.Diagnostics.Process.GetCurrentProcess().WorkingSet64 / 1048576L;
+                                float peak = _engine.GetAudioPeak();
+                                SendToUi(new { type = "telemetry", ramMb = mb, audioPeak = peak });
+                            }
+                            catch { }
+                        }
+                    };
+                    _telemetryTimer.Start();
+                }
+            }
+            catch (Exception ex)
+            {
+                Program.LogError("MainForm_Shown: " + ex);
+                MessageBox.Show("WebView2 UI error: " + ex.Message, "AuraWall", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private string ResolveUiDirectory()
+        {
+            string localUi = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ui");
+            if (Directory.Exists(localUi) && File.Exists(Path.Combine(localUi, "index.html")))
+                return localUi;
+
+            string parentUi = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..\\ui"));
+            if (Directory.Exists(parentUi) && File.Exists(Path.Combine(parentUi, "index.html")))
+                return parentUi;
+
+            string appDataUi = Path.Combine(ConfigStore.DataDir, "ui");
+            if (!Directory.Exists(appDataUi)) Directory.CreateDirectory(appDataUi);
+            ExtractUiResource("ui.index.html", Path.Combine(appDataUi, "index.html"));
+            ExtractUiResource("ui.styles.css", Path.Combine(appDataUi, "styles.css"));
+            ExtractUiResource("ui.app.js", Path.Combine(appDataUi, "app.js"));
+            return appDataUi;
+        }
+
+        private void LoadInlineFallbackUi()
+        {
+            try
+            {
+                string html = ReadEmbeddedText("ui.index.html");
+                string css = ReadEmbeddedText("ui.styles.css");
+                string js = ReadEmbeddedText("ui.app.js");
+                if (string.IsNullOrEmpty(html)) return;
+                html = html.Replace("<link rel=\"stylesheet\" href=\"styles.css\" />", "<style>" + css + "</style>");
+                html = html.Replace("<script src=\"app.js\"></script>", "<script>" + js + "</script>");
+                _webView.CoreWebView2.NavigateToString(html);
+            }
+            catch (Exception ex)
+            {
+                Program.LogError("LoadInlineFallbackUi: " + ex);
+            }
+        }
+
+        private static string ReadEmbeddedText(string resName)
+        {
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(resName))
+            {
+                if (s == null) return "";
+                using (StreamReader sr = new StreamReader(s, Encoding.UTF8))
+                {
+                    return sr.ReadToEnd();
+                }
+            }
+        }
+
+        private static void ExtractUiResource(string resName, string destPath)
+        {
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(resName))
+            {
+                if (s != null)
+                {
+                    using (FileStream fs = File.Create(destPath))
+                    {
+                        s.CopyTo(fs);
+                    }
+                }
+            }
+        }
+
+        private void CoreWebView2_WebMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            try
+            {
+                string raw = e.TryGetWebMessageAsString();
+                Dictionary<string, object> msg = _json.Deserialize<Dictionary<string, object>>(raw);
+                if (msg == null || !msg.ContainsKey("action")) return;
+
+                string action = Convert.ToString(msg["action"]);
+                switch (action)
+                {
+                    case "getState":
+                        PushFullState();
+                        break;
+
+                    case "applyWallpaper":
+                        string wpId = Convert.ToString(msg["wallpaperId"]);
+                        int monIdx = msg.ContainsKey("monitorIndex") ? Convert.ToInt32(msg["monitorIndex"]) : -1;
+                        _engine.ApplyWallpaper(wpId, monIdx);
+                        break;
+
+                    case "updateParams":
+                        string pWpId = Convert.ToString(msg["wallpaperId"]);
+                        Dictionary<string, object> pDict = msg["params"] as Dictionary<string, object>;
+                        if (pDict != null) _engine.UpdateWallpaperParams(pWpId, pDict);
+                        break;
+
+                    case "importFiles":
+                        using (OpenFileDialog ofd = new OpenFileDialog())
+                        {
+                            ofd.Multiselect = true;
+                            ofd.Title = "Импорт обоев (Видео, Изображения, GIF, HTML5)";
+                            ofd.Filter = "Все поддерживаемые|*.mp4;*.webm;*.mkv;*.mov;*.avi;*.gif;*.png;*.jpg;*.jpeg;*.webp;*.html;*.htm|Видео|*.mp4;*.webm;*.mkv;*.mov;*.avi|Изображения и GIF|*.gif;*.png;*.jpg;*.jpeg;*.webp|HTML5 / WebGL|*.html;*.htm";
+                            if (ofd.ShowDialog(this) == DialogResult.OK)
+                            {
+                                WallpaperItem last = null;
+                                foreach (string f in ofd.FileNames)
+                                {
+                                    last = _engine.ImportLocalFile(f);
+                                }
+                                if (last != null) _engine.ApplyWallpaper(last.Id, -1);
+                            }
+                        }
+                        break;
+
+                    case "importUrl":
+                        string uTitle = msg.ContainsKey("title") ? Convert.ToString(msg["title"]) : "";
+                        string uUrl = msg.ContainsKey("url") ? Convert.ToString(msg["url"]) : "";
+                        WallpaperItem urlItem = _engine.ImportUrl(uTitle, uUrl);
+                        if (urlItem != null) _engine.ApplyWallpaper(urlItem.Id, -1);
+                        break;
+
+                    case "deleteWallpaper":
+                        _engine.DeleteWallpaper(Convert.ToString(msg["id"]));
+                        break;
+
+                    case "toggleFavorite":
+                        _engine.ToggleFavorite(Convert.ToString(msg["id"]));
+                        break;
+
+                    case "resetParams":
+                        _engine.ResetWallpaperParams(Convert.ToString(msg["id"]));
+                        break;
+
+                    case "revealFile":
+                        string rfId = Convert.ToString(msg["id"]);
+                        WallpaperItem rfItem = _engine.State.Library.Find(x => x.Id == rfId);
+                        if (rfItem != null && !string.IsNullOrEmpty(rfItem.EntryPath) && File.Exists(rfItem.EntryPath))
+                        {
+                            try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + rfItem.EntryPath + "\""); } catch { }
+                        }
+                        break;
+
+                    case "randomWallpaper":
+                        _engine.RandomWallpaper();
+                        break;
+
+                    case "renameWallpaper":
+                        _engine.RenameWallpaper(
+                            Convert.ToString(msg["id"]),
+                            msg.ContainsKey("title") ? Convert.ToString(msg["title"]) : "");
+                        break;
+
+                    case "exportBackup":
+                        using (SaveFileDialog sfd = new SaveFileDialog())
+                        {
+                            sfd.Title = "Экспорт резервной копии AuraWall";
+                            sfd.Filter = "AuraWall Backup (*.json)|*.json";
+                            sfd.FileName = "aurawall_backup.json";
+                            if (sfd.ShowDialog(this) == DialogResult.OK)
+                            {
+                                ConfigStore.Save(_engine.State);
+                                File.Copy(ConfigStore.StateFilePath, sfd.FileName, true);
+                                SendToUi(new { type = "toast", message = "Резервная копия сохранена" });
+                            }
+                        }
+                        break;
+
+                    case "importBackup":
+                        using (OpenFileDialog ofd = new OpenFileDialog())
+                        {
+                            ofd.Title = "Восстановление резервной копии AuraWall";
+                            ofd.Filter = "AuraWall Backup (*.json)|*.json";
+                            if (ofd.ShowDialog(this) == DialogResult.OK)
+                            {
+                                File.Copy(ofd.FileName, ConfigStore.StateFilePath, true);
+                                SendToUi(new { type = "toast", message = "Копия восстановлена — перезапустите AuraWall" });
+                            }
+                        }
+                        break;
+
+                    case "clearCache":
+                        try
+                        {
+                            foreach (string f in Directory.GetFiles(ConfigStore.DataDir, "media_host_*.html"))
+                            {
+                                try { File.Delete(f); } catch { }
+                            }
+                            string logPath = Path.Combine(ConfigStore.DataDir, "startup.log");
+                            if (File.Exists(logPath)) { try { File.Delete(logPath); } catch { } }
+                            Win32Desktop.TrimMemory();
+                            SendToUi(new { type = "toast", message = "Кэш и память очищены" });
+                        }
+                        catch { }
+                        break;
+
+                    case "importFolder":
+                        using (FolderBrowserDialog fbd = new FolderBrowserDialog())
+                        {
+                            fbd.Description = "Выберите папку с видео/изображениями обоев";
+                            if (fbd.ShowDialog(this) == DialogResult.OK)
+                            {
+                                int count = _engine.ImportFolder(fbd.SelectedPath);
+                                SendToUi(new { type = "toast", message = count > 0 ? ("Импортировано обоев: " + count) : "Новых файлов не найдено" });
+                            }
+                        }
+                        break;
+
+                    case "pruneMissing":
+                        int pruned = _engine.PruneMissingFiles();
+                        SendToUi(new { type = "toast", message = pruned > 0 ? ("Удалено битых записей: " + pruned) : "Битых записей нет" });
+                        break;
+
+                    case "openDataDir":
+                        try { System.Diagnostics.Process.Start("explorer.exe", ConfigStore.DataDir); } catch { }
+                        break;
+
+                    case "captureSnapshot":
+                        HandleCaptureSnapshotAsync();
+                        break;
+
+                    case "saveScene":
+                        string sId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
+                        string sTitle = msg.ContainsKey("title") ? Convert.ToString(msg["title"]) : "Моя сцена";
+                        string sHtml = msg.ContainsKey("html") ? Convert.ToString(msg["html"]) : "";
+                        WallpaperItem saved = _engine.SaveCustomScene(sId, sTitle, sHtml);
+                        if (saved != null) _engine.ApplyWallpaper(saved.Id, -1);
+                        break;
+
+                    case "loadSceneCode":
+                        string lid = Convert.ToString(msg["id"]);
+                        WallpaperItem found = _engine.State.Library.Find(x => x.Id == lid);
+                        string code = "";
+                        if (found != null && File.Exists(found.EntryPath))
+                        {
+                            code = File.ReadAllText(found.EntryPath);
+                        }
+                        SendToUi(new { type = "sceneCode", id = lid, title = found != null ? found.Title : "", html = code });
+                        break;
+
+                    case "updateSettings":
+                        AppSettings newSettings = _json.Deserialize<AppSettings>(_json.Serialize(msg["settings"]));
+                        if (newSettings != null)
+                        {
+                            _engine.UpdateSettings(newSettings);
+                            SyncGlobalHotkeys();
+                        }
+                        break;
+
+                    case "savePlaylist":
+                        Playlist pl = _json.Deserialize<Playlist>(_json.Serialize(msg["playlist"]));
+                        if (pl != null) _engine.SavePlaylist(pl);
+                        break;
+
+                    case "togglePause":
+                        _engine.ToggleGlobalPause();
+                        break;
+
+                    case "toggleMute":
+                        _engine.ToggleGlobalMute();
+                        break;
+
+                    case "nextWallpaper":
+                        _engine.NextWallpaper();
+                        break;
+
+                    case "reattach":
+                        _engine.ReattachAll();
+                        break;
+
+                    case "setFpsQuick":
+                        int qFps = msg.ContainsKey("fps") ? Convert.ToInt32(msg["fps"]) : 60;
+                        _engine.State.Settings.FpsLimit = qFps;
+                        _engine.UpdateSettings(_engine.State.Settings);
+                        break;
+
+                    case "updateClock":
+                        ClockSettings clk = _json.Deserialize<ClockSettings>(_json.Serialize(msg["clock"]));
+                        if (clk != null) _engine.UpdateClockSettings(clk);
+                        break;
+
+                    case "openCatalog":
+                        string siteUrl = msg.ContainsKey("url") ? Convert.ToString(msg["url"]) : "https://moewalls.com/";
+                        OpenWebCatalog(siteUrl);
+                        break;
+
+                    case "checkUpdate":
+                        HandleCheckUpdateAsync();
+                        break;
+
+                    case "applyLocalUpdate":
+                        bool rebuild = !msg.ContainsKey("rebuild") || Convert.ToBoolean(msg["rebuild"]);
+                        HandleLocalUpdateAsync(rebuild);
+                        break;
+
+                    case "applyUrlUpdate":
+                        string dlUrl = msg.ContainsKey("url") ? Convert.ToString(msg["url"]) : "";
+                        HandleUrlUpdateAsync(dlUrl);
+                        break;
+                }
+            }
+            catch { }
+        }
+
+        private void PushFullState()
+        {
+            if (!_uiReady || IsDisposed || _webView == null || _webView.IsDisposed) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action(PushFullState)); } catch { }
+                return;
+            }
+
+            List<object> monitors = new List<object>();
+            Screen[] screens = Screen.AllScreens;
+            for (int i = 0; i < screens.Length; i++)
+            {
+                monitors.Add(new
+                {
+                    index = i,
+                    name = string.Format("Монитор {0} ({1}x{2}){3}", i + 1, screens[i].Bounds.Width, screens[i].Bounds.Height, screens[i].Primary ? " ★" : ""),
+                    width = screens[i].Bounds.Width,
+                    height = screens[i].Bounds.Height,
+                    primary = screens[i].Primary
+                });
+            }
+
+            Dictionary<string, string> fileSizes = new Dictionary<string, string>();
+            Dictionary<string, string> previewUrls = new Dictionary<string, string>();
+            foreach (WallpaperItem w in _engine.State.Library)
+            {
+                try
+                {
+                    if (!string.IsNullOrEmpty(w.EntryPath) && File.Exists(w.EntryPath))
+                    {
+                        long len = new FileInfo(w.EntryPath).Length;
+                        if (len >= 1048576) fileSizes[w.Id] = string.Format("{0:F1} MB", len / 1048576.0);
+                        else fileSizes[w.Id] = string.Format("{0:F1} KB", Math.Max(0.1, len / 1024.0));
+
+                        if (w.IsBuiltIn || w.Type == "scene" || w.Type == "web" || w.Type == "video" || w.Type == "image")
+                        {
+                            previewUrls[w.Id] = new Uri(w.EntryPath).AbsoluteUri;
+                        }
+                    }
+                    else
+                    {
+                        fileSizes[w.Id] = w.Type == "url" ? "WEB" : "—";
+                    }
+                }
+                catch { fileSizes[w.Id] = "—"; }
+            }
+
+            SendToUi(new
+            {
+                type = "state",
+                version = AppUpdater.CurrentVersion,
+                state = _engine.State,
+                monitors = monitors,
+                fileSizes = fileSizes,
+                previewUrls = previewUrls
+            });
+        }
+
+        private async void HandleCaptureSnapshotAsync()
+        {
+            try
+            {
+                if (_engine.Hosts.Count == 0 || _engine.Hosts[0] == null) return;
+                string path = await _engine.Hosts[0].CaptureSnapshotAsync();
+                if (!string.IsNullOrEmpty(path) && File.Exists(path))
+                {
+                    SendToUi(new { type = "toast", message = "📸 Снимок сохранён в Изображения\\AuraWall" });
+                    try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + path + "\""); } catch { }
+                }
+            }
+            catch { }
+        }
+
+        private async void HandleCheckUpdateAsync()
+        {
+            try
+            {
+                UpdateCheckResult res = await AppUpdater.CheckAsync(
+                    _engine.State.Settings.UpdateManifestUrl,
+                    _engine.State.Settings.UpdateSourceDir);
+                SendToUi(new { type = "updateStatus", result = res });
+            }
+            catch (Exception ex)
+            {
+                SendToUi(new { type = "updateError", message = ex.Message });
+            }
+        }
+
+        private async void HandleLocalUpdateAsync(bool rebuild)
+        {
+            try
+            {
+                SendToUi(new { type = "updateProgress", message = rebuild ? "Сборка новой версии..." : "Копирование обновления..." });
+                string stageExe = await AppUpdater.StageFromLocalAsync(_engine.State.Settings.UpdateSourceDir, rebuild);
+                SendToUi(new { type = "updateProgress", message = "Перезапуск AuraWall..." });
+                AppUpdater.LaunchSelfSwapAndRestart(stageExe);
+                ForceExit();
+            }
+            catch (Exception ex)
+            {
+                SendToUi(new { type = "updateError", message = ex.Message });
+            }
+        }
+
+        private async void HandleUrlUpdateAsync(string dlUrl)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(dlUrl)) return;
+                SendToUi(new { type = "updateProgress", message = "Скачивание обновления..." });
+                string stageExe = await AppUpdater.StageFromUrlAsync(dlUrl);
+                SendToUi(new { type = "updateProgress", message = "Установка и перезапуск..." });
+                AppUpdater.LaunchSelfSwapAndRestart(stageExe);
+                ForceExit();
+            }
+            catch (Exception ex)
+            {
+                SendToUi(new { type = "updateError", message = ex.Message });
+            }
+        }
+
+        private void SendToUi(object payload)
+        {
+            if (!_uiReady || IsDisposed || _webView == null || _webView.IsDisposed || _webView.CoreWebView2 == null) return;
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action(delegate { SendToUi(payload); })); } catch { }
+                return;
+            }
+            try
+            {
+                string json = _json.Serialize(payload);
+                _webView.CoreWebView2.PostWebMessageAsJson(json);
+            }
+            catch { }
+        }
+
+        public void ShowFromTray()
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action(ShowFromTray));
+                return;
+            }
+            Show();
+            WindowState = FormWindowState.Normal;
+            Activate();
+            _webView.Invalidate();
+            this.Refresh();
+            if (_uiReady)
+            {
+                SendToUi(new { type = "uiVisibility", hidden = false });
+                PushFullState();
+            }
+        }
+
+        private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            if (!_allowExit && e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                Hide();
+            }
+        }
+
+        private void OpenWebCatalog(string url)
+        {
+            if (_catalogForm == null || _catalogForm.IsDisposed)
+            {
+                _catalogForm = new WebCatalogForm(_engine, url);
+                _catalogForm.Show(this);
+            }
+            else
+            {
+                _catalogForm.Show();
+                _catalogForm.WindowState = FormWindowState.Normal;
+                _catalogForm.Activate();
+                if (!string.IsNullOrWhiteSpace(url)) _catalogForm.NavigateTo(url);
+            }
+        }
+
+        private void SetBootStatus(string text, float progress)
+        {
+            if (_bootOverlay != null && !_bootOverlay.IsDisposed)
+            {
+                _bootOverlay.SetStatus(text, progress);
+            }
+        }
+
+        private void DismissBootOverlay()
+        {
+            if (_bootOverlay != null && !_bootOverlay.IsDisposed)
+            {
+                _bootOverlay.StopAnimation();
+                Controls.Remove(_bootOverlay);
+                _bootOverlay.Dispose();
+                _bootOverlay = null;
+            }
+        }
+
+        private void SyncGlobalHotkeys()
+        {
+            if (IsDisposed || !IsHandleCreated) return;
+            try
+            {
+                UnregisterAllHotkeys();
+                if (_engine.State.Settings.GlobalHotkeysEnabled)
+                {
+                    uint mods = Win32Desktop.MOD_CONTROL | Win32Desktop.MOD_ALT | Win32Desktop.MOD_NOREPEAT;
+                    Win32Desktop.RegisterHotKey(this.Handle, 9001, mods, (uint)Keys.P);
+                    Win32Desktop.RegisterHotKey(this.Handle, 9002, mods, (uint)Keys.M);
+                    Win32Desktop.RegisterHotKey(this.Handle, 9003, mods, (uint)Keys.N);
+                    Win32Desktop.RegisterHotKey(this.Handle, 9004, mods, (uint)Keys.R);
+                }
+            }
+            catch { }
+        }
+
+        private void UnregisterAllHotkeys()
+        {
+            if (!IsHandleCreated) return;
+            try
+            {
+                Win32Desktop.UnregisterHotKey(this.Handle, 9001);
+                Win32Desktop.UnregisterHotKey(this.Handle, 9002);
+                Win32Desktop.UnregisterHotKey(this.Handle, 9003);
+                Win32Desktop.UnregisterHotKey(this.Handle, 9004);
+            }
+            catch { }
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == Win32Desktop.WM_HOTKEY)
+            {
+                int id = m.WParam.ToInt32();
+                if (id == 9001) _engine.ToggleGlobalPause();
+                else if (id == 9002) _engine.ToggleGlobalMute();
+                else if (id == 9003) _engine.NextWallpaper();
+                else if (id == 9004) _engine.RandomWallpaper();
+                return;
+            }
+            base.WndProc(ref m);
+        }
+
+        public void ForceExit()
+        {
+            _allowExit = true;
+            UnregisterAllHotkeys();
+            if (_telemetryTimer != null) _telemetryTimer.Dispose();
+            DismissBootOverlay();
+            _engine.Dispose();
+            Application.Exit();
+        }
+    }
+
+    internal class BootOverlayControl : Control
+    {
+        private Timer _animTimer;
+        private float _angle = 0f;
+        private float _pulse = 0f;
+        private float _progress = 0.15f;
+        private float _displayProgress = 0.05f;
+        private string _status = "Запуск ядра AuraWall...";
+
+        public BootOverlayControl()
+        {
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            BackColor = Color.FromArgb(5, 8, 17);
+
+            _animTimer = new Timer { Interval = 16 };
+            _animTimer.Tick += delegate
+            {
+                _angle = (_angle + 4.2f) % 360f;
+                _pulse += 0.08f;
+                _displayProgress += (_progress - _displayProgress) * 0.12f;
+                Invalidate();
+            };
+            _animTimer.Start();
+        }
+
+        public void SetStatus(string text, float progress)
+        {
+            _status = text;
+            _progress = Math.Max(0f, Math.Min(1f, progress));
+        }
+
+        public void StopAnimation()
+        {
+            if (_animTimer != null)
+            {
+                _animTimer.Stop();
+                _animTimer.Dispose();
+                _animTimer = null;
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+
+            int w = ClientSize.Width;
+            int h = ClientSize.Height;
+            int cx = w / 2;
+            int cy = h / 2 - 20;
+
+            // Deep obsidian radial background
+            using (SolidBrush bg = new SolidBrush(Color.FromArgb(5, 8, 17)))
+                g.FillRectangle(bg, 0, 0, w, h);
+
+            int glowR = 220;
+            using (GraphicsPath gp = new GraphicsPath())
+            {
+                gp.AddEllipse(cx - glowR, cy - glowR, glowR * 2, glowR * 2);
+                using (PathGradientBrush pgb = new PathGradientBrush(gp))
+                {
+                    int alpha = 30 + (int)(Math.Sin(_pulse) * 12);
+                    pgb.CenterColor = Color.FromArgb(Math.Max(10, alpha), 0, 240, 255);
+                    pgb.SurroundColors = new Color[] { Color.Transparent };
+                    g.FillPath(pgb, gp);
+                }
+            }
+
+            // Outer rotating cyan arc
+            int r1 = 56;
+            using (Pen p1 = new Pen(Color.FromArgb(220, 0, 240, 255), 3f))
+            {
+                p1.StartCap = LineCap.Round;
+                p1.EndCap = LineCap.Round;
+                g.DrawArc(p1, cx - r1, cy - r1, r1 * 2, r1 * 2, _angle, 115f);
+            }
+
+            // Inner counter-rotating violet arc
+            int r2 = 44;
+            using (Pen p2 = new Pen(Color.FromArgb(200, 139, 92, 246), 2.4f))
+            {
+                p2.StartCap = LineCap.Round;
+                p2.EndCap = LineCap.Round;
+                g.DrawArc(p2, cx - r2, cy - r2, r2 * 2, r2 * 2, -_angle * 1.4f, 140f);
+            }
+
+            // Stylized neon 'A' emblem in center
+            using (Pen aPen = new Pen(Color.FromArgb(240, 0, 240, 255), 3.4f))
+            {
+                aPen.StartCap = LineCap.Round;
+                aPen.EndCap = LineCap.Round;
+                aPen.LineJoin = LineJoin.Round;
+                PointF[] pts = new PointF[]
+                {
+                    new PointF(cx - 16, cy + 16),
+                    new PointF(cx, cy - 18),
+                    new PointF(cx + 16, cy + 16)
+                };
+                g.DrawLines(aPen, pts);
+            }
+            using (SolidBrush dot = new SolidBrush(Color.FromArgb(255, 0, 240, 255)))
+                g.FillEllipse(dot, cx - 4, cy + 4, 8, 8);
+
+            // Title
+            using (Font fTitle = new Font("Segoe UI", 16f, FontStyle.Bold))
+            using (SolidBrush bTitle = new SolidBrush(Color.FromArgb(240, 248, 250, 252)))
+            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center })
+            {
+                g.DrawString("A U R A W A L L", fTitle, bTitle, cx, cy + 78, sf);
+            }
+
+            // Sleek neon progress bar
+            int barW = 240, barH = 4;
+            int barX = cx - barW / 2, barY = cy + 116;
+            using (SolidBrush track = new SolidBrush(Color.FromArgb(30, 255, 255, 255)))
+                g.FillRectangle(track, barX, barY, barW, barH);
+
+            int fillW = Math.Max(8, (int)(barW * _displayProgress));
+            using (LinearGradientBrush fill = new LinearGradientBrush(
+                new Rectangle(barX, barY, barW, barH),
+                Color.FromArgb(255, 0, 240, 255),
+                Color.FromArgb(255, 139, 92, 246), 0f))
+            {
+                g.FillRectangle(fill, barX, barY, fillW, barH);
+            }
+
+            // Status subtitle
+            using (Font fSub = new Font("Consolas", 9.5f))
+            using (SolidBrush bSub = new SolidBrush(Color.FromArgb(160, 148, 163, 184)))
+            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center })
+            {
+                g.DrawString(_status, fSub, bSub, cx, barY + 14, sf);
+            }
+        }
+    }
+}

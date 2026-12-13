@@ -1,0 +1,357 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows.Forms;
+
+namespace AuraWall
+{
+    public static class Win32Desktop
+    {
+        public delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern IntPtr FindWindowEx(IntPtr hwndParent, IntPtr hwndChildAfter, string lpszClass, string lpszWindow);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern IntPtr SendMessageTimeout(
+            IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam,
+            uint fuFlags, uint uTimeout, out IntPtr lpdwResult);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr SetParent(IntPtr hWndChild, IntPtr hWndNewParent);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SetWindowPos(
+            IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsIconic(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetCursorPos(out POINT lpPoint);
+
+        [DllImport("user32.dll")]
+        public static extern short GetAsyncKeyState(int vKey);
+
+        [DllImport("user32.dll")]
+        public static extern bool SetProcessDPIAware();
+
+        [DllImport("user32.dll")]
+        public static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll")]
+        public static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        public static void EnableDarkTitleBar(IntPtr hwnd)
+        {
+            try
+            {
+                int useDark = 1;
+                if (DwmSetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref useDark, 4) != 0)
+                {
+                    DwmSetWindowAttribute(hwnd, 19, ref useDark, 4);
+                }
+            }
+            catch { }
+        }
+
+        [DllImport("kernel32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetProcessWorkingSetSize(IntPtr hProcess, IntPtr dwMinimumWorkingSetSize, IntPtr dwMaximumWorkingSetSize);
+
+        public static void TrimMemory()
+        {
+            try
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                SetProcessWorkingSetSize(Process.GetCurrentProcess().Handle, new IntPtr(-1), new IntPtr(-1));
+            }
+            catch { }
+        }
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+        public const int WM_HOTKEY = 0x0312;
+        public const uint MOD_ALT = 0x0001;
+        public const uint MOD_CONTROL = 0x0002;
+        public const uint MOD_NOREPEAT = 0x4000;
+
+        [DllImport("user32.dll")]
+        public static extern bool SystemParametersInfo(uint uiAction, uint uiParam, IntPtr pvParam, uint fWinIni);
+
+        public const int GWL_STYLE = -16;
+        public const int GWL_EXSTYLE = -20;
+        public const int WS_POPUP = unchecked((int)0x80000000);
+        public const int WS_CHILD = 0x40000000;
+        public const int WS_VISIBLE = 0x10000000;
+        public const int WS_CLIPSIBLINGS = 0x04000000;
+        public const int WS_CLIPCHILDREN = 0x02000000;
+
+        public const int WS_EX_TOOLWINDOW = 0x00000080;
+        public const int WS_EX_NOACTIVATE = 0x08000000;
+        public const int WS_EX_TRANSPARENT = 0x00000020;
+
+        public const uint SWP_NOSIZE = 0x0001;
+        public const uint SWP_NOMOVE = 0x0002;
+        public const uint SWP_NOZORDER = 0x0004;
+        public const uint SWP_NOACTIVATE = 0x0010;
+        public const uint SWP_FRAMECHANGED = 0x0020;
+        public const uint SWP_SHOWWINDOW = 0x0040;
+        public static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct RECT
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct POINT
+        {
+            public int X;
+            public int Y;
+        }
+
+        /// <summary>
+        /// Spawns and locates the WorkerW window behind desktop icons (SHELLDLL_DefView).
+        /// Supports both Windows 10/11 classic WorkerW and Windows 11 24H2+ Progman-hosted WorkerW.
+        /// </summary>
+        public static IntPtr GetDesktopWorkerW()
+        {
+            IntPtr progman = FindWindow("Progman", null);
+            if (progman == IntPtr.Zero) return IntPtr.Zero;
+
+            IntPtr result = IntPtr.Zero;
+            // Send 0x052C to Progman to spawn the WorkerW behind desktop icons
+            SendMessageTimeout(progman, 0x052C, new IntPtr(0xD), new IntPtr(0x1), 0x0, 1000, out result);
+            SendMessageTimeout(progman, 0x052C, IntPtr.Zero, IntPtr.Zero, 0x0, 1000, out result);
+
+            IntPtr workerw = IntPtr.Zero;
+
+            // Classic Windows 10/11: top-level WorkerW sibling after the window holding SHELLDLL_DefView
+            EnumWindows(delegate(IntPtr topHandle, IntPtr topParamHandle)
+            {
+                IntPtr shellView = FindWindowEx(topHandle, IntPtr.Zero, "SHELLDLL_DefView", null);
+                if (shellView != IntPtr.Zero)
+                {
+                    workerw = FindWindowEx(IntPtr.Zero, topHandle, "WorkerW", null);
+                }
+                return true;
+            }, IntPtr.Zero);
+
+            if (workerw != IntPtr.Zero)
+            {
+                return workerw;
+            }
+
+            // Windows 11 24H2+ fallback: WorkerW may be a direct child of Progman
+            IntPtr childWorker = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
+            if (childWorker != IntPtr.Zero)
+            {
+                return childWorker;
+            }
+
+            // Ultimate fallback: Progman itself
+            return progman;
+        }
+
+        public static string AttachToDesktop(IntPtr formHandle, Rectangle monitorBounds)
+        {
+            IntPtr progman = FindWindow("Progman", null);
+            IntPtr result = IntPtr.Zero;
+            if (progman != IntPtr.Zero)
+            {
+                // Official Lively/WallpaperEngine spawn message for Win10 & Win11 24H2+
+                SendMessageTimeout(progman, 0x052C, new IntPtr(0xD), new IntPtr(0x1), 0x0, 1000, out result);
+            }
+
+            Rectangle vs = SystemInformation.VirtualScreen;
+            int relX = monitorBounds.X - vs.X;
+            int relY = monitorBounds.Y - vs.Y;
+
+            // Convert top-level WS_POPUP form to a proper WS_CHILD window for DWM composition
+            int style = GetWindowLong(formHandle, GWL_STYLE);
+            style = (style & ~WS_POPUP) | WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
+            SetWindowLong(formHandle, GWL_STYLE, style);
+
+            int exStyle = GetWindowLong(formHandle, GWL_EXSTYLE);
+            SetWindowLong(formHandle, GWL_EXSTYLE, exStyle | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
+
+            // 1. Check Classic Windows 10 / Windows 11 22H2-23H2 layout: top-level WorkerW sibling after SHELLDLL_DefView
+            IntPtr classicWorkerW = IntPtr.Zero;
+            EnumWindows(delegate(IntPtr topHandle, IntPtr topParamHandle)
+            {
+                IntPtr shellView = FindWindowEx(topHandle, IntPtr.Zero, "SHELLDLL_DefView", null);
+                if (shellView != IntPtr.Zero && topHandle != progman)
+                {
+                    classicWorkerW = FindWindowEx(IntPtr.Zero, topHandle, "WorkerW", null);
+                }
+                return true;
+            }, IntPtr.Zero);
+
+            if (classicWorkerW != IntPtr.Zero)
+            {
+                ShowWindow(classicWorkerW, 5 /* SW_SHOW */);
+                SetParent(formHandle, classicWorkerW);
+                SetWindowPos(
+                    formHandle,
+                    IntPtr.Zero,
+                    relX,
+                    relY,
+                    monitorBounds.Width,
+                    monitorBounds.Height,
+                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
+                return "ClassicWorkerW:" + classicWorkerW;
+            }
+
+            // 2. Check Windows 11 24H2+ layout: SHELLDLL_DefView is a direct child of Progman
+            IntPtr shellInProgman = progman != IntPtr.Zero ? FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null) : IntPtr.Zero;
+            if (shellInProgman != IntPtr.Zero)
+            {
+                IntPtr childWorker = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
+                SetParent(formHandle, progman);
+                // Place strictly after SHELLDLL_DefView (behind icons, in front of static wallpaper WorkerW)
+                SetWindowPos(
+                    formHandle,
+                    shellInProgman,
+                    relX,
+                    relY,
+                    monitorBounds.Width,
+                    monitorBounds.Height,
+                    SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
+
+                if (childWorker != IntPtr.Zero)
+                {
+                    SetWindowPos(childWorker, formHandle, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                }
+                return "Win11_24H2_Progman:" + progman + " Shell:" + shellInProgman + " ChildWorker:" + childWorker;
+            }
+
+            // 3. Fallback: attach to Progman directly
+            if (progman != IntPtr.Zero)
+            {
+                SetParent(formHandle, progman);
+            }
+            SetWindowPos(
+                formHandle,
+                HWND_BOTTOM,
+                relX,
+                relY,
+                monitorBounds.Width,
+                monitorBounds.Height,
+                SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
+            return "FallbackProgman:" + progman;
+        }
+
+        public static void RefreshDesktopWallpaper()
+        {
+            // Ask Explorer to repaint desktop background when we detach
+            SystemParametersInfo(0x0014 /* SPI_SETDESKWALLPAPER */, 0, IntPtr.Zero, 0x0002 /* SPIF_SENDCHANGE */);
+        }
+
+        public static bool IsDesktopFocused()
+        {
+            IntPtr fg = GetForegroundWindow();
+            if (fg == IntPtr.Zero) return false;
+            StringBuilder sb = new StringBuilder(256);
+            GetClassName(fg, sb, sb.Capacity);
+            string cls = sb.ToString();
+            return cls == "Progman" || cls == "WorkerW";
+        }
+
+        public static bool IsFullscreenAppRunning(Screen targetScreen, bool includeMaximized)
+        {
+            IntPtr fg = GetForegroundWindow();
+            if (fg == IntPtr.Zero || !IsWindowVisible(fg) || IsIconic(fg))
+                return false;
+
+            StringBuilder sb = new StringBuilder(256);
+            GetClassName(fg, sb, sb.Capacity);
+            string cls = sb.ToString();
+
+            // Ignore desktop shell windows and our own process
+            if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd")
+                return false;
+
+            uint pid;
+            GetWindowThreadProcessId(fg, out pid);
+            if (pid == (uint)Process.GetCurrentProcess().Id)
+                return false;
+
+            RECT rect;
+            if (!GetWindowRect(fg, out rect))
+                return false;
+
+            Rectangle winRect = new Rectangle(rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top);
+            if (winRect.Width <= 0 || winRect.Height <= 0)
+                return false;
+
+            Rectangle scrBounds = targetScreen.Bounds;
+            Rectangle workArea = targetScreen.WorkingArea;
+
+            bool coversFull = winRect.Left <= scrBounds.Left + 2 &&
+                              winRect.Top <= scrBounds.Top + 2 &&
+                              winRect.Right >= scrBounds.Right - 2 &&
+                              winRect.Bottom >= scrBounds.Bottom - 2;
+
+            if (coversFull) return true;
+
+            if (includeMaximized)
+            {
+                bool coversWork = winRect.Left <= workArea.Left + 4 &&
+                                  winRect.Top <= workArea.Top + 4 &&
+                                  winRect.Right >= workArea.Right - 4 &&
+                                  winRect.Bottom >= workArea.Bottom - 4;
+                if (coversWork) return true;
+            }
+
+            return false;
+        }
+    }
+}

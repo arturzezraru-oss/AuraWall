@@ -1,0 +1,112 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace AuraWall
+{
+    static class Program
+    {
+        private static Mutex _mutex;
+
+        [STAThread]
+        static void Main(string[] args)
+        {
+            AppDomain.CurrentDomain.AssemblyResolve += CurrentDomain_AssemblyResolve;
+            EnsureNativeLoader();
+
+            RunApp(args);
+        }
+
+        private static Assembly CurrentDomain_AssemblyResolve(object sender, ResolveEventArgs args)
+        {
+            string name = new AssemblyName(args.Name).Name + ".dll";
+            Assembly self = Assembly.GetExecutingAssembly();
+            using (Stream s = self.GetManifestResourceStream(name))
+            {
+                if (s == null) return null;
+                byte[] data = new byte[s.Length];
+                s.Read(data, 0, data.Length);
+                return Assembly.Load(data);
+            }
+        }
+
+        private static void EnsureNativeLoader()
+        {
+            try
+            {
+                string loaderPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "WebView2Loader.dll");
+                if (!File.Exists(loaderPath))
+                {
+                    Assembly self = Assembly.GetExecutingAssembly();
+                    using (Stream s = self.GetManifestResourceStream("WebView2Loader.dll"))
+                    {
+                        if (s != null)
+                        {
+                            using (FileStream fs = File.Create(loaderPath))
+                            {
+                                s.CopyTo(fs);
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        static void RunApp(string[] args)
+        {
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e)
+            {
+                LogError("ThreadException: " + e.Exception);
+            };
+            AppDomain.CurrentDomain.UnhandledException += delegate(object sender, UnhandledExceptionEventArgs e)
+            {
+                LogError("UnhandledException: " + e.ExceptionObject);
+            };
+
+            try
+            {
+                bool createdNew;
+                _mutex = new Mutex(true, "AuraWall_SingleInstance_Mutex_V1", out createdNew);
+                if (!createdNew)
+                {
+                    MessageBox.Show("AuraWall уже запущен (проверьте системный трей).", "AuraWall", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                Win32Desktop.SetProcessDPIAware();
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+
+                WallpaperEngine engine = new WallpaperEngine();
+                MainForm mainForm = new MainForm(engine);
+
+                bool startMin = args.Contains("--minimized") || engine.State.Settings.StartMinimized;
+                mainForm.StartMinimizedOnLaunch = startMin;
+
+                Application.Run(mainForm);
+
+                GC.KeepAlive(_mutex);
+            }
+            catch (Exception ex)
+            {
+                LogError("Main fatal: " + ex);
+                MessageBox.Show("Ошибка запуска AuraWall:\n" + ex.Message, "AuraWall", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        public static void LogError(string msg)
+        {
+            try
+            {
+                string path = Path.Combine(ConfigStore.DataDir, "startup.log");
+                File.AppendAllText(path, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss ") + msg + Environment.NewLine);
+            }
+            catch { }
+        }
+    }
+}
