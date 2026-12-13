@@ -14,8 +14,30 @@ if ([string]::IsNullOrWhiteSpace($OutExe)) {
     $OutExe = Join-Path $bin "AuraWall.exe"
 }
 
-$wv2Managed = "C:\gemini wok\WebView2Lib\pkg\lib\net462"
-$wv2Native = "C:\gemini wok\WebView2Lib\pkg\runtimes\win-x64\native"
+$wv2Pkg = $null
+$candidates = @(
+    (Join-Path $root "WebView2Lib\pkg"),
+    "C:\gemini wok\WebView2Lib\pkg"
+)
+foreach ($c in $candidates) {
+    if (Test-Path (Join-Path $c "lib\net462\Microsoft.Web.WebView2.Core.dll")) {
+        $wv2Pkg = $c
+        break
+    }
+}
+if (!$wv2Pkg) {
+    $wv2Pkg = Join-Path $root "WebView2Lib\pkg"
+    $nupkgZip = Join-Path $root "WebView2Lib\webview2.zip"
+    New-Item -ItemType Directory -Path $wv2Pkg -Force | Out-Null
+    Write-Host "Downloading Microsoft.Web.WebView2 1.0.2903.40 from NuGet..."
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40" -OutFile $nupkgZip -UseBasicParsing
+    Expand-Archive -Path $nupkgZip -DestinationPath $wv2Pkg -Force
+    Remove-Item $nupkgZip -Force -ErrorAction SilentlyContinue
+}
+
+$wv2Managed = Join-Path $wv2Pkg "lib\net462"
+$wv2Native = Join-Path $wv2Pkg "runtimes\win-x64\native"
 $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 
 if (!(Test-Path $bin)) { New-Item -ItemType Directory -Path $bin | Out-Null }
