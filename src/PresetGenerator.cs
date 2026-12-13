@@ -864,6 +864,80 @@ window.addEventListener('beforeunload', window.__auraDispose);
                 Params = DefaultParams("gridColor", "#38bdf8", "glowColor", "#e0f2fe", "speed", 1.2, "density", 9.0)
             });
 
+            // 19. 3D Glacial DNA Helix
+            string dnaPath = Path.Combine(presetsDir, "dna_helix.html");
+            if (needsWrite || !File.Exists(dnaPath)) File.WriteAllText(dnaPath, GetDnaHelixHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_dna_helix",
+                Title = "Спираль ДНК (3D)",
+                Type = "web",
+                Category = "Интерактивные",
+                Author = "AuraWall",
+                Description = "Объёмная 3D-спираль ДНК из световых частиц с наклоном от курсора и басовой пульсацией.",
+                EntryPath = dnaPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("strand1", "Цвет нити 1", "#38bdf8"),
+                    Color("strand2", "Цвет нити 2", "#e0f2fe"),
+                    Range("speed", "Скорость вращения", 0.2, 2.5, 0.1, 1.0),
+                    Range("nodes", "Плотность узлов", 24, 64, 4, 42)
+                },
+                Params = DefaultParams("strand1", "#38bdf8", "strand2", "#e0f2fe", "speed", 1.0, "nodes", 42)
+            });
+
+            // 20. Quantum Wave Interference (WebGL)
+            string qwPath = Path.Combine(presetsDir, "quantum_waves.html");
+            if (needsWrite || !File.Exists(qwPath)) File.WriteAllText(qwPath, GetQuantumWavesShaderHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_quantum_waves",
+                Title = "Квантовые Волны (WebGL)",
+                Type = "shader",
+                Category = "Шейдеры",
+                Author = "AuraWall",
+                Description = "Физическая интерференция квантовых волн с интерактивным источником под курсором мыши.",
+                EntryPath = qwPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("waveColor", "Цвет волн", "#38bdf8"),
+                    Color("peakColor", "Цвет гребней", "#e0f2fe"),
+                    Range("speed", "Скорость волн", 0.2, 2.8, 0.1, 1.1),
+                    Range("freq", "Частота", 14, 46, 2, 26)
+                },
+                Params = DefaultParams("waveColor", "#38bdf8", "peakColor", "#e0f2fe", "speed", 1.1, "freq", 26)
+            });
+
+            // 21. Cyber City Parallax (Interactive Canvas)
+            string cityPath = Path.Combine(presetsDir, "cyber_city.html");
+            if (needsWrite || !File.Exists(cityPath)) File.WriteAllText(cityPath, GetCyberCityHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_cyber_city",
+                Title = "Ночной Кибер-Мегаполис",
+                Type = "web",
+                Category = "Интерактивные",
+                Author = "AuraWall",
+                Description = "Многослойный силуэт футуристичного города с огнями, трассерами дронов и 3D-параллаксом.",
+                EntryPath = cityPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("neonColor", "Цвет неона", "#38bdf8"),
+                    Range("speed", "Скорость трафика", 0.3, 2.5, 0.1, 1.0),
+                    Range("parallax", "Глубина параллакса", 10, 60, 5, 32)
+                },
+                Params = DefaultParams("neonColor", "#38bdf8", "speed", 1.0, "parallax", 32)
+            });
+
             if (needsWrite)
             {
                 try { File.WriteAllText(verFile, AppUpdater.CurrentVersion); } catch { }
@@ -2542,6 +2616,207 @@ function loop(now){
   gl.uniform1f(gl.getUniformLocation(pr,'density'), p.density !== undefined ? p.density : 9.0);
   gl.uniform1f(gl.getUniformLocation(pr,'audio'), (window.__aura.audio && window.__aura.audio.bass) || 0);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetDnaHelixHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#02040a;display:block;}</style>" + CommonBridgeScript + @"
+</head><body><canvas id='c'></canvas><script>
+var c = document.getElementById('c'), ctx = c.getContext('2d');
+var W = 0, H = 0;
+function resize(){ W = c.width = innerWidth; H = c.height = innerHeight; }
+addEventListener('resize', resize); resize();
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  var dt = window.__aura.dt || 0.016;
+  simT += dt * (p.speed !== undefined ? p.speed : 1.0) * 1.4;
+  var n = Math.max(18, Math.min(72, Math.floor(p.nodes !== undefined ? p.nodes : 42)));
+  var c1 = p.strand1 || '#38bdf8', c2 = p.strand2 || '#e0f2fe';
+  var bass = (window.__aura.audio && window.__aura.audio.bass) || 0;
+  var tilt = (window.__aura.mouse.y - 0.5) * 0.45;
+  var shiftX = (window.__aura.mouse.x - 0.5) * 90;
+
+  var bg = ctx.createRadialGradient(W*0.5 + shiftX*0.3, H*0.5, 40, W*0.5, H*0.5, Math.max(W,H)*0.7);
+  bg.addColorStop(0, '#09162e'); bg.addColorStop(1, '#02040a');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  var amp = Math.min(W, H) * (0.14 + bass * 0.05);
+  var pts = [];
+  for(var i=0;i<n;i++){
+    var f = i / (n - 1);
+    var x = W * (0.06 + f * 0.88) + shiftX * (f - 0.5);
+    var ang = f * Math.PI * 4.5 + simT;
+    var y0 = H * 0.5 + (f - 0.5) * H * tilt;
+    var y1 = y0 + Math.sin(ang) * amp;
+    var z1 = Math.cos(ang);
+    var y2 = y0 + Math.sin(ang + Math.PI) * amp;
+    var z2 = Math.cos(ang + Math.PI);
+    pts.push({ x:x, y1:y1, z1:z1, y2:y2, z2:z2 });
+  }
+  ctx.lineWidth = 1.4;
+  for(var j=0;j<pts.length;j++){
+    var q = pts[j];
+    var alpha = 0.14 + (1 - Math.abs(q.z1)) * 0.22;
+    ctx.strokeStyle = 'rgba(148, 210, 255, ' + alpha.toFixed(2) + ')';
+    ctx.beginPath(); ctx.moveTo(q.x, q.y1); ctx.lineTo(q.x, q.y2); ctx.stroke();
+  }
+  for(var k=0;k<pts.length;k++){
+    var q2 = pts[k];
+    var r1 = Math.max(2, (4.8 + q2.z1 * 3.0) * (1 + bass * 0.35));
+    var r2 = Math.max(2, (4.8 + q2.z2 * 3.0) * (1 + bass * 0.35));
+    ctx.save();
+    ctx.globalAlpha = 0.35 + (q2.z1 + 1) * 0.32;
+    ctx.fillStyle = c1; ctx.shadowColor = c1; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(q2.x, q2.y1, r1, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha = 0.35 + (q2.z2 + 1) * 0.32;
+    ctx.fillStyle = c2; ctx.shadowColor = c2; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(q2.x, q2.y2, r2, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetQuantumWavesShaderHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#02040a;display:block;}</style>" + CommonBridgeScript + @"
+</head><body><canvas id='c'></canvas><script>
+var canvas = document.getElementById('c');
+var gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
+if(!gl){ window.__auraFallback('WebGL unavailable'); }
+function resize(){ var dpr = Math.min(window.devicePixelRatio||1, (innerWidth > 1920 ? 0.85 : 1.0)); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
+addEventListener('resize', resize); resize();
+var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+var fs = `precision highp float;
+uniform vec2 res; uniform float time; uniform vec2 mouse; uniform vec3 cWave; uniform vec3 cPeak; uniform float freq; uniform float audio;
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*res) / res.y;
+  vec2 s1 = vec2(cos(time*0.45)*0.36, sin(time*0.35)*0.22);
+  vec2 s2 = vec2(-cos(time*0.38)*0.36, -sin(time*0.48)*0.22);
+  vec2 s3 = (mouse - 0.5) * vec2(res.x/res.y, 1.0);
+  float d1 = length(uv - s1), d2 = length(uv - s2), d3 = length(uv - s3);
+  float w = sin(d1*freq - time*3.2)*exp(-d1*1.3) + sin(d2*freq - time*2.9)*exp(-d2*1.3) + sin(d3*(freq*1.15) - time*4.0)*exp(-d3*1.9)*(0.9 + audio*0.8);
+  float intensity = smoothstep(-0.2, 1.55, w);
+  float ridge = pow(max(0.0, w * 0.55), 3.0);
+  vec3 col = vec3(0.012, 0.022, 0.052) + cWave * intensity * (0.55 + audio*0.4) + cPeak * ridge * 0.72;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function comp(t,s){ var sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); return sh; }
+var pr = gl.createProgram(); gl.attachShader(pr,comp(gl.VERTEX_SHADER,vs)); gl.attachShader(pr,comp(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(pr); gl.useProgram(pr);
+var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+var l = gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+function h2r(h){ h=(h||'#38bdf8').replace('#',''); var n=parseInt(h,16); return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]; }
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 1.1);
+  gl.uniform2f(gl.getUniformLocation(pr,'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(pr,'time'), simT);
+  gl.uniform2f(gl.getUniformLocation(pr,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
+  var wC = h2r(p.waveColor||'#38bdf8'), pC = h2r(p.peakColor||'#e0f2fe');
+  gl.uniform3f(gl.getUniformLocation(pr,'cWave'), wC[0],wC[1],wC[2]);
+  gl.uniform3f(gl.getUniformLocation(pr,'cPeak'), pC[0],pC[1],pC[2]);
+  gl.uniform1f(gl.getUniformLocation(pr,'freq'), p.freq !== undefined ? p.freq : 26.0);
+  gl.uniform1f(gl.getUniformLocation(pr,'audio'), (window.__aura.audio && window.__aura.audio.bass) || 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetCyberCityHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#02050d;display:block;}</style>" + CommonBridgeScript + @"
+</head><body><canvas id='c'></canvas><script>
+var c = document.getElementById('c'), ctx = c.getContext('2d');
+var W = 0, H = 0, layers = [], drones = [];
+function build(){
+  W = c.width = innerWidth; H = c.height = innerHeight;
+  layers = [];
+  for(var L=0;L<3;L++){
+    var blds = [], x = -120;
+    while(x < W + 160){
+      var bw = 44 + Math.random()*(70 + L*24);
+      var bh = H*(0.16 + L*0.09 + Math.random()*(0.24 - L*0.04));
+      var wins = [];
+      for(var wy=14;wy<bh-20;wy+=16){
+        for(var wx=8;wx<bw-12;wx+=14){
+          if(Math.random()>0.58) wins.push({x:wx,y:wy,a:0.15+Math.random()*0.6});
+        }
+      }
+      blds.push({x:x,w:bw,h:bh,wins:wins,spire:Math.random()>0.7});
+      x += bw - 6 + Math.random()*14;
+    }
+    layers.push(blds);
+  }
+  drones = [];
+  for(var d=0;d<24;d++){
+    drones.push({x:Math.random()*W, y:H*(0.18+Math.random()*0.52), vx:(Math.random()>0.5?1:-1)*(1.4+Math.random()*3.2), len:28+Math.random()*58, a:0.25+Math.random()*0.55});
+  }
+}
+addEventListener('resize', build); build();
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  var dt = (window.__aura.dt || 0.016) * 60;
+  var spd = p.speed !== undefined ? p.speed : 1.0;
+  var px = p.parallax !== undefined ? p.parallax : 32;
+  var neon = p.neonColor || '#38bdf8';
+  var bass = (window.__aura.audio && window.__aura.audio.bass) || 0;
+  var mx = (window.__aura.mouse.x - 0.5) * px;
+  var my = (window.__aura.mouse.y - 0.5) * (px * 0.45);
+
+  var sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#02040b'); sky.addColorStop(0.65, '#07142b'); sky.addColorStop(1, '#0b2242');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  var moon = ctx.createRadialGradient(W*0.72 - mx*0.2, H*0.24 - my*0.2, 8, W*0.72 - mx*0.2, H*0.24 - my*0.2, 160 + bass*45);
+  moon.addColorStop(0, neon + '55'); moon.addColorStop(1, 'transparent');
+  ctx.fillStyle = moon; ctx.fillRect(0, 0, W, H);
+
+  for(var L=0;L<3;L++){
+    var depth = (L + 1) * 0.45;
+    var fill = L===0 ? '#050b18' : (L===1 ? '#030812' : '#02050c');
+    var blds = layers[L];
+    for(var i=0;i<blds.length;i++){
+      var b = blds[i];
+      var bx = b.x - mx * depth, by = H - b.h - my * depth * 0.5;
+      ctx.fillStyle = fill;
+      ctx.fillRect(bx, by, b.w, b.h + 80);
+      if(b.spire){ ctx.fillRect(bx + b.w*0.48, by - 26, 2, 26); }
+      for(var w=0;w<b.wins.length;w++){
+        var wn = b.wins[w];
+        ctx.fillStyle = neon;
+        ctx.globalAlpha = wn.a * (0.45 + L*0.25 + bass*0.3);
+        ctx.fillRect(bx + wn.x, by + wn.y, 6, 8);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  for(var d=0;d<drones.length;d++){
+    var dr = drones[d];
+    dr.x += dr.vx * spd * dt;
+    if(dr.x > W + 100) dr.x = -100;
+    if(dr.x < -100) dr.x = W + 100;
+    var g = ctx.createLinearGradient(dr.x, dr.y, dr.x - Math.sign(dr.vx)*dr.len, dr.y);
+    g.addColorStop(0, '#e0f2fe'); g.addColorStop(0.3, neon); g.addColorStop(1, 'transparent');
+    ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.globalAlpha = dr.a;
+    ctx.beginPath(); ctx.moveTo(dr.x, dr.y); ctx.lineTo(dr.x - Math.sign(dr.vx)*dr.len, dr.y); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 }
 requestAnimationFrame(loop);
 </script></body></html>";
