@@ -276,7 +276,49 @@ body.peeking .peek-indicator {
 .topbar-controls { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
 .topbar-controls .select-pill { max-width: 148px; padding: 6px 10px; font-size: 12px; }
 .topbar-controls .btn { padding: 7px 10px; font-size: 12px; }
-.topbar-controls .btn-icon { width: 32px; height: 32px; padding: 0; font-size: 13px; }
+.topbar-controls .btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+.topbar-controls .btn-icon svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  transition: transform 240ms var(--spring-bounce), filter 200ms ease, color 200ms ease;
+}
+.topbar-controls .btn-icon:hover {
+  color: var(--neon-cyan);
+}
+.topbar-controls .btn-icon:hover svg {
+  filter: drop-shadow(0 0 7px rgba(56, 189, 248, 0.6));
+  transform: scale(1.08);
+}
+.topbar-controls .btn-icon.active {
+  color: var(--neon-cyan);
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.14);
+}
+#btnQuickUpdate:hover svg {
+  transform: rotate(180deg) scale(1.08);
+}
+.nav-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.nav-ico svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
 .divider-v { width: 1px; height: 20px; background: rgba(255,255,255,0.1); margin: 0 2px; }
 
 @media (max-width: 1360px) {

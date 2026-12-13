@@ -1145,14 +1145,19 @@
     }
     document.getElementById('hudAudio').textContent = s.AudioReactiveEnabled ? 'WASAPI ON' : 'WASAPI OFF';
 
-    // Topbar status
+    // Topbar status (crisp vector SVG icons)
+    var SVG_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+    var SVG_PAUSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+    var SVG_VOL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+    var SVG_MUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+
     var btnPause = document.getElementById('btnPause');
     btnPause.classList.toggle('active', !!s.GlobalPause);
-    btnPause.textContent = s.GlobalPause ? '▶' : '⏸';
+    btnPause.innerHTML = s.GlobalPause ? SVG_PLAY : SVG_PAUSE;
 
     var btnMute = document.getElementById('btnMute');
     btnMute.classList.toggle('active', !!s.GlobalMute);
-    btnMute.textContent = s.GlobalMute ? '🔇' : '🔊';
+    btnMute.innerHTML = s.GlobalMute ? SVG_MUTE : SVG_VOL;
 
     var statusPill = document.getElementById('statusPill');
     statusPill.classList.toggle('paused', !!s.GlobalPause);
