@@ -1642,6 +1642,10 @@
       { label: 'Режим Ультра (60 FPS)', tag: 'FPS', run: function () { if (appState && appState.Settings) { var s = Object.assign({}, appState.Settings, { FpsLimit: 60 }); send('updateSettings', { settings: s }); showToast('Режим: ULTRA 60 FPS'); } } },
       { label: 'Вкл / Выкл часы поверх обоев (HUD)', tag: 'HUD', run: function () { var el = document.getElementById('clkEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Часы включены' : 'Часы выключены'); } } },
       { label: 'Вкл / Выкл аудио-визуализатор (WASAPI)', tag: 'HUD', run: function () { var el = document.getElementById('visEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Визуализатор включён' : 'Визуализатор выключен'); } } },
+      { label: 'Профиль: Gaming Mode (30 FPS + Автопауза)', tag: 'ПРОФИЛЬ', run: function () { applyQuickProfile('gaming'); } },
+      { label: 'Профиль: Focus Studio (Часы + 30 FPS)', tag: 'ПРОФИЛЬ', run: function () { applyQuickProfile('focus'); } },
+      { label: 'Профиль: Cinema Ultra (60 FPS + Кино-вход)', tag: 'ПРОФИЛЬ', run: function () { applyQuickProfile('cinema'); } },
+      { label: 'Профиль: Audio Reactive (60 FPS + Визуализатор)', tag: 'ПРОФИЛЬ', run: function () { applyQuickProfile('party'); } },
       { label: 'Импортировать файл обоев...', tag: 'ИМПОРТ', run: function () { send('importFiles'); } }
     ];
 
@@ -1709,6 +1713,55 @@
       else if (e.key === 'Enter' && cmdItems[cmdActiveIdx]) { e.preventDefault(); var fn = cmdItems[cmdActiveIdx].run; closeCommandPalette(); fn(); }
     });
   }
+
+  function applyQuickProfile(name) {
+    if (!appState || !appState.Settings) return;
+    var s = Object.assign({}, appState.Settings);
+    var c = Object.assign({}, s.Clock || {});
+    if (name === 'gaming') {
+      s.FullscreenAction = 'pause';
+      s.PauseOnMaximized = false;
+      s.PauseOnBattery = true;
+      s.FpsLimit = 30;
+      s.TransitionStyle = 'fade';
+      c.VisualizerEnabled = false;
+      c.CursorEffect = 'none';
+    } else if (name === 'focus') {
+      s.FullscreenAction = 'pause';
+      s.FpsLimit = 30;
+      s.TransitionStyle = 'fade';
+      c.Enabled = true;
+      c.Style = 'glass';
+      c.VisualizerEnabled = false;
+      c.CursorEffect = 'none';
+    } else if (name === 'cinema') {
+      s.FullscreenAction = 'pause';
+      s.FpsLimit = 60;
+      s.TransitionStyle = 'cinematic';
+      c.Enabled = false;
+      c.VisualizerEnabled = false;
+      c.CursorEffect = 'none';
+    } else if (name === 'party') {
+      s.FullscreenAction = 'mute';
+      s.FpsLimit = 60;
+      s.AudioReactiveEnabled = true;
+      s.TransitionStyle = 'iris';
+      c.VisualizerEnabled = true;
+      c.VisualizerStyle = 'bars';
+      c.CursorEffect = 'sparks';
+    }
+    s.Clock = c;
+    appState.Settings = s;
+    send('updateSettings', { settings: s });
+    send('updateClock', { clock: c });
+    renderSettings();
+    renderClockStudio();
+    showToast('Профиль активирован: ' + name.toUpperCase());
+  }
+
+  document.querySelectorAll('.profile-card').forEach(function (btn) {
+    btn.addEventListener('click', function () { applyQuickProfile(btn.getAttribute('data-profile')); });
+  });
 
   var btnCmdPalette = document.getElementById('btnCmdPalette');
   if (btnCmdPalette) btnCmdPalette.addEventListener('click', openCommandPalette);
