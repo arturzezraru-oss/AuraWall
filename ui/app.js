@@ -470,10 +470,19 @@
   }
 
   var btnPeek = document.getElementById('btnPeek');
-  btnPeek.addEventListener('mousedown', function () { setPeeking(true); });
-  btnPeek.addEventListener('mouseup', function () { setPeeking(false); });
-  btnPeek.addEventListener('mouseleave', function () { setPeeking(false); });
-  window.addEventListener('blur', function () { setPeeking(false); });
+  var peekByMouse = false;
+  btnPeek.addEventListener('mousedown', function (e) {
+    if (e.button !== 0) return;
+    peekByMouse = true;
+    setPeeking(true);
+  });
+  window.addEventListener('mouseup', function () {
+    if (peekByMouse) {
+      peekByMouse = false;
+      setPeeking(false);
+    }
+  });
+  window.addEventListener('blur', function () { peekByMouse = false; setPeeking(false); });
 
   window.addEventListener('keydown', function (e) {
     var tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
