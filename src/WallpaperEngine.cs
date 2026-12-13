@@ -27,6 +27,7 @@ namespace AuraWall
         private Point _lastCursor;
         private DateTime _lastMousePush = DateTime.MinValue;
         private bool _wasAudioSilent = true;
+        private bool _lastMouseDown;
         private DateTime _lastPlaylistSwitch = DateTime.UtcNow;
         private int _playlistPos = 0;
         private int _lastDayNightPhase = -1; // 1 = day, 0 = night
@@ -457,12 +458,13 @@ namespace AuraWall
                     Win32Desktop.POINT pt;
                     if (Win32Desktop.GetCursorPos(out pt))
                     {
+                        bool down = (Win32Desktop.GetAsyncKeyState(0x01) & 0x8000) != 0;
                         bool moved = (pt.X != _lastCursor.X || pt.Y != _lastCursor.Y);
-                        if (moved)
+                        if (moved || down != _lastMouseDown)
                         {
                             _lastCursor = new Point(pt.X, pt.Y);
+                            _lastMouseDown = down;
                             _lastMousePush = nowUtc;
-                            bool down = (Win32Desktop.GetAsyncKeyState(0x01) & 0x8000) != 0;
                             for (int i = 0; i < Hosts.Count; i++)
                             {
                                 WallpaperHostForm h = Hosts[i];

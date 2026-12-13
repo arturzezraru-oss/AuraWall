@@ -171,7 +171,7 @@ window.__auraDispose = function() {
 
   // Universal Global Audio Visualizer + Interactive Desktop Cursor Effects (WASAPI + Mouse)
   var visCv = null, visCtx = null, visRaf = 0, smoothBands = new Array(32).fill(0);
-  var curParts = [], curTrail = [], lastCurX = -1, lastCurY = -1;
+  var curParts = [], curTrail = [], clickWaves = [], lastCurX = -1, lastCurY = -1, prevMouseDown = false;
   function ensureVisDom() {
     if (visCv || !document.body) return;
     visCv = document.createElement('canvas');
@@ -269,6 +269,21 @@ window.__auraDispose = function() {
       var mx = (window.__aura.mouse.x || 0.5) * W;
       var my = (window.__aura.mouse.y || 0.5) * H;
       var cCol = clkCfg.CursorColor || '#38bdf8';
+      var isDown = !!window.__aura.mouse.down;
+      var justClicked = isDown && !prevMouseDown;
+      prevMouseDown = isDown;
+
+      if (justClicked) {
+        clickWaves.push({ x: mx, y: my, r: 8, life: 1, w: 3.2 });
+        clickWaves.push({ x: mx, y: my, r: 2, life: 0.85, w: 1.6 });
+        for (var cb = 0; cb < 10; cb++) {
+          var ang = (cb / 10) * Math.PI * 2 + Math.random() * 0.4;
+          var sp = 2.2 + Math.random() * 3.4;
+          curParts.push({ x: mx, y: my, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 1, r: 2.2 + Math.random() * 1.8 });
+        }
+        if (clickWaves.length > 16) clickWaves.splice(0, clickWaves.length - 16);
+      }
+
       var moved = (lastCurX >= 0) && (Math.abs(mx - lastCurX) > 2 || Math.abs(my - lastCurY) > 2);
       if (moved) {
         if (cFx === 'sparks') {
@@ -312,16 +327,34 @@ window.__auraDispose = function() {
           }
         }
         curTrail = curTrail.filter(function(x){ return x.life > 0; });
-      } else if (cFx === 'ripples') {
+      } else if (cFx === 'ripples' || cFx === 'clickwave') {
         for (var r = curParts.length - 1; r >= 0; r--) {
           var rp = curParts[r];
-          rp.r += 2.6; rp.life -= 0.028;
-          if (rp.life <= 0) { curParts.splice(r, 1); continue; }
-          visCtx.globalAlpha = rp.life * 0.7;
-          visCtx.strokeStyle = cCol;
-          visCtx.lineWidth = 1.8;
-          visCtx.beginPath(); visCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); visCtx.stroke();
+          if (rp.vx !== undefined) {
+            rp.x += rp.vx; rp.y += rp.vy; rp.vx *= 0.96; rp.vy *= 0.96; rp.life -= 0.032;
+            if (rp.life <= 0) { curParts.splice(r, 1); continue; }
+            visCtx.globalAlpha = rp.life;
+            visCtx.fillStyle = cCol;
+            visCtx.beginPath(); visCtx.arc(rp.x, rp.y, rp.r * rp.life, 0, Math.PI * 2); visCtx.fill();
+          } else {
+            rp.r += 2.6; rp.life -= 0.028;
+            if (rp.life <= 0) { curParts.splice(r, 1); continue; }
+            visCtx.globalAlpha = rp.life * 0.7;
+            visCtx.strokeStyle = cCol;
+            visCtx.lineWidth = 1.8;
+            visCtx.beginPath(); visCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); visCtx.stroke();
+          }
         }
+      }
+      // Render click shockwave rings for all active cursor modes
+      for (var cw = clickWaves.length - 1; cw >= 0; cw--) {
+        var wv = clickWaves[cw];
+        wv.r += 4.6; wv.life -= 0.032;
+        if (wv.life <= 0) { clickWaves.splice(cw, 1); continue; }
+        visCtx.globalAlpha = wv.life * 0.85;
+        visCtx.strokeStyle = cCol;
+        visCtx.lineWidth = wv.w * wv.life;
+        visCtx.beginPath(); visCtx.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2); visCtx.stroke();
       }
       visCtx.restore();
     }
