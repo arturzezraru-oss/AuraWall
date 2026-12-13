@@ -82,6 +82,8 @@ namespace AuraWall
         public int VisualizerOpacity { get; set; } // 20..100
         public string CursorEffect { get; set; } // "none", "sparks", "comet", "ripples"
         public string CursorColor { get; set; }
+        public bool SystemHudEnabled { get; set; }
+        public string SystemHudPosition { get; set; } // "top-right", "top-left", "bottom-right", "bottom-left"
 
         public ClockSettings()
         {
@@ -105,6 +107,8 @@ namespace AuraWall
             VisualizerOpacity = 80;
             CursorEffect = "none";
             CursorColor = "#38bdf8";
+            SystemHudEnabled = false;
+            SystemHudPosition = "top-right";
         }
     }
 

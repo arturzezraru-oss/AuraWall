@@ -111,6 +111,69 @@ namespace AuraWall
         [DllImport("kernel32.dll")]
         private static extern uint GetCurrentThreadId();
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct FILETIME { public uint dwLowDateTime; public uint dwHighDateTime; }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetSystemTimes(out FILETIME lpIdleTime, out FILETIME lpKernelTime, out FILETIME lpUserTime);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MEMORYSTATUSEX
+        {
+            public uint dwLength;
+            public uint dwMemoryLoad;
+            public ulong ullTotalPhys;
+            public ulong ullAvailPhys;
+            public ulong ullTotalPageFile;
+            public ulong ullAvailPageFile;
+            public ulong ullTotalVirtual;
+            public ulong ullAvailVirtual;
+            public ulong ullAvailExtendedVirtual;
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
+
+        private static ulong _prevIdle, _prevKernel, _prevUser;
+        private static ulong ToU64(FILETIME ft) { return ((ulong)ft.dwHighDateTime << 32) | ft.dwLowDateTime; }
+
+        public static void GetSystemTelemetry(out int cpuPct, out int ramPct, out double ramUsedGb, out double ramTotalGb)
+        {
+            cpuPct = 0; ramPct = 0; ramUsedGb = 0; ramTotalGb = 0;
+            try
+            {
+                FILETIME idle, kernel, user;
+                if (GetSystemTimes(out idle, out kernel, out user))
+                {
+                    ulong i = ToU64(idle), k = ToU64(kernel), u = ToU64(user);
+                    if (_prevKernel != 0)
+                    {
+                        ulong di = i - _prevIdle;
+                        ulong dk = k - _prevKernel;
+                        ulong du = u - _prevUser;
+                        ulong total = dk + du;
+                        if (total > 0)
+                        {
+                            double busy = (double)(total - di) / (double)total * 100.0;
+                            cpuPct = Math.Max(0, Math.Min(100, (int)Math.Round(busy)));
+                        }
+                    }
+                    _prevIdle = i; _prevKernel = k; _prevUser = u;
+                }
+                MEMORYSTATUSEX ms = new MEMORYSTATUSEX();
+                ms.dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX));
+                if (GlobalMemoryStatusEx(ref ms))
+                {
+                    ramPct = (int)ms.dwMemoryLoad;
+                    ramTotalGb = ms.ullTotalPhys / (1024.0 * 1024.0 * 1024.0);
+                    ramUsedGb = (ms.ullTotalPhys - ms.ullAvailPhys) / (1024.0 * 1024.0 * 1024.0);
+                }
+            }
+            catch { }
+        }
+
         public static void ForceForegroundWindow(IntPtr hwnd)
         {
             if (hwnd == IntPtr.Zero) return;

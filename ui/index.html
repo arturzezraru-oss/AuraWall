@@ -364,6 +364,26 @@
                 <input type="color" id="curColor" value="#38bdf8" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
               </div>
             </div>
+
+            <hr class="sep" />
+            <h3 style="margin-bottom:10px;">Системный HUD-монитор (CPU / RAM поверх обоев)</h3>
+            <div class="form-row">
+              <label class="toggle-label">
+                <input type="checkbox" id="sysHudEnabled" />
+                <span>Показывать стеклянный виджет загрузки CPU и ОЗУ на рабочем столе</span>
+              </label>
+            </div>
+            <div class="form-grid" style="margin-top: 8px;">
+              <div class="form-group">
+                <label>Позиция системного HUD</label>
+                <select id="sysHudPos" class="select-pill">
+                  <option value="top-right">Сверху справа</option>
+                  <option value="top-left">Сверху слева</option>
+                  <option value="bottom-right">Снизу справа</option>
+                  <option value="bottom-left">Снизу слева</option>
+                </select>
+              </div>
+            </div>
           </div>
         </section>
 

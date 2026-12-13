@@ -327,9 +327,53 @@ window.__auraDispose = function() {
     }
   }
 
+  // Universal Glass System Telemetry HUD (CPU / RAM)
+  var sysEl = null, sysCpuTxt = null, sysRamTxt = null, sysCpuBar = null, sysRamBar = null;
+  function ensureSysHudDom() {
+    if (sysEl || !document.body) return;
+    sysEl = document.createElement('div');
+    sysEl.id = '__auraSysHud';
+    sysEl.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;display:none;min-width:190px;padding:12px 16px;border-radius:16px;background:rgba(5,9,20,0.62);backdrop-filter:blur(18px);border:1px solid rgba(56,189,248,0.28);box-shadow:0 12px 32px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.12);font-family:Cascadia Mono,Consolas,Segoe UI,monospace;color:#f1f5f9;';
+    sysEl.innerHTML =
+      '<div style=""font-size:9px;letter-spacing:1.8px;color:#38bdf8;margin-bottom:8px;opacity:0.9;"">AURAWALL · SYSTEM HUD</div>' +
+      '<div style=""display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;""><span style=""color:#94a3b8;"">CPU</span><span id=""__awCpuVal"">0%</span></div>' +
+      '<div style=""height:3px;border-radius:99px;background:rgba(255,255,255,0.1);overflow:hidden;margin-bottom:8px;""><div id=""__awCpuBar"" style=""height:100%;width:100%;background:linear-gradient(90deg,#0284c7,#38bdf8);transform-origin:left;transform:scaleX(0.05);transition:transform 400ms ease;""></div></div>' +
+      '<div style=""display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;""><span style=""color:#94a3b8;"">RAM</span><span id=""__awRamVal"">0%</span></div>' +
+      '<div style=""height:3px;border-radius:99px;background:rgba(255,255,255,0.1);overflow:hidden;""><div id=""__awRamBar"" style=""height:100%;width:100%;background:linear-gradient(90deg,#38bdf8,#e0f2fe);transform-origin:left;transform:scaleX(0.05);transition:transform 400ms ease;""></div></div>';
+    document.body.appendChild(sysEl);
+    sysCpuTxt = document.getElementById('__awCpuVal');
+    sysRamTxt = document.getElementById('__awRamVal');
+    sysCpuBar = document.getElementById('__awCpuBar');
+    sysRamBar = document.getElementById('__awRamBar');
+  }
+  function renderSysHudLayout() {
+    if (!clkCfg || !clkCfg.SystemHudEnabled) {
+      if (sysEl) sysEl.style.display = 'none';
+      return;
+    }
+    ensureSysHudDom();
+    if (!sysEl) return;
+    sysEl.style.display = 'block';
+    sysEl.style.top = 'auto'; sysEl.style.bottom = 'auto'; sysEl.style.left = 'auto'; sysEl.style.right = 'auto';
+    var p = clkCfg.SystemHudPosition || 'top-right';
+    if (p === 'top-left') { sysEl.style.top = '28px'; sysEl.style.left = '28px'; }
+    else if (p === 'bottom-left') { sysEl.style.bottom = '68px'; sysEl.style.left = '28px'; }
+    else if (p === 'bottom-right') { sysEl.style.bottom = '68px'; sysEl.style.right = '28px'; }
+    else { sysEl.style.top = '28px'; sysEl.style.right = '28px'; }
+  }
+  window.__auraSysStats = function(st) {
+    if (!st || !clkCfg || !clkCfg.SystemHudEnabled) return;
+    ensureSysHudDom();
+    if (sysCpuTxt) sysCpuTxt.textContent = (st.cpu || 0) + '%';
+    if (sysRamTxt) sysRamTxt.textContent = (st.ram || 0) + '% · ' + (st.usedGb || 0) + '/' + (st.totalGb || 0) + ' GB';
+    if (sysCpuBar) sysCpuBar.style.transform = 'scaleX(' + Math.max(0.03, Math.min(1, (st.cpu || 0) / 100)) + ')';
+    if (sysRamBar) sysRamBar.style.transform = 'scaleX(' + Math.max(0.03, Math.min(1, (st.ram || 0) / 100)) + ')';
+  };
+
   window.__auraUpdateClock = function(cfg) {
     clkCfg = cfg;
     renderGlobalClock();
+    renderSysHudLayout();
     if (hasOverlayActive()) {
       if (!visRaf) visRaf = requestAnimationFrame(drawGlobalVis);
     } else if (visCv) {

@@ -205,6 +205,7 @@ namespace AuraWall
         private bool _balloonShown;
         private bool _audioSuspendedByPause;
         private int _watchdogCounter;
+        private int _sysHudCounter;
         private DateTime _lastAutoTrimUtc = DateTime.UtcNow;
 
         public void EnsureTray()
@@ -537,6 +538,30 @@ namespace AuraWall
         {
             try
             {
+                // 0. Live System Telemetry HUD broadcast (every 2 seconds when enabled -> ~0% CPU)
+                if (State.Settings.Clock != null && State.Settings.Clock.SystemHudEnabled)
+                {
+                    _sysHudCounter++;
+                    if (_sysHudCounter >= 2)
+                    {
+                        _sysHudCounter = 0;
+                        int cpu, ram; double usedGb, totalGb;
+                        Win32Desktop.GetSystemTelemetry(out cpu, out ram, out usedGb, out totalGb);
+                        string statsJson = _json.Serialize(new
+                        {
+                            cpu = cpu,
+                            ram = ram,
+                            usedGb = Math.Round(usedGb, 1),
+                            totalGb = Math.Round(totalGb, 0)
+                        });
+                        for (int i = 0; i < Hosts.Count; i++)
+                        {
+                            WallpaperHostForm h = Hosts[i];
+                            if (h != null && !h.IsDisposed) h.PushSysStats(statsJson);
+                        }
+                    }
+                }
+
                 // 1. Automatic Day / Night Wallpaper Scheduler
                 if (State.Settings.DayNight != null && State.Settings.DayNight.Enabled)
                 {

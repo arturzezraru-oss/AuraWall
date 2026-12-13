@@ -640,7 +640,9 @@
       VisualizerHeight: parseInt((document.getElementById('visHeight') && document.getElementById('visHeight').value) || '110', 10) || 110,
       VisualizerOpacity: parseInt((document.getElementById('visOpacity') && document.getElementById('visOpacity').value) || '80', 10) || 80,
       CursorEffect: (document.getElementById('curEffect') && document.getElementById('curEffect').value) || 'none',
-      CursorColor: (document.getElementById('curColor') && document.getElementById('curColor').value) || '#38bdf8'
+      CursorColor: (document.getElementById('curColor') && document.getElementById('curColor').value) || '#38bdf8',
+      SystemHudEnabled: !!(document.getElementById('sysHudEnabled') && document.getElementById('sysHudEnabled').checked),
+      SystemHudPosition: (document.getElementById('sysHudPos') && document.getElementById('sysHudPos').value) || 'top-right'
     };
   }
 
@@ -684,7 +686,7 @@
     tEl.textContent = p2(h) + ':' + p2(now.getMinutes()) + (c.ShowSeconds ? ':' + p2(now.getSeconds()) : '') + suf;
   }
 
-  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity', 'curEffect', 'curColor'].forEach(function (id) {
+  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity', 'curEffect', 'curColor', 'sysHudEnabled', 'sysHudPos'].forEach(function (id) {
     var el = document.getElementById(id);
     if (!el) return;
     var evt = (el.type === 'range' || el.type === 'color') ? 'input' : 'change';
@@ -1233,6 +1235,8 @@
     if (document.getElementById('visOpacity')) document.getElementById('visOpacity').value = c.VisualizerOpacity !== undefined ? c.VisualizerOpacity : 80;
     if (document.getElementById('curEffect')) document.getElementById('curEffect').value = c.CursorEffect || 'none';
     if (document.getElementById('curColor')) document.getElementById('curColor').value = c.CursorColor || '#38bdf8';
+    if (document.getElementById('sysHudEnabled')) document.getElementById('sysHudEnabled').checked = !!c.SystemHudEnabled;
+    if (document.getElementById('sysHudPos')) document.getElementById('sysHudPos').value = c.SystemHudPosition || 'top-right';
     updateClockPreviewDom(readClockForm());
   }
 

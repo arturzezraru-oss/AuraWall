@@ -362,6 +362,17 @@ namespace AuraWall
             catch { }
         }
 
+        public void PushSysStats(string statsJson)
+        {
+            if (!IsWebViewUsable || _isPaused) return;
+            try
+            {
+                _webView.CoreWebView2.ExecuteScriptAsync(
+                    "if(window.__auraSysStats) window.__auraSysStats(" + statsJson + ");");
+            }
+            catch { }
+        }
+
         public async void PushAudio(string audioJson)
         {
             if (!IsWebViewUsable || _isPaused || _sendingAudio) return;
