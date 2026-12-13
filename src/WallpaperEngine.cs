@@ -254,10 +254,13 @@ namespace AuraWall
             ApplyAutostart(State.Settings.StartWithWindows);
         }
 
+        private DateTime _lastDisplayChangeUtc = DateTime.MinValue;
         private void SystemEvents_DisplaySettingsChanged(object sender, EventArgs e)
         {
             try
             {
+                if ((DateTime.UtcNow - _lastDisplayChangeUtc).TotalSeconds < 2.5) return;
+                _lastDisplayChangeUtc = DateTime.UtcNow;
                 if (Hosts.Count > 0 && Hosts[0] != null && !Hosts[0].IsDisposed)
                 {
                     Hosts[0].BeginInvoke(new Action(delegate { SpawnMonitorHosts(); }));

@@ -71,7 +71,29 @@ namespace AuraWall
                 string attachMode = Win32Desktop.AttachToDesktop(this.Handle, TargetScreen.Bounds);
                 Program.LogError("Monitor " + MonitorIndex + " attached via " + attachMode + " bounds=" + TargetScreen.Bounds);
 
-                await _webView.EnsureCoreWebView2Async(env);
+                Exception lastErr = null;
+                for (int attempt = 0; attempt < 3; attempt++)
+                {
+                    if (IsDisposed || _webView.IsDisposed) return;
+                    bool failed = false;
+                    try
+                    {
+                        await _webView.EnsureCoreWebView2Async(env);
+                        lastErr = null;
+                        break;
+                    }
+                    catch (Exception initEx)
+                    {
+                        lastErr = initEx;
+                        failed = true;
+                    }
+                    if (failed)
+                    {
+                        if (IsDisposed || _webView.IsDisposed) return;
+                        await System.Threading.Tasks.Task.Delay(260);
+                    }
+                }
+                if (lastErr != null) throw lastErr;
                 if (IsDisposed || _webView.IsDisposed || _webView.CoreWebView2 == null) return;
 
                 _webView.Bounds = new Rectangle(0, 0, TargetScreen.Bounds.Width, TargetScreen.Bounds.Height);

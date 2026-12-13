@@ -268,6 +268,9 @@ namespace AuraWall
         [DllImport("user32.dll")]
         public static extern bool SystemParametersInfo(uint uiAction, uint uiParam, IntPtr pvParam, uint fWinIni);
 
+        [DllImport("user32.dll")]
+        public static extern bool SystemParametersInfo(uint uiAction, uint uiParam, ref int pvParam, uint fWinIni);
+
         public const int GWL_STYLE = -16;
         public const int GWL_EXSTYLE = -20;
         public const int WS_POPUP = unchecked((int)0x80000000);
@@ -371,9 +374,17 @@ namespace AuraWall
             IntPtr result = IntPtr.Zero;
             if (progman != IntPtr.Zero)
             {
-                // Ensure Windows client area animations are enabled so Progman actually spawns WorkerW
-                // (critical on Windows 10/11 gaming builds where animations are turned off!)
-                try { SystemParametersInfo(SPI_SETCLIENTAREAANIMATION, 0, new IntPtr(1), 0); } catch { }
+                // Enable Windows client area animations ONLY if disabled, so Progman spawns WorkerW without redundant broadcasts
+                try
+                {
+                    int animEnabled = 1;
+                    SystemParametersInfo(SPI_GETCLIENTAREAANIMATION, 0, ref animEnabled, 0);
+                    if (animEnabled == 0)
+                    {
+                        SystemParametersInfo(SPI_SETCLIENTAREAANIMATION, 0, new IntPtr(1), 0);
+                    }
+                }
+                catch { }
 
                 // Send both Win11 24H2+ (0xD, 0x1) and Classic Win10 (0, 0) spawn messages
                 SendMessageTimeout(progman, 0x052C, new IntPtr(0xD), new IntPtr(0x1), 0x0, 1000, out result);
