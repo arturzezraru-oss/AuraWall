@@ -30,6 +30,31 @@ namespace AuraWall
         public static extern IntPtr SetParent(IntPtr hWndChild, IntPtr hWndNewParent);
 
         [DllImport("user32.dll")]
+        public static extern IntPtr GetParent(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsWindow(IntPtr hWnd);
+
+        public static bool IsDesktopAttachmentHealthy(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero || !IsWindow(hwnd)) return false;
+            try
+            {
+                IntPtr parent = GetParent(hwnd);
+                if (parent == IntPtr.Zero || !IsWindow(parent)) return false;
+                StringBuilder sb = new StringBuilder(64);
+                GetClassName(parent, sb, sb.Capacity);
+                string cls = sb.ToString();
+                if (cls != "Progman" && cls != "WorkerW") return false;
+                IntPtr progman = FindWindow("Progman", null);
+                if (progman == IntPtr.Zero) return false;
+                return true;
+            }
+            catch { return true; }
+        }
+
+        [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool SetWindowPos(
             IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);

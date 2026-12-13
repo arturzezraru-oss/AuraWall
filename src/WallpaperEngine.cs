@@ -182,11 +182,15 @@ namespace AuraWall
                 "--allow-file-access-from-files --autoplay-policy=no-user-gesture-required " +
                 "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding " +
                 "--disable-features=CalculateNativeWinOcclusion " +
+                "--js-flags=--max-old-space-size=192 --disable-speech-api --disable-notifications " +
                 "--disable-background-networking --disable-component-update --disable-extensions --disable-sync");
             WebViewEnv = await CoreWebView2Environment.CreateAsync(null, udf, opts);
         }
 
         private bool _balloonShown;
+        private bool _audioSuspendedByPause;
+        private int _watchdogCounter;
+        private DateTime _lastAutoTrimUtc = DateTime.UtcNow;
 
         public void EnsureTray()
         {
@@ -436,6 +440,7 @@ namespace AuraWall
                 bool onBattery = State.Settings.PauseOnBattery &&
                                  SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline;
 
+                bool allPaused = Hosts.Count > 0;
                 for (int i = 0; i < Hosts.Count; i++)
                 {
                     WallpaperHostForm h = Hosts[i];
@@ -448,6 +453,7 @@ namespace AuraWall
 
                     bool paused = State.Settings.GlobalPause || _isSessionLocked || _isSuspended || onBattery || (fs && State.Settings.FullscreenAction == "pause");
                     bool muted = State.Settings.GlobalMute || (fs && State.Settings.FullscreenAction == "mute") || paused;
+                    if (!paused) allPaused = false;
 
                     bool prevP, prevM;
                     bool hasP = _lastPaused.TryGetValue(i, out prevP);
@@ -458,6 +464,42 @@ namespace AuraWall
                         _lastPaused[i] = paused;
                         _lastMuted[i] = muted;
                         h.UpdateState(paused, muted, State.Settings.FpsLimit);
+                    }
+                }
+
+                // Game-Mode Zero-Overhead: suspend WASAPI capture while all monitors are paused
+                if (_audio != null && State.Settings.AudioReactiveEnabled)
+                {
+                    if (allPaused && !_audioSuspendedByPause)
+                    {
+                        _audioSuspendedByPause = true;
+                        _audio.Stop();
+                    }
+                    else if (!allPaused && _audioSuspendedByPause)
+                    {
+                        _audioSuspendedByPause = false;
+                        _audio.Start();
+                    }
+                }
+
+                // Self-Healing Explorer.exe Watchdog (every 3 seconds)
+                _watchdogCounter++;
+                if (_watchdogCounter >= 6)
+                {
+                    _watchdogCounter = 0;
+                    for (int i = 0; i < Hosts.Count; i++)
+                    {
+                        WallpaperHostForm h = Hosts[i];
+                        if (h != null && !h.IsDisposed && !h.IsAttachedHealthy())
+                        {
+                            Program.LogError("Explorer watchdog: reattaching monitor " + i);
+                            h.Reattach();
+                        }
+                    }
+                    if (allPaused && (DateTime.UtcNow - _lastAutoTrimUtc).TotalSeconds >= 60)
+                    {
+                        _lastAutoTrimUtc = DateTime.UtcNow;
+                        Win32Desktop.TrimMemory();
                     }
                 }
             }

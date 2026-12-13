@@ -26,6 +26,8 @@ namespace AuraWall
         private string _transitionStyle = "cinematic";
         private string _transitionScriptId;
         private int _loadSeq;
+        private int _crashCount;
+        private DateTime _lastCrashUtc = DateTime.MinValue;
         private bool _sendingAudio;
         private bool _sendingMouse;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
@@ -86,9 +88,28 @@ namespace AuraWall
                 _webView.CoreWebView2.ProcessFailed += delegate(object s, CoreWebView2ProcessFailedEventArgs args)
                 {
                     Program.LogError("WallpaperHostForm ProcessFailed: " + args.ProcessFailedKind);
-                    if (IsWebViewUsable && CurrentWallpaper != null)
+                    if (!IsWebViewUsable) return;
+                    DateTime now = DateTime.UtcNow;
+                    if ((now - _lastCrashUtc).TotalSeconds > 25) _crashCount = 0;
+                    _lastCrashUtc = now;
+                    _crashCount++;
+
+                    if (_crashCount <= 3 && CurrentWallpaper != null)
                     {
                         BeginInvoke(new Action(delegate { LoadWallpaper(CurrentWallpaper); }));
+                    }
+                    else
+                    {
+                        Program.LogError("WallpaperHostForm crash-loop guard triggered; switching to safe fallback.");
+                        BeginInvoke(new Action(delegate
+                        {
+                            try
+                            {
+                                _webView.CoreWebView2.NavigateToString(
+                                    "<html><body style='margin:0;background:radial-gradient(circle at 30% 30%,#0c1b33,#03050c);color:#38bdf8;font-family:Segoe UI;display:flex;align-items:flex-end;justify-content:flex-end;padding:28px;font-size:13px;opacity:0.75;'>AuraWall Safe Mode — рендер восстановлен после сбоя обоев</body></html>");
+                            }
+                            catch { }
+                        }));
                     }
                 };
                 _isReady = true;
@@ -370,6 +391,11 @@ namespace AuraWall
                 return outFile;
             }
             catch { return null; }
+        }
+
+        public bool IsAttachedHealthy()
+        {
+            return !IsDisposed && IsHandleCreated && Win32Desktop.IsDesktopAttachmentHealthy(this.Handle);
         }
 
         public void Reattach()
