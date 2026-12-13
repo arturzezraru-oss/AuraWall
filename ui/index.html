@@ -140,7 +140,7 @@
             <span class="dot"></span>
             <span id="statusText">Движок активен</span>
           </div>
-          <div class="shortcut-hint">Зажмите <kbd>Space</kbd> для чистого предпросмотра</div>
+          <div class="shortcut-hint"><kbd>Space</kbd> просмотр · <kbd>Ctrl+K</kbd> команды</div>
         </div>
       </aside>
 
@@ -641,6 +641,18 @@
           <div id="inspParams"></div>
         </div>
       </aside>
+    </div>
+  </div>
+
+  <!-- Futuristic Glass Command Palette (Ctrl+K) -->
+  <div class="cmd-backdrop" id="cmdBackdrop" style="display:none;">
+    <div class="cmd-palette glass-surface" id="cmdPalette">
+      <div class="cmd-input-row">
+        <svg class="cmd-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="cmdInput" class="cmd-input" placeholder="Поиск обоев или команды (пауза, 60 fps, часы, снимок)..." autocomplete="off" />
+        <kbd class="cmd-esc">ESC</kbd>
+      </div>
+      <div class="cmd-list" id="cmdList"></div>
     </div>
   </div>
 

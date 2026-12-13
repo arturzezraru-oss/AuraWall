@@ -479,6 +479,11 @@
     var tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
     var inInput = (tag === 'input' || tag === 'textarea' || tag === 'select');
 
+    if (e.ctrlKey && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openCommandPalette();
+      return;
+    }
     if (e.ctrlKey && e.key >= '1' && e.key <= '6') {
       e.preventDefault();
       var tabIdx = parseInt(e.key, 10) - 1;
@@ -1607,6 +1612,98 @@
 
   function escapeHtml(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // === COMMAND PALETTE (Ctrl+K) ===
+  var cmdBackdrop = document.getElementById('cmdBackdrop');
+  var cmdInput = document.getElementById('cmdInput');
+  var cmdList = document.getElementById('cmdList');
+  var cmdItems = [];
+  var cmdActiveIdx = 0;
+
+  function buildCommandItems(query) {
+    var q = (query || '').trim().toLowerCase();
+    var monIdx = parseInt((document.getElementById('monitorSelect') && document.getElementById('monitorSelect').value) || '-1', 10);
+    if (isNaN(monIdx)) monIdx = -1;
+
+    var actions = [
+      { label: 'Пауза / Продолжить обои', tag: 'ДЕЙСТВИЕ', run: function () { send('togglePause'); } },
+      { label: 'Включить / Выключить звук', tag: 'ДЕЙСТВИЕ', run: function () { send('toggleMute'); } },
+      { label: 'Следующие обои', tag: 'ДЕЙСТВИЕ', run: function () { send('nextWallpaper'); } },
+      { label: 'Случайные обои', tag: 'ДЕЙСТВИЕ', run: function () { send('randomWallpaper'); } },
+      { label: 'Перепривязать к рабочему столу', tag: 'СИСТЕМА', run: function () { send('reattach'); showToast('Слой рабочего стола обновлён'); } },
+      { label: 'Сделать PNG-снимок обоев', tag: 'СНИМОК', run: function () { send('captureSnapshot'); } },
+      { label: 'Режим Эко (15 FPS)', tag: 'FPS', run: function () { if (appState && appState.Settings) { var s = Object.assign({}, appState.Settings, { FpsLimit: 15 }); send('updateSettings', { settings: s }); showToast('Режим: ECO 15 FPS'); } } },
+      { label: 'Режим Баланс (30 FPS)', tag: 'FPS', run: function () { if (appState && appState.Settings) { var s = Object.assign({}, appState.Settings, { FpsLimit: 30 }); send('updateSettings', { settings: s }); showToast('Режим: BALANCED 30 FPS'); } } },
+      { label: 'Режим Ультра (60 FPS)', tag: 'FPS', run: function () { if (appState && appState.Settings) { var s = Object.assign({}, appState.Settings, { FpsLimit: 60 }); send('updateSettings', { settings: s }); showToast('Режим: ULTRA 60 FPS'); } } },
+      { label: 'Вкл / Выкл часы поверх обоев (HUD)', tag: 'HUD', run: function () { var el = document.getElementById('clkEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Часы включены' : 'Часы выключены'); } } },
+      { label: 'Вкл / Выкл аудио-визуализатор (WASAPI)', tag: 'HUD', run: function () { var el = document.getElementById('visEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Визуализатор включён' : 'Визуализатор выключен'); } } },
+      { label: 'Импортировать файл обоев...', tag: 'ИМПОРТ', run: function () { send('importFiles'); } }
+    ];
+
+    var wps = ((appState && appState.Library) || []).map(function (w) {
+      return {
+        label: w.Title || w.Id,
+        tag: (w.Category || w.Type || 'ОБОИ').toUpperCase(),
+        run: function () {
+          selectedWpId = w.Id;
+          send('applyWallpaper', { wallpaperId: w.Id, monitorIndex: monIdx });
+          renderGrid();
+          renderInspector();
+          showToast('Применено: ' + (w.Title || ''));
+        }
+      };
+    });
+
+    var all = wps.concat(actions);
+    if (!q) return all.slice(0, 14);
+    return all.filter(function (x) {
+      return x.label.toLowerCase().indexOf(q) !== -1 || x.tag.toLowerCase().indexOf(q) !== -1;
+    }).slice(0, 16);
+  }
+
+  function renderCommandList() {
+    if (!cmdList) return;
+    cmdItems = buildCommandItems(cmdInput ? cmdInput.value : '');
+    if (cmdActiveIdx >= cmdItems.length) cmdActiveIdx = 0;
+    cmdList.innerHTML = '';
+    cmdItems.forEach(function (item, idx) {
+      var div = document.createElement('div');
+      div.className = 'cmd-item' + (idx === cmdActiveIdx ? ' active' : '');
+      div.innerHTML = '<span>' + escapeHtml(item.label) + '</span><span class="cmd-item-tag">' + escapeHtml(item.tag) + '</span>';
+      div.addEventListener('mouseenter', function () {
+        cmdActiveIdx = idx;
+        cmdList.querySelectorAll('.cmd-item').forEach(function (el, i) { el.classList.toggle('active', i === idx); });
+      });
+      div.addEventListener('click', function () {
+        closeCommandPalette();
+        item.run();
+      });
+      cmdList.appendChild(div);
+    });
+  }
+
+  function openCommandPalette() {
+    if (!cmdBackdrop) return;
+    cmdBackdrop.style.display = 'flex';
+    cmdActiveIdx = 0;
+    if (cmdInput) { cmdInput.value = ''; cmdInput.focus(); }
+    renderCommandList();
+  }
+  function closeCommandPalette() {
+    if (cmdBackdrop) cmdBackdrop.style.display = 'none';
+  }
+  if (cmdBackdrop) {
+    cmdBackdrop.addEventListener('click', function (e) { if (e.target === cmdBackdrop) closeCommandPalette(); });
+  }
+  if (cmdInput) {
+    cmdInput.addEventListener('input', function () { cmdActiveIdx = 0; renderCommandList(); });
+    cmdInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeCommandPalette(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); if (cmdItems.length) { cmdActiveIdx = (cmdActiveIdx + 1) % cmdItems.length; renderCommandList(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (cmdItems.length) { cmdActiveIdx = (cmdActiveIdx - 1 + cmdItems.length) % cmdItems.length; renderCommandList(); } }
+      else if (e.key === 'Enter' && cmdItems[cmdActiveIdx]) { e.preventDefault(); var fn = cmdItems[cmdActiveIdx].run; closeCommandPalette(); fn(); }
+    });
   }
 
   send('getState');
