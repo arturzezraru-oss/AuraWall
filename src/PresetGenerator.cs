@@ -1118,6 +1118,80 @@ window.addEventListener('beforeunload', window.__auraDispose);
                 Params = DefaultParams("ringColor", "#38bdf8", "coreColor", "#e0f2fe", "speed", 1.0, "rings", 7)
             });
 
+            // 26. Interstellar Wormhole (WebGL)
+            string wormPath = Path.Combine(presetsDir, "wormhole_tunnel.html");
+            if (needsWrite || !File.Exists(wormPath)) File.WriteAllText(wormPath, GetWormholeShaderHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_wormhole",
+                Title = "Кротовая Нора (WebGL)",
+                Type = "shader",
+                Category = "Шейдеры",
+                Author = "AuraWall X",
+                Description = "3D-туннель пространства-времени с управлением направлением от мыши и басовым ускорением.",
+                EntryPath = wormPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("tunnelColor", "Цвет туннеля", "#38bdf8"),
+                    Color("coreGlow", "Свечение центра", "#e0f2fe"),
+                    Range("speed", "Скорость полёта", 0.2, 3.0, 0.1, 1.1),
+                    Range("twist", "Закручивание", 0.0, 3.0, 0.1, 1.2)
+                },
+                Params = DefaultParams("tunnelColor", "#38bdf8", "coreGlow", "#e0f2fe", "speed", 1.1, "twist", 1.2)
+            });
+
+            // 27. Bioluminescent Deep Waves (WebGL)
+            string bioPath = Path.Combine(presetsDir, "biolum_waves.html");
+            if (needsWrite || !File.Exists(bioPath)) File.WriteAllText(bioPath, GetBiolumWavesShaderHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_biolum",
+                Title = "Биолюминесценция (WebGL)",
+                Type = "shader",
+                Category = "Шейдеры",
+                Author = "AuraWall X",
+                Description = "Светящийся ночной планктон в мягких волнах океана с интерактивным сиянием под курсором.",
+                EntryPath = bioPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("glowColor", "Цвет свечения", "#38bdf8"),
+                    Color("foamColor", "Цвет гребней", "#e0f2fe"),
+                    Range("speed", "Скорость течения", 0.2, 2.5, 0.1, 0.85)
+                },
+                Params = DefaultParams("glowColor", "#38bdf8", "foamColor", "#e0f2fe", "speed", 0.85)
+            });
+
+            // 28. AuraWall X Signature Core (WebGL + WASAPI)
+            string axPath = Path.Combine(presetsDir, "aurawall_x_core.html");
+            if (needsWrite || !File.Exists(axPath)) File.WriteAllText(axPath, GetAuraXSignatureShaderHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_aura_x",
+                Title = "AuraWall X Signature (WebGL)",
+                Type = "audio",
+                Category = "Аудио-реактивные",
+                Author = "AuraWall X",
+                Description = "Фирменный юбилейный 3D-шейдер AuraWall X с энергетическим полем и аудио-пульсацией.",
+                EntryPath = axPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("primaryColor", "Цвет поля", "#38bdf8"),
+                    Color("highlightColor", "Цвет ядра", "#e0f2fe"),
+                    Range("speed", "Скорость поля", 0.2, 2.5, 0.1, 1.0),
+                    Range("audioBoost", "Реакция на бас", 0.0, 2.5, 0.1, 1.4)
+                },
+                Params = DefaultParams("primaryColor", "#38bdf8", "highlightColor", "#e0f2fe", "speed", 1.0, "audioBoost", 1.4)
+            });
+
             if (needsWrite)
             {
                 try { File.WriteAllText(verFile, AppUpdater.CurrentVersion); } catch { }
@@ -3232,6 +3306,165 @@ function loop(now){
     ctx.restore();
   }
   ctx.restore();
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetWormholeShaderHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#02040a;display:block;}</style>" + CommonBridgeScript + @"
+</head><body><canvas id='c'></canvas><script>
+var canvas = document.getElementById('c');
+var gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
+if(!gl){ window.__auraFallback('WebGL unavailable'); }
+function resize(){ var dpr = Math.min(window.devicePixelRatio||1, (innerWidth > 1920 ? 0.85 : 1.0)); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
+addEventListener('resize', resize); resize();
+var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+var fs = `precision highp float;
+uniform vec2 res; uniform float time; uniform vec2 mouse; uniform vec3 cTun; uniform vec3 cCore; uniform float twist; uniform float audio;
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*res) / res.y;
+  uv -= (mouse - 0.5) * 0.28;
+  float r = max(0.02, length(uv));
+  float a = atan(uv.y, uv.x);
+  float depth = 0.55 / r + time * (1.3 + audio * 1.1);
+  float angle = a * 2.5 + depth * 0.35 * twist;
+  float n1 = noise(vec2(angle * 2.2, depth * 1.4));
+  float n2 = noise(vec2(angle * 4.5 - time * 0.4, depth * 2.8));
+  float streaks = pow(n1 * 0.65 + n2 * 0.35, 2.2) * smoothstep(0.03, 0.25, r);
+  float center = exp(-r * 6.5) * (0.9 + audio * 1.1);
+  vec3 col = vec3(0.01, 0.018, 0.045) + cTun * streaks * (1.25 + audio * 0.7) + cCore * center;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function comp(t,s){ var sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); return sh; }
+var pr = gl.createProgram(); gl.attachShader(pr,comp(gl.VERTEX_SHADER,vs)); gl.attachShader(pr,comp(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(pr); gl.useProgram(pr);
+var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+var l = gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+function h2r(h){ h=(h||'#38bdf8').replace('#',''); var n=parseInt(h,16); return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]; }
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 1.1);
+  gl.uniform2f(gl.getUniformLocation(pr,'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(pr,'time'), simT);
+  gl.uniform2f(gl.getUniformLocation(pr,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
+  var c1 = h2r(p.tunnelColor||'#38bdf8'), c2 = h2r(p.coreGlow||'#e0f2fe');
+  gl.uniform3f(gl.getUniformLocation(pr,'cTun'), c1[0],c1[1],c1[2]);
+  gl.uniform3f(gl.getUniformLocation(pr,'cCore'), c2[0],c2[1],c2[2]);
+  gl.uniform1f(gl.getUniformLocation(pr,'twist'), p.twist !== undefined ? p.twist : 1.2);
+  gl.uniform1f(gl.getUniformLocation(pr,'audio'), (window.__aura.audio && window.__aura.audio.bass) || 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetBiolumWavesShaderHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#02050d;display:block;}</style>" + CommonBridgeScript + @"
+</head><body><canvas id='c'></canvas><script>
+var canvas = document.getElementById('c');
+var gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
+if(!gl){ window.__auraFallback('WebGL unavailable'); }
+function resize(){ var dpr = Math.min(window.devicePixelRatio||1, (innerWidth > 1920 ? 0.85 : 1.0)); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
+addEventListener('resize', resize); resize();
+var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+var fs = `precision highp float;
+uniform vec2 res; uniform float time; uniform vec2 mouse; uniform vec3 cGlow; uniform vec3 cFoam; uniform float audio;
+void main(){
+  vec2 uv = gl_FragCoord.xy / res;
+  vec2 p = (gl_FragCoord.xy - 0.5*res) / res.y;
+  vec2 m = (mouse - 0.5) * vec2(res.x/res.y, 1.0);
+  float glow = 0.0;
+  for(float i=1.0;i<=6.0;i++){
+    float w = sin(p.x * (2.5 + i*0.8) + time * (0.6 + i*0.18) + sin(p.y*2.0 + time*0.4)*0.6) * (0.08 + i*0.015);
+    float d = abs(p.y + 0.25 - i*0.09 - w);
+    glow += 0.008 / (d + 0.012) * (0.45 + 0.55*sin(p.x*3.0 + time + i));
+  }
+  float mGlow = exp(-length(p - m) * 4.5) * (0.55 + audio * 0.85);
+  vec3 col = vec3(0.01, 0.022, 0.052) + cGlow * (glow * 0.28 + mGlow * 0.65) + cFoam * pow(clamp(glow*0.16, 0.0, 1.0), 2.5);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function comp(t,s){ var sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); return sh; }
+var pr = gl.createProgram(); gl.attachShader(pr,comp(gl.VERTEX_SHADER,vs)); gl.attachShader(pr,comp(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(pr); gl.useProgram(pr);
+var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+var l = gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+function h2r(h){ h=(h||'#38bdf8').replace('#',''); var n=parseInt(h,16); return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]; }
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 0.85);
+  gl.uniform2f(gl.getUniformLocation(pr,'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(pr,'time'), simT);
+  gl.uniform2f(gl.getUniformLocation(pr,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
+  var c1 = h2r(p.glowColor||'#38bdf8'), c2 = h2r(p.foamColor||'#e0f2fe');
+  gl.uniform3f(gl.getUniformLocation(pr,'cGlow'), c1[0],c1[1],c1[2]);
+  gl.uniform3f(gl.getUniformLocation(pr,'cFoam'), c2[0],c2[1],c2[2]);
+  gl.uniform1f(gl.getUniformLocation(pr,'audio'), (window.__aura.audio && window.__aura.audio.bass) || 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetAuraXSignatureShaderHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#02040a;display:block;}</style>" + CommonBridgeScript + @"
+</head><body><canvas id='c'></canvas><script>
+var canvas = document.getElementById('c');
+var gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
+if(!gl){ window.__auraFallback('WebGL unavailable'); }
+function resize(){ var dpr = Math.min(window.devicePixelRatio||1, (innerWidth > 1920 ? 0.85 : 1.0)); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
+addEventListener('resize', resize); resize();
+var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+var fs = `precision highp float;
+uniform vec2 res; uniform float time; uniform vec2 mouse; uniform vec3 c1; uniform vec3 c2; uniform float audio;
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*res) / res.y;
+  vec2 m = (mouse - 0.5) * 0.22;
+  uv -= m;
+  float r = length(uv);
+  float ang = atan(uv.y, uv.x);
+  float field = 0.0;
+  for(float i=1.0;i<=5.0;i++){
+    float rad = 0.14 * i + 0.03 * sin(ang * (2.0 + i) + time * (0.9 + i*0.2)) + audio * 0.035;
+    field += 0.0055 / (abs(r - rad) + 0.009);
+  }
+  float pulse = exp(-r * 4.2) * (0.75 + audio * 1.2);
+  float sweep = pow(max(0.0, cos(ang * 2.0 - time * 0.7)), 6.0) * exp(-r * 2.2) * 0.55;
+  vec3 col = vec3(0.012, 0.02, 0.048) + c1 * (field * 0.22 + sweep) + c2 * (pulse * 0.68 + pow(clamp(field*0.1,0.0,1.0), 2.4));
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function comp(t,s){ var sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); return sh; }
+var pr = gl.createProgram(); gl.attachShader(pr,comp(gl.VERTEX_SHADER,vs)); gl.attachShader(pr,comp(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(pr); gl.useProgram(pr);
+var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+var l = gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+function h2r(h){ h=(h||'#38bdf8').replace('#',''); var n=parseInt(h,16); return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]; }
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 1.0);
+  var boost = p.audioBoost !== undefined ? p.audioBoost : 1.4;
+  gl.uniform2f(gl.getUniformLocation(pr,'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(pr,'time'), simT);
+  gl.uniform2f(gl.getUniformLocation(pr,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
+  var col1 = h2r(p.primaryColor||'#38bdf8'), col2 = h2r(p.highlightColor||'#e0f2fe');
+  gl.uniform3f(gl.getUniformLocation(pr,'c1'), col1[0],col1[1],col1[2]);
+  gl.uniform3f(gl.getUniformLocation(pr,'c2'), col2[0],col2[1],col2[2]);
+  gl.uniform1f(gl.getUniformLocation(pr,'audio'), ((window.__aura.audio && window.__aura.audio.bass) || 0) * boost);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 requestAnimationFrame(loop);
 </script></body></html>";
