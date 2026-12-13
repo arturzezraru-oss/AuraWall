@@ -326,6 +326,18 @@ namespace AuraWall
             menu.Items.Add("🔊  Без звука / Вкл. звук", null, delegate { ToggleGlobalMute(); });
             menu.Items.Add("⏭  Следующие обои", null, delegate { NextWallpaper(); });
             menu.Items.Add("🎲  Случайные обои", null, delegate { RandomWallpaper(); });
+            menu.Items.Add("◈  Системный HUD (CPU/RAM)", null, delegate
+            {
+                if (State.Settings.Clock == null) State.Settings.Clock = new ClockSettings();
+                State.Settings.Clock.SystemHudEnabled = !State.Settings.Clock.SystemHudEnabled;
+                UpdateClockSettings(State.Settings.Clock);
+            });
+            menu.Items.Add("◐  Ночное затемнение", null, delegate
+            {
+                if (State.Settings.Clock == null) State.Settings.Clock = new ClockSettings();
+                State.Settings.Clock.DimmerStrength = State.Settings.Clock.DimmerStrength > 0 ? 0 : 40;
+                UpdateClockSettings(State.Settings.Clock);
+            });
             menu.Items.Add("📂  Папка загрузок", null, delegate
             {
                 try { System.Diagnostics.Process.Start("explorer.exe", ConfigStore.DownloadsDir); } catch { }

@@ -968,6 +968,56 @@ window.addEventListener('beforeunload', window.__auraDispose);
                 Params = DefaultParams("neonColor", "#38bdf8", "speed", 1.0, "parallax", 32)
             });
 
+            // 22. Neural Constellation 3D (Interactive)
+            string neuPath = Path.Combine(presetsDir, "neural_constellation.html");
+            if (needsWrite || !File.Exists(neuPath)) File.WriteAllText(neuPath, GetNeuralConstellationHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_neural",
+                Title = "Нейронная Сеть (3D)",
+                Type = "web",
+                Category = "Интерактивные",
+                Author = "AuraWall",
+                Description = "Живые нейронные связи, притягивающиеся к курсору мыши и вспыхивающие в такт музыке.",
+                EntryPath = neuPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("nodeColor", "Цвет узлов", "#e0f2fe"),
+                    Color("linkColor", "Цвет связей", "#38bdf8"),
+                    Range("count", "Число нейронов", 40, 140, 10, 85),
+                    Range("speed", "Скорость дрейфа", 0.2, 2.5, 0.1, 0.9)
+                },
+                Params = DefaultParams("nodeColor", "#e0f2fe", "linkColor", "#38bdf8", "count", 85, "speed", 0.9)
+            });
+
+            // 23. Glacial Crystal Prism (WebGL)
+            string cryPath = Path.Combine(presetsDir, "glacial_crystal.html");
+            if (needsWrite || !File.Exists(cryPath)) File.WriteAllText(cryPath, GetGlacialCrystalShaderHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_crystal",
+                Title = "Ледяная Призма (WebGL)",
+                Type = "shader",
+                Category = "Шейдеры",
+                Author = "AuraWall",
+                Description = "Геометрические преломления ледяного кристалла с бликами от курсора и басовой глубиной.",
+                EntryPath = cryPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("prismColor", "Цвет призмы", "#38bdf8"),
+                    Color("edgeColor", "Цвет граней", "#e0f2fe"),
+                    Range("speed", "Скорость вращения", 0.2, 2.5, 0.1, 0.8),
+                    Range("scale", "Размер граней", 2.0, 9.0, 0.5, 4.5)
+                },
+                Params = DefaultParams("prismColor", "#38bdf8", "edgeColor", "#e0f2fe", "speed", 0.8, "scale", 4.5)
+            });
+
             if (needsWrite)
             {
                 try { File.WriteAllText(verFile, AppUpdater.CurrentVersion); } catch { }
@@ -2847,6 +2897,140 @@ function loop(now){
     ctx.beginPath(); ctx.moveTo(dr.x, dr.y); ctx.lineTo(dr.x - Math.sign(dr.vx)*dr.len, dr.y); ctx.stroke();
   }
   ctx.globalAlpha = 1;
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetNeuralConstellationHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#02040a;display:block;}</style>" + CommonBridgeScript + @"
+</head><body><canvas id='c'></canvas><script>
+var c = document.getElementById('c'), ctx = c.getContext('2d');
+var W = 0, H = 0, nodes = [];
+function init(){
+  W = c.width = innerWidth; H = c.height = innerHeight;
+  nodes = [];
+  for(var i=0;i<150;i++){
+    nodes.push({ x:Math.random()*W, y:Math.random()*H, vx:(Math.random()-0.5)*1.1, vy:(Math.random()-0.5)*1.1, r:1.6+Math.random()*2.2 });
+  }
+}
+addEventListener('resize', init); init();
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  var dt = (window.__aura.dt || 0.016) * 60;
+  var cnt = Math.min(nodes.length, Math.max(30, Math.floor(p.count !== undefined ? p.count : 85)));
+  var spd = p.speed !== undefined ? p.speed : 0.9;
+  var nCol = p.nodeColor || '#e0f2fe', lCol = p.linkColor || '#38bdf8';
+  var bass = (window.__aura.audio && window.__aura.audio.bass) || 0;
+  var mx = window.__aura.mouse.x * W, my = window.__aura.mouse.y * H;
+
+  var bg = ctx.createRadialGradient(mx, my, 20, W*0.5, H*0.5, Math.max(W,H)*0.75);
+  bg.addColorStop(0, '#0a1932'); bg.addColorStop(1, '#02040a');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  var maxDist = 155 + bass * 45;
+  for(var i=0;i<cnt;i++){
+    var a = nodes[i];
+    a.x += a.vx * spd * dt; a.y += a.vy * spd * dt;
+    if(a.x < 0 || a.x > W) a.vx *= -1;
+    if(a.y < 0 || a.y > H) a.vy *= -1;
+    var md = Math.hypot(a.x - mx, a.y - my);
+    if(md < 220 && md > 10){
+      a.x += (mx - a.x) * 0.004 * dt;
+      a.y += (my - a.y) * 0.004 * dt;
+    }
+  }
+  ctx.lineWidth = 1.1;
+  for(var i=0;i<cnt;i++){
+    var a = nodes[i];
+    for(var j=i+1;j<cnt;j++){
+      var b = nodes[j];
+      var d = Math.hypot(a.x - b.x, a.y - b.y);
+      if(d < maxDist){
+        ctx.strokeStyle = lCol;
+        ctx.globalAlpha = (1 - d / maxDist) * (0.38 + bass * 0.45);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+    }
+    var dm = Math.hypot(a.x - mx, a.y - my);
+    if(dm < 210){
+      ctx.strokeStyle = nCol;
+      ctx.globalAlpha = (1 - dm / 210) * 0.65;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mx, my); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = nCol;
+  for(var k=0;k<cnt;k++){
+    var nd = nodes[k];
+    ctx.beginPath(); ctx.arc(nd.x, nd.y, nd.r * (1 + bass*0.4), 0, Math.PI*2); ctx.fill();
+  }
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetGlacialCrystalShaderHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#02040a;display:block;}</style>" + CommonBridgeScript + @"
+</head><body><canvas id='c'></canvas><script>
+var canvas = document.getElementById('c');
+var gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
+if(!gl){ window.__auraFallback('WebGL unavailable'); }
+function resize(){ var dpr = Math.min(window.devicePixelRatio||1, (innerWidth > 1920 ? 0.85 : 1.0)); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
+addEventListener('resize', resize); resize();
+var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+var fs = `precision highp float;
+uniform vec2 res; uniform float time; uniform vec2 mouse; uniform vec3 cPrism; uniform vec3 cEdge; uniform float scale; uniform float audio;
+vec2 hash2(vec2 p){ p = vec2(dot(p,vec2(127.1,311.7)), dot(p,vec2(269.5,183.3))); return fract(sin(p)*43758.5453); }
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*res) / res.y;
+  vec2 m = (mouse - 0.5) * 0.5;
+  vec2 p = (uv + m*0.35) * scale;
+  vec2 n = floor(p), f = fract(p);
+  float md = 8.0, md2 = 8.0;
+  for(int j=-1;j<=1;j++){
+    for(int i=-1;i<=1;i++){
+      vec2 g = vec2(float(i), float(j));
+      vec2 o = hash2(n + g);
+      o = 0.5 + 0.42 * sin(time * 0.75 + 6.2831 * o);
+      vec2 r = g + o - f;
+      float d = dot(r, r);
+      if(d < md){ md2 = md; md = d; }
+      else if(d < md2){ md2 = d; }
+    }
+  }
+  float edge = smoothstep(0.08, 0.0, sqrt(md2) - sqrt(md));
+  float facet = smoothstep(0.0, 1.1, sqrt(md));
+  float spec = pow(max(0.0, 1.0 - length(uv - m)), 2.6) * (0.6 + audio * 0.9);
+  vec3 col = vec3(0.015, 0.028, 0.062) + cPrism * (facet * 0.45 + spec * 0.55) + cEdge * edge * (0.72 + audio * 0.6);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function comp(t,s){ var sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); return sh; }
+var pr = gl.createProgram(); gl.attachShader(pr,comp(gl.VERTEX_SHADER,vs)); gl.attachShader(pr,comp(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(pr); gl.useProgram(pr);
+var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+var l = gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+function h2r(h){ h=(h||'#38bdf8').replace('#',''); var n=parseInt(h,16); return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]; }
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 0.8);
+  gl.uniform2f(gl.getUniformLocation(pr,'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(pr,'time'), simT);
+  gl.uniform2f(gl.getUniformLocation(pr,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
+  var c1 = h2r(p.prismColor||'#38bdf8'), c2 = h2r(p.edgeColor||'#e0f2fe');
+  gl.uniform3f(gl.getUniformLocation(pr,'cPrism'), c1[0],c1[1],c1[2]);
+  gl.uniform3f(gl.getUniformLocation(pr,'cEdge'), c2[0],c2[1],c2[2]);
+  gl.uniform1f(gl.getUniformLocation(pr,'scale'), p.scale !== undefined ? p.scale : 4.5);
+  gl.uniform1f(gl.getUniformLocation(pr,'audio'), (window.__aura.audio && window.__aura.audio.bass) || 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 requestAnimationFrame(loop);
 </script></body></html>";
