@@ -69,6 +69,119 @@ namespace AuraWall
         [DllImport("user32.dll", CharSet = CharSet.Auto)]
         public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        public static extern int GetWindowTextLength(IntPtr hWnd);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct LASTINPUTINFO
+        {
+            public uint cbSize;
+            public uint dwTime;
+        }
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
+
+        public static double GetIdleSeconds()
+        {
+            try
+            {
+                LASTINPUTINFO lii = new LASTINPUTINFO();
+                lii.cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUTINFO));
+                if (GetLastInputInfo(ref lii))
+                {
+                    uint elapsed = unchecked((uint)Environment.TickCount - lii.dwTime);
+                    return elapsed / 1000.0;
+                }
+            }
+            catch { }
+            return 0;
+        }
+
+        public static string GetForegroundProcessName()
+        {
+            try
+            {
+                IntPtr fg = GetForegroundWindow();
+                if (fg == IntPtr.Zero) return "";
+                uint pid;
+                GetWindowThreadProcessId(fg, out pid);
+                if (pid == 0) return "";
+                return Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant();
+            }
+            catch { return ""; }
+        }
+
+        public static bool GetNowPlayingTrack(out string track, out string source)
+        {
+            track = ""; source = "";
+            try
+            {
+                string foundTrack = "";
+                string foundSource = "";
+                EnumWindows(delegate(IntPtr hWnd, IntPtr lParam)
+                {
+                    if (!IsWindowVisible(hWnd)) return true;
+                    int len = GetWindowTextLength(hWnd);
+                    if (len < 3 || len > 240) return true;
+                    uint pid;
+                    GetWindowThreadProcessId(hWnd, out pid);
+                    if (pid == 0) return true;
+                    string proc = "";
+                    try { proc = Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant(); }
+                    catch { return true; }
+
+                    StringBuilder sb = new StringBuilder(len + 1);
+                    GetWindowText(hWnd, sb, sb.Capacity);
+                    string title = sb.ToString().Trim();
+                    if (string.IsNullOrEmpty(title)) return true;
+
+                    if (proc == "spotify")
+                    {
+                        if (title.Contains(" - ") && !title.Equals("Spotify", StringComparison.OrdinalIgnoreCase) && !title.StartsWith("Spotify ", StringComparison.OrdinalIgnoreCase))
+                        {
+                            foundTrack = title; foundSource = "SPOTIFY"; return false;
+                        }
+                    }
+                    else if (proc == "yandexmusic" || proc == "applemusic" || proc == "aimp" || proc == "foobar2000")
+                    {
+                        if (title.Contains(" - "))
+                        {
+                            foundTrack = title; foundSource = proc.ToUpperInvariant(); return false;
+                        }
+                    }
+                    else if (proc == "chrome" || proc == "msedge" || proc == "brave" || proc == "opera" || proc == "firefox")
+                    {
+                        string[] musicTags = new string[] { " - YouTube Music", " - YouTube", " | SoundCloud", " - SoundCloud", " — Яндекс Музыка", " - Spotify" };
+                        foreach (string tag in musicTags)
+                        {
+                            int idx = title.IndexOf(tag, StringComparison.OrdinalIgnoreCase);
+                            if (idx > 2)
+                            {
+                                foundTrack = title.Substring(0, idx).Trim();
+                                foundSource = tag.Contains("YouTube Music") ? "YT MUSIC" : (tag.Contains("SoundCloud") ? "SOUNDCLOUD" : (tag.Contains("Spotify") ? "SPOTIFY WEB" : (tag.Contains("Яндекс") ? "YANDEX MUSIC" : "YOUTUBE")));
+                                return false;
+                            }
+                        }
+                    }
+                    return true;
+                }, IntPtr.Zero);
+
+                if (!string.IsNullOrEmpty(foundTrack))
+                {
+                    track = foundTrack;
+                    source = foundSource;
+                    return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool IsWindowVisible(IntPtr hWnd);

@@ -61,7 +61,7 @@
           <div class="logo-ring"></div>
         </div>
         <div>
-          <div class="brand-title">AURAWALL <button class="hud-ver" id="appVersionBadge" title="Нажмите, чтобы посмотреть список изменений">v10.0.0</button></div>
+          <div class="brand-title">AURAWALL <button class="hud-ver" id="appVersionBadge" title="Нажмите, чтобы посмотреть список изменений">v11.0.0</button></div>
           <div class="brand-sub">NEURAL GLASS WALLPAPER ENGINE</div>
         </div>
       </div>
@@ -405,6 +405,19 @@
               <label class="toggle-label"><input type="checkbox" id="dimAutoNight" /><span>Авто-затемнение ночью (22:00 – 07:00)</span></label>
               <label class="toggle-label"><input type="checkbox" id="dimWarmFilter" /><span>Тёплый ночной фильтр (Eye Care)</span></label>
             </div>
+
+            <hr class="sep" />
+            <h3 style="margin-bottom:10px;">Виджеты «Сейчас играет» и «Погода» (HUD)</h3>
+            <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom: 10px;">
+              <label class="toggle-label"><input type="checkbox" id="npEnabled" /><span>Показывать текущий трек (Spotify, YouTube Music, браузер)</span></label>
+              <label class="toggle-label"><input type="checkbox" id="wthEnabled" /><span>Показывать живую погоду на рабочем столе</span></label>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Город для погоды (оставьте пустым для автоопределения)</label>
+                <input type="text" id="wthCity" class="input-field" placeholder="Например: Киев, Варшава, Берлин..." />
+              </div>
+            </div>
           </div>
         </section>
 
@@ -509,6 +522,26 @@
             <div style="margin-top: 14px;">
               <button class="btn btn-primary" id="btnSaveDayNight">Сохранить расписание День/Ночь</button>
             </div>
+          </div>
+
+          <div class="card-panel glass-surface" style="margin-top: 14px;">
+            <div class="panel-kicker">PER-APP AUTOMATION</div>
+            <h2>Умные правила под приложения (Per-App Rules)</h2>
+            <p class="insp-desc">Когда вы открываете указанное приложение (например, <code>spotify</code>, <code>code</code>, <code>discord</code>), AuraWall автоматически ставит выбранные обои, а после переключения возвращает прежние.</p>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Имя процесса (без .exe)</label>
+                <input type="text" id="ruleProcInput" class="input-field" placeholder="Например: spotify, code, discord" />
+              </div>
+              <div class="form-group">
+                <label>Обои для этого приложения</label>
+                <select id="ruleWpSelect" class="select-pill"></select>
+              </div>
+            </div>
+            <div style="margin-top: 8px; margin-bottom: 14px;">
+              <button class="btn btn-primary" id="btnAddAppRule">+ Добавить правило</button>
+            </div>
+            <div id="appRulesList" class="pl-list" style="max-height:180px;"></div>
           </div>
         </section>
 
@@ -634,6 +667,7 @@
                 <label data-i18n="lblUiTheme">Единая тема акцента</label>
                 <select id="setUiTheme" class="select-pill">
                   <option value="ice">❄ Glacial Ice</option>
+                  <option value="dynamic">✦ Авто-цвет под обои (Dynamic)</option>
                   <option value="silver">⚪ Platinum Silver</option>
                   <option value="emerald">🟢 Emerald Obsidian</option>
                   <option value="amber">🟡 Solar Amber</option>
@@ -648,6 +682,17 @@
                   <option value="sweep" data-i18n="optTrSweep">➔ Световая волна</option>
                   <option value="fade" data-i18n="optTrFade">◌ Мягкое растворение</option>
                   <option value="none" data-i18n="optTrNone">✕ Без анимации</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Скринсейвер при простое (Idle Cinema)</label>
+                <select id="setIdleCinema" class="select-pill">
+                  <option value="0">Выключен</option>
+                  <option value="3">Через 3 минуты</option>
+                  <option value="5">Через 5 минут</option>
+                  <option value="10">Через 10 минут</option>
+                  <option value="15">Через 15 минут</option>
+                  <option value="30">Через 30 минут</option>
                 </select>
               </div>
             </div>
@@ -755,6 +800,10 @@
                 <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 <span>Снимок</span>
               </button>
+              <button class="btn btn-ghost" id="btnExportPkg" style="flex:1;" title="Экспортировать обои одним файлом .aurawall для друзей">
+                <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                <span>.aurawall</span>
+              </button>
               <button class="btn btn-ghost" id="btnRevealFile" style="flex:1; display:none;" title="Показать файл в Проводнике">
                 <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                 <span>Файл</span>
@@ -789,6 +838,7 @@
       <div class="panel-kicker">RELEASE NOTES</div>
       <h3 id="changelogTitle" style="margin-bottom:12px;">AuraWall Studio — Что нового</h3>
       <div class="changelog-list">
+        <div class="cl-item"><b>v11.0 — AuraWall XI</b> — Now Playing HUD (Spotify / YT Music), Живая погода, Per-App правила под приложения, Авто-цвет акцента (Dynamic Accent), экспорт/импорт пакетов <code>.aurawall</code> и Скринсейвер Idle Cinema!</div>
         <div class="cl-item"><b>v10.0 — AuraWall X</b> — 3 флагманских WebGL-шейдера (Кротовая Нора, Биолюминесценция, AuraWall X Signature — всего 28 встроенных обоев!).</div>
         <div class="cl-item"><b>v9.8–9.9</b> — Ударные волны клика по рабочему столу (Click Shockwave) и виджет персонального приветствия / подписи под часами.</div>
         <div class="cl-item"><b>v9.3–9.7</b> — Умное ночное затемнение (Night Dimmer), ярлыки в 1 клик, 7 новых 3D/WebGL пресетов, исправление E_ABORT и тумблеры в трее.</div>

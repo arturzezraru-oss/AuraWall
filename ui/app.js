@@ -316,8 +316,21 @@
     crimson: { c1: '#fb7185', c2: '#ffe4e6', soft: 'rgba(251,113,133,0.2)', soft2: 'rgba(251,113,133,0.06)' }
   };
 
+  function hexToRgba(hex, alpha) {
+    hex = (hex || '#38bdf8').replace('#', '');
+    if (hex.length !== 6) return 'rgba(56,189,248,' + alpha + ')';
+    var n = parseInt(hex, 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+  }
+
   function applyUiTheme(key) {
     var t = UI_THEMES[key] || UI_THEMES.ice;
+    if (key === 'dynamic' && appState && appState.Library) {
+      var activeId = (appState.Settings && appState.Settings.MonitorWallpapers && appState.Settings.MonitorWallpapers['0']) || selectedWpId;
+      var activeWp = appState.Library.find(function (x) { return x.Id === activeId; });
+      var c1 = (activeWp && activeWp.AccentColor) || '#38bdf8';
+      t = { c1: c1, c2: '#f1f5f9', soft: hexToRgba(c1, 0.22), soft2: hexToRgba(c1, 0.06) };
+    }
     var root = document.documentElement.style;
     root.setProperty('--neon-cyan', t.c1);
     root.setProperty('--neon-blue', t.c1);
@@ -650,7 +663,10 @@
       AutoNightDimmer: !!(document.getElementById('dimAutoNight') && document.getElementById('dimAutoNight').checked),
       WarmNightFilter: !!(document.getElementById('dimWarmFilter') && document.getElementById('dimWarmFilter').checked),
       ShowGreeting: !!(document.getElementById('clkShowGreeting') && document.getElementById('clkShowGreeting').checked),
-      CustomGreeting: (document.getElementById('clkCustomGreeting') && document.getElementById('clkCustomGreeting').value) || ''
+      CustomGreeting: (document.getElementById('clkCustomGreeting') && document.getElementById('clkCustomGreeting').value) || '',
+      NowPlayingEnabled: !!(document.getElementById('npEnabled') && document.getElementById('npEnabled').checked),
+      WeatherEnabled: !!(document.getElementById('wthEnabled') && document.getElementById('wthEnabled').checked),
+      WeatherCity: (document.getElementById('wthCity') && document.getElementById('wthCity').value) || ''
     };
   }
 
@@ -695,7 +711,7 @@
     tEl.textContent = p2(h) + ':' + p2(now.getMinutes()) + (c.ShowSeconds ? ':' + p2(now.getSeconds()) : '') + suf;
   }
 
-  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'clkShowGreeting', 'clkCustomGreeting', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity', 'curEffect', 'curColor', 'sysHudEnabled', 'sysHudPos', 'dimStrength', 'dimAutoNight', 'dimWarmFilter'].forEach(function (id) {
+  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'clkShowGreeting', 'clkCustomGreeting', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity', 'curEffect', 'curColor', 'sysHudEnabled', 'sysHudPos', 'dimStrength', 'dimAutoNight', 'dimWarmFilter', 'npEnabled', 'wthEnabled', 'wthCity'].forEach(function (id) {
     var el = document.getElementById(id);
     if (!el) return;
     var evt = (el.type === 'range' || el.type === 'color' || el.type === 'text') ? 'input' : 'change';
@@ -1067,6 +1083,8 @@
     s.Language = document.getElementById('setLanguage').value || 'ru';
     s.UiTheme = document.getElementById('setUiTheme').value || 'ice';
     s.TransitionStyle = document.getElementById('setTransitionStyle').value || 'cinematic';
+    var icEl = document.getElementById('setIdleCinema');
+    s.IdleCinemaMinutes = icEl ? (parseInt(icEl.value, 10) || 0) : 0;
     applyLanguage(s.Language);
     applyUiTheme(s.UiTheme);
     send('updateSettings', { settings: s });
@@ -1251,6 +1269,9 @@
     if (document.getElementById('dimWarmFilter')) document.getElementById('dimWarmFilter').checked = !!c.WarmNightFilter;
     if (document.getElementById('clkShowGreeting')) document.getElementById('clkShowGreeting').checked = !!c.ShowGreeting;
     if (document.getElementById('clkCustomGreeting')) document.getElementById('clkCustomGreeting').value = c.CustomGreeting || '';
+    if (document.getElementById('npEnabled')) document.getElementById('npEnabled').checked = !!c.NowPlayingEnabled;
+    if (document.getElementById('wthEnabled')) document.getElementById('wthEnabled').checked = !!c.WeatherEnabled;
+    if (document.getElementById('wthCity')) document.getElementById('wthCity').value = c.WeatherCity || '';
     updateClockPreviewDom(readClockForm());
   }
 
@@ -1617,6 +1638,38 @@
     });
     if (dn.DayWallpaperId) daySel.value = dn.DayWallpaperId;
     if (dn.NightWallpaperId) nightSel.value = dn.NightWallpaperId;
+
+    // Per-App Rules
+    var ruleSel = document.getElementById('ruleWpSelect');
+    if (ruleSel) {
+      ruleSel.innerHTML = '';
+      (appState.Library || []).forEach(function (w) {
+        var o = document.createElement('option'); o.value = w.Id; o.textContent = w.Title; ruleSel.appendChild(o);
+      });
+    }
+    var rulesList = document.getElementById('appRulesList');
+    if (rulesList) {
+      rulesList.innerHTML = '';
+      var rules = (appState.Settings && appState.Settings.AppRules) || [];
+      rules.forEach(function (r, idx) {
+        var wp = (appState.Library || []).find(function (x) { return x.Id === r.WallpaperId; });
+        var row = document.createElement('div');
+        row.className = 'pl-item';
+        row.style.justifyContent = 'space-between';
+        row.innerHTML = '<span><b>' + escapeHtml(r.ProcessName) + '</b> → ' + escapeHtml(wp ? wp.Title : r.WallpaperId) + '</span>' +
+          '<button class="btn btn-ghost" style="padding:3px 9px;font-size:11px;">✕</button>';
+        row.querySelector('button').addEventListener('click', function () {
+          var next = rules.slice();
+          next.splice(idx, 1);
+          var s = Object.assign({}, appState.Settings, { AppRules: next });
+          appState.Settings = s;
+          send('updateSettings', { settings: s });
+          renderPlaylists();
+          showToast('Правило удалено');
+        });
+        rulesList.appendChild(row);
+      });
+    }
   }
 
   function renderSettings() {
@@ -1640,6 +1693,8 @@
     document.getElementById('setUiTheme').value = s.UiTheme || 'ice';
     var trEl = document.getElementById('setTransitionStyle');
     if (trEl) trEl.value = s.TransitionStyle || 'cinematic';
+    var icEl = document.getElementById('setIdleCinema');
+    if (icEl) icEl.value = String(s.IdleCinemaMinutes || 0);
     applyLanguage(s.Language || 'ru');
     applyUiTheme(s.UiTheme || 'ice');
   }
@@ -1674,6 +1729,7 @@
       { label: 'Вкл / Выкл аудио-визуализатор (WASAPI)', tag: 'HUD', run: function () { var el = document.getElementById('visEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Визуализатор включён' : 'Визуализатор выключен'); } } },
       { label: 'Вкл / Выкл Системный HUD (CPU / RAM)', tag: 'HUD', run: function () { var el = document.getElementById('sysHudEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Системный HUD включён' : 'Системный HUD выключен'); } } },
       { label: 'Вкл / Выкл Ночное затемнение (Eye Care)', tag: 'HUD', run: function () { var el = document.getElementById('dimAutoNight'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Ночное затемнение включено' : 'Ночное затемнение выключено'); } } },
+      { label: 'Запустить скринсейвер сейчас (Idle Cinema)', tag: 'ЭКРАН', run: function () { send('launchCinema'); } },
       { label: 'Создать ярлыки (Рабочий стол + Пуск)', tag: 'СИСТЕМА', run: function () { send('createShortcuts'); } },
       { label: 'Проверить и установить обновления с GitHub', tag: 'ОБНОВЛЕНИЕ', run: function () { send('smartUpdate'); } },
       { label: 'Сжать оперативную память сейчас', tag: 'ОЗУ', run: function () { send('trimMemory'); } },
@@ -1802,6 +1858,31 @@
   if (btnCmdPalette) btnCmdPalette.addEventListener('click', openCommandPalette);
   var btnTrimMemory = document.getElementById('btnTrimMemory');
   if (btnTrimMemory) btnTrimMemory.addEventListener('click', function () { send('trimMemory'); });
+  var btnAddAppRule = document.getElementById('btnAddAppRule');
+  if (btnAddAppRule) {
+    btnAddAppRule.addEventListener('click', function () {
+      if (!appState || !appState.Settings) return;
+      var proc = (document.getElementById('ruleProcInput').value || '').trim().replace(/\.exe$/i, '');
+      var wpId = document.getElementById('ruleWpSelect').value;
+      if (!proc || !wpId) { showToast('Укажите имя процесса и обои'); return; }
+      var rules = (appState.Settings.AppRules || []).slice();
+      rules.push({ ProcessName: proc, WallpaperId: wpId });
+      var s = Object.assign({}, appState.Settings, { AppRules: rules });
+      appState.Settings = s;
+      document.getElementById('ruleProcInput').value = '';
+      send('updateSettings', { settings: s });
+      renderPlaylists();
+      showToast('Правило добавлено для ' + proc);
+    });
+  }
+
+  var btnExportPkg = document.getElementById('btnExportPkg');
+  if (btnExportPkg) {
+    btnExportPkg.addEventListener('click', function () {
+      if (selectedWpId) send('exportPackage', { id: selectedWpId });
+    });
+  }
+
   var btnCreateShortcuts = document.getElementById('btnCreateShortcuts');
   if (btnCreateShortcuts) btnCreateShortcuts.addEventListener('click', function () { send('createShortcuts'); });
 

@@ -449,11 +449,60 @@ window.__auraDispose = function() {
       : ('rgba(2, 4, 10, ' + op.toFixed(2) + ')');
   }
 
+  // Universal Now Playing & Live Weather Glass HUD Widgets
+  var npEl = null, npTrackEl = null, npSrcEl = null, wthEl = null;
+  function ensureMediaWeatherDom() {
+    if (!document.body) return;
+    if (!npEl) {
+      npEl = document.createElement('div');
+      npEl.id = '__auraNowPlaying';
+      npEl.style.cssText = 'position:fixed;bottom:68px;left:28px;z-index:9999;pointer-events:none;display:none;max-width:340px;padding:11px 16px;border-radius:16px;background:rgba(5,9,20,0.64);backdrop-filter:blur(18px);border:1px solid rgba(56,189,248,0.28);box-shadow:0 12px 32px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.12);font-family:Segoe UI,sans-serif;color:#f1f5f9;';
+      npEl.innerHTML =
+        '<div style=""display:flex;align-items:center;gap:8px;margin-bottom:3px;"">' +
+          '<span style=""width:6px;height:6px;border-radius:50%;background:#38bdf8;box-shadow:0 0 8px #38bdf8;display:inline-block;""></span>' +
+          '<span id=""__awNpSrc"" style=""font-family:Cascadia Mono,Consolas,monospace;font-size:9px;letter-spacing:1.6px;color:#38bdf8;"">NOW PLAYING</span>' +
+        '</div>' +
+        '<div id=""__awNpTrack"" style=""font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;""></div>';
+      document.body.appendChild(npEl);
+      npTrackEl = document.getElementById('__awNpTrack');
+      npSrcEl = document.getElementById('__awNpSrc');
+    }
+    if (!wthEl) {
+      wthEl = document.createElement('div');
+      wthEl.id = '__auraWeather';
+      wthEl.style.cssText = 'position:fixed;top:28px;left:28px;z-index:9999;pointer-events:none;display:none;padding:9px 15px;border-radius:99px;background:rgba(5,9,20,0.62);backdrop-filter:blur(18px);border:1px solid rgba(56,189,248,0.26);box-shadow:0 10px 28px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.12);font-family:Cascadia Mono,Consolas,Segoe UI,monospace;font-size:11.5px;color:#e0f2fe;letter-spacing:0.6px;';
+      document.body.appendChild(wthEl);
+    }
+  }
+  window.__auraMediaWeather = function(d) {
+    if (!d) return;
+    ensureMediaWeatherDom();
+    if (npEl) {
+      if (d.nowPlaying && d.track) {
+        npEl.style.display = 'block';
+        if (npTrackEl) npTrackEl.textContent = d.track;
+        if (npSrcEl) npSrcEl.textContent = (d.source || 'NOW PLAYING') + ' · LIVE';
+      } else {
+        npEl.style.display = 'none';
+      }
+    }
+    if (wthEl) {
+      if (d.weather && d.weatherText) {
+        wthEl.style.display = 'block';
+        wthEl.textContent = d.weatherText;
+      } else {
+        wthEl.style.display = 'none';
+      }
+    }
+  };
+
   window.__auraUpdateClock = function(cfg) {
     clkCfg = cfg;
     renderGlobalClock();
     renderSysHudLayout();
     renderDimmerOverlay();
+    if (npEl && (!cfg || !cfg.NowPlayingEnabled)) npEl.style.display = 'none';
+    if (wthEl && (!cfg || !cfg.WeatherEnabled)) wthEl.style.display = 'none';
     if (hasOverlayActive()) {
       if (!visRaf) visRaf = requestAnimationFrame(drawGlobalVis);
     } else if (visCv) {

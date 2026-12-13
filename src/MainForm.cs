@@ -338,6 +338,27 @@ namespace AuraWall
                         CreateUserShortcuts();
                         break;
 
+                    case "launchCinema":
+                        _engine.LaunchIdleCinema();
+                        break;
+
+                    case "exportPackage":
+                        string expId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
+                        if (!string.IsNullOrEmpty(expId))
+                        {
+                            using (SaveFileDialog sfd = new SaveFileDialog())
+                            {
+                                sfd.Filter = "AuraWall Package (*.aurawall)|*.aurawall";
+                                sfd.FileName = "wallpaper.aurawall";
+                                if (sfd.ShowDialog(this) == DialogResult.OK)
+                                {
+                                    bool ok = _engine.ExportAuraWallPackage(expId, sfd.FileName);
+                                    SendToUi(new { type = "toast", message = ok ? "Пакет .aurawall успешно сохранён!" : "Ошибка экспорта .aurawall" });
+                                }
+                            }
+                        }
+                        break;
+
                     case "applyWallpaper":
                         string wpId = Convert.ToString(msg["wallpaperId"]);
                         int monIdx = msg.ContainsKey("monitorIndex") ? Convert.ToInt32(msg["monitorIndex"]) : -1;
@@ -355,7 +376,7 @@ namespace AuraWall
                         {
                             ofd.Multiselect = true;
                             ofd.Title = "Импорт обоев (Видео, Изображения, GIF, HTML5)";
-                            ofd.Filter = "Все поддерживаемые|*.mp4;*.webm;*.mkv;*.mov;*.avi;*.gif;*.png;*.jpg;*.jpeg;*.webp;*.html;*.htm|Видео|*.mp4;*.webm;*.mkv;*.mov;*.avi|Изображения и GIF|*.gif;*.png;*.jpg;*.jpeg;*.webp|HTML5 / WebGL|*.html;*.htm";
+                            ofd.Filter = "Все поддерживаемые|*.mp4;*.webm;*.mkv;*.mov;*.avi;*.gif;*.png;*.jpg;*.jpeg;*.webp;*.html;*.htm;*.aurawall|AuraWall пакеты|*.aurawall|Видео|*.mp4;*.webm;*.mkv;*.mov;*.avi|Изображения и GIF|*.gif;*.png;*.jpg;*.jpeg;*.webp|HTML5 / WebGL|*.html;*.htm";
                             if (ofd.ShowDialog(this) == DialogResult.OK)
                             {
                                 WallpaperItem last = null;

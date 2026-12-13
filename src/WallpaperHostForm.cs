@@ -395,6 +395,17 @@ namespace AuraWall
             catch { }
         }
 
+        public void PushMediaAndWeather(string json)
+        {
+            if (!IsWebViewUsable || _isPaused) return;
+            try
+            {
+                _webView.CoreWebView2.ExecuteScriptAsync(
+                    "if(window.__auraMediaWeather) window.__auraMediaWeather(" + json + ");");
+            }
+            catch { }
+        }
+
         public async void PushAudio(string audioJson)
         {
             if (!IsWebViewUsable || _isPaused || _sendingAudio) return;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -31,6 +32,10 @@ namespace AuraWall
         private DateTime _lastPlaylistSwitch = DateTime.UtcNow;
         private int _playlistPos = 0;
         private int _lastDayNightPhase = -1; // 1 = day, 0 = night
+        private string _activeAppRuleProc = "";
+        private string _preRuleWallpaperId = "";
+        private Form _cinemaForm;
+        private Point _cinemaStartCursor;
 
         private Dictionary<int, bool> _lastPaused = new Dictionary<int, bool>();
         private Dictionary<int, bool> _lastMuted = new Dictionary<int, bool>();
@@ -208,6 +213,11 @@ namespace AuraWall
         private bool _audioSuspendedByPause;
         private int _watchdogCounter;
         private int _sysHudCounter;
+        private int _mediaCounter;
+        private string _cachedWeatherText = "";
+        private string _cachedWeatherCity = "";
+        private DateTime _lastWeatherFetchUtc = DateTime.MinValue;
+        private bool _fetchingWeather;
         private DateTime _lastAutoTrimUtc = DateTime.UtcNow;
 
         public void EnsureTray()
@@ -530,6 +540,49 @@ namespace AuraWall
                     }
                 }
 
+                // Per-App Wallpaper Automation Rules
+                if (State.Settings.AppRules != null && State.Settings.AppRules.Count > 0 && Hosts.Count > 0)
+                {
+                    string fgProc = Win32Desktop.GetForegroundProcessName();
+                    if (!string.IsNullOrEmpty(fgProc) && fgProc != "aurawall" && fgProc != "explorer")
+                    {
+                        AppWallpaperRule matched = State.Settings.AppRules.FirstOrDefault(r =>
+                            r != null && !string.IsNullOrWhiteSpace(r.ProcessName) &&
+                            fgProc.Equals(r.ProcessName.Replace(".exe", "").Trim(), StringComparison.OrdinalIgnoreCase));
+
+                        if (matched != null && !string.IsNullOrEmpty(matched.WallpaperId))
+                        {
+                            if (_activeAppRuleProc != fgProc)
+                            {
+                                if (string.IsNullOrEmpty(_activeAppRuleProc) && Hosts[0].CurrentWallpaper != null)
+                                    _preRuleWallpaperId = Hosts[0].CurrentWallpaper.Id;
+                                _activeAppRuleProc = fgProc;
+                                WallpaperItem targetItem = State.Library.FirstOrDefault(x => x.Id == matched.WallpaperId);
+                                if (targetItem != null)
+                                {
+                                    foreach (WallpaperHostForm h in Hosts)
+                                        if (h != null && !h.IsDisposed && (h.CurrentWallpaper == null || h.CurrentWallpaper.Id != targetItem.Id))
+                                            h.LoadWallpaper(targetItem);
+                                }
+                            }
+                        }
+                        else if (!string.IsNullOrEmpty(_activeAppRuleProc))
+                        {
+                            _activeAppRuleProc = "";
+                            if (!string.IsNullOrEmpty(_preRuleWallpaperId))
+                            {
+                                WallpaperItem prevItem = State.Library.FirstOrDefault(x => x.Id == _preRuleWallpaperId);
+                                if (prevItem != null)
+                                {
+                                    foreach (WallpaperHostForm h in Hosts)
+                                        if (h != null && !h.IsDisposed) h.LoadWallpaper(prevItem);
+                                }
+                                _preRuleWallpaperId = "";
+                            }
+                        }
+                    }
+                }
+
                 // Self-Healing Explorer.exe Watchdog (every 3 seconds)
                 _watchdogCounter++;
                 if (_watchdogCounter >= 6)
@@ -582,6 +635,62 @@ namespace AuraWall
                     }
                 }
 
+                // 0b. Live Now Playing & Weather HUD broadcast (every 2s when enabled)
+                if (State.Settings.Clock != null && (State.Settings.Clock.NowPlayingEnabled || State.Settings.Clock.WeatherEnabled))
+                {
+                    _mediaCounter++;
+                    if (_mediaCounter >= 2)
+                    {
+                        _mediaCounter = 0;
+                        string npTrack = "", npSrc = "";
+                        if (State.Settings.Clock.NowPlayingEnabled)
+                        {
+                            Win32Desktop.GetNowPlayingTrack(out npTrack, out npSrc);
+                        }
+                        if (State.Settings.Clock.WeatherEnabled)
+                        {
+                            string reqCity = (State.Settings.Clock.WeatherCity ?? "").Trim();
+                            if (!_fetchingWeather && ((DateTime.UtcNow - _lastWeatherFetchUtc).TotalMinutes >= 30 || _cachedWeatherCity != reqCity))
+                            {
+                                FetchWeatherAsync(reqCity);
+                            }
+                        }
+                        string mwJson = _json.Serialize(new
+                        {
+                            nowPlaying = State.Settings.Clock.NowPlayingEnabled && !string.IsNullOrEmpty(npTrack),
+                            track = npTrack,
+                            source = npSrc,
+                            weather = State.Settings.Clock.WeatherEnabled && !string.IsNullOrEmpty(_cachedWeatherText),
+                            weatherText = _cachedWeatherText
+                        });
+                        for (int i = 0; i < Hosts.Count; i++)
+                        {
+                            WallpaperHostForm h = Hosts[i];
+                            if (h != null && !h.IsDisposed) h.PushMediaAndWeather(mwJson);
+                        }
+                    }
+                }
+
+                // Idle Cinema Mode (Screensaver after N minutes of inactivity)
+                if (_cinemaForm != null && !_cinemaForm.IsDisposed)
+                {
+                    if (Win32Desktop.GetIdleSeconds() < 1.0)
+                    {
+                        Win32Desktop.POINT curP;
+                        if (!Win32Desktop.GetCursorPos(out curP) || Math.Abs(curP.X - _cinemaStartCursor.X) > 6 || Math.Abs(curP.Y - _cinemaStartCursor.Y) > 6)
+                        {
+                            CloseIdleCinema();
+                        }
+                    }
+                }
+                else if (State.Settings.IdleCinemaMinutes > 0 && !_audioSuspendedByPause && !State.Settings.GlobalPause && !_isSessionLocked && !_isSuspended)
+                {
+                    if (Win32Desktop.GetIdleSeconds() >= State.Settings.IdleCinemaMinutes * 60.0)
+                    {
+                        LaunchIdleCinema();
+                    }
+                }
+
                 // 1. Automatic Day / Night Wallpaper Scheduler
                 if (State.Settings.DayNight != null && State.Settings.DayNight.Enabled)
                 {
@@ -627,10 +736,155 @@ namespace AuraWall
             catch { }
         }
 
+        private void FetchWeatherAsync(string cityQuery)
+        {
+            _fetchingWeather = true;
+            _cachedWeatherCity = cityQuery;
+            System.Threading.Tasks.Task.Run(delegate
+            {
+                try
+                {
+                    System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072 | System.Net.SecurityProtocolType.Tls;
+                    using (System.Net.WebClient wc = new System.Net.WebClient())
+                    {
+                        wc.Encoding = Encoding.UTF8;
+                        wc.Headers.Add("User-Agent", "AuraWall-Weather/10.1");
+                        double lat = 50.45, lon = 30.52;
+                        string cityName = string.IsNullOrWhiteSpace(cityQuery) ? "Kyiv" : cityQuery;
+
+                        if (string.IsNullOrWhiteSpace(cityQuery))
+                        {
+                            try
+                            {
+                                string ipRaw = wc.DownloadString("http://ip-api.com/json/?fields=city,lat,lon");
+                                Dictionary<string, object> ipObj = _json.Deserialize<Dictionary<string, object>>(ipRaw);
+                                if (ipObj != null && ipObj.ContainsKey("lat") && ipObj.ContainsKey("lon"))
+                                {
+                                    lat = Convert.ToDouble(ipObj["lat"], System.Globalization.CultureInfo.InvariantCulture);
+                                    lon = Convert.ToDouble(ipObj["lon"], System.Globalization.CultureInfo.InvariantCulture);
+                                    if (ipObj.ContainsKey("city")) cityName = Convert.ToString(ipObj["city"]);
+                                }
+                            }
+                            catch { }
+                        }
+                        else
+                        {
+                            try
+                            {
+                                string geoRaw = wc.DownloadString("https://geocoding-api.open-meteo.com/v1/search?name=" + Uri.EscapeDataString(cityQuery) + "&count=1&language=ru");
+                                Dictionary<string, object> geoObj = _json.Deserialize<Dictionary<string, object>>(geoRaw);
+                                if (geoObj != null && geoObj.ContainsKey("results"))
+                                {
+                                    object[] arr = geoObj["results"] as object[];
+                                    if (arr != null && arr.Length > 0)
+                                    {
+                                        Dictionary<string, object> first = arr[0] as Dictionary<string, object>;
+                                        if (first != null)
+                                        {
+                                            lat = Convert.ToDouble(first["latitude"], System.Globalization.CultureInfo.InvariantCulture);
+                                            lon = Convert.ToDouble(first["longitude"], System.Globalization.CultureInfo.InvariantCulture);
+                                            if (first.ContainsKey("name")) cityName = Convert.ToString(first["name"]);
+                                        }
+                                    }
+                                }
+                            }
+                            catch { }
+                        }
+
+                        string wUrl = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                            "https://api.open-meteo.com/v1/forecast?latitude={0:F4}&longitude={1:F4}&current_weather=true", lat, lon);
+                        string wRaw = wc.DownloadString(wUrl);
+                        Dictionary<string, object> wObj = _json.Deserialize<Dictionary<string, object>>(wRaw);
+                        if (wObj != null && wObj.ContainsKey("current_weather"))
+                        {
+                            Dictionary<string, object> cw = wObj["current_weather"] as Dictionary<string, object>;
+                            if (cw != null && cw.ContainsKey("temperature"))
+                            {
+                                double temp = Convert.ToDouble(cw["temperature"], System.Globalization.CultureInfo.InvariantCulture);
+                                int code = cw.ContainsKey("weathercode") ? Convert.ToInt32(cw["weathercode"]) : 0;
+                                string desc = code == 0 ? "Ясно" : (code <= 3 ? "Облачно" : (code <= 48 ? "Туман" : (code <= 67 ? "Дождь" : (code <= 77 ? "Снег" : (code <= 82 ? "Ливень" : "Гроза")))));
+                                string sign = temp > 0 ? "+" : "";
+                                _cachedWeatherText = string.Format("{0} · {1}{2:F0}°C · {3}", cityName, sign, temp, desc);
+                                _lastWeatherFetchUtc = DateTime.UtcNow;
+                            }
+                        }
+                    }
+                }
+                catch { }
+                finally { _fetchingWeather = false; }
+            });
+        }
+
+        private static string ExtractDominantHex(WallpaperItem item)
+        {
+            if (item == null) return "#38bdf8";
+            try
+            {
+                if (item.Type == "image" && !string.IsNullOrEmpty(item.EntryPath) && File.Exists(item.EntryPath))
+                {
+                    using (Bitmap src = new Bitmap(item.EntryPath))
+                    using (Bitmap small = new Bitmap(src, new Size(24, 24)))
+                    {
+                        long rSum = 0, gSum = 0, bSum = 0, count = 0;
+                        for (int y = 0; y < small.Height; y++)
+                        {
+                            for (int x = 0; x < small.Width; x++)
+                            {
+                                Color c = small.GetPixel(x, y);
+                                int max = Math.Max(c.R, Math.Max(c.G, c.B));
+                                int min = Math.Min(c.R, Math.Min(c.G, c.B));
+                                if (max > 45 && (max - min) > 25)
+                                {
+                                    rSum += c.R; gSum += c.G; bSum += c.B; count++;
+                                }
+                            }
+                        }
+                        if (count > 0)
+                        {
+                            int r = Math.Min(255, (int)(rSum / count) + 28);
+                            int g = Math.Min(255, (int)(gSum / count) + 28);
+                            int b = Math.Min(255, (int)(bSum / count) + 28);
+                            return string.Format("#{0:X2}{1:X2}{2:X2}", r, g, b);
+                        }
+                    }
+                }
+                if (item.Params != null)
+                {
+                    string[] keys = new string[] { "primaryColor", "neonColor", "ringColor", "glowColor", "color1", "coronaColor", "gridColor", "tunnelColor", "prismColor", "inkColor", "accentColor" };
+                    foreach (string k in keys)
+                    {
+                        if (item.Params.ContainsKey(k))
+                        {
+                            string v = Convert.ToString(item.Params[k]);
+                            if (!string.IsNullOrEmpty(v) && v.StartsWith("#") && v.Length == 7) return v;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return !string.IsNullOrEmpty(item.AccentColor) ? item.AccentColor : "#38bdf8";
+        }
+
         public void ApplyWallpaper(string wallpaperId, int monitorIndex)
         {
             WallpaperItem item = State.Library.FirstOrDefault(x => x.Id == wallpaperId);
             if (item == null) return;
+
+            if (State.Settings.UiTheme == "dynamic")
+            {
+                string dynHex = ExtractDominantHex(item);
+                item.AccentColor = dynHex;
+                if (State.Settings.Clock != null)
+                {
+                    State.Settings.Clock.GlowColor = dynHex;
+                    State.Settings.Clock.VisualizerColor = dynHex;
+                    State.Settings.Clock.CursorColor = dynHex;
+                    foreach (WallpaperHostForm h in Hosts)
+                    {
+                        if (h != null && !h.IsDisposed) h.UpdateClock(State.Settings.Clock);
+                    }
+                }
+            }
 
             if (monitorIndex < 0 || State.Settings.SpanMonitors)
             {
@@ -685,10 +939,114 @@ namespace AuraWall
             ConfigStore.Save(State);
         }
 
+        public bool ExportAuraWallPackage(string wallpaperId, string outPath)
+        {
+            WallpaperItem item = State.Library.FirstOrDefault(x => x.Id == wallpaperId);
+            if (item == null) return false;
+            try
+            {
+                string fileB64 = "";
+                string fileExt = ".html";
+                if (!string.IsNullOrEmpty(item.EntryPath) && File.Exists(item.EntryPath))
+                {
+                    FileInfo fi = new FileInfo(item.EntryPath);
+                    if (fi.Length <= 120 * 1024 * 1024)
+                    {
+                        fileExt = Path.GetExtension(item.EntryPath);
+                        fileB64 = Convert.ToBase64String(File.ReadAllBytes(item.EntryPath));
+                    }
+                }
+                JavaScriptSerializer bigJson = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+                string payload = bigJson.Serialize(new
+                {
+                    format = "aurawall-package-v1",
+                    title = item.Title,
+                    type = item.Type,
+                    category = item.Category,
+                    author = item.Author,
+                    description = item.Description,
+                    accentColor = item.AccentColor,
+                    isAudioReactive = item.IsAudioReactive,
+                    paramSchema = item.ParamSchema,
+                    @params = item.Params,
+                    url = item.Type == "url" ? item.EntryPath : "",
+                    fileExt = fileExt,
+                    fileData = fileB64
+                });
+                File.WriteAllText(outPath, payload, Encoding.UTF8);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Program.LogError("ExportAuraWallPackage: " + ex.Message);
+                return false;
+            }
+        }
+
+        public WallpaperItem ImportAuraWallPackage(string pkgPath)
+        {
+            try
+            {
+                JavaScriptSerializer bigJson = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+                Dictionary<string, object> obj = bigJson.Deserialize<Dictionary<string, object>>(File.ReadAllText(pkgPath, Encoding.UTF8));
+                if (obj == null) return null;
+
+                string title = obj.ContainsKey("title") ? Convert.ToString(obj["title"]) : Path.GetFileNameWithoutExtension(pkgPath);
+                string type = obj.ContainsKey("type") ? Convert.ToString(obj["type"]) : "scene";
+                string fileExt = obj.ContainsKey("fileExt") ? Convert.ToString(obj["fileExt"]) : ".html";
+                string fileB64 = obj.ContainsKey("fileData") ? Convert.ToString(obj["fileData"]) : "";
+                string entryPath = obj.ContainsKey("url") ? Convert.ToString(obj["url"]) : "";
+
+                if (!string.IsNullOrEmpty(fileB64))
+                {
+                    string targetDir = (type == "video" || type == "image") ? ConfigStore.DownloadsDir : Path.Combine(ConfigStore.DataDir, "Scenes");
+                    if (!Directory.Exists(targetDir)) Directory.CreateDirectory(targetDir);
+                    string safeName = "pkg_" + DateTime.UtcNow.Ticks + (string.IsNullOrEmpty(fileExt) ? ".html" : fileExt);
+                    entryPath = Path.Combine(targetDir, safeName);
+                    File.WriteAllBytes(entryPath, Convert.FromBase64String(fileB64));
+                }
+
+                WallpaperItem wp = new WallpaperItem
+                {
+                    Id = "pkg_" + DateTime.UtcNow.Ticks,
+                    Title = title,
+                    Type = type,
+                    Category = obj.ContainsKey("category") ? Convert.ToString(obj["category"]) : "Импорт",
+                    Author = obj.ContainsKey("author") ? Convert.ToString(obj["author"]) : "AuraWall Pack",
+                    Description = obj.ContainsKey("description") ? Convert.ToString(obj["description"]) : "Импортированный пакет .aurawall",
+                    EntryPath = entryPath,
+                    AccentColor = obj.ContainsKey("accentColor") ? Convert.ToString(obj["accentColor"]) : "#38bdf8",
+                    IsBuiltIn = false,
+                    IsAudioReactive = obj.ContainsKey("isAudioReactive") && Convert.ToBoolean(obj["isAudioReactive"])
+                };
+
+                if (obj.ContainsKey("params") && obj["params"] is Dictionary<string, object>)
+                {
+                    wp.Params = (Dictionary<string, object>)obj["params"];
+                }
+                if (type == "video" || type == "image")
+                {
+                    wp.ParamSchema = BuildMediaParamSchema(type == "video");
+                    EnsureDefaultMediaParams(wp.Params, type == "video");
+                }
+
+                State.Library.Insert(0, wp);
+                ConfigStore.Save(State);
+                if (OnStateChanged != null) OnStateChanged();
+                return wp;
+            }
+            catch (Exception ex)
+            {
+                Program.LogError("ImportAuraWallPackage: " + ex.Message);
+                return null;
+            }
+        }
+
         public WallpaperItem ImportLocalFile(string filePath)
         {
             if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return null;
             string ext = Path.GetExtension(filePath).ToLowerInvariant();
+            if (ext == ".aurawall") return ImportAuraWallPackage(filePath);
             string name = Path.GetFileNameWithoutExtension(filePath);
             string id = "imp_" + DateTime.UtcNow.Ticks;
 
@@ -909,6 +1267,7 @@ namespace AuraWall
             if (s.UpdateSourceDir != null) State.Settings.UpdateSourceDir = s.UpdateSourceDir;
             if (s.UpdateManifestUrl != null) State.Settings.UpdateManifestUrl = s.UpdateManifestUrl;
             State.Settings.AutoUpdateEnabled = s.AutoUpdateEnabled;
+            State.Settings.IdleCinemaMinutes = Math.Max(0, s.IdleCinemaMinutes);
             if (!string.IsNullOrWhiteSpace(s.Language)) State.Settings.Language = s.Language;
             if (!string.IsNullOrWhiteSpace(s.UiTheme)) State.Settings.UiTheme = s.UiTheme;
             if (!string.IsNullOrWhiteSpace(s.TransitionStyle) && State.Settings.TransitionStyle != s.TransitionStyle)
@@ -923,6 +1282,11 @@ namespace AuraWall
             {
                 State.Settings.DayNight = s.DayNight;
                 _lastDayNightPhase = -1;
+            }
+            if (s.AppRules != null)
+            {
+                State.Settings.AppRules = s.AppRules;
+                _activeAppRuleProc = "";
             }
             State.Settings.GlobalHotkeysEnabled = s.GlobalHotkeysEnabled;
 
@@ -967,6 +1331,99 @@ namespace AuraWall
             }
             ConfigStore.Save(State);
             if (OnStateChanged != null) OnStateChanged();
+        }
+
+        public void LaunchIdleCinema()
+        {
+            try
+            {
+                if (_cinemaForm != null && !_cinemaForm.IsDisposed) return;
+                if (Hosts.Count == 0 || Hosts[0] == null || Hosts[0].CurrentWallpaper == null || WebViewEnv == null) return;
+
+                Win32Desktop.POINT pt;
+                if (Win32Desktop.GetCursorPos(out pt)) _cinemaStartCursor = new Point(pt.X, pt.Y);
+
+                WallpaperItem wp = Hosts[0].CurrentWallpaper;
+                Form f = new Form();
+                f.FormBorderStyle = FormBorderStyle.None;
+                f.WindowState = FormWindowState.Maximized;
+                f.TopMost = true;
+                f.ShowInTaskbar = false;
+                f.BackColor = Color.FromArgb(3, 5, 12);
+                f.KeyPreview = true;
+                f.KeyDown += delegate { CloseIdleCinema(); };
+                f.MouseDown += delegate { CloseIdleCinema(); };
+
+                Microsoft.Web.WebView2.WinForms.WebView2 wv = new Microsoft.Web.WebView2.WinForms.WebView2();
+                ((System.ComponentModel.ISupportInitialize)wv).BeginInit();
+                wv.Dock = DockStyle.Fill;
+                wv.DefaultBackgroundColor = Color.FromArgb(3, 5, 12);
+                f.Controls.Add(wv);
+                ((System.ComponentModel.ISupportInitialize)wv).EndInit();
+
+                _cinemaForm = f;
+                f.Show();
+
+                f.Shown += async delegate
+                {
+                    try
+                    {
+                        await wv.EnsureCoreWebView2Async(WebViewEnv);
+                        if (f.IsDisposed || wv.IsDisposed || wv.CoreWebView2 == null) return;
+                        wv.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+                        wv.CoreWebView2.IsMuted = true;
+                        ClockSettings bigClk = new ClockSettings
+                        {
+                            Enabled = true, Style = "glass", Font = "Segoe UI", FontSize = 112,
+                            Position = "center", TextColor = "#ffffff", GlowColor = "#38bdf8",
+                            GlowStrength = 22, Opacity = 95, Use24h = true, ShowSeconds = true,
+                            ShowDate = true, GlassBackdrop = true, ShowGreeting = true
+                        };
+                        wv.CoreWebView2.NavigationCompleted += async delegate
+                        {
+                            try
+                            {
+                                await wv.CoreWebView2.ExecuteScriptAsync(
+                                    "if(window.__auraUpdateParams) window.__auraUpdateParams(" + _json.Serialize(wp.Params) + ");" +
+                                    "if(window.__auraUpdateClock) window.__auraUpdateClock(" + _json.Serialize(bigClk) + ");");
+                            }
+                            catch { }
+                        };
+                        if (wp.Type == "video" || wp.Type == "image")
+                        {
+                            string dir = Path.GetDirectoryName(wp.EntryPath);
+                            wv.CoreWebView2.SetVirtualHostNameToFolderMapping("aurawall.media", dir, CoreWebView2HostResourceAccessKind.Allow);
+                            string url = "https://aurawall.media/" + Uri.EscapeDataString(Path.GetFileName(wp.EntryPath));
+                            wv.CoreWebView2.NavigateToString(PresetGenerator.GenerateMediaWrapperHtml(url, wp.Type == "video"));
+                        }
+                        else if (wp.Type == "url")
+                        {
+                            wv.CoreWebView2.Navigate(wp.EntryPath);
+                        }
+                        else if (File.Exists(wp.EntryPath))
+                        {
+                            wv.CoreWebView2.Navigate(new Uri(wp.EntryPath).AbsoluteUri);
+                        }
+                    }
+                    catch { CloseIdleCinema(); }
+                };
+            }
+            catch { CloseIdleCinema(); }
+        }
+
+        public void CloseIdleCinema()
+        {
+            try
+            {
+                if (_cinemaForm != null && !_cinemaForm.IsDisposed)
+                {
+                    Form old = _cinemaForm;
+                    _cinemaForm = null;
+                    old.Close();
+                    old.Dispose();
+                }
+            }
+            catch { _cinemaForm = null; }
         }
 
         public float GetAudioPeak()

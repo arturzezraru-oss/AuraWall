@@ -89,6 +89,9 @@ namespace AuraWall
         public bool WarmNightFilter { get; set; }
         public bool ShowGreeting { get; set; }
         public string CustomGreeting { get; set; }
+        public bool NowPlayingEnabled { get; set; }
+        public bool WeatherEnabled { get; set; }
+        public string WeatherCity { get; set; }
 
         public ClockSettings()
         {
@@ -119,7 +122,16 @@ namespace AuraWall
             WarmNightFilter = false;
             ShowGreeting = false;
             CustomGreeting = "";
+            NowPlayingEnabled = false;
+            WeatherEnabled = false;
+            WeatherCity = "";
         }
+    }
+
+    public class AppWallpaperRule
+    {
+        public string ProcessName { get; set; }
+        public string WallpaperId { get; set; }
     }
 
     public class DayNightSettings
@@ -161,9 +173,11 @@ namespace AuraWall
         public string Language { get; set; }
         public string UiTheme { get; set; } // "ice", "silver", "emerald", "amber", "crimson"
         public string TransitionStyle { get; set; } // "cinematic", "iris", "sweep", "fade", "none"
+        public int IdleCinemaMinutes { get; set; } // 0 = off, 3, 5, 10, 15, 30
         public bool GlobalHotkeysEnabled { get; set; }
         public ClockSettings Clock { get; set; }
         public DayNightSettings DayNight { get; set; }
+        public List<AppWallpaperRule> AppRules { get; set; }
         public Dictionary<string, string> MonitorWallpapers { get; set; }
 
         public AppSettings()
@@ -187,9 +201,11 @@ namespace AuraWall
             Language = "ru";
             UiTheme = "ice";
             TransitionStyle = "cinematic";
+            IdleCinemaMinutes = 0;
             GlobalHotkeysEnabled = true;
             Clock = new ClockSettings();
             DayNight = new DayNightSettings();
+            AppRules = new List<AppWallpaperRule>();
             MonitorWallpapers = new Dictionary<string, string>();
         }
     }
