@@ -36,6 +36,12 @@
       clkTitle: 'Налаштування годинника поверх будь-яких шпалер', clkEnable: 'Увімкнути годинник поверх активних шпалер (відео, шейдери, фото)',
       plTitle: 'Автоматичне слайд-шоу (Плейлист)', plEnable: 'Увімкнути автозміну шпалер за таймером', plNameLbl: 'Назва плейлиста', plIntervalLbl: 'Інтервал зміни', plShuffleLbl: 'Випадковий порядок', plItemsLbl: 'Шпалери у плейлисті', plSaveBtn: 'Зберегти плейлист',
       searchPh: 'Пошук шпалер, шейдерів, відео...', statusActive: 'Движок активний', statusPaused: 'На паузі', allMonitors: 'Усі монітори',
+      lblUiTheme: 'Єдина тема акценту', lblTransition: 'Анімація появи шпалер',
+      optTrCin: '✦ Кінематографічна', optTrIris: '◎ Радіальне розкриття', optTrSweep: '➔ Світлова хвиля', optTrFade: '◌ Мʼяке розчинення', optTrNone: '✕ Без анімації',
+      lblGlobalHotkeys: 'Глобальні гарячі клавіші: Ctrl+Alt+P пауза · M звук · N далі · R випадкові',
+      btnExportBackup: '💾 Експорт копії', btnImportBackup: '📥 Відновити', btnImportFolder: '📂 Імпорт папки',
+      btnPruneMissing: '✂ Прибрати биті', btnClearCache: '🧹 Очистити кеш', btnOpenDataDir: '📁 Папка даних',
+      toastTheme: 'Тему оновлено', toastTransition: 'Анімацію переходу оновлено',
       toastSaved: 'Мову та налаштування застосовано', toastApplied: 'Шпалери застосовано'
     },
     ru: {
@@ -59,6 +65,12 @@
       clkTitle: 'Настройка часов поверх любых обоев', clkEnable: 'Включить часы поверх активных обоев (видео, шейдеры, фото)',
       plTitle: 'Автоматическое слайд-шоу (Плейлист)', plEnable: 'Включить автосмену обоев по таймеру', plNameLbl: 'Название плейлиста', plIntervalLbl: 'Интервал смены', plShuffleLbl: 'Случайный порядок', plItemsLbl: 'Обои в плейлисте', plSaveBtn: 'Сохранить плейлист',
       searchPh: 'Поиск обоев, шейдеров, видео...', statusActive: 'Движок активен', statusPaused: 'На паузе', allMonitors: 'Все мониторы',
+      lblUiTheme: 'Единая тема акцента', lblTransition: 'Анимация появления обоев',
+      optTrCin: '✦ Кинематографичная', optTrIris: '◎ Радиальное раскрытие', optTrSweep: '➔ Световая волна', optTrFade: '◌ Мягкое растворение', optTrNone: '✕ Без анимации',
+      lblGlobalHotkeys: 'Глобальные горячие клавиши: Ctrl+Alt+P пауза · M звук · N далее · R случайные',
+      btnExportBackup: '💾 Экспорт копии', btnImportBackup: '📥 Восстановить', btnImportFolder: '📂 Импорт папки',
+      btnPruneMissing: '✂ Убрать битые', btnClearCache: '🧹 Очистить кэш', btnOpenDataDir: '📁 Папка данных',
+      toastTheme: 'Тема обновлена', toastTransition: 'Анимация перехода обновлена',
       toastSaved: 'Настройки применены', toastApplied: 'Обои применены'
     },
     en: {
@@ -82,6 +94,12 @@
       clkTitle: 'Global Clock Overlay Studio', clkEnable: 'Enable clock overlay on top of any wallpaper',
       plTitle: 'Automatic Slideshow (Playlist)', plEnable: 'Enable timed wallpaper switching', plNameLbl: 'Playlist Name', plIntervalLbl: 'Switch Interval', plShuffleLbl: 'Shuffle order', plItemsLbl: 'Wallpapers in playlist', plSaveBtn: 'Save Playlist',
       searchPh: 'Search wallpapers, shaders, videos...', statusActive: 'Engine Active', statusPaused: 'Paused', allMonitors: 'All Monitors',
+      lblUiTheme: 'Accent Theme', lblTransition: 'Wallpaper Entrance Animation',
+      optTrCin: '✦ Cinematic (Blur + Beam)', optTrIris: '◎ Radial Iris Pulse', optTrSweep: '➔ Glacial Light Sweep', optTrFade: '◌ Smooth Fade', optTrNone: '✕ None (Instant)',
+      lblGlobalHotkeys: 'Global Hotkeys: Ctrl+Alt+P pause · M mute · N next · R random',
+      btnExportBackup: '💾 Export Backup', btnImportBackup: '📥 Restore', btnImportFolder: '📂 Import Folder',
+      btnPruneMissing: '✂ Prune Missing', btnClearCache: '🧹 Clear Cache', btnOpenDataDir: '📁 Data Folder',
+      toastTheme: 'Theme updated', toastTransition: 'Transition animation updated',
       toastSaved: 'Settings applied', toastApplied: 'Wallpaper applied'
     },
     pl: {
@@ -104,6 +122,12 @@
       clkTitle: 'Ustawienia zegara na tapecie', clkEnable: 'Włącz zegar na wszystkich tapetach',
       plTitle: 'Automatyczny pokaz slajdów', plEnable: 'Włącz zmianę tapet wg czasu', plNameLbl: 'Nazwa playlisty', plIntervalLbl: 'Interwał', plShuffleLbl: 'Losowo', plItemsLbl: 'Tapety w playliście', plSaveBtn: 'Zapisz playlistę',
       searchPh: 'Szukaj tapet, shaderów, wideo...', statusActive: 'Silnik aktywny', statusPaused: 'Wstrzymano', allMonitors: 'Wszystkie monitory',
+      lblUiTheme: 'Motyw akcentu', lblTransition: 'Animacja pojawiania tapety',
+      optTrCin: '✦ Kinowa', optTrIris: '◎ Promieniste otwarcie', optTrSweep: '➔ Fala światła', optTrFade: '◌ Płynne zanikanie', optTrNone: '✕ Bez animacji',
+      lblGlobalHotkeys: 'Globalne skróty: Ctrl+Alt+P pauza · M dźwięk · N dalej · R losowo',
+      btnExportBackup: '💾 Eksport kopii', btnImportBackup: '📥 Przywróć', btnImportFolder: '📂 Importuj folder',
+      btnPruneMissing: '✂ Usuń uszkodzone', btnClearCache: '🧹 Wyczyść cache', btnOpenDataDir: '📁 Folder danych',
+      toastTheme: 'Motyw zaktualizowany', toastTransition: 'Animacja przejścia zaktualizowana',
       toastSaved: 'Ustawienia zapisane', toastApplied: 'Tapeta zastosowana'
     },
     de: {
@@ -126,6 +150,12 @@
       clkTitle: 'Uhr-Overlay Studio', clkEnable: 'Uhr über jedem Wallpaper anzeigen',
       plTitle: 'Automatische Diashow', plEnable: 'Zeitgesteuerten Wechsel aktivieren', plNameLbl: 'Playlist-Name', plIntervalLbl: 'Intervall', plShuffleLbl: 'Zufällig', plItemsLbl: 'Wallpaper', plSaveBtn: 'Playlist speichern',
       searchPh: 'Wallpaper, Shader, Videos suchen...', statusActive: 'Engine aktiv', statusPaused: 'Pausiert', allMonitors: 'Alle Monitore',
+      lblUiTheme: 'Akzent-Theme', lblTransition: 'Wallpaper-Übergang',
+      optTrCin: '✦ Kinematisch', optTrIris: '◎ Iris-Öffnung', optTrSweep: '➔ Lichtwelle', optTrFade: '◌ Sanftes Einblenden', optTrNone: '✕ Keine Animation',
+      lblGlobalHotkeys: 'Globale Hotkeys: Ctrl+Alt+P Pause · M Ton · N Weiter · R Zufall',
+      btnExportBackup: '💾 Backup exportieren', btnImportBackup: '📥 Wiederherstellen', btnImportFolder: '📂 Ordner importieren',
+      btnPruneMissing: '✂ Defekte entfernen', btnClearCache: '🧹 Cache leeren', btnOpenDataDir: '📁 Datenordner',
+      toastTheme: 'Theme aktualisiert', toastTransition: 'Übergangsanimation aktualisiert',
       toastSaved: 'Einstellungen gespeichert', toastApplied: 'Wallpaper angewendet'
     },
     fr: {
@@ -148,6 +178,12 @@
       clkTitle: 'Studio Horloge', clkEnable: 'Afficher l’horloge sur tous les fonds',
       plTitle: 'Diaporama automatique', plEnable: 'Activer le changement automatique', plNameLbl: 'Nom', plIntervalLbl: 'Intervalle', plShuffleLbl: 'Aléatoire', plItemsLbl: 'Fonds inclus', plSaveBtn: 'Enregistrer',
       searchPh: 'Rechercher...', statusActive: 'Moteur actif', statusPaused: 'En pause', allMonitors: 'Tous les écrans',
+      lblUiTheme: 'Thème d’accent', lblTransition: 'Animation d’apparition',
+      optTrCin: '✦ Cinématique', optTrIris: '◎ Ouverture radiale', optTrSweep: '➔ Onde lumineuse', optTrFade: '◌ Fondu doux', optTrNone: '✕ Sans animation',
+      lblGlobalHotkeys: 'Raccourcis globaux : Ctrl+Alt+P pause · M son · N suivant · R aléatoire',
+      btnExportBackup: '💾 Exporter', btnImportBackup: '📥 Restaurer', btnImportFolder: '📂 Importer dossier',
+      btnPruneMissing: '✂ Nettoyer', btnClearCache: '🧹 Vider le cache', btnOpenDataDir: '📁 Dossier données',
+      toastTheme: 'Thème mis à jour', toastTransition: 'Animation mise à jour',
       toastSaved: 'Paramètres enregistrés', toastApplied: 'Fond appliqué'
     },
     es: {
@@ -170,6 +206,12 @@
       clkTitle: 'Estudio de Reloj', clkEnable: 'Activar reloj sobre cualquier fondo',
       plTitle: 'Presentación automática', plEnable: 'Activar cambio por temporizador', plNameLbl: 'Nombre', plIntervalLbl: 'Intervalo', plShuffleLbl: 'Aleatorio', plItemsLbl: 'Fondos', plSaveBtn: 'Guardar lista',
       searchPh: 'Buscar fondos, shaders, videos...', statusActive: 'Motor activo', statusPaused: 'En pausa', allMonitors: 'Todos los monitores',
+      lblUiTheme: 'Tema de acento', lblTransition: 'Animación de aparición',
+      optTrCin: '✦ Cinematográfica', optTrIris: '◎ Apertura radial', optTrSweep: '➔ Onda de luz', optTrFade: '◌ Fundido suave', optTrNone: '✕ Sin animación',
+      lblGlobalHotkeys: 'Atajos globales: Ctrl+Alt+P pausa · M sonido · N siguiente · R aleatorio',
+      btnExportBackup: '💾 Exportar copia', btnImportBackup: '📥 Restaurar', btnImportFolder: '📂 Importar carpeta',
+      btnPruneMissing: '✂ Quitar rotos', btnClearCache: '🧹 Limpiar caché', btnOpenDataDir: '📁 Carpeta datos',
+      toastTheme: 'Tema actualizado', toastTransition: 'Animación actualizada',
       toastSaved: 'Ajustes guardados', toastApplied: 'Fondo aplicado'
     },
     it: {
@@ -192,6 +234,12 @@
       clkTitle: 'Studio Orologio', clkEnable: 'Mostra orologio su qualsiasi sfondo',
       plTitle: 'Slideshow automatico', plEnable: 'Attiva cambio a timer', plNameLbl: 'Nome', plIntervalLbl: 'Intervallo', plShuffleLbl: 'Casuale', plItemsLbl: 'Sfondi', plSaveBtn: 'Salva playlist',
       searchPh: 'Cerca sfondi, shader, video...', statusActive: 'Motore attivo', statusPaused: 'In pausa', allMonitors: 'Tutti i monitor',
+      lblUiTheme: 'Tema accento', lblTransition: 'Animazione comparsa sfondo',
+      optTrCin: '✦ Cinematografica', optTrIris: '◎ Apertura radiale', optTrSweep: '➔ Onda luminosa', optTrFade: '◌ Dissolvenza', optTrNone: '✕ Nessuna animazione',
+      lblGlobalHotkeys: 'Scorciatoie globali: Ctrl+Alt+P pausa · M audio · N avanti · R casuale',
+      btnExportBackup: '💾 Esporta backup', btnImportBackup: '📥 Ripristina', btnImportFolder: '📂 Importa cartella',
+      btnPruneMissing: '✂ Rimuovi mancanti', btnClearCache: '🧹 Svuota cache', btnOpenDataDir: '📁 Cartella dati',
+      toastTheme: 'Tema aggiornato', toastTransition: 'Animazione aggiornata',
       toastSaved: 'Impostazioni salvate', toastApplied: 'Sfondo applicato'
     },
     ja: {
@@ -214,6 +262,12 @@
       clkTitle: '時計オーバーレイ設定', clkEnable: 'すべての壁紙の上に時計を表示',
       plTitle: '自動スライドショー', plEnable: 'タイマー切替を有効化', plNameLbl: '名前', plIntervalLbl: '間隔', plShuffleLbl: 'シャッフル', plItemsLbl: '壁紙一覧', plSaveBtn: '保存',
       searchPh: '壁紙・シェーダーを検索...', statusActive: 'エンジン稼働中', statusPaused: '一時停止', allMonitors: 'すべてのモニター',
+      lblUiTheme: 'アクセントテーマ', lblTransition: '壁紙の切り替えアニメーション',
+      optTrCin: '✦ シネマティック', optTrIris: '◎ アイリス展開', optTrSweep: '➔ ライトスウィープ', optTrFade: '◌ スムーズフェード', optTrNone: '✕ アニメーションなし',
+      lblGlobalHotkeys: 'ホットキー: Ctrl+Alt+P 一時停止 · M 消音 · N 次へ · R ランダム',
+      btnExportBackup: '💾 バックアップ', btnImportBackup: '📥 復元', btnImportFolder: '📂 フォルダ追加',
+      btnPruneMissing: '✂ 欠損削除', btnClearCache: '🧹 キャッシュ削除', btnOpenDataDir: '📁 データフォルダ',
+      toastTheme: 'テーマを更新しました', toastTransition: 'アニメーションを更新しました',
       toastSaved: '設定を保存しました', toastApplied: '壁紙を適用しました'
     },
     ko: {
@@ -236,6 +290,12 @@
       clkTitle: '시계 오버레이 스튜디오', clkEnable: '모든 배경화면 위에 시계 표시',
       plTitle: '자동 슬라이드쇼', plEnable: '타이머 변경 활성화', plNameLbl: '이름', plIntervalLbl: '간격', plShuffleLbl: '셔플', plItemsLbl: '배경화면', plSaveBtn: '저장',
       searchPh: '배경화면, 셰이더 검색...', statusActive: '엔진 실행 중', statusPaused: '일시 중지됨', allMonitors: '모든 모니터',
+      lblUiTheme: '강조 테마', lblTransition: '배경화면 전환 애니메이션',
+      optTrCin: '✦ 시네마틱', optTrIris: '◎ 원형 확장', optTrSweep: '➔ 라이트 스윕', optTrFade: '◌ 부드러운 페이드', optTrNone: '✕ 애니메이션 없음',
+      lblGlobalHotkeys: '전역 단축키: Ctrl+Alt+P 일시정지 · M 음소거 · N 다음 · R 랜덤',
+      btnExportBackup: '💾 백업 내보내기', btnImportBackup: '📥 복원', btnImportFolder: '📂 폴더 가져오기',
+      btnPruneMissing: '✂ 깨진 항목 제거', btnClearCache: '🧹 캐시 비우기', btnOpenDataDir: '📁 데이터 폴더',
+      toastTheme: '테마가 업데이트되었습니다', toastTransition: '전환 애니메이션이 업데이트되었습니다',
       toastSaved: '설정이 저장되었습니다', toastApplied: '배경화면이 적용되었습니다'
     }
   };
@@ -984,7 +1044,7 @@
     if (appState && appState.Settings) {
       appState.Settings.UiTheme = theme;
       send('updateSettings', { settings: Object.assign({}, appState.Settings, { UiTheme: theme }) });
-      showToast('Тема обновлена');
+      showToast(getLangDict().toastTheme || 'Тема обновлена');
     }
   });
 
@@ -993,7 +1053,7 @@
     if (appState && appState.Settings) {
       appState.Settings.TransitionStyle = tr;
       send('updateSettings', { settings: Object.assign({}, appState.Settings, { TransitionStyle: tr }) });
-      showToast('Анимация перехода обновлена');
+      showToast(getLangDict().toastTransition || 'Анимация перехода обновлена');
     }
   });
 
