@@ -1278,11 +1278,11 @@
         visualHtml = '<div class="mini-vis"><div class="mini-ring"></div></div>';
       } else if (w.Id === 'preset_synthwave') {
         visualHtml = '<div class="mini-vis"><div class="mini-sun"></div></div>';
-      } else if (w.Id === 'preset_plasma' || w.Id === 'preset_ink') {
+      } else if (w.Id === 'preset_plasma' || w.Id === 'preset_ink' || w.Id === 'preset_mercury') {
         visualHtml = '<div class="mini-vis"><div class="mini-plasma"></div></div>';
-      } else if (w.Id === 'preset_aurora' || w.Id === 'preset_ocean' || w.Id === 'preset_topography') {
+      } else if (w.Id === 'preset_aurora' || w.Id === 'preset_ocean' || w.Id === 'preset_topography' || w.Id === 'preset_cyber_rain') {
         visualHtml = '<div class="mini-vis"><div class="mini-aurora"></div></div>';
-      } else if (w.Id === 'preset_warp' || w.Id === 'preset_isometric') {
+      } else if (w.Id === 'preset_warp' || w.Id === 'preset_isometric' || w.Id === 'preset_eclipse') {
         visualHtml = '<div class="mini-vis"><div class="mini-ring"></div></div>';
       } else if (w.Id === 'preset_glass_hud') {
         var now = new Date();
