@@ -859,9 +859,10 @@ window.addEventListener('beforeunload', window.__auraDispose);
 
         public static string GenerateMediaWrapperHtml(string mediaUrl, bool isVideo)
         {
+            string safeUrl = (mediaUrl ?? "").Replace("'", "%27");
             string tag = isVideo
-                ? "<video id='media' src='" + mediaUrl + "' autoplay loop playsinline onerror=\"window.__auraFallback('Ошибка видеофайла')\"></video>"
-                : "<img id='media' src='" + mediaUrl + "' onerror=\"window.__auraFallback('Ошибка изображения')\" />";
+                ? "<video id='media' src='" + safeUrl + "' autoplay muted loop playsinline oncanplay='this.play().catch(function(){})' onerror=\"window.__auraFallback('Ошибка видеофайла')\"></video>"
+                : "<img id='media' src='" + safeUrl + "' onerror=\"window.__auraFallback('Ошибка изображения')\" />";
 
             return @"<!DOCTYPE html>
 <html>

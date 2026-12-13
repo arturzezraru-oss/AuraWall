@@ -342,6 +342,12 @@ namespace AuraWall
             {
                 ShowWindow(classicWorkerW, 5 /* SW_SHOW */);
                 SetParent(formHandle, classicWorkerW);
+                RECT pRect;
+                if (GetWindowRect(classicWorkerW, out pRect))
+                {
+                    relX = monitorBounds.X - pRect.Left;
+                    relY = monitorBounds.Y - pRect.Top;
+                }
                 SetWindowPos(
                     formHandle,
                     IntPtr.Zero,
@@ -349,8 +355,8 @@ namespace AuraWall
                     relY,
                     monitorBounds.Width,
                     monitorBounds.Height,
-                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
-                return "ClassicWorkerW:" + classicWorkerW;
+                    SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
+                return "ClassicWorkerW:" + classicWorkerW + " rel=" + relX + "," + relY;
             }
 
             // 2. Check Windows 11 24H2+ layout: SHELLDLL_DefView is a direct child of Progman
@@ -359,6 +365,12 @@ namespace AuraWall
             {
                 IntPtr childWorker = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
                 SetParent(formHandle, progman);
+                RECT pRect;
+                if (GetWindowRect(progman, out pRect))
+                {
+                    relX = monitorBounds.X - pRect.Left;
+                    relY = monitorBounds.Y - pRect.Top;
+                }
                 // Place strictly after SHELLDLL_DefView (behind icons, in front of static wallpaper WorkerW)
                 SetWindowPos(
                     formHandle,
@@ -371,15 +383,22 @@ namespace AuraWall
 
                 if (childWorker != IntPtr.Zero)
                 {
-                    SetWindowPos(childWorker, formHandle, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                    // Push static wallpaper WorkerW to HWND_BOTTOM so attaching Monitor 2 NEVER covers Monitor 1!
+                    SetWindowPos(childWorker, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                 }
-                return "Win11_24H2_Progman:" + progman + " Shell:" + shellInProgman + " ChildWorker:" + childWorker;
+                return "Win11_24H2_Progman:" + progman + " rel=" + relX + "," + relY + " Shell:" + shellInProgman + " ChildWorker:" + childWorker;
             }
 
             // 3. Fallback: attach to Progman directly (top of Progman children, NOT hidden under static wall)
             if (progman != IntPtr.Zero)
             {
                 SetParent(formHandle, progman);
+                RECT pRect;
+                if (GetWindowRect(progman, out pRect))
+                {
+                    relX = monitorBounds.X - pRect.Left;
+                    relY = monitorBounds.Y - pRect.Top;
+                }
             }
             SetWindowPos(
                 formHandle,
@@ -388,8 +407,8 @@ namespace AuraWall
                 relY,
                 monitorBounds.Width,
                 monitorBounds.Height,
-                SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
-            return "FallbackProgman:" + progman;
+                SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
+            return "FallbackProgman:" + progman + " rel=" + relX + "," + relY;
         }
 
         public static void RefreshDesktopWallpaper()

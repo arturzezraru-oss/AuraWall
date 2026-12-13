@@ -285,11 +285,24 @@ namespace AuraWall
                 {
                     if (File.Exists(item.EntryPath))
                     {
-                        string mediaUri = new Uri(item.EntryPath).AbsoluteUri;
+                        string mediaDir = Path.GetDirectoryName(item.EntryPath);
+                        string fileName = Path.GetFileName(item.EntryPath);
+                        string mediaUri;
+                        if (!string.IsNullOrEmpty(mediaDir) && Directory.Exists(mediaDir))
+                        {
+                            // Serve local video/image via WebView2 Virtual Host HTTPS (bypasses Chromium file:/// restrictions & Cyrillic/space bugs!)
+                            _webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                                "aurawall.media",
+                                mediaDir,
+                                CoreWebView2HostResourceAccessKind.Allow);
+                            mediaUri = "https://aurawall.media/" + Uri.EscapeDataString(fileName);
+                        }
+                        else
+                        {
+                            mediaUri = new Uri(item.EntryPath).AbsoluteUri;
+                        }
                         string html = PresetGenerator.GenerateMediaWrapperHtml(mediaUri, item.Type == "video");
-                        string cacheFile = Path.Combine(ConfigStore.DataDir, "media_host_" + MonitorIndex + ".html");
-                        File.WriteAllText(cacheFile, html, Encoding.UTF8);
-                        _webView.CoreWebView2.Navigate(new Uri(cacheFile).AbsoluteUri + "?t=" + DateTime.UtcNow.Ticks);
+                        _webView.CoreWebView2.NavigateToString(html);
                     }
                     else
                     {
