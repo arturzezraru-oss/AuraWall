@@ -128,7 +128,10 @@ namespace AuraWall
 
             try
             {
-                SetBootStatus("Инициализация среды WebView2...", 0.35f);
+                SetBootStatus("Инициализация среды...", 0.35f);
+                // Run heavy disk config + preset check in parallel on background thread while WebView2 boots
+                System.Threading.Tasks.Task dataTask = _engine.InitializeDataAsync();
+
                 // Dedicated UI WebView2 profile so it NEVER deadlocks with desktop wallpaper hosts
                 string uiUdf = Path.Combine(ConfigStore.DataDir, "WebView2_UI");
                 if (!Directory.Exists(uiUdf)) Directory.CreateDirectory(uiUdf);
@@ -136,7 +139,7 @@ namespace AuraWall
                 CoreWebView2EnvironmentOptions opts = new CoreWebView2EnvironmentOptions(
                     "--allow-file-access-from-files --disable-background-networking --disable-component-update --disable-extensions --disable-sync");
                 CoreWebView2Environment uiEnv = await CoreWebView2Environment.CreateAsync(null, uiUdf, opts);
-                SetBootStatus("Запуск графического ядра...", 0.65f);
+                SetBootStatus("Запуск графического ядра...", 0.72f);
                 await _webView.EnsureCoreWebView2Async(uiEnv);
 
                 _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
@@ -152,7 +155,7 @@ namespace AuraWall
                     Program.LogError("MainForm WebView2 ProcessFailed: " + args.ProcessFailedKind);
                     try { BeginInvoke(new Action(delegate { LoadInlineFallbackUi(); })); } catch { }
                 };
-                _webView.CoreWebView2.NavigationCompleted += delegate(object s, CoreWebView2NavigationCompletedEventArgs args)
+                _webView.CoreWebView2.NavigationCompleted += async delegate(object s, CoreWebView2NavigationCompletedEventArgs args)
                 {
                     if (args.IsSuccess)
                     {
@@ -160,6 +163,9 @@ namespace AuraWall
                         if (_watchdogTimer != null) _watchdogTimer.Stop();
                         SetBootStatus("Готово", 1.0f);
                         DismissBootOverlay();
+                        await dataTask;
+                        SyncGlobalHotkeys();
+                        if (_engine.State.Settings.StartMinimized || StartMinimizedOnLaunch) Hide();
                         PushFullState();
                     }
                     else
@@ -189,8 +195,9 @@ namespace AuraWall
                     LoadInlineFallbackUi();
                 }
 
-                // Defer desktop WebView2 hosts by 450ms so the UI splash reveal renders at locked 60 FPS
-                await System.Threading.Tasks.Task.Delay(450);
+                // Defer desktop WebView2 hosts until background data + UI boot reveal finish
+                await dataTask;
+                await System.Threading.Tasks.Task.Delay(500);
                 if (!IsDisposed)
                 {
                     await _engine.InitEnvironmentAsync();
@@ -539,39 +546,53 @@ namespace AuraWall
                 });
             }
 
-            Dictionary<string, string> fileSizes = new Dictionary<string, string>();
-            Dictionary<string, string> previewUrls = new Dictionary<string, string>();
-            foreach (WallpaperItem w in _engine.State.Library)
+            List<WallpaperItem> snapshot = new List<WallpaperItem>(_engine.State.Library);
+            System.Threading.Tasks.Task.Run(delegate
             {
-                try
+                Dictionary<string, string> fileSizes = new Dictionary<string, string>();
+                Dictionary<string, string> previewUrls = new Dictionary<string, string>();
+                foreach (WallpaperItem w in snapshot)
                 {
-                    if (!string.IsNullOrEmpty(w.EntryPath) && File.Exists(w.EntryPath))
+                    try
                     {
-                        long len = new FileInfo(w.EntryPath).Length;
-                        if (len >= 1048576) fileSizes[w.Id] = string.Format("{0:F1} MB", len / 1048576.0);
-                        else fileSizes[w.Id] = string.Format("{0:F1} KB", Math.Max(0.1, len / 1024.0));
-
-                        if (w.IsBuiltIn || w.Type == "scene" || w.Type == "web" || w.Type == "video" || w.Type == "image")
+                        if (!string.IsNullOrEmpty(w.EntryPath) && File.Exists(w.EntryPath))
                         {
-                            previewUrls[w.Id] = new Uri(w.EntryPath).AbsoluteUri;
+                            long len = new FileInfo(w.EntryPath).Length;
+                            if (len >= 1048576) fileSizes[w.Id] = string.Format("{0:F1} MB", len / 1048576.0);
+                            else fileSizes[w.Id] = string.Format("{0:F1} KB", Math.Max(0.1, len / 1024.0));
+
+                            if (w.IsBuiltIn || w.Type == "scene" || w.Type == "web" || w.Type == "video" || w.Type == "image")
+                            {
+                                previewUrls[w.Id] = new Uri(w.EntryPath).AbsoluteUri;
+                            }
+                        }
+                        else
+                        {
+                            fileSizes[w.Id] = w.Type == "url" ? "WEB" : "—";
                         }
                     }
-                    else
+                    catch { fileSizes[w.Id] = "—"; }
+                }
+
+                try
+                {
+                    if (!IsDisposed && _uiReady)
                     {
-                        fileSizes[w.Id] = w.Type == "url" ? "WEB" : "—";
+                        BeginInvoke(new Action(delegate
+                        {
+                            SendToUi(new
+                            {
+                                type = "state",
+                                version = AppUpdater.CurrentVersion,
+                                state = _engine.State,
+                                monitors = monitors,
+                                fileSizes = fileSizes,
+                                previewUrls = previewUrls
+                            });
+                        }));
                     }
                 }
-                catch { fileSizes[w.Id] = "—"; }
-            }
-
-            SendToUi(new
-            {
-                type = "state",
-                version = AppUpdater.CurrentVersion,
-                state = _engine.State,
-                monitors = monitors,
-                fileSizes = fileSizes,
-                previewUrls = previewUrls
+                catch { }
             });
         }
 
@@ -837,8 +858,8 @@ namespace AuraWall
             int cx = w / 2;
             int cy = h / 2 - 20;
 
-            // Deep obsidian radial background
-            using (SolidBrush bg = new SolidBrush(Color.FromArgb(5, 8, 17)))
+            // Deep obsidian radial background matching HTML #bootSplash (#03050c)
+            using (SolidBrush bg = new SolidBrush(Color.FromArgb(3, 5, 12)))
                 g.FillRectangle(bg, 0, 0, w, h);
 
             int glowR = 220;
@@ -847,25 +868,25 @@ namespace AuraWall
                 gp.AddEllipse(cx - glowR, cy - glowR, glowR * 2, glowR * 2);
                 using (PathGradientBrush pgb = new PathGradientBrush(gp))
                 {
-                    int alpha = 30 + (int)(Math.Sin(_pulse) * 12);
-                    pgb.CenterColor = Color.FromArgb(Math.Max(10, alpha), 0, 240, 255);
+                    int alpha = 26 + (int)(Math.Sin(_pulse) * 10);
+                    pgb.CenterColor = Color.FromArgb(Math.Max(10, alpha), 56, 189, 248);
                     pgb.SurroundColors = new Color[] { Color.Transparent };
                     g.FillPath(pgb, gp);
                 }
             }
 
-            // Outer rotating cyan arc
+            // Outer rotating ice-cyan arc (unified monochrome palette)
             int r1 = 56;
-            using (Pen p1 = new Pen(Color.FromArgb(220, 0, 240, 255), 3f))
+            using (Pen p1 = new Pen(Color.FromArgb(220, 56, 189, 248), 2.8f))
             {
                 p1.StartCap = LineCap.Round;
                 p1.EndCap = LineCap.Round;
                 g.DrawArc(p1, cx - r1, cy - r1, r1 * 2, r1 * 2, _angle, 115f);
             }
 
-            // Inner counter-rotating violet arc
+            // Inner counter-rotating ice-silver arc
             int r2 = 44;
-            using (Pen p2 = new Pen(Color.FromArgb(200, 139, 92, 246), 2.4f))
+            using (Pen p2 = new Pen(Color.FromArgb(165, 224, 242, 254), 2.0f))
             {
                 p2.StartCap = LineCap.Round;
                 p2.EndCap = LineCap.Round;
@@ -873,7 +894,7 @@ namespace AuraWall
             }
 
             // Stylized neon 'A' emblem in center
-            using (Pen aPen = new Pen(Color.FromArgb(240, 0, 240, 255), 3.4f))
+            using (Pen aPen = new Pen(Color.FromArgb(240, 224, 242, 254), 3.2f))
             {
                 aPen.StartCap = LineCap.Round;
                 aPen.EndCap = LineCap.Round;
@@ -886,7 +907,7 @@ namespace AuraWall
                 };
                 g.DrawLines(aPen, pts);
             }
-            using (SolidBrush dot = new SolidBrush(Color.FromArgb(255, 0, 240, 255)))
+            using (SolidBrush dot = new SolidBrush(Color.FromArgb(255, 56, 189, 248)))
                 g.FillEllipse(dot, cx - 4, cy + 4, 8, 8);
 
             // Title
@@ -897,17 +918,17 @@ namespace AuraWall
                 g.DrawString("A U R A W A L L", fTitle, bTitle, cx, cy + 78, sf);
             }
 
-            // Sleek neon progress bar
-            int barW = 240, barH = 4;
+            // Sleek HUD progress line
+            int barW = 240, barH = 3;
             int barX = cx - barW / 2, barY = cy + 116;
-            using (SolidBrush track = new SolidBrush(Color.FromArgb(30, 255, 255, 255)))
+            using (SolidBrush track = new SolidBrush(Color.FromArgb(28, 255, 255, 255)))
                 g.FillRectangle(track, barX, barY, barW, barH);
 
             int fillW = Math.Max(8, (int)(barW * _displayProgress));
             using (LinearGradientBrush fill = new LinearGradientBrush(
                 new Rectangle(barX, barY, barW, barH),
-                Color.FromArgb(255, 0, 240, 255),
-                Color.FromArgb(255, 139, 92, 246), 0f))
+                Color.FromArgb(255, 224, 242, 254),
+                Color.FromArgb(255, 56, 189, 248), 0f))
             {
                 g.FillRectangle(fill, barX, barY, fillW, barH);
             }

@@ -278,29 +278,68 @@
     }
   }
 
+  // === 3-PHASE GPU LAUNCH CHOREOGRAPHY ===
+  var bootStartTime = (window.performance && performance.now) ? performance.now() : Date.now();
+  var bootWaitingTimer = null;
+  var bootSafetyTimer = null;
+
+  function setBootProgress(ratio, statusText) {
+    var fill = document.getElementById('bootBarFill');
+    var log = document.getElementById('bootLog');
+    if (fill) fill.style.transform = 'scaleX(' + Math.max(0.05, Math.min(1, ratio)) + ')';
+    if (log && statusText) log.textContent = statusText;
+  }
+
+  // Phase 1 -> Phase 2 initial GPU sweep
+  requestAnimationFrame(function () {
+    setBootProgress(0.32, 'ЗАГРУЗКА БИБЛИОТЕКИ И ШЕЙДЕРОВ...');
+    setTimeout(function () {
+      if (!bootDismissed) setBootProgress(0.72, 'СИНХРОНИЗАЦИЯ WASAPI И МОНТАЖ СЦЕН...');
+    }, 340);
+  });
+
+  // Fallback (>1.5s): switch to gentle cyclic ambient pulse until data arrives
+  bootWaitingTimer = setTimeout(function () {
+    if (bootDismissed) return;
+    var splash = document.getElementById('bootSplash');
+    if (splash) splash.classList.add('waiting');
+    setBootProgress(0.84, 'ПОДГОТОВКА ЖИВЫХ ОБОЕВ...');
+  }, 1500);
+
   function dismissBootSplash() {
     if (bootDismissed) return;
     bootDismissed = true;
-    var fill = document.getElementById('bootBarFill');
-    var log = document.getElementById('bootLog');
-    var splash = document.getElementById('bootSplash');
-    var shell = document.getElementById('appShell');
-    if (fill) fill.style.width = '100%';
-    if (log) log.textContent = 'ENGINE ONLINE · WASAPI SYNC · READY';
+    if (bootWaitingTimer) { clearTimeout(bootWaitingTimer); bootWaitingTimer = null; }
+    if (bootSafetyTimer) { clearTimeout(bootSafetyTimer); bootSafetyTimer = null; }
 
-    // Smooth GPU reveal: splash scales out while app-shell scales 0.96 -> 1.0
+    var now = (window.performance && performance.now) ? performance.now() : Date.now();
+    var elapsed = now - bootStartTime;
+    // Keep total Phase 1+2+3 choreography ~1.25–1.45s so reveal feels intentional and smooth
+    var remainingPhase2 = Math.max(120, 880 - elapsed);
+
+    setBootProgress(1.0, 'ENGINE ONLINE · 60 FPS · READY');
+
     setTimeout(function () {
+      var splash = document.getElementById('bootSplash');
+      var shell = document.getElementById('appShell');
+      if (splash) {
+        splash.classList.remove('waiting');
+        splash.classList.add('done');
+      }
       if (shell) shell.classList.remove('launching');
-      if (splash) splash.classList.add('done');
+
+      // Remove splash completely from DOM after Phase 3 completes so it uses 0 memory
       setTimeout(function () {
         if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+        if (shell) shell.classList.add('boot-complete');
         // Load heavy WebGL ambient backdrop ONLY AFTER reveal completes -> locked 60 FPS startup!
         ambientAllowed = true;
         if (pendingAmbientWp) updateAmbientBackdrop(pendingAmbientWp);
-      }, 540);
-    }, 280);
+      }, 640);
+    }, remainingPhase2);
   }
-  setTimeout(dismissBootSplash, 1800);
+  // Safety net only if host bridge never answers (8s)
+  bootSafetyTimer = setTimeout(dismissBootSplash, 8000);
 
   var starterSceneTemplate = `<!DOCTYPE html>
 <html>

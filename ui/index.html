@@ -7,18 +7,36 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Futuristic Glass Boot Splash -->
-  <div class="boot-splash" id="bootSplash">
+  <!-- Futuristic Glass 3-Phase Boot Splash (GPU-Only) -->
+  <div class="boot-splash" id="bootSplash" aria-hidden="true">
+    <div class="boot-glow"></div>
     <div class="boot-core">
       <div class="boot-rings">
         <div class="boot-ring r1"></div>
         <div class="boot-ring r2"></div>
-        <div class="boot-ring r3"></div>
-        <div class="boot-emblem">A</div>
+        <div class="boot-emblem-shell">
+          <svg class="boot-logo-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 10L51 50H42.5L38.2 40.5H25.8L21.5 50H13L32 10Z" stroke="url(#awGrad)" stroke-width="3.2" stroke-linejoin="round"/>
+            <path d="M28.4 34H35.6L32 25.5L28.4 34Z" fill="url(#awGrad)"/>
+            <defs>
+              <linearGradient id="awGrad" x1="12" y1="10" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#e0f2fe"/>
+                <stop offset="0.55" stop-color="#38bdf8"/>
+                <stop offset="1" stop-color="#0284c7"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="boot-shimmer"></div>
+        </div>
       </div>
-      <div class="boot-title">A U R A W A L L</div>
-      <div class="boot-bar"><div class="boot-bar-fill" id="bootBarFill"></div></div>
-      <div class="boot-log" id="bootLog">СИНХРОНИЗАЦИЯ ЯДРА И ШЕЙДЕРОВ...</div>
+      <div class="boot-brand-block">
+        <div class="boot-title">A U R A W A L L</div>
+        <div class="boot-sub">SPATIAL LIVE WALLPAPER ENGINE</div>
+      </div>
+      <div class="boot-hud-track">
+        <div class="boot-bar-fill" id="bootBarFill"></div>
+      </div>
+      <div class="boot-log" id="bootLog">ИНИЦИАЛИЗАЦИЯ ГРАФИЧЕСКОГО ЯДРА...</div>
     </div>
   </div>
 

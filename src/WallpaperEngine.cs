@@ -40,12 +40,25 @@ namespace AuraWall
         public event Action OnShowMainWindow;
         public event Action OnExitRequested;
 
+        private bool _dataLoaded;
+
         public WallpaperEngine()
         {
             Hosts = new List<WallpaperHostForm>();
-            State = ConfigStore.Load();
-            MergeBuiltInPresets();
-            EnsureDefaultPlaylist();
+            State = new AppStateData();
+        }
+
+        public System.Threading.Tasks.Task InitializeDataAsync()
+        {
+            if (_dataLoaded) return System.Threading.Tasks.Task.FromResult(true);
+            return System.Threading.Tasks.Task.Run(delegate
+            {
+                AppStateData loaded = ConfigStore.Load();
+                State = loaded;
+                MergeBuiltInPresets();
+                EnsureDefaultPlaylist();
+                _dataLoaded = true;
+            });
         }
 
         private void MergeBuiltInPresets()
