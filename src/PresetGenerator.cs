@@ -749,6 +749,56 @@ window.addEventListener('beforeunload', window.__auraDispose);
                 Params = DefaultParams("coronaColor", "#38bdf8", "coreRim", "#e0f2fe", "speed", 1.0, "audioBoost", 1.3)
             });
 
+            // 17. Deep Space Nebula (WebGL)
+            string nebPath = Path.Combine(presetsDir, "deep_nebula.html");
+            if (needsWrite || !File.Exists(nebPath)) File.WriteAllText(nebPath, GetDeepNebulaShaderHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_deep_nebula",
+                Title = "Глубокая Туманность (WebGL)",
+                Type = "shader",
+                Category = "Шейдеры",
+                Author = "AuraWall",
+                Description = "Объёмная космическая туманность со звёздными полями, 3D-параллаксом и басовым свечением.",
+                EntryPath = nebPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("nebColor1", "Цвет облаков", "#0ea5e9"),
+                    Color("nebColor2", "Цвет ядра", "#e0f2fe"),
+                    Range("speed", "Скорость дрейфа", 0.2, 2.5, 0.1, 0.7),
+                    Range("stars", "Яркость звёзд", 0.2, 2.5, 0.1, 1.2)
+                },
+                Params = DefaultParams("nebColor1", "#0ea5e9", "nebColor2", "#e0f2fe", "speed", 0.7, "stars", 1.2)
+            });
+
+            // 18. Cyber Horizon Grid (WebGL)
+            string horPath = Path.Combine(presetsDir, "cyber_horizon.html");
+            if (needsWrite || !File.Exists(horPath)) File.WriteAllText(horPath, GetCyberHorizonShaderHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_cyber_horizon",
+                Title = "Кибер-Горизонт (WebGL)",
+                Type = "shader",
+                Category = "Интерактивные",
+                Author = "AuraWall",
+                Description = "Бесконечная перспективная неоновая сетка с горизонтом и аудио-импульсом.",
+                EntryPath = horPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("gridColor", "Цвет сетки", "#38bdf8"),
+                    Color("glowColor", "Свечение горизонта", "#e0f2fe"),
+                    Range("speed", "Скорость полёта", 0.2, 3.0, 0.1, 1.2),
+                    Range("density", "Плотность сетки", 4.0, 16.0, 1.0, 9.0)
+                },
+                Params = DefaultParams("gridColor", "#38bdf8", "glowColor", "#e0f2fe", "speed", 1.2, "density", 9.0)
+            });
+
             if (needsWrite)
             {
                 try { File.WriteAllText(verFile, AppUpdater.CurrentVersion); } catch { }
@@ -2315,6 +2365,116 @@ function loop(now){
   gl.uniform3f(gl.getUniformLocation(pr,'cCor'), c1[0],c1[1],c1[2]);
   gl.uniform3f(gl.getUniformLocation(pr,'cRim'), c2[0],c2[1],c2[2]);
   gl.uniform1f(gl.getUniformLocation(pr,'audio'), ((window.__aura.audio && window.__aura.audio.bass) || 0) * boost);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetDeepNebulaShaderHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#02040a;display:block;}</style>" + CommonBridgeScript + @"
+</head><body><canvas id='c'></canvas><script>
+var canvas = document.getElementById('c');
+var gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
+if(!gl){ window.__auraFallback('WebGL unavailable'); }
+function resize(){ var dpr = Math.min(window.devicePixelRatio||1, 1.5); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
+addEventListener('resize', resize); resize();
+var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+var fs = `precision highp float;
+uniform vec2 res; uniform float time; uniform vec2 mouse; uniform vec3 c1; uniform vec3 c2; uniform float stars; uniform float audio;
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.04; a*=0.5; } return v; }
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*res) / res.y;
+  vec2 m = (mouse - 0.5) * 0.25;
+  vec2 p = uv * 2.1 + m;
+  float n1 = fbm(p + vec2(time*0.07, -time*0.05));
+  float n2 = fbm(p*1.6 + vec2(n1*2.4, -time*0.09));
+  float cloud = smoothstep(0.28, 0.86, n2);
+  float core = pow(max(0.0, 1.0 - length(uv + m*0.4)*1.35), 2.4) * (0.55 + audio*0.8);
+  vec3 col = vec3(0.01, 0.02, 0.05) + c1 * cloud * (0.65 + audio*0.55) + c2 * (pow(cloud, 3.0)*0.55 + core*0.45);
+  vec2 sg = floor((uv + m*0.6) * 260.0);
+  float st = pow(hash(sg), 28.0) * (0.6 + 0.4*sin(time*2.5 + hash(sg)*20.0)) * stars;
+  col += vec3(st);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function comp(t,s){ var sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); return sh; }
+var pr = gl.createProgram(); gl.attachShader(pr,comp(gl.VERTEX_SHADER,vs)); gl.attachShader(pr,comp(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(pr); gl.useProgram(pr);
+var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+var l = gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+function h2r(h){ h=(h||'#38bdf8').replace('#',''); var n=parseInt(h,16); return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]; }
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  simT += 0.016 * (p.speed !== undefined ? p.speed : 0.7);
+  gl.uniform2f(gl.getUniformLocation(pr,'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(pr,'time'), simT);
+  gl.uniform2f(gl.getUniformLocation(pr,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
+  var col1 = h2r(p.nebColor1||'#0ea5e9'), col2 = h2r(p.nebColor2||'#e0f2fe');
+  gl.uniform3f(gl.getUniformLocation(pr,'c1'), col1[0],col1[1],col1[2]);
+  gl.uniform3f(gl.getUniformLocation(pr,'c2'), col2[0],col2[1],col2[2]);
+  gl.uniform1f(gl.getUniformLocation(pr,'stars'), p.stars !== undefined ? p.stars : 1.2);
+  gl.uniform1f(gl.getUniformLocation(pr,'audio'), (window.__aura.audio && window.__aura.audio.bass) || 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetCyberHorizonShaderHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#02040a;display:block;}</style>" + CommonBridgeScript + @"
+</head><body><canvas id='c'></canvas><script>
+var canvas = document.getElementById('c');
+var gl = canvas.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
+if(!gl){ window.__auraFallback('WebGL unavailable'); }
+function resize(){ var dpr = Math.min(window.devicePixelRatio||1, 1.5); canvas.width = Math.floor(innerWidth*dpr); canvas.height = Math.floor(innerHeight*dpr); gl.viewport(0,0,canvas.width,canvas.height); }
+addEventListener('resize', resize); resize();
+var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
+var fs = `precision highp float;
+uniform vec2 res; uniform float time; uniform vec2 mouse; uniform vec3 cGrid; uniform vec3 cGlow; uniform float density; uniform float audio;
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*res) / res.y;
+  float hor = -0.02 + (mouse.y - 0.5) * 0.14;
+  vec3 col = vec3(0.012, 0.02, 0.048);
+  float horizonGlow = exp(-abs(uv.y - hor) * 14.0) * (0.75 + audio * 0.9);
+  col += cGlow * horizonGlow * 0.65 + cGrid * exp(-abs(uv.y - hor) * 4.5) * 0.32;
+  if(uv.y < hor){
+    float d = max(0.015, hor - uv.y);
+    float z = 0.45 / d + time * 1.4;
+    float x = (uv.x + (mouse.x - 0.5) * 0.35) / d;
+    vec2 g = abs(fract(vec2(x, z) * (density * 0.18) - 0.5) - 0.5);
+    float line = max(smoothstep(0.06, 0.0, g.x), smoothstep(0.06, 0.0, g.y));
+    float fade = smoothstep(0.015, 0.36, d);
+    col += cGrid * line * fade * (0.85 + audio * 0.8);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function comp(t,s){ var sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); return sh; }
+var pr = gl.createProgram(); gl.attachShader(pr,comp(gl.VERTEX_SHADER,vs)); gl.attachShader(pr,comp(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(pr); gl.useProgram(pr);
+var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+var l = gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+function h2r(h){ h=(h||'#38bdf8').replace('#',''); var n=parseInt(h,16); return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]; }
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  simT += 0.016 * (p.speed !== undefined ? p.speed : 1.2);
+  gl.uniform2f(gl.getUniformLocation(pr,'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(pr,'time'), simT);
+  gl.uniform2f(gl.getUniformLocation(pr,'mouse'), window.__aura.mouse.x, 1.0 - window.__aura.mouse.y);
+  var c1 = h2r(p.gridColor||'#38bdf8'), c2 = h2r(p.glowColor||'#e0f2fe');
+  gl.uniform3f(gl.getUniformLocation(pr,'cGrid'), c1[0],c1[1],c1[2]);
+  gl.uniform3f(gl.getUniformLocation(pr,'cGlow'), c2[0],c2[1],c2[2]);
+  gl.uniform1f(gl.getUniformLocation(pr,'density'), p.density !== undefined ? p.density : 9.0);
+  gl.uniform1f(gl.getUniformLocation(pr,'audio'), (window.__aura.audio && window.__aura.audio.bass) || 0);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 requestAnimationFrame(loop);
