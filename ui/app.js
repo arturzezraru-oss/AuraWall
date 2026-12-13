@@ -971,6 +971,7 @@
     s.UpdateManifestUrl = document.getElementById('setUpdateUrl').value.trim();
     s.Language = document.getElementById('setLanguage').value || 'ru';
     s.UiTheme = document.getElementById('setUiTheme').value || 'ice';
+    s.TransitionStyle = document.getElementById('setTransitionStyle').value || 'cinematic';
     applyLanguage(s.Language);
     applyUiTheme(s.UiTheme);
     send('updateSettings', { settings: s });
@@ -984,6 +985,15 @@
       appState.Settings.UiTheme = theme;
       send('updateSettings', { settings: Object.assign({}, appState.Settings, { UiTheme: theme }) });
       showToast('Тема обновлена');
+    }
+  });
+
+  document.getElementById('setTransitionStyle').addEventListener('change', function (e) {
+    var tr = e.target.value || 'cinematic';
+    if (appState && appState.Settings) {
+      appState.Settings.TransitionStyle = tr;
+      send('updateSettings', { settings: Object.assign({}, appState.Settings, { TransitionStyle: tr }) });
+      showToast('Анимация перехода обновлена');
     }
   });
 
@@ -1512,6 +1522,8 @@
     document.getElementById('setUpdateUrl').value = s.UpdateManifestUrl || '';
     document.getElementById('setLanguage').value = s.Language || 'ru';
     document.getElementById('setUiTheme').value = s.UiTheme || 'ice';
+    var trEl = document.getElementById('setTransitionStyle');
+    if (trEl) trEl.value = s.TransitionStyle || 'cinematic';
     applyLanguage(s.Language || 'ru');
     applyUiTheme(s.UiTheme || 'ice');
   }

@@ -348,7 +348,8 @@ namespace AuraWall
                     State.Settings.GlobalPause,
                     State.Settings.GlobalMute,
                     State.Settings.FpsLimit,
-                    State.Settings.Clock);
+                    State.Settings.Clock,
+                    State.Settings.TransitionStyle);
 
                 Hosts.Add(host);
             }
@@ -795,6 +796,14 @@ namespace AuraWall
             if (s.UpdateManifestUrl != null) State.Settings.UpdateManifestUrl = s.UpdateManifestUrl;
             if (!string.IsNullOrWhiteSpace(s.Language)) State.Settings.Language = s.Language;
             if (!string.IsNullOrWhiteSpace(s.UiTheme)) State.Settings.UiTheme = s.UiTheme;
+            if (!string.IsNullOrWhiteSpace(s.TransitionStyle) && State.Settings.TransitionStyle != s.TransitionStyle)
+            {
+                State.Settings.TransitionStyle = s.TransitionStyle;
+                foreach (WallpaperHostForm h in Hosts)
+                {
+                    if (h != null && !h.IsDisposed) h.SetTransitionStyle(State.Settings.TransitionStyle);
+                }
+            }
             if (s.DayNight != null)
             {
                 State.Settings.DayNight = s.DayNight;

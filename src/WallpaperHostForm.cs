@@ -23,6 +23,9 @@ namespace AuraWall
         private bool _isMuted;
         private int _fpsLimit = 60;
         private ClockSettings _clockSettings;
+        private string _transitionStyle = "cinematic";
+        private string _transitionScriptId;
+        private int _loadSeq;
         private bool _sendingAudio;
         private bool _sendingMouse;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
@@ -51,12 +54,13 @@ namespace AuraWall
             ((ISupportInitialize)_webView).EndInit();
         }
 
-        public async void InitializeAsync(CoreWebView2Environment env, WallpaperItem initialWallpaper, bool paused, bool muted, int fpsLimit, ClockSettings clock)
+        public async void InitializeAsync(CoreWebView2Environment env, WallpaperItem initialWallpaper, bool paused, bool muted, int fpsLimit, ClockSettings clock, string transitionStyle)
         {
             _isPaused = paused;
             _isMuted = muted;
             _fpsLimit = fpsLimit;
             _clockSettings = clock;
+            _transitionStyle = string.IsNullOrWhiteSpace(transitionStyle) ? "cinematic" : transitionStyle;
             CurrentWallpaper = initialWallpaper;
 
             try
@@ -75,6 +79,8 @@ namespace AuraWall
                 _webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
                 _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
                 _webView.CoreWebView2.Settings.IsZoomControlEnabled = false;
+
+                await RegisterTransitionScriptAsync(_transitionStyle);
 
                 _webView.CoreWebView2.NavigationCompleted += CoreWebView2_NavigationCompleted;
                 _webView.CoreWebView2.ProcessFailed += delegate(object s, CoreWebView2ProcessFailedEventArgs args)
@@ -115,13 +121,138 @@ namespace AuraWall
             }
         }
 
-        public void LoadWallpaper(WallpaperItem item)
+        public async void SetTransitionStyle(string style)
+        {
+            _transitionStyle = string.IsNullOrWhiteSpace(style) ? "cinematic" : style;
+            if (!IsWebViewUsable) return;
+            try
+            {
+                await RegisterTransitionScriptAsync(_transitionStyle);
+            }
+            catch { }
+        }
+
+        private async System.Threading.Tasks.Task RegisterTransitionScriptAsync(string style)
+        {
+            if (_webView == null || _webView.IsDisposed || _webView.CoreWebView2 == null) return;
+            try
+            {
+                if (!string.IsNullOrEmpty(_transitionScriptId))
+                {
+                    _webView.CoreWebView2.RemoveScriptToExecuteOnDocumentCreated(_transitionScriptId);
+                    _transitionScriptId = null;
+                }
+                string script = BuildTransitionScript(style);
+                _transitionScriptId = await _webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(script);
+            }
+            catch (Exception ex)
+            {
+                Program.LogError("RegisterTransitionScriptAsync: " + ex);
+            }
+        }
+
+        private static string BuildTransitionScript(string style)
+        {
+            string s = string.IsNullOrWhiteSpace(style) ? "cinematic" : style.Trim().ToLowerInvariant();
+            if (s == "none")
+            {
+                return "window.__auraExitTransition = function(){};";
+            }
+
+            // GPU-only entrance & exit transition injected before first frame of ANY wallpaper (video, image, WebGL, scene, URL)
+            return
+                "(function(){" +
+                "var MODE='" + s + "';" +
+                "window.__auraExitTransition=function(){" +
+                "  try{" +
+                "    var ov=document.getElementById('__auraTransExit');" +
+                "    if(!ov){" +
+                "      ov=document.createElement('div');" +
+                "      ov.id='__auraTransExit';" +
+                "      ov.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#03050c;opacity:0;pointer-events:none;transition:opacity 180ms cubic-bezier(0.4,0,1,1);will-change:opacity;';" +
+                "      (document.body||document.documentElement).appendChild(ov);" +
+                "      ov.offsetHeight;" +
+                "    }" +
+                "    ov.style.opacity='1';" +
+                "  }catch(e){}" +
+                "};" +
+                "var st=document.createElement('style');" +
+                "st.id='__auraTransStyle';" +
+                "st.textContent=" +
+                "'html{background:#03050c !important;overflow:hidden !important;}'+" +
+                "'@keyframes __awFadeIn{0%{opacity:0;transform:scale(1.03);}100%{opacity:1;transform:scale(1);}}'+" +
+                "'@keyframes __awCinIn{0%{opacity:0;transform:scale(1.055);filter:blur(14px) brightness(0.65);}65%{filter:blur(2px) brightness(1.04);}100%{opacity:1;transform:scale(1);filter:blur(0px) brightness(1);}}'+" +
+                "'@keyframes __awIrisIn{0%{opacity:0.25;clip-path:circle(0% at 50% 50%);transform:scale(1.05);}100%{opacity:1;clip-path:circle(150% at 50% 50%);transform:scale(1);}}'+" +
+                "'@keyframes __awSweepIn{0%{opacity:0.2;clip-path:inset(0 100% 0 0);transform:scale(1.02);}100%{opacity:1;clip-path:inset(0 0 0 0);transform:scale(1);}}'+" +
+                "'@keyframes __awLightBeam{0%{transform:translate3d(-130%,0,0) skewX(-20deg);opacity:0;}18%{opacity:0.85;}82%{opacity:0.55;}100%{transform:translate3d(230%,0,0) skewX(-20deg);opacity:0;}}'+" +
+                "'@keyframes __awIrisRing{0%{transform:translate(-50%,-50%) scale(0.05);opacity:0.95;}100%{transform:translate(-50%,-50%) scale(2.4);opacity:0;}}'+" +
+                "'@keyframes __awVeilOut{0%{opacity:1;}100%{opacity:0;}}';" +
+                "document.documentElement.appendChild(st);" +
+                "var veil=document.createElement('div');" +
+                "veil.id='__auraTransVeil';" +
+                "veil.style.cssText='position:fixed;inset:0;z-index:2147483646;background:#03050c;pointer-events:none;will-change:opacity;';" +
+                "document.documentElement.appendChild(veil);" +
+                "var revealed=false;" +
+                "function runReveal(){" +
+                "  if(revealed)return; revealed=true;" +
+                "  var body=document.body;" +
+                "  if(body){" +
+                "    body.style.willChange='transform,opacity,filter';" +
+                "    if(MODE==='cinematic') body.style.animation='__awCinIn 860ms cubic-bezier(0.16,1,0.3,1) both';" +
+                "    else if(MODE==='iris') body.style.animation='__awIrisIn 840ms cubic-bezier(0.16,1,0.3,1) both';" +
+                "    else if(MODE==='sweep') body.style.animation='__awSweepIn 780ms cubic-bezier(0.16,1,0.3,1) both';" +
+                "    else body.style.animation='__awFadeIn 680ms cubic-bezier(0.16,1,0.3,1) both';" +
+                "  }" +
+                "  veil.style.animation='__awVeilOut 380ms cubic-bezier(0.16,1,0.3,1) both';" +
+                "  var fx=null;" +
+                "  if(MODE==='cinematic' || MODE==='sweep'){" +
+                "    fx=document.createElement('div');" +
+                "    fx.style.cssText='position:fixed;top:-15%;bottom:-15%;left:0;width:36%;z-index:2147483647;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(56,189,248,0.28),rgba(224,242,254,0.48),rgba(56,189,248,0.18),transparent);filter:blur(10px);will-change:transform,opacity;animation:__awLightBeam 880ms cubic-bezier(0.16,1,0.3,1) both;';" +
+                "    document.documentElement.appendChild(fx);" +
+                "  } else if(MODE==='iris'){" +
+                "    fx=document.createElement('div');" +
+                "    fx.style.cssText='position:fixed;left:50%;top:50%;width:90vmax;height:90vmax;border-radius:50%;z-index:2147483647;pointer-events:none;border:2px solid rgba(56,189,248,0.75);box-shadow:0 0 60px rgba(56,189,248,0.45),inset 0 0 40px rgba(224,242,254,0.28);will-change:transform,opacity;animation:__awIrisRing 820ms cubic-bezier(0.16,1,0.3,1) both;';" +
+                "    document.documentElement.appendChild(fx);" +
+                "  }" +
+                "  setTimeout(function(){" +
+                "    try{ if(veil&&veil.parentNode) veil.parentNode.removeChild(veil); }catch(e){}" +
+                "    try{ if(fx&&fx.parentNode) fx.parentNode.removeChild(fx); }catch(e){}" +
+                "    try{ if(body){ body.style.animation=''; body.style.willChange=''; } }catch(e){}" +
+                "    try{ if(st&&st.parentNode) st.parentNode.removeChild(st); }catch(e){}" +
+                "  }, 940);" +
+                "}" +
+                "function waitReady(){" +
+                "  var vid=document.querySelector('video');" +
+                "  if(vid && vid.readyState < 2){" +
+                "    var done=function(){ vid.removeEventListener('loadeddata',done); vid.removeEventListener('playing',done); requestAnimationFrame(runReveal); };" +
+                "    vid.addEventListener('loadeddata',done);" +
+                "    vid.addEventListener('playing',done);" +
+                "    setTimeout(done, 360);" +
+                "  } else {" +
+                "    requestAnimationFrame(runReveal);" +
+                "  }" +
+                "}" +
+                "if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', waitReady);" +
+                "else waitReady();" +
+                "setTimeout(runReveal, 520);" +
+                "})();";
+        }
+
+        public async void LoadWallpaper(WallpaperItem item)
         {
             CurrentWallpaper = item;
             if (!IsWebViewUsable || item == null) return;
 
+            int seq = ++_loadSeq;
             try
             {
+                if (_transitionStyle != "none")
+                {
+                    try { await _webView.CoreWebView2.ExecuteScriptAsync("if(window.__auraExitTransition) window.__auraExitTransition();"); } catch { }
+                    await System.Threading.Tasks.Task.Delay(175);
+                    if (seq != _loadSeq || !IsWebViewUsable) return;
+                }
+
                 _webView.CoreWebView2.ExecuteScriptAsync("if(window.__auraDispose) window.__auraDispose();");
 
                 if (item.Type == "url")

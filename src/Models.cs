@@ -131,6 +131,7 @@ namespace AuraWall
         public string UpdateManifestUrl { get; set; }
         public string Language { get; set; }
         public string UiTheme { get; set; } // "ice", "silver", "emerald", "amber", "crimson"
+        public string TransitionStyle { get; set; } // "cinematic", "iris", "sweep", "fade", "none"
         public bool GlobalHotkeysEnabled { get; set; }
         public ClockSettings Clock { get; set; }
         public DayNightSettings DayNight { get; set; }
@@ -155,6 +156,7 @@ namespace AuraWall
             UpdateManifestUrl = "";
             Language = "ru";
             UiTheme = "ice";
+            TransitionStyle = "cinematic";
             GlobalHotkeysEnabled = true;
             Clock = new ClockSettings();
             DayNight = new DayNightSettings();
