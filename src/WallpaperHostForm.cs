@@ -415,8 +415,7 @@ namespace AuraWall
                 if (_webView != null && !_webView.IsDisposed)
                 {
                     if (_webView.CoreWebView2 != null)
-                        try { await _webView.CoreWebView2.ExecuteScriptAsync("if(window.__auraDispose) window.__auraDispose();"); } catch { }
-                if (seq != _loadSeq || !IsWebViewUsable) return;
+                        _webView.CoreWebView2.ExecuteScriptAsync("if(window.__auraDispose) window.__auraDispose();");
                     _webView.Dispose();
                 }
             }
