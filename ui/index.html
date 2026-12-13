@@ -77,7 +77,13 @@
 
       <div class="topbar-controls">
         <select id="monitorSelect" class="select-pill" title="Целевой монитор"></select>
-        <button class="btn btn-ghost btn-peek" id="btnPeek" title="Удерживайте (или зажмите Пробел) для скрытия интерфейса" data-i18n="peekBtn">👁 Просмотр</button>
+        <button class="btn btn-icon" id="btnCmdPalette" title="Командная палитра (Ctrl+K)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+        <button class="btn btn-ghost btn-peek" id="btnPeek" title="Удерживайте (или зажмите Пробел) для скрытия интерфейса">
+          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span data-i18n="peekBtn">Просмотр</span>
+        </button>
         <button class="btn btn-primary" id="btnImportFile" data-i18n="importBtn">+ Импорт</button>
         <button class="btn btn-ghost" id="btnImportUrl">+ URL</button>
         <div class="divider-v"></div>
@@ -571,7 +577,14 @@
               </label>
             </div>
 
-            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 22px;">
+            <div class="stability-banner">
+              <div class="stab-item"><i class="stab-dot"></i><span>UI Гибернация (0 MB в трее)</span></div>
+              <div class="stab-item"><i class="stab-dot"></i><span>Explorer.exe Watchdog</span></div>
+              <div class="stab-item"><i class="stab-dot"></i><span>Game-Mode Zero-Overhead</span></div>
+              <button class="btn btn-ghost" id="btnTrimMemory" style="margin-left:auto; padding:5px 12px; font-size:11.5px;">Сжать ОЗУ сейчас</button>
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 16px;">
               <button class="btn btn-primary" id="btnSaveSettings" data-i18n="btnSaveSettings">Применить настройки</button>
               <button class="btn btn-ghost" id="btnExportBackup" data-i18n="btnExportBackup">💾 Экспорт копии</button>
               <button class="btn btn-ghost" id="btnImportBackup" data-i18n="btnImportBackup">📥 Восстановить</button>
@@ -620,18 +633,32 @@
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <h2 id="inspTitle" class="insp-title" style="flex:1; margin:12px 0 6px;">Название</h2>
-            <button class="btn btn-icon" id="btnRenameWp" title="Переименовать" style="width:28px;height:28px;font-size:12px;">✎</button>
+            <button class="btn btn-icon" id="btnRenameWp" title="Переименовать" style="width:28px;height:28px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </button>
           </div>
           <p id="inspDesc" class="insp-desc"></p>
 
           <div class="insp-hud-specs" id="inspSpecs"></div>
 
           <div class="insp-actions">
-            <button class="btn btn-primary full-w" id="btnApplySelected" data-i18n="btnApply">⚡ Применить обои</button>
+            <button class="btn btn-primary full-w" id="btnApplySelected">
+              <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span data-i18n="btnApply">Применить обои</span>
+            </button>
             <div style="display:flex; gap:8px; margin-top:8px;">
-              <button class="btn btn-ghost" id="btnResetParams" style="flex:1;" title="Сбросить все параметры">↺ Сброс</button>
-              <button class="btn btn-ghost" id="btnSnapshot" style="flex:1;" title="Сделать PNG-снимок активных обоев">📸 Снимок</button>
-              <button class="btn btn-ghost" id="btnRevealFile" style="flex:1; display:none;" title="Показать файл в Проводнике">📂 Файл</button>
+              <button class="btn btn-ghost" id="btnResetParams" style="flex:1;" title="Сбросить все параметры">
+                <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                <span>Сброс</span>
+              </button>
+              <button class="btn btn-ghost" id="btnSnapshot" style="flex:1;" title="Сделать PNG-снимок активных обоев">
+                <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <span>Снимок</span>
+              </button>
+              <button class="btn btn-ghost" id="btnRevealFile" style="flex:1; display:none;" title="Показать файл в Проводнике">
+                <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>Файл</span>
+              </button>
             </div>
             <button class="btn btn-danger full-w" id="btnDeleteSelected" style="display:none; margin-top:8px;" data-i18n="btnDelete">Удалить из библиотеки</button>
           </div>

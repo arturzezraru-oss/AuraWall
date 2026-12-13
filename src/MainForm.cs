@@ -328,6 +328,11 @@ namespace AuraWall
                         PushFullState();
                         break;
 
+                    case "trimMemory":
+                        Win32Desktop.TrimMemory();
+                        SendToUi(new { type = "toast", message = "Оперативная память оптимизирована" });
+                        break;
+
                     case "applyWallpaper":
                         string wpId = Convert.ToString(msg["wallpaperId"]);
                         int monIdx = msg.ContainsKey("monitorIndex") ? Convert.ToInt32(msg["monitorIndex"]) : -1;

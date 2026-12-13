@@ -336,6 +336,10 @@ body.peeking .peek-indicator {
   overflow: hidden;
   white-space: nowrap;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   border: var(--rim-light);
   border-radius: var(--radius-sm);
   padding: 8px 14px;
@@ -1329,4 +1333,36 @@ input[type="range"]::-webkit-slider-thumb:hover {
   border-radius: 99px;
   padding: 2px 8px;
   text-transform: uppercase;
+}
+.btn-svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: block;
+}
+.stability-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(56, 189, 248, 0.06);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+}
+.stab-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-hud);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+.stab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--neon-cyan);
+  box-shadow: 0 0 8px var(--neon-cyan);
 }

@@ -18,7 +18,7 @@
     uk: {
       navTitle: 'НАВІГАЦІЯ', navLibrary: 'Бібліотека', navCatalog: 'Сайти шпалер', navClock: 'Годинник (HUD)',
       navEditor: 'Редактор сцен', navPlaylists: 'Плейлисти', navSettings: 'Налаштування',
-      peekBtn: '👁 Перегляд', importBtn: '+ Імпорт', btnApply: '⚡ Застосувати шпалери',
+      peekBtn: 'Перегляд', importBtn: '+ Імпорт', btnApply: 'Застосувати шпалери',
       btnDelete: 'Видалити з бібліотеки', lblSceneParams: 'ПАРАМЕТРИ СЦЕНИ',
       secPerf: 'Продуктивність та Автоматизація', lblFullscreen: 'При повноекранному додатку / грі',
       optFsPause: 'Ставити на паузу (економія GPU/CPU)', optFsMute: 'Тільки вимикати звук', optFsNone: 'Нічого не робити',
@@ -47,7 +47,7 @@
     ru: {
       navTitle: 'НАВИГАЦИЯ', navLibrary: 'Библиотека', navCatalog: 'Сайты обоев', navClock: 'Часы (HUD)',
       navEditor: 'Редактор сцен', navPlaylists: 'Плейлисты', navSettings: 'Настройки',
-      peekBtn: '👁 Просмотр', importBtn: '+ Импорт', btnApply: '⚡ Применить обои',
+      peekBtn: 'Просмотр', importBtn: '+ Импорт', btnApply: 'Применить обои',
       btnDelete: 'Удалить из библиотеки', lblSceneParams: 'ПАРАМЕТРЫ СЦЕНЫ',
       secPerf: 'Производительность и Автоматизация', lblFullscreen: 'При полноэкранном приложении / игре',
       optFsPause: 'Ставить на паузу (экономия GPU/CPU)', optFsMute: 'Только отключать звук', optFsNone: 'Ничего не делать',
@@ -76,7 +76,7 @@
     en: {
       navTitle: 'NAVIGATION', navLibrary: 'Library', navCatalog: 'Wallpaper Sites', navClock: 'Clock (HUD)',
       navEditor: 'Scene Editor', navPlaylists: 'Playlists', navSettings: 'Settings',
-      peekBtn: '👁 Peek', importBtn: '+ Import', btnApply: '⚡ Apply Wallpaper',
+      peekBtn: 'Peek', importBtn: '+ Import', btnApply: 'Apply Wallpaper',
       btnDelete: 'Remove from Library', lblSceneParams: 'SCENE PARAMETERS',
       secPerf: 'Performance & Automation', lblFullscreen: 'When fullscreen app / game runs',
       optFsPause: 'Pause wallpaper (save GPU/CPU)', optFsMute: 'Mute audio only', optFsNone: 'Keep running',
@@ -105,7 +105,7 @@
     pl: {
       navTitle: 'NAWIGACJA', navLibrary: 'Biblioteka', navCatalog: 'Strony z tapetami', navClock: 'Zegar (HUD)',
       navEditor: 'Edytor scen', navPlaylists: 'Playlisty', navSettings: 'Ustawienia',
-      peekBtn: '👁 Podgląd', importBtn: '+ Importuj', btnApply: '⚡ Zastosuj tapetę',
+      peekBtn: 'Podgląd', importBtn: '+ Importuj', btnApply: 'Zastosuj tapetę',
       btnDelete: 'Usuń z biblioteki', lblSceneParams: 'PARAMETRY SCENY',
       secPerf: 'Wydajność i Automatyzacja', lblFullscreen: 'Gdy aplikacja / gra na pełnym ekranie',
       optFsPause: 'Wstrzymaj (oszczędność GPU/CPU)', optFsMute: 'Tylko wycisz dźwięk', optFsNone: 'Nic nie rób',
@@ -133,7 +133,7 @@
     de: {
       navTitle: 'NAVIGATION', navLibrary: 'Bibliothek', navCatalog: 'Wallpaper-Seiten', navClock: 'Uhr (HUD)',
       navEditor: 'Szenen-Editor', navPlaylists: 'Playlists', navSettings: 'Einstellungen',
-      peekBtn: '👁 Vorschau', importBtn: '+ Import', btnApply: '⚡ Anwenden',
+      peekBtn: 'Vorschau', importBtn: '+ Import', btnApply: 'Anwenden',
       btnDelete: 'Entfernen', lblSceneParams: 'SZENEN-PARAMETER',
       secPerf: 'Leistung & Automatisierung', lblFullscreen: 'Bei Vollbild-App / Spiel',
       optFsPause: 'Pausieren (GPU/CPU sparen)', optFsMute: 'Nur stummschalten', optFsNone: 'Weiterlaufen',
@@ -161,7 +161,7 @@
     fr: {
       navTitle: 'NAVIGATION', navLibrary: 'Bibliothèque', navCatalog: 'Sites de fonds', navClock: 'Horloge (HUD)',
       navEditor: 'Éditeur', navPlaylists: 'Playlists', navSettings: 'Paramètres',
-      peekBtn: '👁 Aperçu', importBtn: '+ Importer', btnApply: '⚡ Appliquer',
+      peekBtn: 'Aperçu', importBtn: '+ Importer', btnApply: 'Appliquer',
       btnDelete: 'Supprimer', lblSceneParams: 'PARAMÈTRES',
       secPerf: 'Performance & Automatisation', lblFullscreen: 'En plein écran / jeu',
       optFsPause: 'Mettre en pause (GPU/CPU)', optFsMute: 'Couper le son uniquement', optFsNone: 'Ne rien faire',
@@ -189,7 +189,7 @@
     es: {
       navTitle: 'NAVEGACIÓN', navLibrary: 'Biblioteca', navCatalog: 'Sitios web', navClock: 'Reloj (HUD)',
       navEditor: 'Editor', navPlaylists: 'Listas', navSettings: 'Ajustes',
-      peekBtn: '👁 Vista previa', importBtn: '+ Importar', btnApply: '⚡ Aplicar fondo',
+      peekBtn: 'Vista previa', importBtn: '+ Importar', btnApply: 'Aplicar fondo',
       btnDelete: 'Eliminar', lblSceneParams: 'PARÁMETROS',
       secPerf: 'Rendimiento y Automatización', lblFullscreen: 'En pantalla completa / juego',
       optFsPause: 'Pausar (ahorrar GPU/CPU)', optFsMute: 'Solo silenciar', optFsNone: 'No hacer nada',
@@ -217,7 +217,7 @@
     it: {
       navTitle: 'NAVIGAZIONE', navLibrary: 'Libreria', navCatalog: 'Siti sfondi', navClock: 'Orologio (HUD)',
       navEditor: 'Editor', navPlaylists: 'Playlist', navSettings: 'Impostazioni',
-      peekBtn: '👁 Anteprima', importBtn: '+ Importa', btnApply: '⚡ Applica sfondo',
+      peekBtn: 'Anteprima', importBtn: '+ Importa', btnApply: 'Applica sfondo',
       btnDelete: 'Elimina', lblSceneParams: 'PARAMETRI SCENA',
       secPerf: 'Prestazioni e Automazione', lblFullscreen: 'Con app/gioco a schermo intero',
       optFsPause: 'Metti in pausa (GPU/CPU)', optFsMute: 'Solo muto', optFsNone: 'Nessuna azione',
@@ -245,7 +245,7 @@
     ja: {
       navTitle: 'ナビゲーション', navLibrary: 'ライブラリ', navCatalog: '壁紙サイト', navClock: '時計 (HUD)',
       navEditor: 'シーン編集', navPlaylists: 'プレイリスト', navSettings: '設定',
-      peekBtn: '👁 プレビュー', importBtn: '+ 追加', btnApply: '⚡ 壁紙を適用',
+      peekBtn: 'プレビュー', importBtn: '+ 追加', btnApply: '壁紙を適用',
       btnDelete: '削除', lblSceneParams: 'シーン設定',
       secPerf: 'パフォーマンスと自動化', lblFullscreen: 'フルスクリーンアプリ実行時',
       optFsPause: '一時停止 (GPU/CPU節約)', optFsMute: 'ミュートのみ', optFsNone: '何もしない',
@@ -273,7 +273,7 @@
     ko: {
       navTitle: '탐색', navLibrary: '라이브러리', navCatalog: '배경 사이트', navClock: '시계 (HUD)',
       navEditor: '씬 에디터', navPlaylists: '재생목록', navSettings: '설정',
-      peekBtn: '👁 미리보기', importBtn: '+ 가져오기', btnApply: '⚡ 배경화면 적용',
+      peekBtn: '미리보기', importBtn: '+ 가져오기', btnApply: '배경화면 적용',
       btnDelete: '삭제', lblSceneParams: '씬 파라미터',
       secPerf: '성능 및 자동화', lblFullscreen: '전체 화면 앱/게임 실행 시',
       optFsPause: '일시 중지 (GPU/CPU 절약)', optFsMute: '음소거만', optFsNone: '유지',
@@ -1705,6 +1705,11 @@
       else if (e.key === 'Enter' && cmdItems[cmdActiveIdx]) { e.preventDefault(); var fn = cmdItems[cmdActiveIdx].run; closeCommandPalette(); fn(); }
     });
   }
+
+  var btnCmdPalette = document.getElementById('btnCmdPalette');
+  if (btnCmdPalette) btnCmdPalette.addEventListener('click', openCommandPalette);
+  var btnTrimMemory = document.getElementById('btnTrimMemory');
+  if (btnTrimMemory) btnTrimMemory.addEventListener('click', function () { send('trimMemory'); });
 
   send('getState');
 })();
