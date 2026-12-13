@@ -75,6 +75,11 @@ namespace AuraWall
         public bool ShowSeconds { get; set; }
         public bool ShowDate { get; set; }
         public bool GlassBackdrop { get; set; }
+        public bool VisualizerEnabled { get; set; }
+        public string VisualizerStyle { get; set; } // "bars", "wave", "ring"
+        public string VisualizerColor { get; set; }
+        public int VisualizerHeight { get; set; } // 40..220
+        public int VisualizerOpacity { get; set; } // 20..100
 
         public ClockSettings()
         {
@@ -91,6 +96,11 @@ namespace AuraWall
             ShowSeconds = true;
             ShowDate = true;
             GlassBackdrop = true;
+            VisualizerEnabled = false;
+            VisualizerStyle = "bars";
+            VisualizerColor = "#38bdf8";
+            VisualizerHeight = 110;
+            VisualizerOpacity = 80;
         }
     }
 

@@ -309,6 +309,37 @@
               <label class="toggle-label"><input type="checkbox" id="clkShowDate" checked /><span>Показывать дату</span></label>
               <label class="toggle-label"><input type="checkbox" id="clkGlassBg" checked /><span>Стеклянная подложка (Blur)</span></label>
             </div>
+
+            <hr class="sep" />
+            <h3 style="margin-bottom:10px;">Универсальный аудио-визуализатор (WASAPI)</h3>
+            <div class="form-row">
+              <label class="toggle-label">
+                <input type="checkbox" id="visEnabled" />
+                <span>Включить аудио-визуализатор поверх любых обоев (видео, фото, шейдеров)</span>
+              </label>
+            </div>
+            <div class="form-grid" style="margin-top: 10px;">
+              <div class="form-group">
+                <label>Стиль визуализатора</label>
+                <select id="visStyle" class="select-pill">
+                  <option value="bars">Зеркальные столбики (снизу)</option>
+                  <option value="wave">Неоновая волна (снизу)</option>
+                  <option value="ring">Орбитальное кольцо (по центру)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Высота амплитуды: <span class="param-val" id="visHeightVal">110px</span></label>
+                <input type="range" id="visHeight" min="40" max="220" step="5" value="110" />
+              </div>
+              <div class="form-group">
+                <label>Прозрачность: <span class="param-val" id="visOpacityVal">80%</span></label>
+                <input type="range" id="visOpacity" min="20" max="100" step="5" value="80" />
+              </div>
+              <div class="form-group">
+                <label>Цвет визуализатора</label>
+                <input type="color" id="visColor" value="#38bdf8" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
+              </div>
+            </div>
           </div>
         </section>
 

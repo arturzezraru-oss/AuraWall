@@ -393,10 +393,11 @@ namespace AuraWall
                             peak = data.Peak
                         });
 
+                        bool globalVis = State.Settings.Clock != null && State.Settings.Clock.VisualizerEnabled;
                         for (int i = 0; i < Hosts.Count; i++)
                         {
                             WallpaperHostForm h = Hosts[i];
-                            if (h != null && !h.IsDisposed && h.CurrentWallpaper != null && (h.CurrentWallpaper.IsAudioReactive || h.CurrentWallpaper.Type == "web" || h.CurrentWallpaper.Type == "scene"))
+                            if (h != null && !h.IsDisposed && h.CurrentWallpaper != null && (globalVis || h.CurrentWallpaper.IsAudioReactive || h.CurrentWallpaper.Type == "web" || h.CurrentWallpaper.Type == "scene"))
                             {
                                 h.PushAudio(audioJson);
                             }

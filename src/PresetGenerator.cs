@@ -148,9 +148,101 @@ window.__auraDispose = function() {
     clkDate.textContent = daysRu[now.getDay()] + ', ' + now.getDate() + ' ' + monthsRu[now.getMonth()] + ' ' + now.getFullYear();
   }
 
+  // Universal Global Audio Visualizer Overlay (WASAPI)
+  var visCv = null, visCtx = null, visRaf = 0, smoothBands = new Array(32).fill(0);
+  function ensureVisDom() {
+    if (visCv || !document.body) return;
+    visCv = document.createElement('canvas');
+    visCv.id = '__auraGlobalVis';
+    visCv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:9998;pointer-events:none;display:none;';
+    document.body.appendChild(visCv);
+    visCtx = visCv.getContext('2d');
+    var resizeVis = function(){ if (visCv) { visCv.width = innerWidth; visCv.height = innerHeight; } };
+    addEventListener('resize', resizeVis);
+    resizeVis();
+  }
+  function drawGlobalVis(now) {
+    if (!clkCfg || !clkCfg.VisualizerEnabled || window.__aura.disposed) {
+      visRaf = 0;
+      if (visCv) visCv.style.display = 'none';
+      return;
+    }
+    visRaf = requestAnimationFrame(drawGlobalVis);
+    if (window.__aura.paused) return;
+    ensureVisDom();
+    if (!visCv || !visCtx) return;
+    visCv.style.display = 'block';
+    visCv.style.opacity = String((clkCfg.VisualizerOpacity !== undefined ? clkCfg.VisualizerOpacity : 80) / 100);
+    var W = visCv.width, H = visCv.height;
+    visCtx.clearRect(0, 0, W, H);
+    var bands = (window.__aura.audio && window.__aura.audio.bands) || [];
+    for (var i = 0; i < 32; i++) {
+      var target = bands[i] || 0;
+      smoothBands[i] += (target - smoothBands[i]) * 0.24;
+    }
+    var col = clkCfg.VisualizerColor || '#38bdf8';
+    var maxH = clkCfg.VisualizerHeight || 110;
+    var mode = clkCfg.VisualizerStyle || 'bars';
+    visCtx.save();
+    visCtx.shadowColor = col;
+    visCtx.shadowBlur = 14;
+    if (mode === 'bars') {
+      var total = 64, gap = 4;
+      var bw = Math.max(3, (W * 0.72) / total - gap);
+      var startX = (W - total * (bw + gap)) * 0.5;
+      visCtx.fillStyle = col;
+      for (var b = 0; b < total; b++) {
+        var bi = b < 32 ? (31 - b) : (b - 32);
+        var bh = Math.max(3, smoothBands[bi] * maxH);
+        var x = startX + b * (bw + gap);
+        visCtx.fillRect(x, H - bh - 18, bw, bh);
+      }
+    } else if (mode === 'wave') {
+      visCtx.beginPath();
+      visCtx.moveTo(0, H);
+      for (var j = 0; j < 64; j++) {
+        var ji = j < 32 ? (31 - j) : (j - 32);
+        var wx = (j / 63) * W;
+        var wy = H - 16 - smoothBands[ji] * maxH;
+        if (j === 0) visCtx.lineTo(wx, wy);
+        else visCtx.lineTo(wx, wy);
+      }
+      visCtx.lineTo(W, H);
+      visCtx.closePath();
+      var gr = visCtx.createLinearGradient(0, H - maxH - 20, 0, H);
+      gr.addColorStop(0, col + '88');
+      gr.addColorStop(1, col + '05');
+      visCtx.fillStyle = gr;
+      visCtx.fill();
+      visCtx.strokeStyle = col;
+      visCtx.lineWidth = 2.4;
+      visCtx.stroke();
+    } else if (mode === 'ring') {
+      var cx = W * 0.5, cy = H * 0.5;
+      var baseR = Math.min(W, H) * 0.22;
+      visCtx.strokeStyle = col;
+      visCtx.lineWidth = 3;
+      for (var k = 0; k < 64; k++) {
+        var ki = k % 32;
+        var ang = (k / 64) * Math.PI * 2 - Math.PI * 0.5;
+        var len = 6 + smoothBands[ki] * (maxH * 0.85);
+        visCtx.beginPath();
+        visCtx.moveTo(cx + Math.cos(ang) * baseR, cy + Math.sin(ang) * baseR);
+        visCtx.lineTo(cx + Math.cos(ang) * (baseR + len), cy + Math.sin(ang) * (baseR + len));
+        visCtx.stroke();
+      }
+    }
+    visCtx.restore();
+  }
+
   window.__auraUpdateClock = function(cfg) {
     clkCfg = cfg;
     renderGlobalClock();
+    if (clkCfg && clkCfg.VisualizerEnabled) {
+      if (!visRaf) visRaf = requestAnimationFrame(drawGlobalVis);
+    } else if (visCv) {
+      visCv.style.display = 'none';
+    }
   };
   setInterval(function(){ if (clkCfg && clkCfg.Enabled) renderGlobalClock(); }, 250);
 })();

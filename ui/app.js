@@ -619,7 +619,12 @@
       Use24h: document.getElementById('clkUse24h').checked,
       ShowSeconds: document.getElementById('clkShowSeconds').checked,
       ShowDate: document.getElementById('clkShowDate').checked,
-      GlassBackdrop: document.getElementById('clkGlassBg').checked
+      GlassBackdrop: document.getElementById('clkGlassBg').checked,
+      VisualizerEnabled: !!(document.getElementById('visEnabled') && document.getElementById('visEnabled').checked),
+      VisualizerStyle: (document.getElementById('visStyle') && document.getElementById('visStyle').value) || 'bars',
+      VisualizerColor: (document.getElementById('visColor') && document.getElementById('visColor').value) || '#38bdf8',
+      VisualizerHeight: parseInt((document.getElementById('visHeight') && document.getElementById('visHeight').value) || '110', 10) || 110,
+      VisualizerOpacity: parseInt((document.getElementById('visOpacity') && document.getElementById('visOpacity').value) || '80', 10) || 80
     };
   }
 
@@ -627,6 +632,8 @@
     document.getElementById('clkSizeVal').textContent = c.FontSize + 'px';
     document.getElementById('clkGlowVal').textContent = c.GlowStrength + 'px';
     document.getElementById('clkOpacityVal').textContent = c.Opacity + '%';
+    var vh = document.getElementById('visHeightVal'); if (vh) vh.textContent = (c.VisualizerHeight || 110) + 'px';
+    var vo = document.getElementById('visOpacityVal'); if (vo) vo.textContent = (c.VisualizerOpacity || 80) + '%';
 
     var box = document.getElementById('clockPreviewInner');
     var tEl = document.getElementById('clkPrevTime');
@@ -661,7 +668,7 @@
     tEl.textContent = p2(h) + ':' + p2(now.getMinutes()) + (c.ShowSeconds ? ':' + p2(now.getSeconds()) : '') + suf;
   }
 
-  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg'].forEach(function (id) {
+  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity'].forEach(function (id) {
     var el = document.getElementById(id);
     if (!el) return;
     var evt = (el.type === 'range' || el.type === 'color') ? 'input' : 'change';
@@ -1202,6 +1209,11 @@
     document.getElementById('clkShowSeconds').checked = c.ShowSeconds !== false;
     document.getElementById('clkShowDate').checked = c.ShowDate !== false;
     document.getElementById('clkGlassBg').checked = c.GlassBackdrop !== false;
+    if (document.getElementById('visEnabled')) document.getElementById('visEnabled').checked = !!c.VisualizerEnabled;
+    if (document.getElementById('visStyle')) document.getElementById('visStyle').value = c.VisualizerStyle || 'bars';
+    if (document.getElementById('visColor')) document.getElementById('visColor').value = c.VisualizerColor || '#38bdf8';
+    if (document.getElementById('visHeight')) document.getElementById('visHeight').value = c.VisualizerHeight || 110;
+    if (document.getElementById('visOpacity')) document.getElementById('visOpacity').value = c.VisualizerOpacity !== undefined ? c.VisualizerOpacity : 80;
     updateClockPreviewDom(readClockForm());
   }
 
