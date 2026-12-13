@@ -250,7 +250,7 @@ namespace AuraWall
         private void SetupTray()
         {
             _trayIcon = new NotifyIcon();
-            _trayIcon.Text = "AuraWall — Живые обои (нажмите, чтобы открыть)";
+            _trayIcon.Text = "AuraWall";
             try { _trayIcon.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
             catch { _trayIcon.Icon = SystemIcons.Application; }
             _trayIcon.Visible = true;
@@ -261,19 +261,42 @@ namespace AuraWall
             _trayIcon.DoubleClick += delegate { if (OnShowMainWindow != null) OnShowMainWindow(); };
 
             ContextMenuStrip menu = new ContextMenuStrip();
-            menu.Items.Add("Открыть AuraWall", null, delegate { if (OnShowMainWindow != null) OnShowMainWindow(); });
+            menu.ShowImageMargin = false;
+            menu.BackColor = Color.FromArgb(11, 17, 32);
+            menu.ForeColor = Color.FromArgb(241, 245, 249);
+            menu.Font = new Font("Segoe UI", 9.5f);
+            menu.Padding = new Padding(4, 6, 4, 6);
+            menu.Renderer = new DarkTrayRenderer();
+            menu.Opening += delegate
+            {
+                Win32Desktop.EnableDarkTitleBar(menu.Handle);
+                Win32Desktop.EnableRoundedCorners(menu.Handle);
+            };
+
+            ToolStripMenuItem miOpen = new ToolStripMenuItem("◈  Открыть AuraWall", null, delegate { if (OnShowMainWindow != null) OnShowMainWindow(); });
+            miOpen.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+            miOpen.ForeColor = Color.FromArgb(56, 189, 248);
+            menu.Items.Add(miOpen);
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Пауза / Продолжить", null, delegate { ToggleGlobalPause(); });
-            menu.Items.Add("Без звука / Вкл. звук", null, delegate { ToggleGlobalMute(); });
-            menu.Items.Add("Следующие обои", null, delegate { NextWallpaper(); });
-            menu.Items.Add("Случайные обои", null, delegate { RandomWallpaper(); });
-            menu.Items.Add("Открыть папку загрузок", null, delegate
+            menu.Items.Add("⏸  Пауза / Продолжить", null, delegate { ToggleGlobalPause(); });
+            menu.Items.Add("🔊  Без звука / Вкл. звук", null, delegate { ToggleGlobalMute(); });
+            menu.Items.Add("⏭  Следующие обои", null, delegate { NextWallpaper(); });
+            menu.Items.Add("🎲  Случайные обои", null, delegate { RandomWallpaper(); });
+            menu.Items.Add("📂  Папка загрузок", null, delegate
             {
                 try { System.Diagnostics.Process.Start("explorer.exe", ConfigStore.DownloadsDir); } catch { }
             });
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Перепривязать к рабочему столу", null, delegate { ReattachAll(); });
-            menu.Items.Add("Выход", null, delegate { if (OnExitRequested != null) OnExitRequested(); });
+            menu.Items.Add("🖥  Перепривязать рабочий стол", null, delegate { ReattachAll(); });
+
+            ToolStripMenuItem miExit = new ToolStripMenuItem("✕  Выход", null, delegate { if (OnExitRequested != null) OnExitRequested(); });
+            miExit.ForeColor = Color.FromArgb(253, 164, 175);
+            menu.Items.Add(miExit);
+
+            foreach (ToolStripItem it in menu.Items)
+            {
+                if (it is ToolStripMenuItem) it.Padding = new Padding(8, 5, 16, 5);
+            }
 
             _trayIcon.ContextMenuStrip = menu;
         }
@@ -885,6 +908,47 @@ namespace AuraWall
                 if (!h.IsDisposed) h.Close();
             }
             Win32Desktop.RefreshDesktopWallpaper();
+        }
+    }
+
+    internal class DarkTrayRenderer : ToolStripProfessionalRenderer
+    {
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(11, 17, 32)))
+                e.Graphics.FillRectangle(b, e.AffectedBounds);
+        }
+
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+        {
+            using (Pen p = new Pen(Color.FromArgb(40, 255, 255, 255)))
+                e.Graphics.DrawRectangle(p, 0, 0, e.AffectedBounds.Width - 1, e.AffectedBounds.Height - 1);
+        }
+
+        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+        {
+            Rectangle r = new Rectangle(4, 1, e.Item.Width - 8, e.Item.Height - 2);
+            if (e.Item.Selected)
+            {
+                Color hi = e.Item.Text.Contains("Выход")
+                    ? Color.FromArgb(55, 244, 63, 94)
+                    : Color.FromArgb(45, 56, 189, 248);
+                using (SolidBrush b = new SolidBrush(hi))
+                    e.Graphics.FillRectangle(b, r);
+            }
+        }
+
+        protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+        {
+            int y = e.Item.Height / 2;
+            using (Pen p = new Pen(Color.FromArgb(26, 255, 255, 255)))
+                e.Graphics.DrawLine(p, 10, y, e.Item.Width - 10, y);
+        }
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = e.Item.Selected ? Color.White : e.Item.ForeColor;
+            base.OnRenderItemText(e);
         }
     }
 }

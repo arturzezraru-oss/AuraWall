@@ -74,7 +74,9 @@ namespace AuraWall
                 _mutex = new Mutex(true, "AuraWall_SingleInstance_Mutex_V1", out createdNew);
                 if (!createdNew)
                 {
-                    MessageBox.Show("AuraWall уже запущен (проверьте системный трей).", "AuraWall", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    // Wake up the already running AuraWall window from tray instead of showing an error popup!
+                    uint wakeMsg = Win32Desktop.RegisterWindowMessage("AuraWall_ShowMainWindow_V1");
+                    Win32Desktop.PostMessage(Win32Desktop.HWND_BROADCAST, wakeMsg, IntPtr.Zero, IntPtr.Zero);
                     return;
                 }
 

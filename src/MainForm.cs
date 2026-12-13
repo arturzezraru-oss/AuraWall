@@ -22,6 +22,7 @@ namespace AuraWall
         private bool _uiReady;
         private bool _allowExit;
         private bool _initStarted;
+        private uint _wakeMsg;
         private Timer _watchdogTimer;
         private Timer _telemetryTimer;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
@@ -60,6 +61,7 @@ namespace AuraWall
             this.HandleCreated += delegate
             {
                 Win32Desktop.EnableDarkTitleBar(this.Handle);
+                _wakeMsg = Win32Desktop.RegisterWindowMessage("AuraWall_ShowMainWindow_V1");
                 SyncGlobalHotkeys();
             };
             this.Load += MainForm_Shown;
@@ -659,11 +661,15 @@ namespace AuraWall
                 BeginInvoke(new Action(ShowFromTray));
                 return;
             }
-            ShowInTaskbar = true;
-            Show();
-            WindowState = FormWindowState.Normal;
+            if (!Visible) Show();
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            Win32Desktop.ShowWindow(this.Handle, 9 /* SW_RESTORE */);
+            TopMost = true;
+            TopMost = false;
+            BringToFront();
             Activate();
-            _webView.Invalidate();
+            Win32Desktop.SetForegroundWindow(this.Handle);
+            if (_webView != null && !_webView.IsDisposed) _webView.Invalidate();
             this.Refresh();
             if (_uiReady)
             {
@@ -677,7 +683,6 @@ namespace AuraWall
             if (!_allowExit && e.CloseReason != CloseReason.WindowsShutDown && e.CloseReason != CloseReason.TaskManagerClosing)
             {
                 e.Cancel = true;
-                ShowInTaskbar = false;
                 Hide();
                 _engine.ShowMinimizedBalloonOnce();
             }
@@ -751,6 +756,11 @@ namespace AuraWall
 
         protected override void WndProc(ref Message m)
         {
+            if (_wakeMsg != 0 && m.Msg == (int)_wakeMsg)
+            {
+                ShowFromTray();
+                return;
+            }
             if (m.Msg == Win32Desktop.WM_HOTKEY)
             {
                 int id = m.WParam.ToInt32();
