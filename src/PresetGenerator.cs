@@ -148,8 +148,9 @@ window.__auraDispose = function() {
     clkDate.textContent = daysRu[now.getDay()] + ', ' + now.getDate() + ' ' + monthsRu[now.getMonth()] + ' ' + now.getFullYear();
   }
 
-  // Universal Global Audio Visualizer Overlay (WASAPI)
+  // Universal Global Audio Visualizer + Interactive Desktop Cursor Effects (WASAPI + Mouse)
   var visCv = null, visCtx = null, visRaf = 0, smoothBands = new Array(32).fill(0);
+  var curParts = [], curTrail = [], lastCurX = -1, lastCurY = -1;
   function ensureVisDom() {
     if (visCv || !document.body) return;
     visCv = document.createElement('canvas');
@@ -161,8 +162,11 @@ window.__auraDispose = function() {
     addEventListener('resize', resizeVis);
     resizeVis();
   }
+  function hasOverlayActive() {
+    return clkCfg && (clkCfg.VisualizerEnabled || (clkCfg.CursorEffect && clkCfg.CursorEffect !== 'none'));
+  }
   function drawGlobalVis(now) {
-    if (!clkCfg || !clkCfg.VisualizerEnabled || window.__aura.disposed) {
+    if (!hasOverlayActive() || window.__aura.disposed) {
       visRaf = 0;
       if (visCv) visCv.style.display = 'none';
       return;
@@ -172,73 +176,140 @@ window.__auraDispose = function() {
     ensureVisDom();
     if (!visCv || !visCtx) return;
     visCv.style.display = 'block';
-    visCv.style.opacity = String((clkCfg.VisualizerOpacity !== undefined ? clkCfg.VisualizerOpacity : 80) / 100);
+    visCv.style.opacity = '1';
     var W = visCv.width, H = visCv.height;
     visCtx.clearRect(0, 0, W, H);
-    var bands = (window.__aura.audio && window.__aura.audio.bands) || [];
-    for (var i = 0; i < 32; i++) {
-      var target = bands[i] || 0;
-      smoothBands[i] += (target - smoothBands[i]) * 0.24;
-    }
-    var col = clkCfg.VisualizerColor || '#38bdf8';
-    var maxH = clkCfg.VisualizerHeight || 110;
-    var mode = clkCfg.VisualizerStyle || 'bars';
-    visCtx.save();
-    visCtx.shadowColor = col;
-    visCtx.shadowBlur = 14;
-    if (mode === 'bars') {
-      var total = 64, gap = 4;
-      var bw = Math.max(3, (W * 0.72) / total - gap);
-      var startX = (W - total * (bw + gap)) * 0.5;
-      visCtx.fillStyle = col;
-      for (var b = 0; b < total; b++) {
-        var bi = b < 32 ? (31 - b) : (b - 32);
-        var bh = Math.max(3, smoothBands[bi] * maxH);
-        var x = startX + b * (bw + gap);
-        visCtx.fillRect(x, H - bh - 18, bw, bh);
+
+    // 1. Audio Visualizer Layer
+    if (clkCfg.VisualizerEnabled) {
+      var bands = (window.__aura.audio && window.__aura.audio.bands) || [];
+      for (var i = 0; i < 32; i++) {
+        var target = bands[i] || 0;
+        smoothBands[i] += (target - smoothBands[i]) * 0.24;
       }
-    } else if (mode === 'wave') {
-      visCtx.beginPath();
-      visCtx.moveTo(0, H);
-      for (var j = 0; j < 64; j++) {
-        var ji = j < 32 ? (31 - j) : (j - 32);
-        var wx = (j / 63) * W;
-        var wy = H - 16 - smoothBands[ji] * maxH;
-        if (j === 0) visCtx.lineTo(wx, wy);
-        else visCtx.lineTo(wx, wy);
-      }
-      visCtx.lineTo(W, H);
-      visCtx.closePath();
-      var gr = visCtx.createLinearGradient(0, H - maxH - 20, 0, H);
-      gr.addColorStop(0, col + '88');
-      gr.addColorStop(1, col + '05');
-      visCtx.fillStyle = gr;
-      visCtx.fill();
-      visCtx.strokeStyle = col;
-      visCtx.lineWidth = 2.4;
-      visCtx.stroke();
-    } else if (mode === 'ring') {
-      var cx = W * 0.5, cy = H * 0.5;
-      var baseR = Math.min(W, H) * 0.22;
-      visCtx.strokeStyle = col;
-      visCtx.lineWidth = 3;
-      for (var k = 0; k < 64; k++) {
-        var ki = k % 32;
-        var ang = (k / 64) * Math.PI * 2 - Math.PI * 0.5;
-        var len = 6 + smoothBands[ki] * (maxH * 0.85);
+      var col = clkCfg.VisualizerColor || '#38bdf8';
+      var maxH = clkCfg.VisualizerHeight || 110;
+      var mode = clkCfg.VisualizerStyle || 'bars';
+      visCtx.save();
+      visCtx.globalAlpha = (clkCfg.VisualizerOpacity !== undefined ? clkCfg.VisualizerOpacity : 80) / 100;
+      visCtx.shadowColor = col;
+      visCtx.shadowBlur = 14;
+      if (mode === 'bars') {
+        var total = 64, gap = 4;
+        var bw = Math.max(3, (W * 0.72) / total - gap);
+        var startX = (W - total * (bw + gap)) * 0.5;
+        visCtx.fillStyle = col;
+        for (var b = 0; b < total; b++) {
+          var bi = b < 32 ? (31 - b) : (b - 32);
+          var bh = Math.max(3, smoothBands[bi] * maxH);
+          var x = startX + b * (bw + gap);
+          visCtx.fillRect(x, H - bh - 18, bw, bh);
+        }
+      } else if (mode === 'wave') {
         visCtx.beginPath();
-        visCtx.moveTo(cx + Math.cos(ang) * baseR, cy + Math.sin(ang) * baseR);
-        visCtx.lineTo(cx + Math.cos(ang) * (baseR + len), cy + Math.sin(ang) * (baseR + len));
+        visCtx.moveTo(0, H);
+        for (var j = 0; j < 64; j++) {
+          var ji = j < 32 ? (31 - j) : (j - 32);
+          var wx = (j / 63) * W;
+          var wy = H - 16 - smoothBands[ji] * maxH;
+          visCtx.lineTo(wx, wy);
+        }
+        visCtx.lineTo(W, H);
+        visCtx.closePath();
+        var gr = visCtx.createLinearGradient(0, H - maxH - 20, 0, H);
+        gr.addColorStop(0, col + '88');
+        gr.addColorStop(1, col + '05');
+        visCtx.fillStyle = gr;
+        visCtx.fill();
+        visCtx.strokeStyle = col;
+        visCtx.lineWidth = 2.4;
         visCtx.stroke();
+      } else if (mode === 'ring') {
+        var cx = W * 0.5, cy = H * 0.5;
+        var baseR = Math.min(W, H) * 0.22;
+        visCtx.strokeStyle = col;
+        visCtx.lineWidth = 3;
+        for (var k = 0; k < 64; k++) {
+          var ki = k % 32;
+          var ang = (k / 64) * Math.PI * 2 - Math.PI * 0.5;
+          var len = 6 + smoothBands[ki] * (maxH * 0.85);
+          visCtx.beginPath();
+          visCtx.moveTo(cx + Math.cos(ang) * baseR, cy + Math.sin(ang) * baseR);
+          visCtx.lineTo(cx + Math.cos(ang) * (baseR + len), cy + Math.sin(ang) * (baseR + len));
+          visCtx.stroke();
+        }
       }
+      visCtx.restore();
     }
-    visCtx.restore();
+
+    // 2. Interactive Desktop Cursor Effects Layer
+    var cFx = clkCfg.CursorEffect || 'none';
+    if (cFx !== 'none') {
+      var mx = (window.__aura.mouse.x || 0.5) * W;
+      var my = (window.__aura.mouse.y || 0.5) * H;
+      var cCol = clkCfg.CursorColor || '#38bdf8';
+      var moved = (lastCurX >= 0) && (Math.abs(mx - lastCurX) > 2 || Math.abs(my - lastCurY) > 2);
+      if (moved) {
+        if (cFx === 'sparks') {
+          for (var s = 0; s < 3; s++) {
+            curParts.push({ x: mx, y: my, vx: (Math.random() - 0.5) * 3.2, vy: (Math.random() - 0.5) * 3.2 - 0.4, life: 1, r: 1.6 + Math.random() * 2.4 });
+          }
+          if (curParts.length > 90) curParts.splice(0, curParts.length - 90);
+        } else if (cFx === 'comet') {
+          curTrail.push({ x: mx, y: my, life: 1 });
+          if (curTrail.length > 26) curTrail.shift();
+        } else if (cFx === 'ripples') {
+          if (Math.hypot(mx - lastCurX, my - lastCurY) > 22) {
+            curParts.push({ x: mx, y: my, r: 6, life: 1 });
+            if (curParts.length > 18) curParts.shift();
+          }
+        }
+      }
+      lastCurX = mx; lastCurY = my;
+
+      visCtx.save();
+      visCtx.shadowColor = cCol;
+      visCtx.shadowBlur = 12;
+      if (cFx === 'sparks') {
+        for (var p = curParts.length - 1; p >= 0; p--) {
+          var pt = curParts[p];
+          pt.x += pt.vx; pt.y += pt.vy; pt.life -= 0.032;
+          if (pt.life <= 0) { curParts.splice(p, 1); continue; }
+          visCtx.globalAlpha = pt.life;
+          visCtx.fillStyle = cCol;
+          visCtx.beginPath(); visCtx.arc(pt.x, pt.y, pt.r * pt.life, 0, Math.PI * 2); visCtx.fill();
+        }
+      } else if (cFx === 'comet') {
+        for (var t = 0; t < curTrail.length; t++) {
+          curTrail[t].life -= 0.045;
+          if (t > 0 && curTrail[t].life > 0) {
+            visCtx.globalAlpha = Math.max(0, curTrail[t].life * 0.85);
+            visCtx.strokeStyle = cCol;
+            visCtx.lineWidth = Math.max(1, (t / curTrail.length) * 6);
+            visCtx.lineCap = 'round';
+            visCtx.beginPath(); visCtx.moveTo(curTrail[t - 1].x, curTrail[t - 1].y); visCtx.lineTo(curTrail[t].x, curTrail[t].y); visCtx.stroke();
+          }
+        }
+        curTrail = curTrail.filter(function(x){ return x.life > 0; });
+      } else if (cFx === 'ripples') {
+        for (var r = curParts.length - 1; r >= 0; r--) {
+          var rp = curParts[r];
+          rp.r += 2.6; rp.life -= 0.028;
+          if (rp.life <= 0) { curParts.splice(r, 1); continue; }
+          visCtx.globalAlpha = rp.life * 0.7;
+          visCtx.strokeStyle = cCol;
+          visCtx.lineWidth = 1.8;
+          visCtx.beginPath(); visCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); visCtx.stroke();
+        }
+      }
+      visCtx.restore();
+    }
   }
 
   window.__auraUpdateClock = function(cfg) {
     clkCfg = cfg;
     renderGlobalClock();
-    if (clkCfg && clkCfg.VisualizerEnabled) {
+    if (hasOverlayActive()) {
       if (!visRaf) visRaf = requestAnimationFrame(drawGlobalVis);
     } else if (visCv) {
       visCv.style.display = 'none';

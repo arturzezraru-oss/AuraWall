@@ -80,6 +80,8 @@ namespace AuraWall
         public string VisualizerColor { get; set; }
         public int VisualizerHeight { get; set; } // 40..220
         public int VisualizerOpacity { get; set; } // 20..100
+        public string CursorEffect { get; set; } // "none", "sparks", "comet", "ripples"
+        public string CursorColor { get; set; }
 
         public ClockSettings()
         {
@@ -101,6 +103,8 @@ namespace AuraWall
             VisualizerColor = "#38bdf8";
             VisualizerHeight = 110;
             VisualizerOpacity = 80;
+            CursorEffect = "none";
+            CursorColor = "#38bdf8";
         }
     }
 
