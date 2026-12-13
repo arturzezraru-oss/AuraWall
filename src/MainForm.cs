@@ -57,7 +57,6 @@ namespace AuraWall
             _bootOverlay.BringToFront();
 
             _engine.OnStateChanged += delegate { PushFullState(); };
-            _engine.OnShowMainWindow += delegate { ShowFromTray(); };
             _engine.OnExitRequested += delegate { ForceExit(); };
             _engine.EnsureTray();
 
@@ -554,6 +553,7 @@ namespace AuraWall
         private void PushFullState()
         {
             if (!_uiReady || IsDisposed || _webView == null || _webView.IsDisposed) return;
+            if (IsDisposed) return;
             if (InvokeRequired)
             {
                 try { BeginInvoke(new Action(PushFullState)); } catch { }
@@ -690,6 +690,7 @@ namespace AuraWall
         private void SendToUi(object payload)
         {
             if (!_uiReady || IsDisposed || _webView == null || _webView.IsDisposed || _webView.CoreWebView2 == null) return;
+            if (IsDisposed) return;
             if (InvokeRequired)
             {
                 try { BeginInvoke(new Action(delegate { SendToUi(payload); })); } catch { }
@@ -724,6 +725,7 @@ namespace AuraWall
 
         public void ShowFromTray()
         {
+            if (IsDisposed) return;
             if (InvokeRequired)
             {
                 BeginInvoke(new Action(ShowFromTray));
@@ -766,7 +768,7 @@ namespace AuraWall
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            if (!_allowExit && e.CloseReason != CloseReason.WindowsShutDown && e.CloseReason != CloseReason.TaskManagerClosing)
+            if (!_allowExit && e.CloseReason != CloseReason.WindowsShutDown)
             {
                 e.Cancel = true;
                 Hide();

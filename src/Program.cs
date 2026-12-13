@@ -87,6 +87,17 @@ namespace AuraWall
                 WallpaperEngine engine = new WallpaperEngine();
                 MainForm mainForm = new MainForm(engine);
 
+                // Self-healing tray restore: if MainForm was ever disposed externally, recreate it seamlessly
+                engine.OnShowMainWindow += delegate
+                {
+                    if (mainForm == null || mainForm.IsDisposed)
+                    {
+                        mainForm = new MainForm(engine);
+                        mainForm.Show();
+                    }
+                    mainForm.ShowFromTray();
+                };
+
                 bool startMin = args.Contains("--minimized") || engine.State.Settings.StartMinimized;
                 mainForm.StartMinimizedOnLaunch = startMin;
 
