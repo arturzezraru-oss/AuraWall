@@ -84,6 +84,11 @@ namespace AuraWall
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
 
+                if (!EnsureWebView2RuntimeInstalled())
+                {
+                    return;
+                }
+
                 WallpaperEngine engine = new WallpaperEngine();
                 MainForm mainForm = new MainForm(engine);
 
@@ -122,6 +127,28 @@ namespace AuraWall
                 LogError("Main fatal: " + ex);
                 MessageBox.Show("Ошибка запуска AuraWall:\n" + ex.Message, "AuraWall", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private static bool EnsureWebView2RuntimeInstalled()
+        {
+            try
+            {
+                string ver = Microsoft.Web.WebView2.Core.CoreWebView2Environment.GetAvailableBrowserVersionString();
+                if (!string.IsNullOrWhiteSpace(ver)) return true;
+            }
+            catch { }
+
+            DialogResult dr = MessageBox.Show(
+                "На этом компьютере не установлен компонент Microsoft Edge WebView2 Runtime, необходимый для работы живых обоев AuraWall.\n\nОткрыть официальную страницу скачивания Microsoft (установка займёт 30 секунд)?",
+                "AuraWall — Требуется WebView2 Runtime",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning);
+
+            if (dr == DialogResult.Yes)
+            {
+                try { System.Diagnostics.Process.Start("https://go.microsoft.com/fwlink/p/?LinkId=2124703"); } catch { }
+            }
+            return false;
         }
 
         public static void LogError(string msg)

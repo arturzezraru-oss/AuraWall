@@ -176,15 +176,30 @@ namespace AuraWall
         public async System.Threading.Tasks.Task InitEnvironmentAsync()
         {
             if (WebViewEnv != null) return;
-            string udf = Path.Combine(ConfigStore.DataDir, "WebView2_Wall");
-            if (!Directory.Exists(udf)) Directory.CreateDirectory(udf);
             CoreWebView2EnvironmentOptions opts = new CoreWebView2EnvironmentOptions(
                 "--allow-file-access-from-files --autoplay-policy=no-user-gesture-required " +
                 "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding " +
                 "--disable-features=CalculateNativeWinOcclusion " +
                 "--js-flags=--max-old-space-size=192 --disable-speech-api --disable-notifications " +
                 "--disable-background-networking --disable-component-update --disable-extensions --disable-sync");
-            WebViewEnv = await CoreWebView2Environment.CreateAsync(null, udf, opts);
+            bool needFallback = false;
+            try
+            {
+                string udf = Path.Combine(ConfigStore.DataDir, "WebView2_Wall");
+                if (!Directory.Exists(udf)) Directory.CreateDirectory(udf);
+                WebViewEnv = await CoreWebView2Environment.CreateAsync(null, udf, opts);
+            }
+            catch (Exception ex)
+            {
+                Program.LogError("InitEnvironmentAsync primary failed, retrying in TEMP: " + ex.Message);
+                needFallback = true;
+            }
+            if (needFallback && WebViewEnv == null)
+            {
+                string fallbackUdf = Path.Combine(Path.GetTempPath(), "AuraWall_WebView2_Wall");
+                if (!Directory.Exists(fallbackUdf)) Directory.CreateDirectory(fallbackUdf);
+                WebViewEnv = await CoreWebView2Environment.CreateAsync(null, fallbackUdf, opts);
+            }
         }
 
         private bool _balloonShown;

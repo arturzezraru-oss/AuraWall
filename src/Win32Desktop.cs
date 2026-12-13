@@ -284,14 +284,37 @@ namespace AuraWall
             return progman;
         }
 
+        public const uint SPI_GETCLIENTAREAANIMATION = 0x1042;
+        public const uint SPI_SETCLIENTAREAANIMATION = 0x1043;
+
+        private static IntPtr FindClassicWorkerW(IntPtr progman)
+        {
+            IntPtr classicWorkerW = IntPtr.Zero;
+            EnumWindows(delegate(IntPtr topHandle, IntPtr topParamHandle)
+            {
+                IntPtr shellView = FindWindowEx(topHandle, IntPtr.Zero, "SHELLDLL_DefView", null);
+                if (shellView != IntPtr.Zero && topHandle != progman)
+                {
+                    classicWorkerW = FindWindowEx(IntPtr.Zero, topHandle, "WorkerW", null);
+                }
+                return true;
+            }, IntPtr.Zero);
+            return classicWorkerW;
+        }
+
         public static string AttachToDesktop(IntPtr formHandle, Rectangle monitorBounds)
         {
             IntPtr progman = FindWindow("Progman", null);
             IntPtr result = IntPtr.Zero;
             if (progman != IntPtr.Zero)
             {
-                // Official Lively/WallpaperEngine spawn message for Win10 & Win11 24H2+
+                // Ensure Windows client area animations are enabled so Progman actually spawns WorkerW
+                // (critical on Windows 10/11 gaming builds where animations are turned off!)
+                try { SystemParametersInfo(SPI_SETCLIENTAREAANIMATION, 0, new IntPtr(1), 0); } catch { }
+
+                // Send both Win11 24H2+ (0xD, 0x1) and Classic Win10 (0, 0) spawn messages
                 SendMessageTimeout(progman, 0x052C, new IntPtr(0xD), new IntPtr(0x1), 0x0, 1000, out result);
+                SendMessageTimeout(progman, 0x052C, IntPtr.Zero, IntPtr.Zero, 0x0, 1000, out result);
             }
 
             Rectangle vs = SystemInformation.VirtualScreen;
@@ -307,16 +330,13 @@ namespace AuraWall
             SetWindowLong(formHandle, GWL_EXSTYLE, exStyle | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
 
             // 1. Check Classic Windows 10 / Windows 11 22H2-23H2 layout: top-level WorkerW sibling after SHELLDLL_DefView
-            IntPtr classicWorkerW = IntPtr.Zero;
-            EnumWindows(delegate(IntPtr topHandle, IntPtr topParamHandle)
+            IntPtr classicWorkerW = FindClassicWorkerW(progman);
+            if (classicWorkerW == IntPtr.Zero && progman != IntPtr.Zero)
             {
-                IntPtr shellView = FindWindowEx(topHandle, IntPtr.Zero, "SHELLDLL_DefView", null);
-                if (shellView != IntPtr.Zero && topHandle != progman)
-                {
-                    classicWorkerW = FindWindowEx(IntPtr.Zero, topHandle, "WorkerW", null);
-                }
-                return true;
-            }, IntPtr.Zero);
+                // Brief wait for Explorer to finish spawning WorkerW on slower / first-run PCs
+                System.Threading.Thread.Sleep(60);
+                classicWorkerW = FindClassicWorkerW(progman);
+            }
 
             if (classicWorkerW != IntPtr.Zero)
             {
@@ -356,19 +376,19 @@ namespace AuraWall
                 return "Win11_24H2_Progman:" + progman + " Shell:" + shellInProgman + " ChildWorker:" + childWorker;
             }
 
-            // 3. Fallback: attach to Progman directly
+            // 3. Fallback: attach to Progman directly (top of Progman children, NOT hidden under static wall)
             if (progman != IntPtr.Zero)
             {
                 SetParent(formHandle, progman);
             }
             SetWindowPos(
                 formHandle,
-                HWND_BOTTOM,
+                IntPtr.Zero,
                 relX,
                 relY,
                 monitorBounds.Width,
                 monitorBounds.Height,
-                SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
+                SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
             return "FallbackProgman:" + progman;
         }
 
