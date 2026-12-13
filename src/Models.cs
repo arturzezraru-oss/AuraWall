@@ -143,6 +143,7 @@ namespace AuraWall
         public bool PlaylistEnabled { get; set; }
         public string UpdateSourceDir { get; set; }
         public string UpdateManifestUrl { get; set; }
+        public bool AutoUpdateEnabled { get; set; }
         public string Language { get; set; }
         public string UiTheme { get; set; } // "ice", "silver", "emerald", "amber", "crimson"
         public string TransitionStyle { get; set; } // "cinematic", "iris", "sweep", "fade", "none"
@@ -167,7 +168,8 @@ namespace AuraWall
             ActivePlaylistId = "";
             PlaylistEnabled = false;
             UpdateSourceDir = @"C:\gemini wok\AuraWall";
-            UpdateManifestUrl = "";
+            UpdateManifestUrl = AppUpdater.DefaultGitHubReleaseApi;
+            AutoUpdateEnabled = true;
             Language = "ru";
             UiTheme = "ice";
             TransitionStyle = "cinematic";

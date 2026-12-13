@@ -767,16 +767,16 @@
   document.getElementById('btnRandom').addEventListener('click', function () { send('randomWallpaper'); showToast('🎲 Случайные обои'); });
   document.getElementById('btnReattach').addEventListener('click', function () { send('reattach'); showToast('Слой рабочего стола обновлён'); });
   document.getElementById('btnQuickUpdate').addEventListener('click', function () {
-    showToast('Запуск обновления AuraWall...');
-    send('applyLocalUpdate', { rebuild: true });
+    showToast('Проверка обновлений AuraWall...');
+    send('smartUpdate');
   });
   document.getElementById('btnCheckUpdate').addEventListener('click', function () {
     document.getElementById('updateStatusText').textContent = 'Проверка обновлений...';
     send('checkUpdate');
   });
   document.getElementById('btnLocalUpdate').addEventListener('click', function () {
-    document.getElementById('updateStatusText').textContent = 'Сборка и установка обновления...';
-    send('applyLocalUpdate', { rebuild: true });
+    document.getElementById('updateStatusText').textContent = 'Проверка и установка обновления...';
+    send('smartUpdate');
   });
   document.getElementById('btnRemoteUpdate').addEventListener('click', function () {
     if (pendingRemoteUrl) send('applyUrlUpdate', { url: pendingRemoteUrl });
@@ -1052,6 +1052,7 @@
     s.GlobalHotkeysEnabled = document.getElementById('setGlobalHotkeys').checked;
     s.UpdateSourceDir = document.getElementById('setUpdateSource').value.trim();
     s.UpdateManifestUrl = document.getElementById('setUpdateUrl').value.trim();
+    s.AutoUpdateEnabled = !!(document.getElementById('setAutoUpdate') && document.getElementById('setAutoUpdate').checked);
     s.Language = document.getElementById('setLanguage').value || 'ru';
     s.UiTheme = document.getElementById('setUiTheme').value || 'ice';
     s.TransitionStyle = document.getElementById('setTransitionStyle').value || 'cinematic';
@@ -1614,7 +1615,9 @@
     document.getElementById('setMinimized').checked = !!s.StartMinimized;
     document.getElementById('setGlobalHotkeys').checked = s.GlobalHotkeysEnabled !== false;
     document.getElementById('setUpdateSource').value = s.UpdateSourceDir || 'C:\\gemini wok\\AuraWall';
-    document.getElementById('setUpdateUrl').value = s.UpdateManifestUrl || '';
+    document.getElementById('setUpdateUrl').value = s.UpdateManifestUrl || 'https://api.github.com/repos/arturzezraru-oss/AuraWall/releases/latest';
+    var auEl = document.getElementById('setAutoUpdate');
+    if (auEl) auEl.checked = s.AutoUpdateEnabled !== false;
     document.getElementById('setLanguage').value = s.Language || 'ru';
     document.getElementById('setUiTheme').value = s.UiTheme || 'ice';
     var trEl = document.getElementById('setTransitionStyle');

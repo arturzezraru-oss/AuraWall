@@ -240,6 +240,9 @@ namespace AuraWall
                         }
                     };
                     _telemetryTimer.Start();
+
+                    // Silent background check for GitHub Releases updates (auto-updates if enabled!)
+                    RunStartupAutoUpdateCheckAsync();
                 }
             }
             catch (Exception ex)
@@ -536,6 +539,10 @@ namespace AuraWall
                         HandleCheckUpdateAsync();
                         break;
 
+                    case "smartUpdate":
+                        HandleSmartUpdateAsync();
+                        break;
+
                     case "applyLocalUpdate":
                         bool rebuild = !msg.ContainsKey("rebuild") || Convert.ToBoolean(msg["rebuild"]);
                         HandleLocalUpdateAsync(rebuild);
@@ -637,6 +644,72 @@ namespace AuraWall
                 }
             }
             catch { }
+        }
+
+        private async void RunStartupAutoUpdateCheckAsync()
+        {
+            try
+            {
+                await System.Threading.Tasks.Task.Delay(5000);
+                if (IsDisposed || _allowExit) return;
+
+                string url = _engine.State.Settings.UpdateManifestUrl;
+                if (string.IsNullOrWhiteSpace(url)) url = AppUpdater.DefaultGitHubReleaseApi;
+
+                UpdateCheckResult res = await AppUpdater.CheckAsync(url, _engine.State.Settings.UpdateSourceDir);
+                if (IsDisposed || _allowExit || res == null) return;
+
+                if (res.HasUpdate && !string.IsNullOrWhiteSpace(res.DownloadUrl))
+                {
+                    if (_engine.State.Settings.AutoUpdateEnabled)
+                    {
+                        SendToUi(new { type = "toast", message = "Найдено обновление v" + res.LatestVersion + " — автоустановка..." });
+                        string stageExe = await AppUpdater.StageFromUrlAsync(res.DownloadUrl);
+                        if (!IsDisposed && !_allowExit)
+                        {
+                            AppUpdater.LaunchSelfSwapAndRestart(stageExe);
+                            ForceExit();
+                        }
+                    }
+                    else
+                    {
+                        SendToUi(new { type = "updateStatus", result = res });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Program.LogError("RunStartupAutoUpdateCheckAsync: " + ex.Message);
+            }
+        }
+
+        private async void HandleSmartUpdateAsync()
+        {
+            try
+            {
+                SendToUi(new { type = "toast", message = "Проверка обновлений на GitHub..." });
+                string url = _engine.State.Settings.UpdateManifestUrl;
+                if (string.IsNullOrWhiteSpace(url)) url = AppUpdater.DefaultGitHubReleaseApi;
+
+                UpdateCheckResult res = await AppUpdater.CheckAsync(url, _engine.State.Settings.UpdateSourceDir);
+                if (res != null && res.HasUpdate && !string.IsNullOrWhiteSpace(res.DownloadUrl))
+                {
+                    SendToUi(new { type = "updateProgress", message = "Скачивание v" + res.LatestVersion + " с GitHub..." });
+                    string stageExe = await AppUpdater.StageFromUrlAsync(res.DownloadUrl);
+                    SendToUi(new { type = "updateProgress", message = "Установка и перезапуск AuraWall..." });
+                    AppUpdater.LaunchSelfSwapAndRestart(stageExe);
+                    ForceExit();
+                }
+                else
+                {
+                    SendToUi(new { type = "updateStatus", result = res });
+                    SendToUi(new { type = "toast", message = (res != null && !string.IsNullOrEmpty(res.Message)) ? res.Message : ("У вас последняя версия v" + AppUpdater.CurrentVersion) });
+                }
+            }
+            catch (Exception ex)
+            {
+                SendToUi(new { type = "updateError", message = ex.Message });
+            }
         }
 
         private async void HandleCheckUpdateAsync()

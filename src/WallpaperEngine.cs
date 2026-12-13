@@ -863,6 +863,7 @@ namespace AuraWall
             State.Settings.ActivePlaylistId = s.ActivePlaylistId;
             if (s.UpdateSourceDir != null) State.Settings.UpdateSourceDir = s.UpdateSourceDir;
             if (s.UpdateManifestUrl != null) State.Settings.UpdateManifestUrl = s.UpdateManifestUrl;
+            State.Settings.AutoUpdateEnabled = s.AutoUpdateEnabled;
             if (!string.IsNullOrWhiteSpace(s.Language)) State.Settings.Language = s.Language;
             if (!string.IsNullOrWhiteSpace(s.UiTheme)) State.Settings.UiTheme = s.UiTheme;
             if (!string.IsNullOrWhiteSpace(s.TransitionStyle) && State.Settings.TransitionStyle != s.TransitionStyle)

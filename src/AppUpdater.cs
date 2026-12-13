@@ -24,12 +24,17 @@ namespace AuraWall
 
     public static class AppUpdater
     {
-        public const string CurrentVersion = "8.9.1";
+        public const string CurrentVersion = "9.0.0";
+        public const string DefaultGitHubReleaseApi = "https://api.github.com/repos/arturzezraru-oss/AuraWall/releases/latest";
 
         public static Task<UpdateCheckResult> CheckAsync(string manifestUrl, string sourceDir)
         {
             return Task.Run(delegate
             {
+                if (string.IsNullOrWhiteSpace(manifestUrl))
+                {
+                    manifestUrl = DefaultGitHubReleaseApi;
+                }
                 UpdateCheckResult res = new UpdateCheckResult
                 {
                     CurrentVersion = CurrentVersion,
@@ -218,6 +223,7 @@ namespace AuraWall
 
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("@echo off");
+            sb.AppendLine("chcp 65001 >nul");
             sb.AppendLine("setlocal");
             sb.AppendLine(":waitloop");
             sb.AppendLine("tasklist /FI \"PID eq " + pid + "\" 2>nul | find \"" + pid + "\" >nul");
@@ -226,12 +232,21 @@ namespace AuraWall
             sb.AppendLine("  goto waitloop");
             sb.AppendLine(")");
             sb.AppendLine("if exist \"" + cachedUiDir + "\" rmdir /s /q \"" + cachedUiDir + "\" >nul 2>&1");
-            sb.AppendLine("copy /y \"" + stagedExePath + "\" \"" + targetExe + "\" >nul");
+            sb.AppendLine("set tries=0");
+            sb.AppendLine(":copyloop");
+            sb.AppendLine("copy /y \"" + stagedExePath + "\" \"" + targetExe + "\" >nul 2>&1");
+            sb.AppendLine("if errorlevel 1 (");
+            sb.AppendLine("  set /a tries+=1");
+            sb.AppendLine("  if %tries% LSS 6 (");
+            sb.AppendLine("    timeout /t 1 /nobreak >nul");
+            sb.AppendLine("    goto copyloop");
+            sb.AppendLine("  )");
+            sb.AppendLine(")");
             sb.AppendLine("del /f /q \"" + stagedExePath + "\" >nul 2>&1");
             sb.AppendLine("start \"\" \"" + targetExe + "\"");
             sb.AppendLine("del /f /q \"%~f0\" >nul 2>&1");
 
-            File.WriteAllText(swapBat, sb.ToString(), Encoding.Default);
+            File.WriteAllText(swapBat, sb.ToString(), new UTF8Encoding(false));
 
             ProcessStartInfo psi = new ProcessStartInfo
             {
