@@ -203,6 +203,7 @@ namespace AuraWall
         }
 
         private bool _balloonShown;
+        private bool _hostsStarted;
         private bool _audioSuspendedByPause;
         private int _watchdogCounter;
         private int _sysHudCounter;
@@ -226,6 +227,8 @@ namespace AuraWall
 
         public void StartHostsAndTimers()
         {
+            if (_hostsStarted) return;
+            _hostsStarted = true;
             EnsureTray();
             SpawnMonitorHosts();
 

@@ -1018,6 +1018,55 @@ window.addEventListener('beforeunload', window.__auraDispose);
                 Params = DefaultParams("prismColor", "#38bdf8", "edgeColor", "#e0f2fe", "speed", 0.8, "scale", 4.5)
             });
 
+            // 24. Snowfall Serenity (Atmospheric Canvas)
+            string snowPath = Path.Combine(presetsDir, "snowfall_serenity.html");
+            if (needsWrite || !File.Exists(snowPath)) File.WriteAllText(snowPath, GetSnowfallSerenityHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_snowfall",
+                Title = "Ночной Снегопад (3D)",
+                Type = "web",
+                Category = "Интерактивные",
+                Author = "AuraWall",
+                Description = "Спокойный 3D-снегопад с ветром от курсора, мягким лунным светом и сиянием под музыку.",
+                EntryPath = snowPath,
+                AccentColor = "#e0f2fe",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("glowColor", "Лунное свечение", "#38bdf8"),
+                    Range("count", "Количество снежинок", 80, 320, 20, 180),
+                    Range("speed", "Скорость падения", 0.3, 2.2, 0.1, 0.9)
+                },
+                Params = DefaultParams("glowColor", "#38bdf8", "count", 180, "speed", 0.9)
+            });
+
+            // 25. Orbital Gyro Rings 3D (Interactive Canvas)
+            string orbPath = Path.Combine(presetsDir, "orbital_rings.html");
+            if (needsWrite || !File.Exists(orbPath)) File.WriteAllText(orbPath, GetOrbitalRingsHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "preset_orbital",
+                Title = "Орбитальный Гироскоп (3D)",
+                Type = "audio",
+                Category = "Аудио-реактивные",
+                Author = "AuraWall",
+                Description = "Футуристичный 3D-гироскоп из световых колец с реакцией на курсор и бас WASAPI.",
+                EntryPath = orbPath,
+                AccentColor = "#38bdf8",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("ringColor", "Цвет колец", "#38bdf8"),
+                    Color("coreColor", "Цвет ядра", "#e0f2fe"),
+                    Range("speed", "Скорость вращения", 0.2, 2.8, 0.1, 1.0),
+                    Range("rings", "Количество колец", 4, 12, 1, 7)
+                },
+                Params = DefaultParams("ringColor", "#38bdf8", "coreColor", "#e0f2fe", "speed", 1.0, "rings", 7)
+            });
+
             if (needsWrite)
             {
                 try { File.WriteAllText(verFile, AppUpdater.CurrentVersion); } catch { }
@@ -3031,6 +3080,107 @@ function loop(now){
   gl.uniform1f(gl.getUniformLocation(pr,'scale'), p.scale !== undefined ? p.scale : 4.5);
   gl.uniform1f(gl.getUniformLocation(pr,'audio'), (window.__aura.audio && window.__aura.audio.bass) || 0);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetSnowfallSerenityHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#02050d;display:block;}</style>" + CommonBridgeScript + @"
+</head><body><canvas id='c'></canvas><script>
+var c = document.getElementById('c'), ctx = c.getContext('2d');
+var W = 0, H = 0, flakes = [];
+function init(){
+  W = c.width = innerWidth; H = c.height = innerHeight;
+  flakes = [];
+  for(var i=0;i<340;i++){
+    var z = 0.25 + Math.random()*0.95;
+    flakes.push({ x:Math.random()*W, y:Math.random()*H, z:z, r:z*3.1, ph:Math.random()*6.28 });
+  }
+}
+addEventListener('resize', init); init();
+var t = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  var dt = (window.__aura.dt || 0.016) * 60;
+  var spd = p.speed !== undefined ? p.speed : 0.9;
+  var cnt = Math.min(flakes.length, Math.max(60, Math.floor(p.count !== undefined ? p.count : 180)));
+  var gCol = p.glowColor || '#38bdf8';
+  var bass = (window.__aura.audio && window.__aura.audio.bass) || 0;
+  var wind = (window.__aura.mouse.x - 0.5) * 3.2;
+  t += (window.__aura.dt || 0.016);
+
+  var bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#02040a'); bg.addColorStop(0.6, '#071326'); bg.addColorStop(1, '#0b1e38');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  var aura = ctx.createRadialGradient(W*0.5 + wind*25, H*0.28, 20, W*0.5, H*0.35, Math.max(W,H)*0.55);
+  aura.addColorStop(0, gCol + '36'); aura.addColorStop(1, 'transparent');
+  ctx.fillStyle = aura; ctx.fillRect(0, 0, W, H);
+
+  for(var i=0;i<cnt;i++){
+    var f = flakes[i];
+    f.y += (0.55 + f.z * 1.45) * spd * dt * (1 + bass*0.35);
+    f.x += (wind * f.z + Math.sin(t*1.2 + f.ph)*0.45) * dt;
+    if(f.y > H + 12){ f.y = -12; f.x = Math.random()*W; }
+    if(f.x > W + 12) f.x = -12;
+    if(f.x < -12) f.x = W + 12;
+    ctx.fillStyle = 'rgba(224,242,254,' + (0.2 + f.z*0.65).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2); ctx.fill();
+  }
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetOrbitalRingsHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'>
+<style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#02040a;display:block;}</style>" + CommonBridgeScript + @"
+</head><body><canvas id='c'></canvas><script>
+var c = document.getElementById('c'), ctx = c.getContext('2d');
+var W = 0, H = 0;
+function resize(){ W = c.width = innerWidth; H = c.height = innerHeight; }
+addEventListener('resize', resize); resize();
+var simT = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if(!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  simT += (window.__aura.dt || 0.016) * (p.speed !== undefined ? p.speed : 1.0);
+  var rCol = p.ringColor || '#38bdf8', cCol = p.coreColor || '#e0f2fe';
+  var num = Math.max(3, Math.min(12, Math.floor(p.rings !== undefined ? p.rings : 7)));
+  var bass = (window.__aura.audio && window.__aura.audio.bass) || 0;
+  var cx = W*0.5 + (window.__aura.mouse.x - 0.5)*70;
+  var cy = H*0.5 + (window.__aura.mouse.y - 0.5)*50;
+
+  ctx.fillStyle = '#02040a'; ctx.fillRect(0, 0, W, H);
+  var coreG = ctx.createRadialGradient(cx, cy, 4, cx, cy, 120 + bass*95);
+  coreG.addColorStop(0, cCol + 'cc'); coreG.addColorStop(0.35, rCol + '44'); coreG.addColorStop(1, 'transparent');
+  ctx.fillStyle = coreG; ctx.beginPath(); ctx.arc(cx, cy, 120 + bass*95, 0, Math.PI*2); ctx.fill();
+
+  var base = Math.min(W, H) * 0.14;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.shadowColor = rCol; ctx.shadowBlur = 16;
+  for(var i=0;i<num;i++){
+    var r = base + i * (Math.min(W,H)*0.036) + bass * 22;
+    var rot = simT * (i%2===0 ? 0.55 : -0.45) + i * 0.7;
+    var tilt = 0.32 + Math.sin(simT*0.7 + i) * 0.35;
+    ctx.save();
+    ctx.rotate(rot);
+    ctx.scale(1, Math.max(0.18, Math.abs(tilt)));
+    ctx.strokeStyle = i%2===0 ? rCol : cCol;
+    ctx.globalAlpha = 0.32 + (1 - i/num)*0.55;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
 }
 requestAnimationFrame(loop);
 </script></body></html>";

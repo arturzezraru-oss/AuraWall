@@ -1322,9 +1322,9 @@
         visualHtml = '<div class="mini-vis"><div class="mini-sun"></div></div>';
       } else if (w.Id === 'preset_plasma' || w.Id === 'preset_ink' || w.Id === 'preset_mercury' || w.Id === 'preset_deep_nebula' || w.Id === 'preset_quantum_waves' || w.Id === 'preset_crystal') {
         visualHtml = '<div class="mini-vis"><div class="mini-plasma"></div></div>';
-      } else if (w.Id === 'preset_aurora' || w.Id === 'preset_ocean' || w.Id === 'preset_topography' || w.Id === 'preset_cyber_rain' || w.Id === 'preset_cyber_city') {
+      } else if (w.Id === 'preset_aurora' || w.Id === 'preset_ocean' || w.Id === 'preset_topography' || w.Id === 'preset_cyber_rain' || w.Id === 'preset_cyber_city' || w.Id === 'preset_snowfall') {
         visualHtml = '<div class="mini-vis"><div class="mini-aurora"></div></div>';
-      } else if (w.Id === 'preset_warp' || w.Id === 'preset_isometric' || w.Id === 'preset_eclipse' || w.Id === 'preset_cyber_horizon' || w.Id === 'preset_dna_helix' || w.Id === 'preset_neural') {
+      } else if (w.Id === 'preset_warp' || w.Id === 'preset_isometric' || w.Id === 'preset_eclipse' || w.Id === 'preset_cyber_horizon' || w.Id === 'preset_dna_helix' || w.Id === 'preset_neural' || w.Id === 'preset_orbital') {
         visualHtml = '<div class="mini-vis"><div class="mini-ring"></div></div>';
       } else if (w.Id === 'preset_glass_hud') {
         var now = new Date();
