@@ -239,6 +239,12 @@ body.peeking .peek-indicator {
   font-family: var(--font-hud); font-size: 9.5px; font-weight: 700;
   color: #040710; background: var(--grad-prism);
   padding: 2px 7px; border-radius: var(--radius-pill);
+  border: none; cursor: pointer;
+  transition: transform 180ms var(--spring-bounce), box-shadow 180ms ease;
+}
+.hud-ver:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
 }
 .brand-sub { font-family: var(--font-hud); font-size: 9px; letter-spacing: 1.5px; color: var(--text-muted); margin-top: 2px; }
 
@@ -1420,4 +1426,25 @@ input[type="range"]::-webkit-slider-thumb:hover {
   font-size: 10px;
   color: var(--text-muted);
   line-height: 1.35;
+}
+.changelog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 310px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.cl-item {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  background: rgba(5, 9, 20, 0.55);
+  border: var(--rim-subtle);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+.cl-item b {
+  color: var(--neon-cyan);
+  font-family: var(--font-hud);
 }

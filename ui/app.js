@@ -1665,6 +1665,11 @@
       { label: 'Режим Ультра (60 FPS)', tag: 'FPS', run: function () { if (appState && appState.Settings) { var s = Object.assign({}, appState.Settings, { FpsLimit: 60 }); send('updateSettings', { settings: s }); showToast('Режим: ULTRA 60 FPS'); } } },
       { label: 'Вкл / Выкл часы поверх обоев (HUD)', tag: 'HUD', run: function () { var el = document.getElementById('clkEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Часы включены' : 'Часы выключены'); } } },
       { label: 'Вкл / Выкл аудио-визуализатор (WASAPI)', tag: 'HUD', run: function () { var el = document.getElementById('visEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Визуализатор включён' : 'Визуализатор выключен'); } } },
+      { label: 'Вкл / Выкл Системный HUD (CPU / RAM)', tag: 'HUD', run: function () { var el = document.getElementById('sysHudEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Системный HUD включён' : 'Системный HUD выключен'); } } },
+      { label: 'Вкл / Выкл Ночное затемнение (Eye Care)', tag: 'HUD', run: function () { var el = document.getElementById('dimAutoNight'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Ночное затемнение включено' : 'Ночное затемнение выключено'); } } },
+      { label: 'Создать ярлыки (Рабочий стол + Пуск)', tag: 'СИСТЕМА', run: function () { send('createShortcuts'); } },
+      { label: 'Проверить и установить обновления с GitHub', tag: 'ОБНОВЛЕНИЕ', run: function () { send('smartUpdate'); } },
+      { label: 'Сжать оперативную память сейчас', tag: 'ОЗУ', run: function () { send('trimMemory'); } },
       { label: 'Профиль: Gaming Mode (30 FPS + Автопауза)', tag: 'ПРОФИЛЬ', run: function () { applyQuickProfile('gaming'); } },
       { label: 'Профиль: Focus Studio (Часы + 30 FPS)', tag: 'ПРОФИЛЬ', run: function () { applyQuickProfile('focus'); } },
       { label: 'Профиль: Cinema Ultra (60 FPS + Кино-вход)', tag: 'ПРОФИЛЬ', run: function () { applyQuickProfile('cinema'); } },
@@ -1792,6 +1797,18 @@
   if (btnTrimMemory) btnTrimMemory.addEventListener('click', function () { send('trimMemory'); });
   var btnCreateShortcuts = document.getElementById('btnCreateShortcuts');
   if (btnCreateShortcuts) btnCreateShortcuts.addEventListener('click', function () { send('createShortcuts'); });
+
+  // Changelog Modal
+  var verBadge = document.getElementById('appVersionBadge');
+  var clModal = document.getElementById('changelogModal');
+  var clClose = document.getElementById('btnCloseChangelog');
+  if (verBadge && clModal) {
+    verBadge.addEventListener('click', function () { clModal.style.display = 'flex'; });
+    clModal.addEventListener('click', function (e) { if (e.target === clModal) clModal.style.display = 'none'; });
+  }
+  if (clClose && clModal) {
+    clClose.addEventListener('click', function () { clModal.style.display = 'none'; });
+  }
 
   send('getState');
 })();
