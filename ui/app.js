@@ -648,7 +648,9 @@
       SystemHudPosition: (document.getElementById('sysHudPos') && document.getElementById('sysHudPos').value) || 'top-right',
       DimmerStrength: parseInt((document.getElementById('dimStrength') && document.getElementById('dimStrength').value) || '0', 10) || 0,
       AutoNightDimmer: !!(document.getElementById('dimAutoNight') && document.getElementById('dimAutoNight').checked),
-      WarmNightFilter: !!(document.getElementById('dimWarmFilter') && document.getElementById('dimWarmFilter').checked)
+      WarmNightFilter: !!(document.getElementById('dimWarmFilter') && document.getElementById('dimWarmFilter').checked),
+      ShowGreeting: !!(document.getElementById('clkShowGreeting') && document.getElementById('clkShowGreeting').checked),
+      CustomGreeting: (document.getElementById('clkCustomGreeting') && document.getElementById('clkCustomGreeting').value) || ''
     };
   }
 
@@ -693,10 +695,10 @@
     tEl.textContent = p2(h) + ':' + p2(now.getMinutes()) + (c.ShowSeconds ? ':' + p2(now.getSeconds()) : '') + suf;
   }
 
-  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity', 'curEffect', 'curColor', 'sysHudEnabled', 'sysHudPos', 'dimStrength', 'dimAutoNight', 'dimWarmFilter'].forEach(function (id) {
+  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'clkShowGreeting', 'clkCustomGreeting', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity', 'curEffect', 'curColor', 'sysHudEnabled', 'sysHudPos', 'dimStrength', 'dimAutoNight', 'dimWarmFilter'].forEach(function (id) {
     var el = document.getElementById(id);
     if (!el) return;
-    var evt = (el.type === 'range' || el.type === 'color') ? 'input' : 'change';
+    var evt = (el.type === 'range' || el.type === 'color' || el.type === 'text') ? 'input' : 'change';
     el.addEventListener(evt, function () {
       var cfg = readClockForm();
       updateClockPreviewDom(cfg);
@@ -1247,6 +1249,8 @@
     if (document.getElementById('dimStrength')) document.getElementById('dimStrength').value = c.DimmerStrength || 0;
     if (document.getElementById('dimAutoNight')) document.getElementById('dimAutoNight').checked = !!c.AutoNightDimmer;
     if (document.getElementById('dimWarmFilter')) document.getElementById('dimWarmFilter').checked = !!c.WarmNightFilter;
+    if (document.getElementById('clkShowGreeting')) document.getElementById('clkShowGreeting').checked = !!c.ShowGreeting;
+    if (document.getElementById('clkCustomGreeting')) document.getElementById('clkCustomGreeting').value = c.CustomGreeting || '';
     updateClockPreviewDom(readClockForm());
   }
 

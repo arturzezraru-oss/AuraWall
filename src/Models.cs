@@ -87,6 +87,8 @@ namespace AuraWall
         public int DimmerStrength { get; set; } // 0..75
         public bool AutoNightDimmer { get; set; }
         public bool WarmNightFilter { get; set; }
+        public bool ShowGreeting { get; set; }
+        public string CustomGreeting { get; set; }
 
         public ClockSettings()
         {
@@ -115,6 +117,8 @@ namespace AuraWall
             DimmerStrength = 0;
             AutoNightDimmer = false;
             WarmNightFilter = false;
+            ShowGreeting = false;
+            CustomGreeting = "";
         }
     }
 

@@ -89,7 +89,7 @@ window.__auraDispose = function() {
 
 // Universal Global Customizable Clock Overlay
 (function(){
-  var clkEl = null, clkTime = null, clkDate = null, clkCfg = null;
+  var clkEl = null, clkTime = null, clkDate = null, clkGreet = null, clkCfg = null;
   var daysRu = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
   var monthsRu = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
   function pad2(n){ return n < 10 ? '0' + n : '' + n; }
@@ -103,8 +103,11 @@ window.__auraDispose = function() {
     clkTime.style.cssText = 'line-height:1;letter-spacing:3px;';
     clkDate = document.createElement('div');
     clkDate.style.cssText = 'margin-top:10px;opacity:0.82;letter-spacing:1.2px;text-transform:capitalize;';
+    clkGreet = document.createElement('div');
+    clkGreet.style.cssText = 'margin-top:8px;opacity:0.75;letter-spacing:2.4px;text-transform:uppercase;display:none;';
     clkEl.appendChild(clkTime);
     clkEl.appendChild(clkDate);
+    clkEl.appendChild(clkGreet);
     document.body.appendChild(clkEl);
   }
 
@@ -167,6 +170,21 @@ window.__auraDispose = function() {
     if (c.Use24h === false) { suf = h >= 12 ? ' PM' : ' AM'; h = h % 12; if (h === 0) h = 12; }
     clkTime.textContent = pad2(h) + ':' + pad2(now.getMinutes()) + (c.ShowSeconds !== false ? ':' + pad2(now.getSeconds()) : '') + suf;
     clkDate.textContent = daysRu[now.getDay()] + ', ' + now.getDate() + ' ' + monthsRu[now.getMonth()] + ' ' + now.getFullYear();
+    if (clkGreet) {
+      if (c.ShowGreeting) {
+        var customG = (c.CustomGreeting || '').trim();
+        if (!customG) {
+          var hr2 = now.getHours();
+          customG = hr2 >= 5 && hr2 < 12 ? 'ДОБРОЕ УТРО' : (hr2 >= 12 && hr2 < 18 ? 'ДОБРЫЙ ДЕНЬ' : (hr2 >= 18 && hr2 < 23 ? 'ДОБРЫЙ ВЕЧЕР' : 'ДОБРОЙ НОЧИ'));
+        }
+        clkGreet.textContent = customG;
+        clkGreet.style.fontSize = Math.max(10, Math.round(sz * 0.16)) + 'px';
+        clkGreet.style.color = gCol;
+        clkGreet.style.display = 'block';
+      } else {
+        clkGreet.style.display = 'none';
+      }
+    }
   }
 
   // Universal Global Audio Visualizer + Interactive Desktop Cursor Effects (WASAPI + Mouse)
