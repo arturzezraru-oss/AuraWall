@@ -14,6 +14,7 @@ window.__aura = {
   params: {},
   audio: { bands: new Array(32).fill(0), bass: 0, mid: 0, treble: 0, peak: 0 },
   mouse: { x: 0.5, y: 0.5, down: false },
+  mouseTarget: { x: 0.5, y: 0.5 },
   paused: false,
   muted: false,
   fpsLimit: 60,
@@ -32,8 +33,8 @@ window.__auraAudioData = function(a) {
   if (typeof window.onAuraAudio === 'function') window.onAuraAudio(window.__aura.audio);
 };
 window.__auraMouse = function(x, y, down) {
-  window.__aura.mouse.x = x;
-  window.__aura.mouse.y = y;
+  window.__aura.mouseTarget.x = x;
+  window.__aura.mouseTarget.y = y;
   window.__aura.mouse.down = !!down;
   if (typeof window.onAuraMouse === 'function') window.onAuraMouse(window.__aura.mouse);
 };
@@ -43,6 +44,12 @@ window.__auraState = function(s) {
   window.__aura.muted = !!s.muted;
   if (s.fpsLimit !== undefined) window.__aura.fpsLimit = s.fpsLimit;
   if (typeof window.onAuraState === 'function') window.onAuraState(s);
+};
+window.__auraSmoothMouse = function() {
+  var dt = window.__aura.dt || 0.016;
+  var alpha = 1 - Math.exp(-20 * dt);
+  window.__aura.mouse.x += (window.__aura.mouseTarget.x - window.__aura.mouse.x) * alpha;
+  window.__aura.mouse.y += (window.__aura.mouseTarget.y - window.__aura.mouse.y) * alpha;
 };
 window.__auraShouldRender = function(now) {
   if (window.__aura.disposed || window.__aura.paused) return false;
@@ -54,6 +61,7 @@ window.__auraShouldRender = function(now) {
       window.__aura.dt = Math.min(0.05, Math.max(0.001, rawDt));
     }
     window.__aura.lastRenderTime = now;
+    window.__auraSmoothMouse();
     return true;
   }
   var interval = 1000 / fps;
@@ -61,6 +69,7 @@ window.__auraShouldRender = function(now) {
   if (elapsed < interval * 0.92) return false;
   window.__aura.lastFrameTime = now;
   window.__aura.dt = Math.min(0.1, Math.max(0.004, elapsed * 0.001));
+  window.__auraSmoothMouse();
   return true;
 };
 window.__auraFallback = function(reason) {

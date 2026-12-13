@@ -219,7 +219,7 @@ namespace AuraWall
                 _audio.Start();
             }
 
-            _tickTimer = new Timer { Interval = 33 };
+            _tickTimer = new Timer { Interval = 16 };
             _tickTimer.Tick += TickTimer_Tick;
             _tickTimer.Start();
 
@@ -416,9 +416,9 @@ namespace AuraWall
                     }
                 }
 
-                // 2. Mouse cursor forwarding throttled to 20Hz (CSS transitions interpolate smoothly at 60-144Hz on GPU)
+                // 2. Smooth 60Hz mouse cursor forwarding (interpolated via exp-lerp in GPU shader loop)
                 DateTime nowUtc = DateTime.UtcNow;
-                if ((nowUtc - _lastMousePush).TotalMilliseconds >= 50)
+                if ((nowUtc - _lastMousePush).TotalMilliseconds >= 16)
                 {
                     Win32Desktop.POINT pt;
                     if (Win32Desktop.GetCursorPos(out pt))
