@@ -281,11 +281,11 @@ window.__auraDispose = function() {
       visCtx.restore();
     }
 
-    // 2. Interactive Desktop Cursor Effects Layer
+    // 2. Interactive Desktop Cursor Effects Layer (tracks live mouseTarget so it works over video, image, AND shader wallpapers!)
     var cFx = clkCfg.CursorEffect || 'none';
     if (cFx !== 'none') {
-      var mx = (window.__aura.mouse.x || 0.5) * W;
-      var my = (window.__aura.mouse.y || 0.5) * H;
+      var mx = (window.__aura.mouseTarget ? window.__aura.mouseTarget.x : (window.__aura.mouse.x || 0.5)) * W;
+      var my = (window.__aura.mouseTarget ? window.__aura.mouseTarget.y : (window.__aura.mouse.y || 0.5)) * H;
       var cCol = clkCfg.CursorColor || '#38bdf8';
       while (pendingClicks.length > 0) {
         var pc = pendingClicks.shift();
