@@ -1055,89 +1055,55 @@ namespace AuraWall
             int w = ClientSize.Width;
             int h = ClientSize.Height;
             int cx = w / 2;
-            int cy = h / 2 - 20;
+            int cy = h / 2;
 
-            // Deep obsidian radial background matching HTML #bootSplash (#03050c)
-            using (SolidBrush bg = new SolidBrush(Color.FromArgb(3, 5, 12)))
+            // Deep obsidian void matching HTML Optical Horizon Aperture (#02040a)
+            using (SolidBrush bg = new SolidBrush(Color.FromArgb(2, 4, 10)))
                 g.FillRectangle(bg, 0, 0, w, h);
 
-            int glowR = 220;
+            // Subtle ambient radial halo at horizon center
+            int glowW = Math.Max(320, (int)(w * 0.42f));
+            int glowH = 140;
             using (GraphicsPath gp = new GraphicsPath())
             {
-                gp.AddEllipse(cx - glowR, cy - glowR, glowR * 2, glowR * 2);
+                gp.AddEllipse(cx - glowW / 2, cy - glowH / 2, glowW, glowH);
                 using (PathGradientBrush pgb = new PathGradientBrush(gp))
                 {
-                    int alpha = 26 + (int)(Math.Sin(_pulse) * 10);
-                    pgb.CenterColor = Color.FromArgb(Math.Max(10, alpha), 56, 189, 248);
+                    int alpha = 28 + (int)(Math.Sin(_pulse) * 10);
+                    pgb.CenterColor = Color.FromArgb(Math.Max(12, alpha), 56, 189, 248);
                     pgb.SurroundColors = new Color[] { Color.Transparent };
                     g.FillPath(pgb, gp);
                 }
             }
 
-            // Outer rotating ice-cyan arc (unified monochrome palette)
-            int r1 = 56;
-            using (Pen p1 = new Pen(Color.FromArgb(220, 56, 189, 248), 2.8f))
+            // Expanding optical horizon laser line
+            int lineW = Math.Max(80, (int)(Math.Min(w * 0.52f, 520f) * Math.Min(1f, _displayProgress * 1.15f + 0.15f)));
+            int lineX = cx - lineW / 2;
+            using (LinearGradientBrush hBrush = new LinearGradientBrush(
+                new Rectangle(lineX, cy - 1, lineW, 2),
+                Color.Transparent, Color.Transparent, 0f))
             {
-                p1.StartCap = LineCap.Round;
-                p1.EndCap = LineCap.Round;
-                g.DrawArc(p1, cx - r1, cy - r1, r1 * 2, r1 * 2, _angle, 115f);
+                ColorBlend cb = new ColorBlend();
+                cb.Colors = new Color[] { Color.Transparent, Color.FromArgb(220, 56, 189, 248), Color.FromArgb(255, 224, 242, 254), Color.FromArgb(220, 56, 189, 248), Color.Transparent };
+                cb.Positions = new float[] { 0f, 0.28f, 0.5f, 0.72f, 1f };
+                hBrush.InterpolationColors = cb;
+                g.FillRectangle(hBrush, lineX, cy - 1, lineW, 2);
             }
 
-            // Inner counter-rotating ice-silver arc
-            int r2 = 44;
-            using (Pen p2 = new Pen(Color.FromArgb(165, 224, 242, 254), 2.0f))
-            {
-                p2.StartCap = LineCap.Round;
-                p2.EndCap = LineCap.Round;
-                g.DrawArc(p2, cx - r2, cy - r2, r2 * 2, r2 * 2, -_angle * 1.4f, 140f);
-            }
-
-            // Stylized neon 'A' emblem in center
-            using (Pen aPen = new Pen(Color.FromArgb(240, 224, 242, 254), 3.2f))
-            {
-                aPen.StartCap = LineCap.Round;
-                aPen.EndCap = LineCap.Round;
-                aPen.LineJoin = LineJoin.Round;
-                PointF[] pts = new PointF[]
-                {
-                    new PointF(cx - 16, cy + 16),
-                    new PointF(cx, cy - 18),
-                    new PointF(cx + 16, cy + 16)
-                };
-                g.DrawLines(aPen, pts);
-            }
-            using (SolidBrush dot = new SolidBrush(Color.FromArgb(255, 56, 189, 248)))
-                g.FillEllipse(dot, cx - 4, cy + 4, 8, 8);
-
-            // Title
-            using (Font fTitle = new Font("Segoe UI", 16f, FontStyle.Bold))
-            using (SolidBrush bTitle = new SolidBrush(Color.FromArgb(240, 248, 250, 252)))
+            // Minimal wordmark above horizon
+            using (Font fTitle = new Font("Segoe UI", 17f, FontStyle.Bold))
+            using (SolidBrush bTitle = new SolidBrush(Color.FromArgb(238, 241, 245, 249)))
             using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center })
             {
-                g.DrawString("A U R A W A L L", fTitle, bTitle, cx, cy + 78, sf);
+                g.DrawString("A U R A W A L L", fTitle, bTitle, cx, cy - 42, sf);
             }
 
-            // Sleek HUD progress line
-            int barW = 240, barH = 3;
-            int barX = cx - barW / 2, barY = cy + 116;
-            using (SolidBrush track = new SolidBrush(Color.FromArgb(28, 255, 255, 255)))
-                g.FillRectangle(track, barX, barY, barW, barH);
-
-            int fillW = Math.Max(8, (int)(barW * _displayProgress));
-            using (LinearGradientBrush fill = new LinearGradientBrush(
-                new Rectangle(barX, barY, barW, barH),
-                Color.FromArgb(255, 224, 242, 254),
-                Color.FromArgb(255, 56, 189, 248), 0f))
-            {
-                g.FillRectangle(fill, barX, barY, fillW, barH);
-            }
-
-            // Status subtitle
+            // Minimal HUD telemetry below horizon
             using (Font fSub = new Font("Consolas", 9.5f))
-            using (SolidBrush bSub = new SolidBrush(Color.FromArgb(160, 148, 163, 184)))
+            using (SolidBrush bSub = new SolidBrush(Color.FromArgb(165, 56, 189, 248)))
             using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center })
             {
-                g.DrawString(_status, fSub, bSub, cx, barY + 14, sf);
+                g.DrawString(_status.ToUpperInvariant(), fSub, bSub, cx, cy + 16, sf);
             }
         }
     }
