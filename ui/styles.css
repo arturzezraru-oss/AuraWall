@@ -225,11 +225,15 @@ body.peeking .peek-indicator {
 .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .brand-logo {
   position: relative;
-  width: 40px; height: 40px; border-radius: 13px;
-  background: var(--grad-prism);
+  width: 40px; height: 40px; border-radius: 11px;
+  background:
+    radial-gradient(circle at 26% 20%, rgba(56, 189, 248, 0.42), transparent 60%),
+    radial-gradient(circle at 78% 82%, rgba(99, 102, 241, 0.30), transparent 58%),
+    linear-gradient(135deg, #132342 0%, #081022 46%, #03060f 100%);
+  border: 1px solid rgba(186, 230, 253, 0.32);
   display: flex; align-items: center; justify-content: center;
-  font-weight: 900; font-size: 19px; color: #040710;
-  box-shadow: 0 0 28px rgba(34, 243, 255, 0.42), inset 0 1px 1px rgba(255,255,255,0.6);
+  box-shadow: 0 6px 20px rgba(2, 6, 23, 0.65), 0 0 18px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  overflow: hidden;
 }
 .brand-title {
   font-weight: 800; font-size: 15px; letter-spacing: 1.8px;

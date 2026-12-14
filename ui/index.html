@@ -63,10 +63,15 @@
     <header class="topbar glass-surface">
       <div class="brand">
         <div class="brand-logo">
-          <svg viewBox="0 0 1024 1024" width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;position:relative;z-index:1;">
-            <path d="M 454 226 C 476 182 548 182 570 226 L 376 742 C 362 778 328 796 290 796 L 246 796 C 214 796 196 764 210 734 Z" fill="#0ea5e9"/>
-            <path d="M 352 606 C 446 566 578 566 672 606 C 692 616 694 646 674 656 C 580 622 444 622 350 656 C 330 646 332 616 352 606 Z" fill="#e0f2fe"/>
-            <path d="M 454 226 C 476 182 548 182 570 226 L 814 734 C 828 764 810 796 778 796 L 732 796 C 694 796 660 778 646 742 L 456 322 C 442 292 440 254 454 226 Z" fill="#ffffff"/>
+          <svg viewBox="0 0 1024 1024" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;position:relative;z-index:1;filter:drop-shadow(0 2px 6px rgba(2,6,23,0.75));">
+            <defs>
+              <linearGradient id="tbLeft" x1="230" y1="785" x2="530" y2="215" gradientUnits="userSpaceOnUse"><stop stop-color="#0369a1"/><stop offset="0.5" stop-color="#0ea5e9"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
+              <linearGradient id="tbRight" x1="480" y1="205" x2="770" y2="785" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="0.28" stop-color="#e0f2fe"/><stop offset="0.66" stop-color="#38bdf8"/><stop offset="1" stop-color="#0284c7"/></linearGradient>
+              <linearGradient id="tbWave" x1="340" y1="612" x2="684" y2="612" gradientUnits="userSpaceOnUse"><stop stop-color="#0ea5e9"/><stop offset="0.5" stop-color="#ffffff"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
+            </defs>
+            <path d="M 454 226 C 476 182 548 182 570 226 L 376 742 C 362 778 328 796 290 796 L 246 796 C 214 796 196 764 210 734 Z" fill="url(#tbLeft)"/>
+            <path d="M 352 606 C 446 566 578 566 672 606 C 692 616 694 646 674 656 C 580 622 444 622 350 656 C 330 646 332 616 352 606 Z" fill="url(#tbWave)"/>
+            <path d="M 454 226 C 476 182 548 182 570 226 L 814 734 C 828 764 810 796 778 796 L 732 796 C 694 796 660 778 646 742 L 456 322 C 442 292 440 254 454 226 Z" fill="url(#tbRight)"/>
           </svg>
           <div class="logo-ring"></div>
         </div>
