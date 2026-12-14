@@ -268,11 +268,13 @@ namespace AuraWall
             ApplyAutostart(State.Settings.StartWithWindows);
         }
 
+        private DateTime _engineStartUtc = DateTime.UtcNow;
         private DateTime _lastDisplayChangeUtc = DateTime.MinValue;
         private void SystemEvents_DisplaySettingsChanged(object sender, EventArgs e)
         {
             try
             {
+                if ((DateTime.UtcNow - _engineStartUtc).TotalSeconds < 5.0) return;
                 if ((DateTime.UtcNow - _lastDisplayChangeUtc).TotalSeconds < 2.5) return;
                 _lastDisplayChangeUtc = DateTime.UtcNow;
                 if (Hosts.Count > 0 && Hosts[0] != null && !Hosts[0].IsDisposed)
@@ -1391,10 +1393,9 @@ namespace AuraWall
                         };
                         if (wp.Type == "video" || wp.Type == "image")
                         {
-                            string dir = Path.GetDirectoryName(wp.EntryPath);
-                            wv.CoreWebView2.SetVirtualHostNameToFolderMapping("aurawall.media", dir, CoreWebView2HostResourceAccessKind.Allow);
-                            string url = "https://aurawall.media/" + Uri.EscapeDataString(Path.GetFileName(wp.EntryPath));
-                            wv.CoreWebView2.NavigateToString(PresetGenerator.GenerateMediaWrapperHtml(url, wp.Type == "video"));
+                            string cacheFile = Path.Combine(ConfigStore.DataDir, "cinema_media.html");
+                            File.WriteAllText(cacheFile, PresetGenerator.GenerateMediaWrapperHtml(new Uri(wp.EntryPath).AbsoluteUri, wp.Type == "video"), Encoding.UTF8);
+                            wv.CoreWebView2.Navigate(new Uri(cacheFile).AbsoluteUri + "?t=" + DateTime.UtcNow.Ticks);
                         }
                         else if (wp.Type == "url")
                         {
@@ -1402,7 +1403,7 @@ namespace AuraWall
                         }
                         else if (File.Exists(wp.EntryPath))
                         {
-                            wv.CoreWebView2.Navigate(new Uri(wp.EntryPath).AbsoluteUri);
+                            wv.CoreWebView2.NavigateToString(File.ReadAllText(wp.EntryPath, Encoding.UTF8));
                         }
                     }
                     catch { CloseIdleCinema(); }

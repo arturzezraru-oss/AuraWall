@@ -306,23 +306,11 @@ namespace AuraWall
                 {
                     if (File.Exists(item.EntryPath))
                     {
-                        string mediaDir = Path.GetDirectoryName(item.EntryPath);
-                        string fileName = Path.GetFileName(item.EntryPath);
-                        string mediaUri;
-                        if (!string.IsNullOrEmpty(mediaDir) && Directory.Exists(mediaDir))
-                        {
-                            _webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                                "aurawall.media",
-                                mediaDir,
-                                CoreWebView2HostResourceAccessKind.Allow);
-                            mediaUri = "https://aurawall.media/" + Uri.EscapeDataString(fileName);
-                        }
-                        else
-                        {
-                            mediaUri = new Uri(item.EntryPath).AbsoluteUri;
-                        }
+                        string mediaUri = new Uri(item.EntryPath).AbsoluteUri;
                         string html = PresetGenerator.GenerateMediaWrapperHtml(mediaUri, item.Type == "video");
-                        _webView.CoreWebView2.NavigateToString(html);
+                        string cacheFile = Path.Combine(ConfigStore.DataDir, "media_host_" + MonitorIndex + ".html");
+                        File.WriteAllText(cacheFile, html, Encoding.UTF8);
+                        _webView.CoreWebView2.Navigate(new Uri(cacheFile).AbsoluteUri + "?t=" + DateTime.UtcNow.Ticks);
                     }
                     else
                     {
@@ -332,21 +320,9 @@ namespace AuraWall
                 }
                 else if (!string.IsNullOrEmpty(item.EntryPath) && File.Exists(item.EntryPath))
                 {
-                    // Serve built-in presets & scenes via Virtual Host HTTPS (avoids WebView2 NavigateToString -> file:/// navigation blocks!)
-                    string sceneDir = Path.GetDirectoryName(item.EntryPath);
-                    string sceneFile = Path.GetFileName(item.EntryPath);
-                    if (!string.IsNullOrEmpty(sceneDir) && Directory.Exists(sceneDir))
-                    {
-                        _webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                            "aurawall.scene",
-                            sceneDir,
-                            CoreWebView2HostResourceAccessKind.Allow);
-                        _webView.CoreWebView2.Navigate("https://aurawall.scene/" + Uri.EscapeDataString(sceneFile) + "?t=" + DateTime.UtcNow.Ticks);
-                    }
-                    else
-                    {
-                        _webView.CoreWebView2.NavigateToString(File.ReadAllText(item.EntryPath, Encoding.UTF8));
-                    }
+                    // Instant, zero-network, zero-origin-block load for all built-in presets & HTML scenes!
+                    string sceneHtml = File.ReadAllText(item.EntryPath, Encoding.UTF8);
+                    _webView.CoreWebView2.NavigateToString(sceneHtml);
                 }
                 else
                 {
