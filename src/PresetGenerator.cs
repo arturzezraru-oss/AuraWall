@@ -194,7 +194,7 @@ window.__auraDispose = function() {
     if (visCv || !document.body) return;
     visCv = document.createElement('canvas');
     visCv.id = '__auraGlobalVis';
-    visCv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:9998;pointer-events:none;display:none;';
+    visCv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:9998;pointer-events:none;display:none;background:transparent !important;';
     document.body.appendChild(visCv);
     visCtx = visCv.getContext('2d');
     var resizeVis = function(){ if (visCv) { visCv.width = innerWidth; visCv.height = innerHeight; } };
