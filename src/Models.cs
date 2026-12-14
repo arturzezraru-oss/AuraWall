@@ -96,6 +96,10 @@ namespace AuraWall
         public int NowPlayingOpacity { get; set; } // 30..100
         public bool NowPlayingShowEq { get; set; }
         public bool NowPlayingShowSource { get; set; }
+        public string NowPlayingTextColor { get; set; }
+        public string NowPlayingAccentColor { get; set; }
+        public double NowPlayingX { get; set; } // -1 = preset, 0..100 = free %
+        public double NowPlayingY { get; set; }
         public bool WeatherEnabled { get; set; }
         public string WeatherCity { get; set; }
         public string WeatherPosition { get; set; } // "top-left", "top-right", "bottom-left", "bottom-right", "top-center"
@@ -104,6 +108,10 @@ namespace AuraWall
         public int WeatherScale { get; set; } // 75..150
         public int WeatherOpacity { get; set; } // 30..100
         public bool WeatherShowDetails { get; set; } // wind + humidity
+        public string WeatherTextColor { get; set; }
+        public string WeatherAccentColor { get; set; }
+        public double WeatherX { get; set; } // -1 = preset, 0..100 = free %
+        public double WeatherY { get; set; }
 
         public ClockSettings()
         {
@@ -141,6 +149,10 @@ namespace AuraWall
             NowPlayingOpacity = 92;
             NowPlayingShowEq = true;
             NowPlayingShowSource = true;
+            NowPlayingTextColor = "#f1f5f9";
+            NowPlayingAccentColor = "#38bdf8";
+            NowPlayingX = -1;
+            NowPlayingY = -1;
             WeatherEnabled = false;
             WeatherCity = "";
             WeatherPosition = "top-left";
@@ -149,6 +161,10 @@ namespace AuraWall
             WeatherScale = 100;
             WeatherOpacity = 92;
             WeatherShowDetails = true;
+            WeatherTextColor = "#e0f2fe";
+            WeatherAccentColor = "#38bdf8";
+            WeatherX = -1;
+            WeatherY = -1;
         }
     }
 

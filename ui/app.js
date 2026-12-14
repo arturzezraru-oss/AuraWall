@@ -671,6 +671,10 @@
       NowPlayingOpacity: parseInt((document.getElementById('npOpacity') && document.getElementById('npOpacity').value) || '92', 10) || 92,
       NowPlayingShowEq: !(document.getElementById('npShowEq') && !document.getElementById('npShowEq').checked),
       NowPlayingShowSource: !(document.getElementById('npShowSource') && !document.getElementById('npShowSource').checked),
+      NowPlayingTextColor: (document.getElementById('npTextColor') && document.getElementById('npTextColor').value) || '#f1f5f9',
+      NowPlayingAccentColor: (document.getElementById('npAccentColor') && document.getElementById('npAccentColor').value) || '#38bdf8',
+      NowPlayingX: parseFloat((document.getElementById('npX') && document.getElementById('npX').value) || '-1'),
+      NowPlayingY: parseFloat((document.getElementById('npY') && document.getElementById('npY').value) || '-1'),
       WeatherEnabled: !!(document.getElementById('wthEnabled') && document.getElementById('wthEnabled').checked),
       WeatherCity: (document.getElementById('wthCity') && document.getElementById('wthCity').value) || '',
       WeatherPosition: (document.getElementById('wthPosition') && document.getElementById('wthPosition').value) || 'top-left',
@@ -678,7 +682,11 @@
       WeatherUnit: (document.getElementById('wthUnit') && document.getElementById('wthUnit').value) || 'C',
       WeatherScale: parseInt((document.getElementById('wthScale') && document.getElementById('wthScale').value) || '100', 10) || 100,
       WeatherOpacity: parseInt((document.getElementById('wthOpacity') && document.getElementById('wthOpacity').value) || '92', 10) || 92,
-      WeatherShowDetails: !(document.getElementById('wthShowDetails') && !document.getElementById('wthShowDetails').checked)
+      WeatherShowDetails: !(document.getElementById('wthShowDetails') && !document.getElementById('wthShowDetails').checked),
+      WeatherTextColor: (document.getElementById('wthTextColor') && document.getElementById('wthTextColor').value) || '#e0f2fe',
+      WeatherAccentColor: (document.getElementById('wthAccentColor') && document.getElementById('wthAccentColor').value) || '#38bdf8',
+      WeatherX: parseFloat((document.getElementById('wthX') && document.getElementById('wthX').value) || '-1'),
+      WeatherY: parseFloat((document.getElementById('wthY') && document.getElementById('wthY').value) || '-1')
     };
   }
 
@@ -693,6 +701,10 @@
     var npo = document.getElementById('npOpacityVal'); if (npo) npo.textContent = (c.NowPlayingOpacity || 92) + '%';
     var ws = document.getElementById('wthScaleVal'); if (ws) ws.textContent = (c.WeatherScale || 100) + '%';
     var wo = document.getElementById('wthOpacityVal'); if (wo) wo.textContent = (c.WeatherOpacity || 92) + '%';
+    var npx = document.getElementById('npXVal'); if (npx) npx.textContent = (c.NowPlayingX >= 0 ? Math.round(c.NowPlayingX) + '%' : 'Авто');
+    var npy = document.getElementById('npYVal'); if (npy) npy.textContent = (c.NowPlayingY >= 0 ? Math.round(c.NowPlayingY) + '%' : 'Авто');
+    var wx = document.getElementById('wthXVal'); if (wx) wx.textContent = (c.WeatherX >= 0 ? Math.round(c.WeatherX) + '%' : 'Авто');
+    var wy = document.getElementById('wthYVal'); if (wy) wy.textContent = (c.WeatherY >= 0 ? Math.round(c.WeatherY) + '%' : 'Авто');
 
     var box = document.getElementById('clockPreviewInner');
     var tEl = document.getElementById('clkPrevTime');
@@ -727,11 +739,18 @@
     tEl.textContent = p2(h) + ':' + p2(now.getMinutes()) + (c.ShowSeconds ? ':' + p2(now.getSeconds()) : '') + suf;
   }
 
-  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'clkShowGreeting', 'clkCustomGreeting', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity', 'curEffect', 'curColor', 'sysHudEnabled', 'sysHudPos', 'dimStrength', 'dimAutoNight', 'dimWarmFilter', 'npEnabled', 'npPosition', 'npStyle', 'npScale', 'npOpacity', 'npShowEq', 'npShowSource', 'wthEnabled', 'wthCity', 'wthPosition', 'wthStyle', 'wthUnit', 'wthScale', 'wthOpacity', 'wthShowDetails'].forEach(function (id) {
+  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'clkShowGreeting', 'clkCustomGreeting', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity', 'curEffect', 'curColor', 'sysHudEnabled', 'sysHudPos', 'dimStrength', 'dimAutoNight', 'dimWarmFilter', 'npEnabled', 'npPosition', 'npStyle', 'npScale', 'npOpacity', 'npShowEq', 'npShowSource', 'npTextColor', 'npAccentColor', 'npX', 'npY', 'wthEnabled', 'wthCity', 'wthPosition', 'wthStyle', 'wthUnit', 'wthScale', 'wthOpacity', 'wthShowDetails', 'wthTextColor', 'wthAccentColor', 'wthX', 'wthY'].forEach(function (id) {
     var el = document.getElementById(id);
     if (!el) return;
     var evt = (el.type === 'range' || el.type === 'color' || el.type === 'text') ? 'input' : 'change';
     el.addEventListener(evt, function () {
+      if (id === 'npPosition') {
+        var nxEl = document.getElementById('npX'); if (nxEl) nxEl.value = '-1';
+        var nyEl = document.getElementById('npY'); if (nyEl) nyEl.value = '-1';
+      } else if (id === 'wthPosition') {
+        var wxEl = document.getElementById('wthX'); if (wxEl) wxEl.value = '-1';
+        var wyEl = document.getElementById('wthY'); if (wyEl) wyEl.value = '-1';
+      }
       var cfg = readClockForm();
       updateClockPreviewDom(cfg);
       if (appState && appState.Settings) appState.Settings.Clock = cfg;
@@ -1300,6 +1319,10 @@
     if (document.getElementById('npOpacity')) document.getElementById('npOpacity').value = c.NowPlayingOpacity !== undefined ? c.NowPlayingOpacity : 92;
     if (document.getElementById('npShowEq')) document.getElementById('npShowEq').checked = c.NowPlayingShowEq !== false;
     if (document.getElementById('npShowSource')) document.getElementById('npShowSource').checked = c.NowPlayingShowSource !== false;
+    if (document.getElementById('npTextColor')) document.getElementById('npTextColor').value = c.NowPlayingTextColor || '#f1f5f9';
+    if (document.getElementById('npAccentColor')) document.getElementById('npAccentColor').value = c.NowPlayingAccentColor || '#38bdf8';
+    if (document.getElementById('npX')) document.getElementById('npX').value = c.NowPlayingX !== undefined ? c.NowPlayingX : -1;
+    if (document.getElementById('npY')) document.getElementById('npY').value = c.NowPlayingY !== undefined ? c.NowPlayingY : -1;
     if (document.getElementById('wthEnabled')) document.getElementById('wthEnabled').checked = !!c.WeatherEnabled;
     if (document.getElementById('wthCity')) document.getElementById('wthCity').value = c.WeatherCity || '';
     if (document.getElementById('wthPosition')) document.getElementById('wthPosition').value = c.WeatherPosition || 'top-left';
@@ -1308,6 +1331,10 @@
     if (document.getElementById('wthScale')) document.getElementById('wthScale').value = c.WeatherScale || 100;
     if (document.getElementById('wthOpacity')) document.getElementById('wthOpacity').value = c.WeatherOpacity !== undefined ? c.WeatherOpacity : 92;
     if (document.getElementById('wthShowDetails')) document.getElementById('wthShowDetails').checked = c.WeatherShowDetails !== false;
+    if (document.getElementById('wthTextColor')) document.getElementById('wthTextColor').value = c.WeatherTextColor || '#e0f2fe';
+    if (document.getElementById('wthAccentColor')) document.getElementById('wthAccentColor').value = c.WeatherAccentColor || '#38bdf8';
+    if (document.getElementById('wthX')) document.getElementById('wthX').value = c.WeatherX !== undefined ? c.WeatherX : -1;
+    if (document.getElementById('wthY')) document.getElementById('wthY').value = c.WeatherY !== undefined ? c.WeatherY : -1;
     updateClockPreviewDom(readClockForm());
   }
 

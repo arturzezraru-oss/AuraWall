@@ -16,6 +16,7 @@ namespace AuraWall
         public Screen TargetScreen { get; private set; }
         public int MonitorIndex { get; private set; }
         public WallpaperItem CurrentWallpaper { get; private set; }
+        public event Action<string, double, double> OnWidgetAction;
 
         private WebView2 _webView;
         private bool _isReady;
@@ -105,6 +106,30 @@ namespace AuraWall
                 _webView.CoreWebView2.Settings.IsZoomControlEnabled = false;
 
                 await RegisterTransitionScriptAsync(_transitionStyle);
+
+                _webView.CoreWebView2.WebMessageReceived += delegate(object s, CoreWebView2WebMessageReceivedEventArgs args)
+                {
+                    try
+                    {
+                        string raw = args.TryGetWebMessageAsString();
+                        if (string.IsNullOrEmpty(raw) || OnWidgetAction == null) return;
+                        if (raw == "mediaPrev" || raw == "mediaPlayPause" || raw == "mediaNext")
+                        {
+                            OnWidgetAction(raw, 0, 0);
+                        }
+                        else if (raw.StartsWith("moveWidget:"))
+                        {
+                            string[] parts = raw.Split(':');
+                            if (parts.Length == 4)
+                            {
+                                double px = double.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture);
+                                double py = double.Parse(parts[3], System.Globalization.CultureInfo.InvariantCulture);
+                                OnWidgetAction("move:" + parts[1], px, py);
+                            }
+                        }
+                    }
+                    catch { }
+                };
 
                 _webView.CoreWebView2.NavigationCompleted += CoreWebView2_NavigationCompleted;
                 _webView.CoreWebView2.ProcessFailed += delegate(object s, CoreWebView2ProcessFailedEventArgs args)

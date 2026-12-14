@@ -466,7 +466,24 @@
                 <label>Прозрачность: <span class="param-val" id="npOpacityVal">92%</span></label>
                 <input type="range" id="npOpacity" min="30" max="100" step="5" value="92" />
               </div>
+              <div class="form-group">
+                <label>Цвет текста</label>
+                <input type="color" id="npTextColor" value="#f1f5f9" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
+              </div>
+              <div class="form-group">
+                <label>Цвет акцента / рамки</label>
+                <input type="color" id="npAccentColor" value="#38bdf8" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
+              </div>
+              <div class="form-group">
+                <label>Свободная позиция X: <span class="param-val" id="npXVal">Авто</span></label>
+                <input type="range" id="npX" min="-1" max="95" step="1" value="-1" />
+              </div>
+              <div class="form-group">
+                <label>Свободная позиция Y: <span class="param-val" id="npYVal">Авто</span></label>
+                <input type="range" id="npY" min="-1" max="92" step="1" value="-1" />
+              </div>
             </div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Совет: вы также можете просто зажать виджет мышкой прямо на рабочем столе и перетащить его куда угодно, а кнопки ⏮ ⏯ ⏭ работают прямо на виджете!</div>
 
             <hr class="sep" />
             <h3 style="margin-bottom:10px;">Живая погода на рабочем столе (Weather HUD)</h3>
@@ -512,6 +529,22 @@
               <div class="form-group">
                 <label>Прозрачность: <span class="param-val" id="wthOpacityVal">92%</span></label>
                 <input type="range" id="wthOpacity" min="30" max="100" step="5" value="92" />
+              </div>
+              <div class="form-group">
+                <label>Цвет текста погоды</label>
+                <input type="color" id="wthTextColor" value="#e0f2fe" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
+              </div>
+              <div class="form-group">
+                <label>Цвет акцента / рамки</label>
+                <input type="color" id="wthAccentColor" value="#38bdf8" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
+              </div>
+              <div class="form-group">
+                <label>Свободная позиция X: <span class="param-val" id="wthXVal">Авто</span></label>
+                <input type="range" id="wthX" min="-1" max="95" step="1" value="-1" />
+              </div>
+              <div class="form-group">
+                <label>Свободная позиция Y: <span class="param-val" id="wthYVal">Авто</span></label>
+                <input type="range" id="wthY" min="-1" max="92" step="1" value="-1" />
               </div>
             </div>
           </div>

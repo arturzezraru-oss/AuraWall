@@ -449,15 +449,24 @@ window.__auraDispose = function() {
       : ('rgba(2, 4, 10, ' + op.toFixed(2) + ')');
   }
 
-  // Universal Now Playing & Live Weather Glass HUD Widgets (with full layout/style/scale settings)
+  // Universal Now Playing & Live Weather Glass HUD Widgets (interactive buttons + free drag + custom colors)
   var npEl = null, npTrackEl = null, npSrcEl = null, npEqEl = null, npHeaderEl = null;
+  var npBtnPrev = null, npBtnPlay = null, npBtnNext = null;
   var wthEl = null, wthMainEl = null, wthSubEl = null;
   var lastMwData = null;
+  var dragState = { target: null, offX: 0, offY: 0, wasDown: false, lastClickMs: 0 };
 
-  function placeWidget(el, pos, scalePct) {
+  function placeWidget(el, pos, scalePct, freeX, freeY) {
     if (!el) return;
     var sc = Math.max(0.65, Math.min(1.6, (scalePct || 100) / 100));
     el.style.top = 'auto'; el.style.bottom = 'auto'; el.style.left = 'auto'; el.style.right = 'auto';
+    if (freeX !== undefined && freeY !== undefined && freeX >= 0 && freeY >= 0) {
+      el.style.left = freeX + '%';
+      el.style.top = freeY + '%';
+      el.style.transformOrigin = 'top left';
+      el.style.transform = 'scale(' + sc + ')';
+      return;
+    }
     if (pos === 'top-left') { el.style.top = '28px'; el.style.left = '28px'; el.style.transformOrigin = 'top left'; el.style.transform = 'scale(' + sc + ')'; }
     else if (pos === 'top-right') { el.style.top = '28px'; el.style.right = '28px'; el.style.transformOrigin = 'top right'; el.style.transform = 'scale(' + sc + ')'; }
     else if (pos === 'top-center') { el.style.top = '28px'; el.style.left = '50%'; el.style.transformOrigin = 'top center'; el.style.transform = 'translateX(-50%) scale(' + sc + ')'; }
@@ -471,37 +480,132 @@ window.__auraDispose = function() {
     if (!document.getElementById('__awWidgetAnimCss')) {
       var ws = document.createElement('style');
       ws.id = '__awWidgetAnimCss';
-      ws.textContent = '@keyframes __awNpEq{0%{transform:scaleY(0.25);}100%{transform:scaleY(1);}}.__awNpEq{display:inline-flex;align-items:flex-end;gap:2px;height:12px;}.__awNpEq i{width:2.5px;height:12px;border-radius:2px;background:#38bdf8;display:block;transform-origin:bottom;animation:__awNpEq 0.55s ease-in-out infinite alternate;}.__awNpEq i:nth-child(2){animation-delay:0.18s;background:#e0f2fe;}.__awNpEq i:nth-child(3){animation-delay:0.34s;}';
+      ws.textContent =
+        '@keyframes __awNpEq{0%{transform:scaleY(0.25);}100%{transform:scaleY(1);}}' +
+        '.__awNpEq{display:inline-flex;align-items:flex-end;gap:2px;height:12px;}' +
+        '.__awNpEq i{width:2.5px;height:12px;border-radius:2px;background:var(--aw-np-acc,#38bdf8);display:block;transform-origin:bottom;animation:__awNpEq 0.55s ease-in-out infinite alternate;}' +
+        '.__awNpEq i:nth-child(2){animation-delay:0.18s;opacity:0.75;}.__awNpEq i:nth-child(3){animation-delay:0.34s;}' +
+        '.__awMbtn{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:inherit;transition:transform 140ms ease,background 140ms ease,border-color 140ms ease;}' +
+        '.__awMbtn.hov{transform:scale(1.16);background:rgba(255,255,255,0.18);border-color:var(--aw-np-acc,#38bdf8);}';
       document.head.appendChild(ws);
     }
     if (!npEl) {
       npEl = document.createElement('div');
       npEl.id = '__auraNowPlaying';
-      npEl.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;display:none;max-width:360px;font-family:Segoe UI,sans-serif;color:#f1f5f9;transition:all 260ms ease;';
+      npEl.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;display:none;min-width:250px;max-width:390px;font-family:Segoe UI,sans-serif;color:#f1f5f9;transition:opacity 240ms ease,box-shadow 200ms ease;';
       npEl.innerHTML =
-        '<div id=""__awNpHdr"" style=""display:flex;align-items:center;gap:8px;margin-bottom:4px;"">' +
-          '<span id=""__awNpEq"" class=""__awNpEq""><i></i><i></i><i></i></span>' +
-          '<span id=""__awNpSrc"" style=""font-family:Cascadia Mono,Consolas,monospace;font-size:9.5px;letter-spacing:1.6px;color:#38bdf8;"">NOW PLAYING</span>' +
-        '</div>' +
-        '<div id=""__awNpTrack"" style=""font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;""></div>';
+        '<div style=""display:flex;align-items:center;justify-content:space-between;gap:14px;"">' +
+          '<div style=""min-width:0;flex:1;"">' +
+            '<div id=""__awNpHdr"" style=""display:flex;align-items:center;gap:8px;margin-bottom:4px;"">' +
+              '<span id=""__awNpEq"" class=""__awNpEq""><i></i><i></i><i></i></span>' +
+              '<span id=""__awNpSrc"" style=""font-family:Cascadia Mono,Consolas,monospace;font-size:9.5px;letter-spacing:1.6px;color:#38bdf8;"">NOW PLAYING</span>' +
+            '</div>' +
+            '<div id=""__awNpTrack"" style=""font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;""></div>' +
+          '</div>' +
+          '<div style=""display:flex;align-items:center;gap:5px;flex-shrink:0;"">' +
+            '<span id=""__awBtnPrev"" class=""__awMbtn""><svg width=""12"" height=""12"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2.2"" stroke-linecap=""round"" stroke-linejoin=""round""><polygon points=""19 20 9 12 19 4 19 20""/><line x1=""5"" y1=""19"" x2=""5"" y2=""5""/></svg></span>' +
+            '<span id=""__awBtnPlay"" class=""__awMbtn""><svg width=""12"" height=""12"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2.2"" stroke-linecap=""round"" stroke-linejoin=""round""><polygon points=""4 5 13 12 4 19 4 5""/><line x1=""17"" y1=""5"" x2=""17"" y2=""19""/><line x1=""21"" y1=""5"" x2=""21"" y2=""19""/></svg></span>' +
+            '<span id=""__awBtnNext"" class=""__awMbtn""><svg width=""12"" height=""12"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2.2"" stroke-linecap=""round"" stroke-linejoin=""round""><polygon points=""5 4 15 12 5 20 5 4""/><line x1=""19"" y1=""5"" x2=""19"" y2=""19""/></svg></span>' +
+          '</div>' +
+        '</div>';
       document.body.appendChild(npEl);
       npTrackEl = document.getElementById('__awNpTrack');
       npSrcEl = document.getElementById('__awNpSrc');
       npEqEl = document.getElementById('__awNpEq');
       npHeaderEl = document.getElementById('__awNpHdr');
+      npBtnPrev = document.getElementById('__awBtnPrev');
+      npBtnPlay = document.getElementById('__awBtnPlay');
+      npBtnNext = document.getElementById('__awBtnNext');
     }
     if (!wthEl) {
       wthEl = document.createElement('div');
       wthEl.id = '__auraWeather';
-      wthEl.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;display:none;font-family:Cascadia Mono,Consolas,Segoe UI,monospace;color:#e0f2fe;transition:all 260ms ease;';
+      wthEl.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;display:none;font-family:Cascadia Mono,Consolas,Segoe UI,monospace;color:#e0f2fe;transition:opacity 240ms ease,box-shadow 200ms ease;';
       wthEl.innerHTML =
         '<div id=""__awWthMain"" style=""font-size:12px;font-weight:600;letter-spacing:0.6px;""></div>' +
-        '<div id=""__awWthSub"" style=""font-size:10px;color:#94a3b8;margin-top:4px;display:none;""></div>';
+        '<div id=""__awWthSub"" style=""font-size:10px;opacity:0.78;margin-top:4px;display:none;""></div>';
       document.body.appendChild(wthEl);
       wthMainEl = document.getElementById('__awWthMain');
       wthSubEl = document.getElementById('__awWthSub');
     }
   }
+
+  function hitEl(el, px, py) {
+    if (!el || el.style.display === 'none') return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && px >= r.left && px <= r.right && py >= r.top && py <= r.bottom;
+  }
+
+  function handleDesktopWidgetsMouse(nx, ny, down) {
+    var px = nx * window.innerWidth;
+    var py = ny * window.innerHeight;
+    var justDown = down && !dragState.wasDown;
+    var justUp = !down && dragState.wasDown;
+    dragState.wasDown = down;
+
+    // 1. Hover states for media buttons on desktop widget
+    if (npEl && npEl.style.display !== 'none') {
+      var hPrev = hitEl(npBtnPrev, px, py);
+      var hPlay = hitEl(npBtnPlay, px, py);
+      var hNext = hitEl(npBtnNext, px, py);
+      if (npBtnPrev) npBtnPrev.classList.toggle('hov', hPrev);
+      if (npBtnPlay) npBtnPlay.classList.toggle('hov', hPlay);
+      if (npBtnNext) npBtnNext.classList.toggle('hov', hNext);
+
+      if (justDown && (hPrev || hPlay || hNext)) {
+        var nowMs = Date.now();
+        if (nowMs - dragState.lastClickMs > 220) {
+          dragState.lastClickMs = nowMs;
+          var cmd = hPrev ? 'mediaPrev' : (hPlay ? 'mediaPlayPause' : 'mediaNext');
+          if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(cmd);
+        }
+        return;
+      }
+    }
+
+    // 2. Free drag-and-drop for Now Playing & Weather widgets directly on desktop
+    if (justDown) {
+      if (npEl && hitEl(npEl, px, py)) {
+        var r1 = npEl.getBoundingClientRect();
+        dragState.target = 'np';
+        dragState.offX = px - r1.left;
+        dragState.offY = py - r1.top;
+      } else if (wthEl && hitEl(wthEl, px, py)) {
+        var r2 = wthEl.getBoundingClientRect();
+        dragState.target = 'wth';
+        dragState.offX = px - r2.left;
+        dragState.offY = py - r2.top;
+      }
+    } else if (down && dragState.target) {
+      var el = dragState.target === 'np' ? npEl : wthEl;
+      if (el) {
+        var xPct = Math.max(0, Math.min(96, ((px - dragState.offX) / Math.max(1, window.innerWidth)) * 100));
+        var yPct = Math.max(0, Math.min(94, ((py - dragState.offY) / Math.max(1, window.innerHeight)) * 100));
+        var sc = dragState.target === 'np' ? ((clkCfg && clkCfg.NowPlayingScale) || 100) : ((clkCfg && clkCfg.WeatherScale) || 100);
+        placeWidget(el, '', sc, xPct, yPct);
+        if (clkCfg) {
+          if (dragState.target === 'np') { clkCfg.NowPlayingX = xPct; clkCfg.NowPlayingY = yPct; }
+          else { clkCfg.WeatherX = xPct; clkCfg.WeatherY = yPct; }
+        }
+      }
+    } else if (justUp && dragState.target) {
+      var tgt = dragState.target;
+      dragState.target = null;
+      if (clkCfg && window.chrome && window.chrome.webview) {
+        var fx = tgt === 'np' ? clkCfg.NowPlayingX : clkCfg.WeatherX;
+        var fy = tgt === 'np' ? clkCfg.NowPlayingY : clkCfg.WeatherY;
+        if (fx >= 0 && fy >= 0) {
+          window.chrome.webview.postMessage('moveWidget:' + tgt + ':' + fx.toFixed(1) + ':' + fy.toFixed(1));
+        }
+      }
+    }
+  }
+
+  var origAuraMouse = window.__auraMouse;
+  window.__auraMouse = function(x, y, down) {
+    if (origAuraMouse) origAuraMouse(x, y, down);
+    try { handleDesktopWidgetsMouse(x, y, !!down); } catch(e) {}
+  };
 
   function applyMediaWeatherStyle() {
     if (!clkCfg) return;
@@ -510,23 +614,30 @@ window.__auraDispose = function() {
     if (npEl) {
       var npSt = c.NowPlayingStyle || 'glass';
       var npOp = (c.NowPlayingOpacity !== undefined ? c.NowPlayingOpacity : 92) / 100;
+      var npTxt = c.NowPlayingTextColor || '#f1f5f9';
+      var npAcc = c.NowPlayingAccentColor || '#38bdf8';
       npEl.style.opacity = String(npOp);
-      placeWidget(npEl, c.NowPlayingPosition || 'bottom-left', c.NowPlayingScale || 100);
+      npEl.style.color = npTxt;
+      npEl.style.setProperty('--aw-np-acc', npAcc);
+      if (npSrcEl) npSrcEl.style.color = npAcc;
+      if (!dragState.target || dragState.target !== 'np') {
+        placeWidget(npEl, c.NowPlayingPosition || 'bottom-left', c.NowPlayingScale || 100, c.NowPlayingX, c.NowPlayingY);
+      }
       if (npSt === 'minimal') {
         npEl.style.padding = '4px 6px'; npEl.style.borderRadius = '0'; npEl.style.background = 'transparent';
         npEl.style.backdropFilter = 'none'; npEl.style.border = 'none'; npEl.style.boxShadow = 'none';
         npEl.style.textShadow = '0 2px 12px rgba(0,0,0,0.85)';
       } else if (npSt === 'neon') {
         npEl.style.padding = '12px 18px'; npEl.style.borderRadius = '16px'; npEl.style.background = 'rgba(4,8,18,0.72)';
-        npEl.style.backdropFilter = 'blur(20px)'; npEl.style.border = '1.5px solid rgba(56,189,248,0.65)';
-        npEl.style.boxShadow = '0 0 26px rgba(56,189,248,0.28), inset 0 0 14px rgba(56,189,248,0.12)';
+        npEl.style.backdropFilter = 'blur(20px)'; npEl.style.border = '1.5px solid ' + npAcc;
+        npEl.style.boxShadow = '0 0 26px ' + npAcc + '48, inset 0 0 14px ' + npAcc + '20';
       } else if (npSt === 'pill') {
         npEl.style.padding = '8px 18px'; npEl.style.borderRadius = '99px'; npEl.style.background = 'rgba(5,9,20,0.68)';
-        npEl.style.backdropFilter = 'blur(18px)'; npEl.style.border = '1px solid rgba(255,255,255,0.16)';
+        npEl.style.backdropFilter = 'blur(18px)'; npEl.style.border = '1px solid ' + npAcc + '55';
         npEl.style.boxShadow = '0 10px 28px rgba(0,0,0,0.45)';
       } else {
         npEl.style.padding = '11px 16px'; npEl.style.borderRadius = '16px'; npEl.style.background = 'rgba(5,9,20,0.64)';
-        npEl.style.backdropFilter = 'blur(18px)'; npEl.style.border = '1px solid rgba(56,189,248,0.28)';
+        npEl.style.backdropFilter = 'blur(18px)'; npEl.style.border = '1px solid ' + npAcc + '4a';
         npEl.style.boxShadow = '0 12px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12)';
       }
       if (npEqEl) npEqEl.style.display = c.NowPlayingShowEq !== false ? 'inline-flex' : 'none';
@@ -536,19 +647,24 @@ window.__auraDispose = function() {
     if (wthEl) {
       var wSt = c.WeatherStyle || 'pill';
       var wOp = (c.WeatherOpacity !== undefined ? c.WeatherOpacity : 92) / 100;
+      var wTxt = c.WeatherTextColor || '#e0f2fe';
+      var wAcc = c.WeatherAccentColor || '#38bdf8';
       wthEl.style.opacity = String(wOp);
-      placeWidget(wthEl, c.WeatherPosition || 'top-left', c.WeatherScale || 100);
+      wthEl.style.color = wTxt;
+      if (!dragState.target || dragState.target !== 'wth') {
+        placeWidget(wthEl, c.WeatherPosition || 'top-left', c.WeatherScale || 100, c.WeatherX, c.WeatherY);
+      }
       if (wSt === 'minimal') {
         wthEl.style.padding = '4px 6px'; wthEl.style.borderRadius = '0'; wthEl.style.background = 'transparent';
         wthEl.style.backdropFilter = 'none'; wthEl.style.border = 'none'; wthEl.style.boxShadow = 'none';
         wthEl.style.textShadow = '0 2px 12px rgba(0,0,0,0.85)';
       } else if (wSt === 'card') {
         wthEl.style.padding = '12px 18px'; wthEl.style.borderRadius = '16px'; wthEl.style.background = 'rgba(5,9,20,0.66)';
-        wthEl.style.backdropFilter = 'blur(18px)'; wthEl.style.border = '1px solid rgba(56,189,248,0.28)';
+        wthEl.style.backdropFilter = 'blur(18px)'; wthEl.style.border = '1px solid ' + wAcc + '52';
         wthEl.style.boxShadow = '0 12px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12)';
       } else {
         wthEl.style.padding = '9px 16px'; wthEl.style.borderRadius = '99px'; wthEl.style.background = 'rgba(5,9,20,0.62)';
-        wthEl.style.backdropFilter = 'blur(18px)'; wthEl.style.border = '1px solid rgba(56,189,248,0.26)';
+        wthEl.style.backdropFilter = 'blur(18px)'; wthEl.style.border = '1px solid ' + wAcc + '4a';
         wthEl.style.boxShadow = '0 10px 28px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)';
       }
       if (wthSubEl && lastMwData) {

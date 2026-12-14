@@ -416,6 +416,26 @@ namespace AuraWall
                 }
 
                 WallpaperItem item = State.Library.FirstOrDefault(x => x.Id == wpId) ?? State.Library.FirstOrDefault();
+                host.OnWidgetAction += delegate(string act, double xPct, double yPct)
+                {
+                    if (act == "mediaPrev") MediaPrev();
+                    else if (act == "mediaPlayPause") MediaPlayPause();
+                    else if (act == "mediaNext") MediaNext();
+                    else if (act == "move:np" && State.Settings.Clock != null)
+                    {
+                        State.Settings.Clock.NowPlayingX = Math.Round(Math.Max(0, Math.Min(98, xPct)), 1);
+                        State.Settings.Clock.NowPlayingY = Math.Round(Math.Max(0, Math.Min(96, yPct)), 1);
+                        ConfigStore.Save(State);
+                        if (OnStateChanged != null) OnStateChanged();
+                    }
+                    else if (act == "move:wth" && State.Settings.Clock != null)
+                    {
+                        State.Settings.Clock.WeatherX = Math.Round(Math.Max(0, Math.Min(98, xPct)), 1);
+                        State.Settings.Clock.WeatherY = Math.Round(Math.Max(0, Math.Min(96, yPct)), 1);
+                        ConfigStore.Save(State);
+                        if (OnStateChanged != null) OnStateChanged();
+                    }
+                };
                 host.InitializeAsync(
                     WebViewEnv,
                     item,
@@ -482,7 +502,17 @@ namespace AuraWall
                     Win32Desktop.POINT pt;
                     if (Win32Desktop.GetCursorPos(out pt))
                     {
-                        bool down = (Win32Desktop.GetAsyncKeyState(0x01) & 0x8000) != 0;
+                        bool rawDown = (Win32Desktop.GetAsyncKeyState(0x01) & 0x8000) != 0;
+                        bool down = false;
+                        if (rawDown)
+                        {
+                            string fg = Win32Desktop.GetForegroundProcessName();
+                            // Only forward click/drag to desktop widgets when clicking on the actual desktop (not inside apps/games!)
+                            if (string.IsNullOrEmpty(fg) || fg == "explorer" || fg == "shellexperiencehost")
+                            {
+                                down = true;
+                            }
+                        }
                         bool moved = (pt.X != _lastCursor.X || pt.Y != _lastCursor.Y);
                         if (moved || down != _lastMouseDown)
                         {
