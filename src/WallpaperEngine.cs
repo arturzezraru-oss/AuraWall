@@ -47,6 +47,9 @@ namespace AuraWall
         public event Action OnExitRequested;
 
         private bool _dataLoaded;
+        private string _lastNpTrack = "";
+        private string _lastNpSource = "";
+        private DateTime _lastNpSeenUtc = DateTime.MinValue;
 
         public WallpaperEngine()
         {
@@ -506,9 +509,8 @@ namespace AuraWall
                         bool down = false;
                         if (rawDown)
                         {
-                            string fg = Win32Desktop.GetForegroundProcessName();
-                            // Only forward click/drag to desktop widgets when clicking on the actual desktop (not inside apps/games!)
-                            if (string.IsNullOrEmpty(fg) || fg == "explorer" || fg == "shellexperiencehost")
+                            // Keep drag alive if already dragging; otherwise check the exact window under cursor on frame 0
+                            if (_lastMouseDown || Win32Desktop.IsPointOnDesktop(pt))
                             {
                                 down = true;
                             }
@@ -524,9 +526,10 @@ namespace AuraWall
                                 WallpaperHostForm h = Hosts[i];
                                 if (h == null || h.IsDisposed) continue;
                                 Rectangle b = h.TargetScreen.Bounds;
+                                bool onThisMonitor = b.Contains(pt.X, pt.Y);
                                 double nx = Math.Max(0.0, Math.Min(1.0, (double)(pt.X - b.Left) / Math.Max(1, b.Width)));
                                 double ny = Math.Max(0.0, Math.Min(1.0, (double)(pt.Y - b.Top) / Math.Max(1, b.Height)));
-                                h.PushMouse(nx, ny, down);
+                                h.PushMouse(nx, ny, down && onThisMonitor);
                             }
                         }
                     }
@@ -687,9 +690,24 @@ namespace AuraWall
                     {
                         _mediaCounter = 0;
                         string npTrack = "", npSrc = "";
+                        bool npIsPaused = false;
                         if (State.Settings.Clock.NowPlayingEnabled)
                         {
-                            Win32Desktop.GetNowPlayingTrack(out npTrack, out npSrc);
+                            if (Win32Desktop.GetNowPlayingTrack(out npTrack, out npSrc) && !string.IsNullOrEmpty(npTrack))
+                            {
+                                _lastNpTrack = npTrack;
+                                _lastNpSource = npSrc;
+                                _lastNpSeenUtc = DateTime.UtcNow;
+                                npIsPaused = false;
+                            }
+                            else if (!string.IsNullOrEmpty(_lastNpTrack) &&
+                                     (Win32Desktop.IsMediaPlayerRunning(_lastNpSource) || (DateTime.UtcNow - _lastNpSeenUtc).TotalMinutes < 10))
+                            {
+                                // Keep widget visible in PAUSED state so user can click Play right on the desktop widget!
+                                npTrack = _lastNpTrack;
+                                npSrc = _lastNpSource;
+                                npIsPaused = true;
+                            }
                         }
                         if (State.Settings.Clock.WeatherEnabled)
                         {
@@ -715,6 +733,7 @@ namespace AuraWall
                             nowPlaying = State.Settings.Clock.NowPlayingEnabled && !string.IsNullOrEmpty(npTrack),
                             track = npTrack,
                             source = npSrc,
+                            isPaused = npIsPaused,
                             weather = State.Settings.Clock.WeatherEnabled && !string.IsNullOrEmpty(formattedWeather),
                             weatherText = formattedWeather,
                             weatherCity = _weatherCityResolved,
@@ -796,9 +815,27 @@ namespace AuraWall
             catch { }
         }
 
-        public void MediaPrev() { Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_PREV_TRACK); }
-        public void MediaPlayPause() { Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_PLAY_PAUSE); }
-        public void MediaNext() { Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_NEXT_TRACK); }
+        public void MediaPrev()
+        {
+            // Double-tap VK_MEDIA_PREV_TRACK with 120ms gap so Spotify / YT Music skips to previous track instead of restarting from 0:00
+            System.Threading.Tasks.Task.Run(delegate
+            {
+                Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_PREV_TRACK);
+                System.Threading.Thread.Sleep(120);
+                Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_PREV_TRACK);
+            });
+            _mediaCounter = 2;
+        }
+        public void MediaPlayPause()
+        {
+            Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_PLAY_PAUSE);
+            _mediaCounter = 2;
+        }
+        public void MediaNext()
+        {
+            Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_NEXT_TRACK);
+            _mediaCounter = 2;
+        }
 
         public void ForceRefreshWeather()
         {

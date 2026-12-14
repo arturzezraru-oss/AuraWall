@@ -287,19 +287,16 @@ window.__auraDispose = function() {
       var mx = (window.__aura.mouse.x || 0.5) * W;
       var my = (window.__aura.mouse.y || 0.5) * H;
       var cCol = clkCfg.CursorColor || '#38bdf8';
-      var isDown = !!window.__aura.mouse.down;
-      var justClicked = isDown && !prevMouseDown;
-      prevMouseDown = isDown;
-
-      if (justClicked) {
-        clickWaves.push({ x: mx, y: my, r: 8, life: 1, w: 3.2 });
-        clickWaves.push({ x: mx, y: my, r: 2, life: 0.85, w: 1.6 });
-        for (var cb = 0; cb < 10; cb++) {
-          var ang = (cb / 10) * Math.PI * 2 + Math.random() * 0.4;
-          var sp = 2.2 + Math.random() * 3.4;
-          curParts.push({ x: mx, y: my, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 1, r: 2.2 + Math.random() * 1.8 });
+      while (pendingClicks.length > 0) {
+        var pc = pendingClicks.shift();
+        clickWaves.push({ x: pc.x, y: pc.y, r: 8, life: 1, w: 3.4 });
+        clickWaves.push({ x: pc.x, y: pc.y, r: 2, life: 0.85, w: 1.8 });
+        for (var cb = 0; cb < 12; cb++) {
+          var ang = (cb / 12) * Math.PI * 2 + Math.random() * 0.4;
+          var sp = 2.4 + Math.random() * 3.6;
+          curParts.push({ x: pc.x, y: pc.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 1, r: 2.2 + Math.random() * 1.8 });
         }
-        if (clickWaves.length > 16) clickWaves.splice(0, clickWaves.length - 16);
+        if (clickWaves.length > 20) clickWaves.splice(0, clickWaves.length - 20);
       }
 
       var moved = (lastCurX >= 0) && (Math.abs(mx - lastCurX) > 2 || Math.abs(my - lastCurY) > 2);
@@ -454,6 +451,7 @@ window.__auraDispose = function() {
   var npBtnPrev = null, npBtnPlay = null, npBtnNext = null;
   var wthEl = null, wthMainEl = null, wthSubEl = null;
   var lastMwData = null;
+  var pendingClicks = [];
   var dragState = { target: null, offX: 0, offY: 0, wasDown: false, lastClickMs: 0 };
 
   function placeWidget(el, pos, scalePct, freeX, freeY) {
@@ -486,7 +484,9 @@ window.__auraDispose = function() {
         '.__awNpEq i{width:2.5px;height:12px;border-radius:2px;background:var(--aw-np-acc,#38bdf8);display:block;transform-origin:bottom;animation:__awNpEq 0.55s ease-in-out infinite alternate;}' +
         '.__awNpEq i:nth-child(2){animation-delay:0.18s;opacity:0.75;}.__awNpEq i:nth-child(3){animation-delay:0.34s;}' +
         '.__awMbtn{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:inherit;transition:transform 140ms ease,background 140ms ease,border-color 140ms ease;}' +
-        '.__awMbtn.hov{transform:scale(1.16);background:rgba(255,255,255,0.18);border-color:var(--aw-np-acc,#38bdf8);}';
+        '.__awMbtn.hov{transform:scale(1.16);background:rgba(255,255,255,0.18);border-color:var(--aw-np-acc,#38bdf8);}' +
+        '.__awMbtn.act{transform:scale(0.88);background:var(--aw-np-acc,#38bdf8);color:#030712;}' +
+        '.__awNpEq.paused i{animation-play-state:paused;opacity:0.32;transform:scaleY(0.35);}';
       document.head.appendChild(ws);
     }
     if (!npEl) {
@@ -554,12 +554,14 @@ window.__auraDispose = function() {
 
       if (justDown && (hPrev || hPlay || hNext)) {
         var nowMs = Date.now();
-        if (nowMs - dragState.lastClickMs > 220) {
+        if (nowMs - dragState.lastClickMs > 260) {
           dragState.lastClickMs = nowMs;
           var cmd = hPrev ? 'mediaPrev' : (hPlay ? 'mediaPlayPause' : 'mediaNext');
+          var actBtn = hPrev ? npBtnPrev : (hPlay ? npBtnPlay : npBtnNext);
+          if (actBtn) { actBtn.classList.add('act'); setTimeout(function(){ if (actBtn) actBtn.classList.remove('act'); }, 180); }
           if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(cmd);
         }
-        return;
+        return true;
       }
     }
 
@@ -570,11 +572,13 @@ window.__auraDispose = function() {
         dragState.target = 'np';
         dragState.offX = px - r1.left;
         dragState.offY = py - r1.top;
+        return true;
       } else if (wthEl && hitEl(wthEl, px, py)) {
         var r2 = wthEl.getBoundingClientRect();
         dragState.target = 'wth';
         dragState.offX = px - r2.left;
         dragState.offY = py - r2.top;
+        return true;
       }
     } else if (down && dragState.target) {
       var el = dragState.target === 'np' ? npEl : wthEl;
@@ -603,8 +607,13 @@ window.__auraDispose = function() {
 
   var origAuraMouse = window.__auraMouse;
   window.__auraMouse = function(x, y, down) {
+    var prevDown = !!dragState.wasDown;
     if (origAuraMouse) origAuraMouse(x, y, down);
-    try { handleDesktopWidgetsMouse(x, y, !!down); } catch(e) {}
+    var consumed = false;
+    try { consumed = !!handleDesktopWidgetsMouse(x, y, !!down); } catch(e) {}
+    if (!consumed && down && !prevDown && clkCfg && clkCfg.CursorEffect && clkCfg.CursorEffect !== 'none') {
+      pendingClicks.push({ x: x * window.innerWidth, y: y * window.innerHeight });
+    }
   };
 
   function applyMediaWeatherStyle() {
@@ -674,6 +683,9 @@ window.__auraDispose = function() {
     }
   }
 
+  var SVG_PLAY_BTN = '<svg width=""12"" height=""12"" viewBox=""0 0 24 24"" fill=""currentColor"" stroke=""none""><polygon points=""6 4 20 12 6 20 6 4""/></svg>';
+  var SVG_PAUSE_BTN = '<svg width=""12"" height=""12"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""2.4"" stroke-linecap=""round"" stroke-linejoin=""round""><rect x=""6"" y=""4"" width=""4"" height=""16"" rx=""1""/><rect x=""14"" y=""4"" width=""4"" height=""16"" rx=""1""/></svg>';
+
   window.__auraMediaWeather = function(d) {
     if (!d) return;
     lastMwData = d;
@@ -683,7 +695,10 @@ window.__auraDispose = function() {
       if (d.nowPlaying && d.track) {
         npEl.style.display = 'block';
         if (npTrackEl) npTrackEl.textContent = d.track;
-        if (npSrcEl) npSrcEl.textContent = (d.source || 'NOW PLAYING') + ' · LIVE';
+        var paused = !!d.isPaused;
+        if (npSrcEl) npSrcEl.textContent = (d.source || 'NOW PLAYING') + (paused ? ' · PAUSED' : ' · LIVE');
+        if (npEqEl) npEqEl.classList.toggle('paused', paused);
+        if (npBtnPlay) npBtnPlay.innerHTML = paused ? SVG_PLAY_BTN : SVG_PAUSE_BTN;
       } else {
         npEl.style.display = 'none';
       }

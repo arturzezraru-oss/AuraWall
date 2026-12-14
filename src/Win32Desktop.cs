@@ -198,6 +198,57 @@ namespace AuraWall
         public static extern bool GetCursorPos(out POINT lpPoint);
 
         [DllImport("user32.dll")]
+        private static extern IntPtr WindowFromPoint(POINT point);
+
+        public static bool IsPointOnDesktop(POINT pt)
+        {
+            try
+            {
+                IntPtr h = WindowFromPoint(pt);
+                if (h == IntPtr.Zero) return false;
+                StringBuilder sb = new StringBuilder(128);
+                IntPtr cur = h;
+                for (int i = 0; i < 5 && cur != IntPtr.Zero; i++)
+                {
+                    sb.Clear();
+                    GetClassName(cur, sb, sb.Capacity);
+                    string cls = sb.ToString();
+                    if (cls == "Progman" || cls == "WorkerW" || cls == "SHELLDLL_DefView" || cls == "SysListView32")
+                        return true;
+                    cur = GetParent(cur);
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        public static bool IsMediaPlayerRunning(string source)
+        {
+            try
+            {
+                string src = (source ?? "").ToUpperInvariant();
+                if (src == "SPOTIFY") return Process.GetProcessesByName("Spotify").Length > 0;
+                if (src == "YANDEXMUSIC") return Process.GetProcessesByName("YandexMusic").Length > 0;
+                if (src == "APPLEMUSIC") return Process.GetProcessesByName("AppleMusic").Length > 0;
+                if (src == "AIMP") return Process.GetProcessesByName("AIMP").Length > 0;
+                if (src == "FOOBAR2000") return Process.GetProcessesByName("foobar2000").Length > 0;
+                if (src == "YT MUSIC" || src == "YOUTUBE" || src == "SOUNDCLOUD" || src == "SPOTIFY WEB" || src == "YANDEX MUSIC")
+                {
+                    return Process.GetProcessesByName("chrome").Length > 0
+                        || Process.GetProcessesByName("msedge").Length > 0
+                        || Process.GetProcessesByName("brave").Length > 0
+                        || Process.GetProcessesByName("opera").Length > 0
+                        || Process.GetProcessesByName("firefox").Length > 0;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern uint MapVirtualKey(uint uCode, uint uMapType);
+
+        [DllImport("user32.dll")]
         private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
 
         public const byte VK_MEDIA_NEXT_TRACK = 0xB0;
@@ -208,8 +259,9 @@ namespace AuraWall
         {
             try
             {
-                keybd_event(vk, 0, 0, UIntPtr.Zero);
-                keybd_event(vk, 0, 2 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
+                byte scan = (byte)MapVirtualKey(vk, 0);
+                keybd_event(vk, scan, 0x0001 /* KEYEVENTF_EXTENDEDKEY */, UIntPtr.Zero);
+                keybd_event(vk, scan, 0x0001 | 0x0002 /* EXTENDEDKEY | KEYUP */, UIntPtr.Zero);
             }
             catch { }
         }
