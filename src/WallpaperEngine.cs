@@ -540,7 +540,8 @@ namespace AuraWall
                             }
                         }
                         bool moved = (pt.X != _lastCursor.X || pt.Y != _lastCursor.Y);
-                        if (moved || down != _lastMouseDown)
+                        bool prevDown = _lastMouseDown;
+                        if (moved || down != prevDown)
                         {
                             _lastCursor = new Point(pt.X, pt.Y);
                             _lastMouseDown = down;
@@ -548,11 +549,13 @@ namespace AuraWall
                             bool hasGlobalCursorFx = State.Settings.Clock != null &&
                                 !string.IsNullOrEmpty(State.Settings.Clock.CursorEffect) &&
                                 !State.Settings.Clock.CursorEffect.Equals("none", StringComparison.OrdinalIgnoreCase);
+                            bool hasInteractiveWidget = State.Settings.Clock != null &&
+                                (State.Settings.Clock.NowPlayingEnabled || State.Settings.Clock.WeatherEnabled);
                             for (int i = 0; i < Hosts.Count; i++)
                             {
                                 WallpaperHostForm h = Hosts[i];
                                 if (h == null || h.IsDisposed) continue;
-                                bool needsMouse = hasGlobalCursorFx || down;
+                                bool needsMouse = hasGlobalCursorFx || hasInteractiveWidget || down || prevDown;
                                 if (!needsMouse && h.CurrentWallpaper != null)
                                 {
                                     WallpaperItem cw = h.CurrentWallpaper;

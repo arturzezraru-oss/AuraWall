@@ -703,10 +703,9 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.5.0', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Велика оптимізація 60+ FPS та Zero-Copy апаратне декодування 4K-відео:', 'прибрано зайвий 5-етапний CSS-фільтр при стандартних налаштуваннях (повертає апаратний DirectComposition Video Overlay), додано GPU-прапорці WebView2 (--enable-gpu-rasterization --enable-zero-copy) та прибрано важкий shadowBlur у Canvas2D-оверлеї.'],
-        ['Розумна економія CPU/IPC та оптимізований годинник:', 'аудіо та координати миші надсилаються лише коли потрібні активним шпалерам, а годинник оновлює тільки текст без перемальовування backdrop-filter кожні 250 мс.'],
-        ['Виправлено 3D-паралакс на відео та фото шпалерах:', 'відстеження курсора переведено на живий mouseTarget із плавним GPU-згладжуванням 60 FPS (perspective + rotateX/rotateY + translate3d), що зупиняється в простої.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
+        ['Виправлено кнопки плеєра (⏮ ⏯ ⏭) та перетягування віджетів на робочому столі:', 'відновлено передачу відпускання миші (mouse-up) та наведення на віджети Now Playing і Погоди при ввімкненій оптимізації IPC.'],
+        ['Оптимізація 60+ FPS, Zero-Copy 4K-відео та виправлений 3D-паралакс:', 'апаратний DirectComposition Video Overlay, GPU-прапорці WebView2, прибрано важкий shadowBlur і переведено 3D-паралакс на плавний 60 FPS mouseTarget.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Підтримка 3, 4 і більше моніторів + Per-Monitor DPI V2:', 'точна 1:1 привʼязка шпалер при будь-якому розташуванні екранів (зліва, зверху, портретні, 4K + FullHD з різним DPI) та автоадаптація при підключенні монітора.'],
@@ -726,10 +725,9 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.5.0', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Большая оптимизация 60+ FPS и аппаратный Zero-Copy рендер 4K-видео:', 'убран лишний 5-ступенчатый CSS-фильтр при стандартных настройках (возвращает аппаратный DirectComposition Video Overlay), включены GPU-флаги WebView2 (--enable-gpu-rasterization --enable-zero-copy) и убран тяжёлый shadowBlur в Canvas2D-оверлее.'],
-        ['Умная экономия CPU/IPC и оптимизированные часы:', 'аудио и координаты мыши больше не шлются впустую, часы обновляют только текст без сброса backdrop-filter каждые 250 мс, а фоновое видео студии ставится на паузу в магазине.'],
-        ['Исправлен 3D-параллакс на видео и фото обоях:', 'переведён на живой mouseTarget с плавным GPU-сглаживанием 60 FPS (perspective + rotateX/rotateY + translate3d) и авто-остановкой в простое.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
+        ['Исправлены кнопки плеера (⏮ ⏯ ⏭) и перетаскивание виджетов на рабочем столе:', 'восстановлена доставка отпускания мыши (mouse-up) и наведения на виджеты Now Playing и Погоды при включённой оптимизации IPC.'],
+        ['Оптимизация 60+ FPS, Zero-Copy 4K-видео и исправленный 3D-параллакс:', 'аппаратный DirectComposition Video Overlay, GPU-флаги WebView2, убран тяжёлый shadowBlur и переведён 3D-параллакс на плавный 60 FPS mouseTarget.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Поддержка 3, 4 и более мониторов + Per-Monitor DPI V2:', 'точная 1:1 привязка обоев при любом расположении экранов (слева, сверху, вертикальные/портретные, 4K + FullHD с разным DPI) и авто-адаптация при подключении монитора.'],
@@ -749,10 +747,9 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.5.0', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Major 60+ FPS & Zero-Copy 4K Video Optimization:', 'removed redundant CSS filter chain at default sliders to restore hardware DirectComposition Video Overlay (MPO), enabled WebView2 GPU rasterization & zero-copy flags, and eliminated expensive Canvas2D shadowBlur passes.'],
-        ['Smart IPC Gating & Zero-Reflow Clock:', 'skipped idle audio/mouse IPC broadcasts, separated clock text ticks from style/backdrop-filter updates, and paused studio ambient video while browsing the Store.'],
-        ['Fixed 3D Parallax on Video & Image Wallpapers:', 'switched mouse tracking to live mouseTarget with buttery 60 FPS GPU perspective + rotateX/rotateY smoothing that idles at 0% GPU when cursor stops.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
+        ['Fixed Desktop Now Playing Controls (⏮ ⏯ ⏭) & Widget Dragging:', 'restored mouse-up delivery and hover tracking whenever Now Playing or Weather widgets are enabled under the new smart IPC gating.'],
+        ['60+ FPS Zero-Copy 4K Video Optimization & Fixed 3D Parallax:', 'hardware DirectComposition Video Overlay, WebView2 GPU rasterization flags, zero-shadowBlur Canvas2D overlay, and smooth 60 FPS mouseTarget 3D parallax.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitors & Per-Monitor DPI V2:', 'pixel-exact 1:1 desktop attachment for any monitor layout (left, top, portrait, mixed 4K + 1080p DPI) with automatic hotplug adaptation.'],
@@ -772,9 +769,9 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.5.0', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Duża optymalizacja 60+ FPS i sprzętowe 4K Zero-Copy:', 'usunięto zbędny filtr CSS na wideo (sprzętowy DirectComposition Overlay), włączono GPU rasterization, usunięto ciężki shadowBlur i zoptymalizowano zegar oraz IPC.'],
-        ['Naprawiony efekt 3D Parallax na tapetach wideo i obrazach:', 'płynne 60 FPS przechylanie 3D z automatycznym usypianiem w bezczynności.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
+        ['Naprawiono przyciski odtwarzacza (⏮ ⏯ ⏭) i przeciąganie widżetów:', 'przywrócono dostarczanie zwolnienia myszy (mouse-up) i podświetlania przycisków dla Now Playing i Pogody.'],
+        ['Optymalizacja 60+ FPS, 4K Zero-Copy i efekt 3D Parallax:', 'sprzętowy DirectComposition Overlay, GPU rasterization i płynny 3D Parallax 60 FPS.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Obsługa 3, 4+ monitorów + Per-Monitor DPI V2:', 'precyzyjne dopasowanie 1:1 dla dowolnego układu ekranów (po lewej, u góry, pionowych, 4K + FullHD) i automatyczna adaptacja.'],
@@ -792,9 +789,9 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.5.0', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Große 60+ FPS- & Zero-Copy-4K-Optimierung:', 'unnötige CSS-Filter entfernt (Hardware DirectComposition Video Overlay), GPU-Rasterisierung aktiviert, schweres Canvas2D-shadowBlur beseitigt und Uhr/IPC optimiert.'],
-        ['3D-Parallaxe für Video- & Bild-Wallpaper repariert:', 'butterweiches 60-FPS-3D-Neigen über mouseTarget mit 0 % Last im Leerlauf.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
+        ['Now-Playing-Steuerung (⏮ ⏯ ⏭) & Widget-Dragging behoben:', 'Mouse-Up-Events und Hover-Erkennung für Now Playing und Wetter unter der neuen IPC-Optimierung wiederhergestellt.'],
+        ['60+ FPS Zero-Copy-4K-Optimierung & 3D-Parallaxe:', 'Hardware DirectComposition Overlay, GPU-Rasterisierung und flüssige 60-FPS-3D-Parallaxe.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitore & Per-Monitor DPI V2:', 'pixelgenaue 1:1-Anpassung für jedes Monitor-Layout (links, oben, Hochformat, gemischte 4K + FullHD DPI) inkl. Hotplug-Erkennung.'],
@@ -812,9 +809,9 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.5.0', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Grande optimisation 60+ FPS & vidéo 4K Zero-Copy :', 'suppression du filtre CSS superflu (DirectComposition Hardware Overlay), rastérisation GPU activée, suppression du shadowBlur Canvas2D et horloge/IPC allégés.'],
-        ['Parallaxe 3D corrigée sur vidéos et images :', 'inclinaison 3D fluide à 60 FPS via mouseTarget avec 0 % de charge à l’arrêt.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
+        ['Correctif des contrôles Now Playing (⏮ ⏯ ⏭) et du glisser-déposer :', 'livraison du relâchement de souris (mouse-up) et survol rétablis pour les widgets Musique et Météo.'],
+        ['Optimisation 60+ FPS 4K Zero-Copy & Parallaxe 3D :', 'DirectComposition Hardware Overlay, rastérisation GPU et parallaxe 3D fluide à 60 FPS.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Support 3, 4+ écrans & Per-Monitor DPI V2 :', 'alignement 1:1 parfait pour toute configuration (gauche, haut, portrait, DPI mixte 4K + FullHD) et détection à chaud.'],
@@ -832,9 +829,9 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.5.0', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Gran optimización 60+ FPS y video 4K Zero-Copy:', 'eliminado filtro CSS innecesario (Hardware DirectComposition Overlay), activada rasterización GPU, eliminado shadowBlur pesado en Canvas2D y optimizados reloj e IPC.'],
-        ['Paralaje 3D corregido en fondos de video e imagen:', 'inclinación 3D fluida a 60 FPS con mouseTarget y 0% de carga en reposo.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
+        ['Corregidos los botones del reproductor (⏮ ⏯ ⏭) y el arrastre de widgets:', 'restaurado el evento mouse-up y el resaltado al pasar el cursor en los widgets Now Playing y Clima.'],
+        ['Optimización 60+ FPS 4K Zero-Copy y Paralaje 3D:', 'Hardware DirectComposition Overlay, rasterización GPU y paralaje 3D fluido a 60 FPS.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Soporte para 3, 4+ monitores y Per-Monitor DPI V2:', 'ajuste 1:1 exacto para cualquier disposición (izquierda, arriba, vertical, 4K + FullHD con distinto DPI) y detección automática.'],
@@ -852,9 +849,9 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.5.0', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Grande ottimizzazione 60+ FPS e video 4K Zero-Copy:', 'rimosso filtro CSS superfluo (Hardware DirectComposition Overlay), attivata rasterizzazione GPU, rimosso shadowBlur pesante in Canvas2D e ottimizzati orologio e IPC.'],
-        ['Parallasse 3D corretto su sfondi video e immagini:', 'inclinazione 3D fluida a 60 FPS tramite mouseTarget con 0% di carico a riposo.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
+        ['Risolti i controlli del player (⏮ ⏯ ⏭) e il trascinamento widget:', 'ripristinati mouse-up e hover sui widget Now Playing e Meteo con la nuova ottimizzazione IPC.'],
+        ['Ottimizzazione 60+ FPS 4K Zero-Copy e Parallasse 3D:', 'Hardware DirectComposition Overlay, rasterizzazione GPU e parallasse 3D fluido a 60 FPS.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Supporto 3, 4+ monitor e Per-Monitor DPI V2:', 'adattamento 1:1 preciso per ogni configurazione (sinistra, sopra, verticale, 4K + FullHD con DPI misto) e hotplug automatico.'],
@@ -872,9 +869,9 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.5.0', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['60+ FPS 大幅最適化＆4K動画 Zero-Copy ハードウェア再生:', '不要なCSSフィルターを解除してDirectComposition動画オーバーレイを有効化、GPUラスタライズ追加、Canvas2Dの重いshadowBlur撤廃、時計とIPCを軽量化。'],
-        ['動画・静止画の3Dパララックス修正:', 'mouseTarget連動の滑らかな60 FPS 3Dチルトに対応。']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
+        ['デスクトップ再生コントロール（⏮ ⏯ ⏭）とウィジェット移動を修正:', 'IPC最適化下でNow Playing・天気ウィジェットのマウス離し（mouse-up）とホバー検出を復元しました。'],
+        ['60+ FPS 4K Zero-Copy最適化＆3Dパララックス修正:', 'ハードウェアDirectComposition動画オーバーレイと滑らかな60 FPS 3Dチルト。']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3台・4台以上のマルチモニター＆Per-Monitor DPI V2対応:', '左右・上下・縦置き・4K＋FullHDの混在DPIでも1:1で正確に表示し、モニター着脱時も自動適応します。'],
@@ -892,9 +889,9 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.5.0', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['60+ FPS 대규모 최적화 및 4K Zero-Copy 하드웨어 디코딩:', '불필요한 CSS 필터 제거(DirectComposition 비디오 오버레이 복구), GPU 래스터화 활성화, 무거운 Canvas2D shadowBlur 제거 및 시계·IPC 최적화.'],
-        ['비디오·이미지 3D 패럴랙스 수정:', 'mouseTarget 기반 부드러운 60 FPS 3D 틸트 지원 및 대기 시 부하 0%.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
+        ['바탕화면 플레이어 버튼(⏮ ⏯ ⏭) 및 위젯 드래그 수정:', 'IPC 최적화 환경에서 Now Playing·날씨 위젯의 마우스 놓기(mouse-up) 및 호버 감지를 복구했습니다.'],
+        ['60+ FPS 4K Zero-Copy 최적화 및 3D 패럴랙스 수정:', '하드웨어 DirectComposition 비디오 오버레이 및 부드러운 60 FPS 3D 틸트 지원.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3~4대 이상 멀티 모니터 및 Per-Monitor DPI V2 지원:', '좌우/상하/세로/4K+FHD 혼합 DPI 환경에서도 1:1 정확히 표시되며 모니터 연결/해제 시 자동 적응합니다.'],
