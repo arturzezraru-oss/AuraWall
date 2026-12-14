@@ -703,10 +703,10 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Окремі розділи «Живі шпалери» та «Звичайні шпалери»:', 'у магазині зʼявився перемикач «Живі шпалери (Відео)» / «Звичайні шпалери (Фото)» / «Усі разом» із фільтрацією відповідних сайтів, а в бібліотеці — швидкі фільтри «Живі» та «Звичайні».'],
-        ['Точний фільтр за роздільною здатністю (4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco):', 'показуються лише сайти та шпалери, що реально підтримують обрану якість, із 7-режимним сортуванням у бібліотеці.'],
-        ['Єдиний магазин (6 сайтів) + 100% локалізація на 10 мов:', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft та повний переклад інтерфейсу, сцен і віджетів.']
+      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Справжні 4K та 1080p відео-шпалери з MotionBGs (виправлено баг зі статичним JPG):', 'тепер MotionBGs завантажує справжні живі MP4-файли (.3840x2160.mp4 / .1920x1080.mp4 / .960x540.mp4), а завантажувач перевіряє Content-Type і ніколи не підмінює відео картинкою.'],
+        ['Чесне сортування за роздільною здатністю:', '4K показує лише реальні 4K-шпалери (MotionBGs 4K MP4, Wallhaven ≥3840×2160, WallpapersCraft 4K), 2K/1080p/720p точно підбирають потрібний формат і одразу обирають його першим у картці.'],
+        ['Окремі розділи «Живі шпалери» та «Звичайні шпалери»:', 'перемикач у магазині та швидкі фільтри «Живі» / «Звичайні» в бібліотеці.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Підтримка 3, 4 і більше моніторів + Per-Monitor DPI V2:', 'точна 1:1 привʼязка шпалер при будь-якому розташуванні екранів (зліва, зверху, портретні, 4K + FullHD з різним DPI) та автоадаптація при підключенні монітора.'],
@@ -726,10 +726,10 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Раздельные разделы «Живые обои» и «Обычные обои»:', 'в магазине добавлен переключатель «Живые обои (Видео)» / «Обычные обои (Фото)» / «Все вместе» с авто-фильтром нужных сайтов, а в библиотеке — быстрые вкладки «Живые» и «Обычные».'],
-        ['Точный фильтр по разрешению (4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco):', 'показываются только сайты и обои, реально поддерживающие выбранное качество, плюс 7 режимов сортировки в библиотеке.'],
-        ['Единый магазин (6 сайтов) + 100% локализация на 10 языков:', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft и полный перевод интерфейса, всех 28 сцен и 110 параметров.']
+      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Настоящие 4K и 1080p видео-обои с MotionBGs (исправлен баг со статичным JPG):', 'теперь MotionBGs скачивает реальные живые MP4 (.3840x2160.mp4 / .1920x1080.mp4 / .960x540.mp4), а загрузчик проверяет Content-Type и никогда не подменяет видео картинкой.'],
+        ['Честная фильтрация по разрешению:', '4K показывает только реальные 4K-обои (MotionBGs 4K MP4, Wallhaven ≥3840×2160, WallpapersCraft 4K), 2K/1080p/720p/Eco точно фильтруют источники и сразу выбирают нужное качество первым на карточке.'],
+        ['Раздельные разделы «Живые обои» и «Обычные обои»:', 'переключатель в магазине и быстрые фильтры «Живые» / «Обычные» в библиотеке.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Поддержка 3, 4 и более мониторов + Per-Monitor DPI V2:', 'точная 1:1 привязка обоев при любом расположении экранов (слева, сверху, вертикальные/портретные, 4K + FullHD с разным DPI) и авто-адаптация при подключении монитора.'],
@@ -749,10 +749,10 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Dedicated "Live Wallpapers" & "Static Wallpapers" Sections:', 'new segmented switcher in the Store (Live Video / Static Photo / All Together) that filters sources automatically, plus quick "Live" and "Static" filter pills in the Library.'],
-        ['Accurate Resolution Filtering (4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco):', 'strictly matches capable sites and preselects the right quality on every card, paired with 7-mode localized Library sorting.'],
-        ['Unified Store (6 Live Sites) & 100% 10-Language Localization:', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft, plus full translation of all 28 scenes and 110 parameters.']
+      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['True 4K & 1080p Live MP4 Downloads from MotionBGs:', 'fixed MotionBGs downloading static .jpg images instead of real .3840x2160.mp4 / .1920x1080.mp4 videos, plus Content-Type verification so live wallpapers never fall back to static images.'],
+        ['Strict Resolution Filtering & Card Quality Preselection:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, and Eco now query exact resolutions on Wallhaven/WallpapersCraft/MotionBGs and always preselect the matching quality first.'],
+        ['Dedicated Live & Static Sections:', 'separate Video / Photo / All switcher in the Store and Live / Static pills in the Library.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitors & Per-Monitor DPI V2:', 'pixel-exact 1:1 desktop attachment for any monitor layout (left, top, portrait, mixed 4K + 1080p DPI) with automatic hotplug adaptation.'],
@@ -772,9 +772,9 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Oddzielne sekcje „Żywe tapety” i „Zwykłe tapety”:', 'przełącznik Wideo / Zdjęcia / Wszystkie w sklepie oraz szybkie filtry „Żywe” i „Zwykłe” w bibliotece.'],
-        ['Dokładny filtr rozdzielczości i 7 trybów sortowania:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco oraz pełne tłumaczenie na 10 języków.']
+      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Prawdziwe wideo 4K i 1080p z MotionBGs:', 'naprawiono pobieranie statycznego JPG zamiast prawdziwego MP4 oraz weryfikację Content-Type przy pobieraniu.'],
+        ['Ścisłe filtrowanie rozdzielczości i sekcje Żywe / Zwykłe:', '4K, 2K, 1080p, 720p i Eco dokładnie dopasowują źródła i automatycznie wybierają właściwą jakość na kartach.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Obsługa 3, 4+ monitorów + Per-Monitor DPI V2:', 'precyzyjne dopasowanie 1:1 dla dowolnego układu ekranów (po lewej, u góry, pionowych, 4K + FullHD) i automatyczna adaptacja.'],
@@ -792,9 +792,9 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Getrennte Bereiche „Live-Wallpaper“ & „Statische Wallpaper“:', 'Umschalter für Video / Foto / Alle im Store inkl. automatischer Quellenfilterung sowie Schnellfilter „Live“ & „Statisch“ in der Bibliothek.'],
-        ['Präziser Auflösungsfilter & 7-Modus-Sortierung:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco und vollständige 10-Sprachen-Lokalisierung.']
+      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Echte 4K- & 1080p-MP4-Videos von MotionBGs:', 'behoben, dass statt echtem MP4 ein statisches JPG geladen wurde, inkl. Content-Type-Prüfung.'],
+        ['Strikter Auflösungsfilter & Live-/Statisch-Trennung:', '4K, 2K, 1080p, 720p und Eco filtern exakt nach Auflösung und wählen die richtige Qualität vor.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitore & Per-Monitor DPI V2:', 'pixelgenaue 1:1-Anpassung für jedes Monitor-Layout (links, oben, Hochformat, gemischte 4K + FullHD DPI) inkl. Hotplug-Erkennung.'],
@@ -812,9 +812,9 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Sections séparées « Fonds animés » et « Fonds statiques » :', 'sélecteur Vidéo / Photo / Tous dans la boutique avec filtrage des sources, plus filtres « Animés » et « Statiques » dans la bibliothèque.'],
-        ['Filtre de résolution précis & tri à 7 modes :', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Éco et traduction 100% en 10 langues.']
+      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Vraies vidéos MP4 4K et 1080p sur MotionBGs :', 'correctif du téléchargement en JPG statique et vérification du Content-Type pour garantir des fonds vraiment animés.'],
+        ['Filtrage strict par résolution & sections Animés / Statiques :', '4K, 2K, 1080p, 720p et Éco filtrent exactement les sources et présélectionnent la bonne qualité.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Support 3, 4+ écrans & Per-Monitor DPI V2 :', 'alignement 1:1 parfait pour toute configuration (gauche, haut, portrait, DPI mixte 4K + FullHD) et détection à chaud.'],
@@ -832,9 +832,9 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Secciones separadas «Fondos animados» y «Fondos estáticos»:', 'selector Video / Foto / Todos en la tienda con filtrado automático de fuentes, más filtros «Animados» y «Estáticos» en la biblioteca.'],
-        ['Filtro de resolución preciso y ordenación en 7 modos:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco y localización completa en 10 idiomas.']
+      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Videos MP4 reales en 4K y 1080p desde MotionBGs:', 'corregida la descarga de JPG estático en lugar de video MP4 y añadida verificación de Content-Type.'],
+        ['Filtro estricto de resolución y secciones Animados / Estáticos:', '4K, 2K, 1080p, 720p y Eco filtran con precisión y preseleccionan la calidad exacta en cada tarjeta.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Soporte para 3, 4+ monitores y Per-Monitor DPI V2:', 'ajuste 1:1 exacto para cualquier disposición (izquierda, arriba, vertical, 4K + FullHD con distinto DPI) y detección automática.'],
@@ -852,9 +852,9 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Sezioni separate «Sfondi animati» e «Sfondi statici»:', 'selettore Video / Foto / Tutti nello store con filtro fonti automatico e filtri rapidi «Animati» e «Statici» nella libreria.'],
-        ['Filtro risoluzione accurato e ordinamento a 7 modalità:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco e localizzazione completa in 10 lingue.']
+      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Veri video MP4 4K e 1080p da MotionBGs:', 'risolto il download di JPG statici al posto dei video MP4, con controllo Content-Type integrato.'],
+        ['Filtro risoluzione rigoroso e sezioni Animati / Statici:', '4K, 2K, 1080p, 720p ed Eco filtrano esattamente le fonti e preselezionano la qualità corretta.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Supporto 3, 4+ monitor e Per-Monitor DPI V2:', 'adattamento 1:1 preciso per ogni configurazione (sinistra, sopra, verticale, 4K + FullHD con DPI misto) e hotplug automatico.'],
@@ -872,9 +872,9 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['「ライブ壁紙」と「通常壁紙」を完全分離:', 'ストア上部に動画・静止画・すべての切替バーを追加し対応サイトのみ表示、ライブラリにも「ライブ」「静止画」フィルターを搭載。'],
-        ['正確な解像度フィルター＆7モード並び替え:', '4K・Ultrawide 21:9・2K・1080p・720p・Ecoに対応し、10言語完全翻訳。']
+      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['MotionBGsの本物の4K・1080p MP4動画ダウンロード対応:', '静止画JPGが保存される不具合を修正し、Content-Type検証を追加。'],
+        ['厳密な解像度フィルター＆ライブ/静止画の分離:', '4K・2K・1080p・720p・Eco選択時に正確な解像度のみ表示し、カードの画質も自動選択します。']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3台・4台以上のマルチモニター＆Per-Monitor DPI V2対応:', '左右・上下・縦置き・4K＋FullHDの混在DPIでも1:1で正確に表示し、モニター着脱時も自動適応します。'],
@@ -892,9 +892,9 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['「라이브 배경화면」과 「일반 배경화면」 분리:', '스토어 상단에 비디오 / 사진 / 모두 보기 전환 바를 추가해 해당 사이트만 표시하며, 라이브러리에도 「라이브」「일반」 필터를 추가했습니다.'],
-        ['정확한 해상도 필터 및 7가지 정렬 모드:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco 지원 및 10개 언어 100% 번역.']
+      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['MotionBGs 진짜 4K·1080p MP4 라이브 다운로드 수정:', '정적 JPG가 받아지던 버그를 해결하고 Content-Type 검증을 추가했습니다.'],
+        ['정확한 해상도 필터 및 라이브/일반 분리:', '4K, 2K, 1080p, 720p, Eco 선택 시 정확한 해상도만 표시하고 카드 화질도 자동 선택됩니다.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3~4대 이상 멀티 모니터 및 Per-Monitor DPI V2 지원:', '좌우/상하/세로/4K+FHD 혼합 DPI 환경에서도 1:1 정확히 표시되며 모니터 연결/해제 시 자동 적응합니다.'],
@@ -1289,9 +1289,8 @@
       var quals = (it.Qualities && it.Qualities.length > 1) ? it.Qualities : null;
       var qualHtml = '';
       if (quals) {
-        var defIdx = (wsQuality === 'eco' && quals.length > 1) ? (quals.length - 1) : 0;
         qualHtml = '<select class="ws-qual-sel">' + quals.map(function (q, qi) {
-          return '<option value="' + qi + '"' + (qi === defIdx ? ' selected' : '') + '>' + escapeHtml(q.Label) + '</option>';
+          return '<option value="' + qi + '"' + (qi === 0 ? ' selected' : '') + '>' + escapeHtml(q.Label) + '</option>';
         }).join('') + '</select>';
       }
       card.innerHTML =

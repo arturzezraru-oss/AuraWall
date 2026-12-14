@@ -54,12 +54,12 @@ namespace AuraWall
                 bool isLive = (sf == "live");
                 bool isStatic = (sf == "static");
 
-                bool allowDH = (sf == "desktophut") || ((isAll || isLive) && (mq != "ultrawide" || isLive));
-                bool allowMB = (sf == "motionbgs")  || ((isAll || isLive) && (mq == "all" || mq == "4k" || mq == "720p" || mq == "eco" || (isLive && mq == "ultrawide")));
+                bool allowDH = (sf == "desktophut") || ((isAll || isLive) && (mq == "all" || mq == "1080p" || mq == "720p" || mq == "eco"));
+                bool allowMB = (sf == "motionbgs")  || ((isAll || isLive) && (mq == "all" || mq == "4k" || mq == "2k" || mq == "1080p" || mq == "eco" || (isLive && mq == "ultrawide")));
                 bool allowCV = (sf == "coverr")     || ((isAll || isLive) && (mq == "all" || mq == "1080p" || mq == "eco"));
                 bool allowMK = (sf == "mixkit")     || ((isAll || isLive) && (mq == "all" || mq == "720p" || mq == "eco"));
-                bool allowWH = (sf == "wallhaven")  || ((isAll || isStatic) && (mq != "eco" || isStatic));
-                bool allowWC = (sf == "wallpaperscraft") || ((isAll || isStatic) && mq != "ultrawide" && (mq != "eco" || isStatic));
+                bool allowWH = (sf == "wallhaven")  || ((isAll || isStatic));
+                bool allowWC = (sf == "wallpaperscraft") || ((isAll || isStatic) && mq != "ultrawide");
 
                 if (allowDH) tasks.Add(Task.Run(delegate { return FetchDesktopHut(q, page, mq); }));
                 if (allowMB) tasks.Add(Task.Run(delegate { return FetchMotionBgs(q, page, mq); }));
@@ -182,7 +182,9 @@ namespace AuraWall
             string html = HttpGet(url, 7500);
             if (string.IsNullOrEmpty(html)) return list;
 
-            bool prefer4k = (minQuality == "4k");
+            bool want4k = (minQuality == "4k" || minQuality == "2k" || minQuality == "ultrawide");
+            bool want1080 = (minQuality == "1080p");
+            bool wantEco = (minQuality == "eco" || minQuality == "720p");
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             MatchCollection matches = Regex.Matches(html, @"/media/(\d+)/([a-z0-9-]+)\.(\d+x\d+)\.jpg");
             foreach (Match m in matches)
@@ -190,35 +192,51 @@ namespace AuraWall
                 string num = m.Groups[1].Value;
                 string slug = m.Groups[2].Value;
                 string res = m.Groups[3].Value;
-                if (prefer4k && !res.StartsWith("3840")) continue;
+                bool has4k = res.StartsWith("3840");
+                if (want4k && !has4k) continue;
                 string key = num + "/" + slug;
                 if (!seen.Add(key)) continue;
 
                 string thumb = "https://motionbgs.com/i/c/546x308/media/" + num + "/" + slug + "." + res + ".jpg";
-                string mp4 = "https://motionbgs.com/media/" + num + "/" + slug + ".960x540.mp4";
-                string fullImg = "https://motionbgs.com/media/" + num + "/" + slug + "." + res + ".jpg";
-                List<WorkshopQuality> quals = prefer4k
-                    ? new List<WorkshopQuality>
-                    {
-                        new WorkshopQuality { Label = "4K (" + res + ")", Url = fullImg, MediaType = "image" },
-                        new WorkshopQuality { Label = "Live MP4 (540p)", Url = mp4, MediaType = "video" }
-                    }
-                    : new List<WorkshopQuality>
-                    {
-                        new WorkshopQuality { Label = "Live MP4 (540p)", Url = mp4, MediaType = "video" },
-                        new WorkshopQuality { Label = "Static " + res, Url = fullImg, MediaType = "image" }
-                    };
+                string mp4_540 = "https://motionbgs.com/media/" + num + "/" + slug + ".960x540.mp4";
+                string mp4_1080 = "https://motionbgs.com/media/" + num + "/" + slug + ".1920x1080.mp4";
+                string mp4_4k = "https://motionbgs.com/media/" + num + "/" + slug + ".3840x2160.mp4";
+
+                List<WorkshopQuality> quals = new List<WorkshopQuality>();
+                if (wantEco)
+                {
+                    quals.Add(new WorkshopQuality { Label = "540p Eco (MP4)", Url = mp4_540, MediaType = "video" });
+                    quals.Add(new WorkshopQuality { Label = "1080p Full HD (MP4)", Url = mp4_1080, MediaType = "video" });
+                    if (has4k) quals.Add(new WorkshopQuality { Label = "4K Live (MP4)", Url = mp4_4k, MediaType = "video" });
+                }
+                else if (want1080)
+                {
+                    quals.Add(new WorkshopQuality { Label = "1080p Full HD (MP4)", Url = mp4_1080, MediaType = "video" });
+                    if (has4k) quals.Add(new WorkshopQuality { Label = "4K Live (MP4)", Url = mp4_4k, MediaType = "video" });
+                    quals.Add(new WorkshopQuality { Label = "540p Eco (MP4)", Url = mp4_540, MediaType = "video" });
+                }
+                else
+                {
+                    if (has4k) quals.Add(new WorkshopQuality { Label = "4K Live (MP4)", Url = mp4_4k, MediaType = "video" });
+                    quals.Add(new WorkshopQuality { Label = "1080p Full HD (MP4)", Url = mp4_1080, MediaType = "video" });
+                    quals.Add(new WorkshopQuality { Label = "540p Eco (MP4)", Url = mp4_540, MediaType = "video" });
+                }
+
+                string primaryUrl = quals[0].Url;
+                string fallbackUrl = (primaryUrl == mp4_540) ? mp4_1080 : (primaryUrl == mp4_4k ? mp4_1080 : mp4_540);
+                string badge = wantEco ? "540p MP4" : (want1080 ? "1080p MP4" : (has4k ? "4K MP4" : "1080p MP4"));
+
                 list.Add(new WorkshopItem
                 {
                     Id = "mb_" + num,
                     Title = CleanTitle(slug),
                     Source = "MotionBGs",
-                    MediaType = prefer4k ? "image" : "video",
+                    MediaType = "video",
                     ThumbUrl = thumb,
-                    PreviewUrl = mp4,
-                    DownloadUrl = prefer4k ? fullImg : mp4,
-                    FallbackUrl = fullImg,
-                    Resolution = prefer4k ? "4K" : "540p MP4",
+                    PreviewUrl = mp4_540,
+                    DownloadUrl = primaryUrl,
+                    FallbackUrl = fallbackUrl,
+                    Resolution = badge,
                     Qualities = quals
                 });
                 if (list.Count >= 14) break;
@@ -275,7 +293,7 @@ namespace AuraWall
         private static List<WorkshopItem> FetchWallpapersCraft(string query, int page, string minQuality)
         {
             List<WorkshopItem> list = new List<WorkshopItem>();
-            string resTag = minQuality == "4k" ? "3840x2160" : (minQuality == "2k" ? "2560x1440" : (minQuality == "720p" ? "1280x720" : "1920x1080"));
+            string resTag = minQuality == "4k" ? "3840x2160" : (minQuality == "2k" ? "2560x1440" : ((minQuality == "720p" || minQuality == "eco") ? "1280x720" : "1920x1080"));
             string url = string.IsNullOrEmpty(query)
                 ? ("https://wallpaperscraft.com/all/" + resTag + "/page" + page)
                 : ("https://wallpaperscraft.com/search/?query=" + Uri.EscapeDataString(query) + "&page=" + page);
@@ -293,7 +311,20 @@ namespace AuraWall
                 string url2k = baseUrl + "_2560x1440.jpg";
                 string url4k = baseUrl + "_3840x2160.jpg";
                 string url720 = baseUrl + "_1280x720.jpg";
-                string primary = minQuality == "4k" ? url4k : (minQuality == "2k" ? url2k : (minQuality == "720p" ? url720 : url1080));
+
+                WorkshopQuality q4k = new WorkshopQuality { Label = "4K (3840×2160)", Url = url4k, MediaType = "image" };
+                WorkshopQuality q2k = new WorkshopQuality { Label = "2K (2560×1440)", Url = url2k, MediaType = "image" };
+                WorkshopQuality q1080 = new WorkshopQuality { Label = "Full HD (1920×1080)", Url = url1080, MediaType = "image" };
+                WorkshopQuality q720 = new WorkshopQuality { Label = "HD (1280×720)", Url = url720, MediaType = "image" };
+
+                List<WorkshopQuality> quals = minQuality == "4k"
+                    ? new List<WorkshopQuality> { q4k, q2k, q1080, q720 }
+                    : (minQuality == "2k"
+                        ? new List<WorkshopQuality> { q2k, q4k, q1080, q720 }
+                        : ((minQuality == "720p" || minQuality == "eco")
+                            ? new List<WorkshopQuality> { q720, q1080, q2k, q4k }
+                            : new List<WorkshopQuality> { q1080, q2k, q4k, q720 }));
+
                 list.Add(new WorkshopItem
                 {
                     Id = "wc_" + slug.GetHashCode().ToString("x"),
@@ -302,16 +333,10 @@ namespace AuraWall
                     MediaType = "image",
                     ThumbUrl = m.Value,
                     PreviewUrl = "",
-                    DownloadUrl = primary,
+                    DownloadUrl = quals[0].Url,
                     FallbackUrl = url1080,
                     Resolution = resTag.Replace("x", "×"),
-                    Qualities = new List<WorkshopQuality>
-                    {
-                        new WorkshopQuality { Label = "Full HD (1920×1080)", Url = url1080, MediaType = "image" },
-                        new WorkshopQuality { Label = "2K (2560×1440)", Url = url2k, MediaType = "image" },
-                        new WorkshopQuality { Label = "4K (3840×2160)", Url = url4k, MediaType = "image" },
-                        new WorkshopQuality { Label = "HD (1280×720)", Url = url720, MediaType = "image" }
-                    }
+                    Qualities = quals
                 });
                 if (list.Count >= 12) break;
             }
@@ -369,17 +394,21 @@ namespace AuraWall
         private static List<WorkshopItem> FetchWallhaven(string query, int page, string minQuality)
         {
             List<WorkshopItem> list = new List<WorkshopItem>();
-            string atLeast = minQuality == "4k" ? "3840x2160"
-                : (minQuality == "ultrawide" ? "3440x1440"
-                : (minQuality == "2k" ? "2560x1440"
-                : (minQuality == "720p" || minQuality == "eco" ? "1280x720" : "1920x1080")));
-            string extraRatio = minQuality == "ultrawide" ? "&ratios=21x9" : "";
+            string resFilter;
+            if (minQuality == "4k") resFilter = "atleast=3840x2160";
+            else if (minQuality == "ultrawide") resFilter = "atleast=3440x1440&ratios=21x9";
+            else if (minQuality == "2k") resFilter = "resolutions=2560x1440,2560x1600";
+            else if (minQuality == "1080p") resFilter = "resolutions=1920x1080";
+            else if (minQuality == "720p" || minQuality == "eco") resFilter = "resolutions=1280x720,1366x768,1600x900";
+            else resFilter = "atleast=1920x1080";
+
             string url = string.IsNullOrEmpty(query)
-                ? ("https://wallhaven.cc/api/v1/search?sorting=toplist&topRange=1M&purity=100&atleast=" + atLeast + extraRatio + "&page=" + page)
-                : ("https://wallhaven.cc/api/v1/search?q=" + Uri.EscapeDataString(query) + "&sorting=relevance&purity=100&atleast=" + atLeast + extraRatio + "&page=" + page);
+                ? ("https://wallhaven.cc/api/v1/search?sorting=toplist&topRange=1M&purity=100&" + resFilter + "&page=" + page)
+                : ("https://wallhaven.cc/api/v1/search?q=" + Uri.EscapeDataString(query) + "&sorting=relevance&purity=100&" + resFilter + "&page=" + page);
             string raw = HttpGet(url, 7500);
             if (string.IsNullOrEmpty(raw)) return list;
 
+            bool preferEco = (minQuality == "eco");
             try
             {
                 JavaScriptSerializer ser = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
@@ -403,6 +432,17 @@ namespace AuraWall
                         else if (th != null && th.ContainsKey("small")) thumb = Convert.ToString(th["small"]);
                     }
                     string cat = d.ContainsKey("category") ? Convert.ToString(d["category"]) : "4K";
+                    List<WorkshopQuality> quals = preferEco
+                        ? new List<WorkshopQuality>
+                        {
+                            new WorkshopQuality { Label = "Lite (Fast)", Url = thumb, MediaType = "image" },
+                            new WorkshopQuality { Label = "Original (" + res + ")", Url = path, MediaType = "image" }
+                        }
+                        : new List<WorkshopQuality>
+                        {
+                            new WorkshopQuality { Label = "Original (" + res + ")", Url = path, MediaType = "image" },
+                            new WorkshopQuality { Label = "Lite (Fast)", Url = thumb, MediaType = "image" }
+                        };
                     list.Add(new WorkshopItem
                     {
                         Id = "wh_" + id,
@@ -411,14 +451,10 @@ namespace AuraWall
                         MediaType = "image",
                         ThumbUrl = thumb,
                         PreviewUrl = "",
-                        DownloadUrl = path,
+                        DownloadUrl = quals[0].Url,
                         FallbackUrl = thumb,
-                        Resolution = res,
-                        Qualities = new List<WorkshopQuality>
-                        {
-                            new WorkshopQuality { Label = "Original (" + res + ")", Url = path, MediaType = "image" },
-                            new WorkshopQuality { Label = "Lite (Fast)", Url = thumb, MediaType = "image" }
-                        }
+                        Resolution = res.Replace("x", "×"),
+                        Qualities = quals
                     });
                     if (list.Count >= 14) break;
                 }
@@ -435,47 +471,53 @@ namespace AuraWall
                 if (safe.Length > 48) safe = safe.Substring(0, 48).Trim();
                 if (string.IsNullOrEmpty(safe)) safe = "wallpaper";
 
-                string ext = (mediaType == "video") ? ".mp4" : ".jpg";
-                try
-                {
-                    string pathExt = Path.GetExtension(new Uri(primaryUrl).AbsolutePath);
-                    if (!string.IsNullOrEmpty(pathExt) && pathExt.Length <= 5) ext = pathExt;
-                }
-                catch { }
-
-                string dest = Path.Combine(ConfigStore.DownloadsDir, safe + "_" + DateTime.UtcNow.ToString("HHmmss") + ext);
+                string stamp = DateTime.UtcNow.ToString("HHmmss");
                 string[] urls = new string[] { primaryUrl, fallbackUrl };
 
                 Exception lastEx = null;
                 foreach (string u in urls)
                 {
                     if (string.IsNullOrWhiteSpace(u)) continue;
+                    string ext = (mediaType == "video") ? ".mp4" : ".jpg";
+                    try
+                    {
+                        string pathExt = Path.GetExtension(new Uri(u).AbsolutePath);
+                        if (!string.IsNullOrEmpty(pathExt) && pathExt.Length <= 5) ext = pathExt;
+                    }
+                    catch { }
+                    string dest = Path.Combine(ConfigStore.DownloadsDir, safe + "_" + stamp + ext);
                     try
                     {
                         HttpWebRequest req = (HttpWebRequest)WebRequest.Create(u);
                         req.UserAgent = UA;
                         req.Timeout = 15000;
-                        req.ReadWriteTimeout = 20000;
+                        req.ReadWriteTimeout = 25000;
                         using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
-                        using (Stream src = resp.GetResponseStream())
-                        using (FileStream fs = File.Create(dest))
                         {
-                            long total = resp.ContentLength;
-                            byte[] buf = new byte[32768];
-                            long copied = 0;
-                            int read;
-                            int lastPct = -1;
-                            while ((read = src.Read(buf, 0, buf.Length)) > 0)
+                            string ct = (resp.ContentType ?? "").ToLowerInvariant();
+                            if (ct.Contains("text/html")) throw new Exception("Invalid HTML response");
+                            if (mediaType == "video" && ct.StartsWith("image/")) throw new Exception("Expected video, got image");
+
+                            using (Stream src = resp.GetResponseStream())
+                            using (FileStream fs = File.Create(dest))
                             {
-                                fs.Write(buf, 0, read);
-                                copied += read;
-                                if (total > 0 && onProgress != null)
+                                long total = resp.ContentLength;
+                                byte[] buf = new byte[32768];
+                                long copied = 0;
+                                int read;
+                                int lastPct = -1;
+                                while ((read = src.Read(buf, 0, buf.Length)) > 0)
                                 {
-                                    int pct = (int)Math.Min(99, (copied * 100L) / total);
-                                    if (pct != lastPct && (pct - lastPct >= 4 || pct >= 98))
+                                    fs.Write(buf, 0, read);
+                                    copied += read;
+                                    if (total > 0 && onProgress != null)
                                     {
-                                        lastPct = pct;
-                                        onProgress(pct);
+                                        int pct = (int)Math.Min(99, (copied * 100L) / total);
+                                        if (pct != lastPct && (pct - lastPct >= 4 || pct >= 98))
+                                        {
+                                            lastPct = pct;
+                                            onProgress(pct);
+                                        }
                                     }
                                 }
                             }
