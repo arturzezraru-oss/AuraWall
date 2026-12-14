@@ -313,6 +313,38 @@ body.peeking .peek-indicator {
   border-color: rgba(56, 189, 248, 0.55);
   background: rgba(56, 189, 248, 0.14);
 }
+.win-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
+}
+.win-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms var(--spring-bounce);
+}
+.win-btn svg { width: 13px; height: 13px; display: block; }
+.win-btn:hover {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--text-primary);
+  transform: scale(1.06);
+}
+.win-btn:active { transform: scale(0.92); }
+.win-btn-close:hover {
+  background: rgba(244, 63, 94, 0.24);
+  border-color: rgba(251, 113, 133, 0.55);
+  color: #fecdd3;
+}
 #btnQuickUpdate:hover svg {
   transform: rotate(180deg) scale(1.08);
 }

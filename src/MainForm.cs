@@ -35,8 +35,9 @@ namespace AuraWall
         {
             _engine = engine;
             Text = "AuraWall — Live Wallpaper Studio";
-            Size = new Size(1260, 800);
-            MinimumSize = new Size(960, 620);
+            FormBorderStyle = FormBorderStyle.None;
+            Size = new Size(1280, 820);
+            MinimumSize = new Size(980, 620);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(5, 8, 17);
             AllowDrop = true;
@@ -63,6 +64,7 @@ namespace AuraWall
             this.HandleCreated += delegate
             {
                 Win32Desktop.EnableDarkTitleBar(this.Handle);
+                Win32Desktop.EnableRoundedCorners(this.Handle);
                 _wakeMsg = Win32Desktop.RegisterWindowMessage("AuraWall_ShowMainWindow_V1");
                 SyncGlobalHotkeys();
             };
@@ -596,6 +598,31 @@ namespace AuraWall
                         string dlUrl = msg.ContainsKey("url") ? Convert.ToString(msg["url"]) : "";
                         HandleUrlUpdateAsync(dlUrl);
                         break;
+
+                    case "winDrag":
+                        Win32Desktop.StartWindowDrag(this.Handle);
+                        break;
+
+                    case "winMin":
+                        this.WindowState = FormWindowState.Minimized;
+                        break;
+
+                    case "winMax":
+                        if (this.WindowState == FormWindowState.Maximized)
+                        {
+                            this.WindowState = FormWindowState.Normal;
+                        }
+                        else
+                        {
+                            Rectangle wa = Screen.FromHandle(this.Handle).WorkingArea;
+                            this.MaximizedBounds = new Rectangle(wa.X - Screen.FromHandle(this.Handle).Bounds.X, wa.Y - Screen.FromHandle(this.Handle).Bounds.Y, wa.Width, wa.Height);
+                            this.WindowState = FormWindowState.Maximized;
+                        }
+                        break;
+
+                    case "winClose":
+                        this.Close();
+                        break;
                 }
             }
             catch { }
@@ -992,8 +1019,25 @@ namespace AuraWall
             catch { }
         }
 
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                // Keep native taskbar minimize/maximize animations & Win11 drop shadow without visible titlebar
+                cp.Style |= 0x00020000 /* WS_MINIMIZEBOX */ | 0x00010000 /* WS_MAXIMIZEBOX */ | 0x00040000 /* WS_THICKFRAME */;
+                return cp;
+            }
+        }
+
         protected override void WndProc(ref Message m)
         {
+            // Remove standard Windows titlebar & frame completely while keeping Win11 rounded corners + shadow
+            if (m.Msg == 0x0083 /* WM_NCCALCSIZE */ && m.WParam != IntPtr.Zero)
+            {
+                m.Result = IntPtr.Zero;
+                return;
+            }
             if (_wakeMsg != 0 && m.Msg == (int)_wakeMsg)
             {
                 ShowFromTray();

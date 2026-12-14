@@ -1163,6 +1163,26 @@
     setTimeout(function () { if (rip.parentNode) rip.parentNode.removeChild(rip); }, 560);
   });
 
+  // Frameless Glass Window Drag & Controls
+  var topbarEl = document.querySelector('.topbar');
+  if (topbarEl) {
+    topbarEl.addEventListener('mousedown', function (e) {
+      if (e.button !== 0) return;
+      if (e.target.closest('button, select, input, a, .hud-chip-btn')) return;
+      send('winDrag');
+    });
+    topbarEl.addEventListener('dblclick', function (e) {
+      if (e.target.closest('button, select, input, a, .hud-chip-btn')) return;
+      send('winMax');
+    });
+  }
+  var btnWinMin = document.getElementById('btnWinMin');
+  if (btnWinMin) btnWinMin.addEventListener('click', function () { send('winMin'); });
+  var btnWinMax = document.getElementById('btnWinMax');
+  if (btnWinMax) btnWinMax.addEventListener('click', function () { send('winMax'); });
+  var btnWinClose = document.getElementById('btnWinClose');
+  if (btnWinClose) btnWinClose.addEventListener('click', function () { send('winClose'); });
+
   // Topbar actions
   document.getElementById('btnImportFile').addEventListener('click', function () { send('importFiles'); });
   document.getElementById('btnPause').addEventListener('click', function () { send('togglePause'); });
