@@ -704,346 +704,292 @@
   var CHANGELOG_I18N = {
     uk: [
       { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
-        ['Виправлено кнопки плеєра (⏮ ⏯ ⏭) та перетягування віджетів на робочому столі:', 'відновлено передачу відпускання миші (mouse-up) та наведення на віджети Now Playing і Погоди при ввімкненій оптимізації IPC.'],
-        ['Повна хронологія версій у «Що нового»:', 'відтепер кожна версія залишається в історії оновлень на всіх 10 мовах.']
+        ['Кнопки плеєра на робочому столі:', 'виправлено перемикання треків (⏮ ⏯ ⏭) та перетягування віджетів музики й погоди.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Велика оптимізація 60+ FPS та Zero-Copy 4K-відео:', 'прибрано зайвий 5-етапний CSS-фільтр при стандартних налаштуваннях (апаратний DirectComposition Video Overlay), додано GPU-прапорці WebView2 (--enable-gpu-rasterization --enable-zero-copy) та прибрано важкий shadowBlur у Canvas2D-оверлеї.'],
-        ['Розумна економія CPU/IPC та оптимізований годинник:', 'аудіо й миша не шлються впусту, годинник оновлює лише текст без скидання backdrop-filter кожні 250 мс, фонове відео студії ставиться на паузу в магазині.'],
-        ['Виправлено 3D-паралакс на відео та фото шпалерах:', 'переведено на живий mouseTarget із плавним GPU-згладжуванням 60 FPS (perspective + rotateX/rotateY + translate3d) і 0% навантаження в простої.']
+        ['Оптимізація 60 FPS для 4K-відео:', 'шпалери стали плавнішими та менше навантажують відеокарту й процесор.'],
+        ['3D-паралакс:', 'виправлено ефект 3D-нахилу від курсора на відео та фото шпалерах.']
       ]},
       { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Розблоковано Wallhaven 4K / Ultrawide 21:9 (виправлено парсинг JSON):', 'стабільно віддає по 24 справжні 4K, Ultrawide 21:9, 2K та 1080p шпалери на кожній сторінці.'],
-        ['Повністю виправлено фільтри тем (+4 нові теми: Games, Abstract, Lo-Fi, Pixel Art):', 'DesktopHut та MotionBGs використовують справжні категорії й теги (/category/... та /tag:.../), у 2 рази більше шпалер на сторінці (до 60–80+).']
+        ['Фільтри тем у магазині:', 'категорії Cars, Anime, Cyberpunk, Space та інші тепер показують саме потрібні шпалери, додано Games, Abstract, Lo-Fi і Pixel Art.'],
+        ['Більше вибору:', 'у 2 рази більше шпалер на кожній сторінці та повноцінна робота Wallhaven 4K і Ultrawide 21:9.']
       ]},
       { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
-        ['Окремі розділи «Живі шпалери» та «Звичайні шпалери»:', 'перемикач Відео / Фото / Усі разом у магазині та швидкі фільтри «Живі» / «Звичайні» в бібліотеці.'],
-        ['Справжні 4K/1080p MP4 із MotionBGs та точний фільтр роздільної здатності:', 'MotionBGs качає реальні 3840×2160 та 1920×1080 MP4 із перевіркою Content-Type, а 7-режимне сортування в бібліотеці запамʼятовує вибір.']
+        ['Живі та звичайні шпалери окремо:', 'у магазині й бібліотеці тепер можна окремо дивитися відео-шпалери та фото.'],
+        ['Справжнє 4K-відео та сортування:', 'виправлено скачування живих 4K-шпалер, точний фільтр роздільної здатності та 7 режимів сортування у бібліотеці.']
       ]},
       { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Єдиний вбудований магазин шпалер (6 живих сайтів в одному місці):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K та WallpapersCraft — живі відео-превʼю по наведенню, вибір якості на картках, верхня і нижня листалка сторінок та встановлення в 1 клік.']
+        ['Вбудований магазин шпалер:', 'завантаження живих і 4K-шпалер з 6 сайтів в одному місці з вибором якості, превʼю та перемиканням сторінок.']
       ]},
       { ver: 'BETA 0.3.1', tags: [['UI', 'tag-ui']], items: [
-        ['100% локалізація всього застосунку на 10 мов:', 'перекладено всі 28 вбудованих шпалер, усі 110 параметрів сцен, палітру команд Ctrl+K, погоду, дату годинника й авто-привітання прямо на робочому столі.']
+        ['Повний переклад на 10 мов:', 'перекладено інтерфейс, усі вбудовані шпалери, параметри, погоду та годинник на робочому столі.']
       ]},
-      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
-        ['Підтримка 3, 4 і більше моніторів + Per-Monitor DPI V2:', 'точна 1:1 привʼязка шпалер при будь-якому розташуванні екранів (зліва, зверху, портретні, 4K + FullHD з різним DPI) та автоадаптація при підключенні монітора.'],
-        ['Візуальна панель моніторів у бібліотеці:', 'картки кожного підключеного екрана з орієнтацією, роздільною здатністю та активними шпалерами — перемикання цільового монітора в 1 клік.'],
-        ['Нова вкладка «Що нового» на 10 мовах:', 'повна історія оновлень перекладається разом з інтерфейсом; виправлено режим «Перегляд» (Hold-to-Peek) після розгортання вікна.']
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new']], items: [
+        ['Підтримка 3+ моніторів:', 'коректна робота на кількох екранах із різною роздільною здатністю та панель швидкого вибору монітора.'],
+        ['Режим «Перегляд»:', 'виправлено швидкий перегляд робочого столу після розгортання вікна.']
       ]},
-      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
-        ['Безрамкове скляне вікно Windows 11:', 'прибрано стандартний заголовок Windows, додано скляні кнопки (— □ ✕), зміну розміру за всі 8 сторін/кутів та плавну GPU-анімацію DWM.'],
-        ['Флагманська 3D-іконка:', 'новий логотип у стилі Apple Squircle (256→16px) на робочому столі, у треї, в Пуску та в шапці програми.'],
-        ['Інтерактивний віджет Now Playing:', 'кнопки ⏮ ⏯ ⏭ прямо на робочому столі, вільне перетягування мишею, налаштування кольорів, пряме пробудження Spotify (WM_APPCOMMAND) та збереження віджета на паузі.'],
-        ['Повна локалізація на 10 мов:', '223 ключі (Українська, Русский, English, Polski, Deutsch, Français, Español, Italiano, 日本語, 한국어) без пропусків.'],
-        ['Ефекти курсора поверх будь-яких шпалер:', 'крижані іскри, комета, водна брижа та ударні хвилі кліку тепер працюють і поверх відео/фото шпалер.']
+      { ver: 'BETA 0.1.0', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Керування музикою на робочому столі:', 'кнопки ⏮ ⏯ ⏭, вільне перетягування віджетів музики й погоди та вибір їх кольорів.'],
+        ['Зручне вікно:', 'вільне переміщення, зміна розміру за будь-який край та плавне розгортання на весь екран.'],
+        ['Ефекти курсора:', 'іскри, комета, брижа та хвилі кліку тепер працюють поверх відео й фото шпалер.']
       ]},
       { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
-        ['28 вбудованих WebGL / Canvas сцен:', 'флагманські шейдери (Кротова Нора, Біолюмінесценція, AuraWall X Signature) з 60+ FPS delta-time та WASAPI аудіо-реактивністю.'],
-        ['Глобальний HUD-комбайн:', 'годинник, жива погода (Open-Meteo), системний монітор CPU/RAM, нічне затемнення, Per-App правила, скрінсейвер Idle Cinema та автооновлення з GitHub.']
+        ['Базові можливості:', '28 інтерактивних сцен, годинник, погода, монітор CPU/RAM, автопауза в іграх, плейлисти та автооновлення.']
       ]}
     ],
     ru: [
       { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
-        ['Исправлены кнопки плеера (⏮ ⏯ ⏭) и перетаскивание виджетов на рабочем столе:', 'восстановлена доставка отпускания мыши (mouse-up) и наведения на виджеты Now Playing и Погоды при включённой оптимизации IPC.'],
-        ['Полная хронология версий в «Что нового»:', 'теперь каждая версия сохраняется в истории обновлений на всех 10 языках.']
+        ['Кнопки плеера на рабочем столе:', 'исправлено переключение треков (⏮ ⏯ ⏭) и перетаскивание виджетов музыки и погоды.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Большая оптимизация 60+ FPS и аппаратный Zero-Copy рендер 4K-видео:', 'убран лишний 5-ступенчатый CSS-фильтр при стандартных настройках (аппаратный DirectComposition Video Overlay), включены GPU-флаги WebView2 (--enable-gpu-rasterization --enable-zero-copy) и убран тяжёлый shadowBlur в Canvas2D-оверлее.'],
-        ['Умная экономия CPU/IPC и оптимизированные часы:', 'аудио и мышь больше не шлются впустую, часы обновляют только текст без сброса backdrop-filter каждые 250 мс, фоновое видео студии ставится на паузу в магазине.'],
-        ['Исправлен 3D-параллакс на видео и фото обоях:', 'переведён на живой mouseTarget с плавным GPU-сглаживанием 60 FPS (perspective + rotateX/rotateY + translate3d) и 0% нагрузки в простое.']
+        ['Оптимизация 60 FPS для 4K-видео:', 'обои стали плавнее и меньше нагружают видеокарту и процессор.'],
+        ['3D-параллакс:', 'исправлен эффект 3D-наклона от курсора на видео и фото обоях.']
       ]},
       { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Разблокирован Wallhaven 4K / Ultrawide 21:9 (исправлен парсинг JSON):', 'стабильно отдаёт по 24 настоящих 4K, Ultrawide 21:9, 2K и 1080p обоев на каждой странице.'],
-        ['Починены фильтры тем (+4 новые темы: Games, Abstract, Lo-Fi, Pixel Art):', 'DesktopHut и MotionBGs используют реальные категории и теги (/category/... и /tag:.../), в 2 раза больше обоев на странице (до 60–80+).']
+        ['Фильтры тем в магазине:', 'категории Cars, Anime, Cyberpunk, Space и другие теперь показывают именно нужные обои, добавлены Games, Abstract, Lo-Fi и Pixel Art.'],
+        ['Больше выбора:', 'в 2 раза больше обоев на каждой странице и полноценная работа Wallhaven 4K и Ultrawide 21:9.']
       ]},
       { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
-        ['Раздельные разделы «Живые обои» и «Обычные обои»:', 'переключатель Видео / Фото / Все вместе в магазине и быстрые фильтры «Живые» / «Обычные» в библиотеке.'],
-        ['Настоящие 4K/1080p MP4 с MotionBGs и точный фильтр разрешения:', 'MotionBGs скачивает реальные 3840×2160 и 1920×1080 MP4 с проверкой Content-Type, плюс 7 режимов сортировки в библиотеке.']
+        ['Живые и обычные обои отдельно:', 'в магазине и библиотеке теперь можно отдельно смотреть видео-обои и фото.'],
+        ['Настоящее 4K-видео и сортировка:', 'исправлено скачивание живых 4K-обоев, точный фильтр разрешения и 7 режимов сортировки в библиотеке.']
       ]},
       { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Единый встроенный магазин обоев (6 живых сайтов в одном месте):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K и WallpapersCraft — живые видео-превью по наведению, выбор качества на карточках, верхняя и нижняя листалка страниц и установка в 1 клик.']
+        ['Встроенный магазин обоев:', 'скачивание живых и 4K-обоев с 6 сайтов в одном месте с выбором качества, превью и листалкой страниц.']
       ]},
       { ver: 'BETA 0.3.1', tags: [['UI', 'tag-ui']], items: [
-        ['100% локализация всего приложения на 10 языков:', 'переведены все 28 встроенных обоев, все 110 параметров сцен, палитра команд Ctrl+K, погода, дата часов и авто-приветствие прямо на рабочем столе.']
+        ['Полный перевод на 10 языков:', 'переведены интерфейс, все встроенные обои, параметры, погода и часы на рабочем столе.']
       ]},
-      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
-        ['Поддержка 3, 4 и более мониторов + Per-Monitor DPI V2:', 'точная 1:1 привязка обоев при любом расположении экранов (слева, сверху, вертикальные/портретные, 4K + FullHD с разным DPI) и авто-адаптация при подключении монитора.'],
-        ['Визуальная панель мониторов в библиотеке:', 'наглядные карточки каждого подключённого экрана с ориентацией, разрешением и активными обоями — переключение целевого монитора в 1 клик.'],
-        ['Новая вкладка «Что нового» на 10 языках:', 'история обновлений переводится вместе с интерфейсом; исправлена кнопка «Просмотр» (Hold-to-Peek) после разворачивания окна.']
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new']], items: [
+        ['Поддержка 3+ мониторов:', 'корректная работа на нескольких экранах с разным разрешением и панель быстрого выбора монитора.'],
+        ['Режим «Просмотр»:', 'исправлен быстрый просмотр рабочего стола после разворачивания окна.']
       ]},
-      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
-        ['Безрамочное стеклянное окно Windows 11:', 'полностью убрана стандартная полоска заголовка Windows, добавлены встроенные стеклянные кнопки (— □ ✕), изменение размера за все 8 сторон/углов и нативная плавная GPU-анимация DWM.'],
-        ['Флагманская 3D-иконка:', 'новый логотип в стиле macOS/Apple Squircle (256→16px) на рабочем столе, в трее, в Пуске и в шапке приложения.'],
-        ['Интерактивный виджет Now Playing:', 'кнопки переключения треков ⏮ ⏯ ⏭ прямо на рабочем столе, свободное перетаскивание мышью, настройка цветов, прямое пробуждение Spotify (WM_APPCOMMAND) и сохранение виджета на паузе.'],
-        ['Полная локализация на 10 языков:', '223 ключа (Українська, Русский, English, Polski, Deutsch, Français, Español, Italiano, 日本語, 한국어) без пропусков.'],
-        ['Эффекты курсора поверх любых обоев:', 'ледяные искры, комета, водная рябь и ударные волны клика теперь работают и поверх видео/фото обоев.']
+      { ver: 'BETA 0.1.0', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Управление музыкой на рабочем столе:', 'кнопки ⏮ ⏯ ⏭, свободное перетаскивание виджетов музыки и погоды и настройка их цветов.'],
+        ['Удобное окно:', 'свободное перемещение, изменение размера за любой край и плавное разворачивание на весь экран.'],
+        ['Эффекты курсора:', 'искры, комета, рябь и волны клика теперь работают поверх видео и фото обоев.']
       ]},
       { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
-        ['28 встроенных WebGL / Canvas сцен:', 'флагманские шейдеры (Кротовая Нора, Биолюминесценция, AuraWall X Signature) с честным 60+ FPS delta-time и WASAPI аудио-реактивностью.'],
-        ['Глобальный HUD-комбайн:', 'настраиваемые часы, живая погода (Open-Meteo), системный монитор CPU/RAM, ночное затемнение, Per-App правила, скринсейвер Idle Cinema и автообновления с GitHub.']
+        ['Базовые возможности:', '28 интерактивных сцен, часы, погода, монитор CPU/RAM, автопауза в играх, плейлисты и автообновления.']
       ]}
     ],
     en: [
       { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
-        ['Fixed Desktop Now Playing Controls (⏮ ⏯ ⏭) & Widget Dragging:', 'restored mouse-up delivery and hover tracking whenever Now Playing or Weather widgets are enabled under smart IPC gating.'],
-        ['Full Version History Preserved:', 'every release is now kept chronologically in the What\'s New timeline across all 10 languages.']
+        ['Desktop Media Controls:', 'fixed track switching (⏮ ⏯ ⏭) and dragging for Now Playing and Weather widgets.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Major 60+ FPS & Zero-Copy 4K Video Optimization:', 'removed redundant CSS filter chain at default sliders to restore hardware DirectComposition Video Overlay (MPO), enabled WebView2 GPU rasterization & zero-copy flags, and eliminated expensive Canvas2D shadowBlur passes.'],
-        ['Smart IPC Gating & Zero-Reflow Clock:', 'skipped idle audio/mouse IPC broadcasts, separated clock text ticks from style/backdrop-filter updates, and paused studio ambient video while browsing the Store.'],
-        ['Fixed 3D Parallax on Video & Image Wallpapers:', 'switched mouse tracking to live mouseTarget with buttery 60 FPS GPU perspective + rotateX/rotateY smoothing that idles at 0% GPU when cursor stops.']
+        ['60 FPS 4K Video Optimization:', 'smoother playback with lower GPU and CPU usage.'],
+        ['3D Parallax:', 'fixed mouse-driven 3D tilt effect on video and image wallpapers.']
       ]},
       { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Unlocked Wallhaven 4K & Ultrawide 21:9 (Fixed JSON ArrayList Parsing):', 'reliably returns 24 genuine 4K, Ultrawide 21:9, 2K, and 1080p wallpapers per page.'],
-        ['Fixed Topic Filters (+4 New Topics: Games, Abstract, Lo-Fi, Pixel Art) & 2× More Results:', 'DesktopHut and MotionBGs route to real category/tag endpoints with up to 24 items per source.']
+        ['Store Topic Filters:', 'Cars, Anime, Cyberpunk, Space, and other tags now return matching wallpapers, plus new Games, Abstract, Lo-Fi, and Pixel Art topics.'],
+        ['More Selection:', '2× more wallpapers per page and full Wallhaven 4K & Ultrawide 21:9 support.']
       ]},
       { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
-        ['Dedicated Live Video & Static Photo Sections:', 'separate Video / Photo / All switcher in the Store and Live / Static pills in the Library.'],
-        ['True 4K/1080p Live MP4s from MotionBGs & Strict Resolution Filtering:', 'Content-Type verified video downloads (3840×2160 & 1920×1080 MP4) plus 7-mode localized Library sorting.']
+        ['Live & Static Separated:', 'browse live video wallpapers and static photos separately in both Store and Library.'],
+        ['True 4K Video & Sorting:', 'fixed live 4K downloads, accurate resolution filtering, and 7 Library sort modes.']
       ]},
       { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Unified Native In-App Wallpaper Store (6 Live Sites):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K & WallpapersCraft with live hover video previews, per-card quality selectors, top & bottom pagination, and 1-click install.']
+        ['Built-in Wallpaper Store:', 'download live and 4K wallpapers from 6 sites in one place with quality selection, hover previews, and pagination.']
       ]},
       { ver: 'BETA 0.3.1', tags: [['UI', 'tag-ui']], items: [
-        ['100% 10-Language Localization:', 'translated all 28 built-in presets, all 110 scene parameters, Ctrl+K command palette, desktop weather, clock date, and desktop greeting.']
+        ['Full 10-Language Translation:', 'localized the UI, all built-in wallpapers, settings, and desktop weather/clock widgets.']
       ]},
-      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
-        ['3, 4+ Monitors & Per-Monitor DPI V2:', 'pixel-exact 1:1 desktop attachment for any monitor layout (left, top, portrait, mixed 4K + 1080p DPI) with automatic hotplug adaptation.'],
-        ['Visual Multi-Monitor Strip:', 'interactive display cards in the library showing orientation, resolution, and active wallpaper for 1-click monitor targeting.'],
-        ['Localized "What\'s New" Tab (10 Languages):', 'full release history translated in all 10 languages, plus fixed Hold-to-Peek after maximizing the window.']
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new']], items: [
+        ['3+ Monitors Support:', 'accurate multi-monitor setup with mixed resolutions and quick monitor switching bar.'],
+        ['Peek Mode:', 'fixed Hold-to-Peek preview after maximizing the window.']
       ]},
-      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
-        ['Frameless Windows 11 Glass Window:', 'removed standard titlebar, added glass window controls (— □ ✕), 8-direction native edge/corner resizing, and buttery DWM GPU maximize/restore animations.'],
-        ['Flagship 3D App Icon:', 'Apple-style obsidian glass squircle icon (256→16px) across desktop, taskbar, tray, Start menu, and header.'],
-        ['Interactive Desktop Now Playing Widget:', 'on-widget ⏮ ⏯ ⏭ track buttons, direct mouse drag-and-drop, custom colors, WM_APPCOMMAND player wake, and persistent PAUSED state.'],
-        ['Complete 10-Language Localization:', '223 keys across UK, RU, EN, PL, DE, FR, ES, IT, JA, KO with zero missing strings.'],
-        ['Cursor Effects Over Video/Image Wallpapers:', 'Ice Sparks, Comet Trail, Water Ripples, and Click Shockwaves now work reliably over every wallpaper type.']
+      { ver: 'BETA 0.1.0', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Desktop Music Controls:', '⏮ ⏯ ⏭ buttons, free widget dragging, and custom colors for Now Playing and Weather.'],
+        ['Window Controls:', 'smooth resizing from all edges, easy dragging, and fluid fullscreen maximize animation.'],
+        ['Cursor Effects:', 'sparks, comet, ripples, and click shockwaves now work over video and photo wallpapers.']
       ]},
       { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
-        ['28 Built-in WebGL / Canvas Scenes:', 'flagship shaders (Wormhole, Bioluminescence, AuraWall X Signature) with true 60+ FPS delta-time and WASAPI audio reactivity.'],
-        ['Global HUD Suite:', 'customizable clock, live Open-Meteo weather, CPU/RAM monitor, Night Dimmer, Per-App Rules, Idle Cinema screensaver, and GitHub auto-updates.']
+        ['Core Features:', '28 interactive scenes, clock, live weather, CPU/RAM monitor, auto-pause in games, playlists, and auto-updates.']
       ]}
     ],
     pl: [
       { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
-        ['Naprawiono przyciski odtwarzacza (⏮ ⏯ ⏭) i przeciąganie widżetów:', 'przywrócono dostarczanie zwolnienia myszy (mouse-up) i podświetlania przycisków oraz pełną historię wszystkich wersji.']
+        ['Odtwarzacz na pulpicie:', 'naprawiono przyciski ⏮ ⏯ ⏭ oraz przeciąganie widżetów muzyki i pogody.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Duża optymalizacja 60+ FPS, 4K Zero-Copy i efekt 3D Parallax:', 'sprzętowy DirectComposition Overlay, GPU rasterization, usunięty shadowBlur, lżejszy zegar i płynny 3D Parallax 60 FPS.']
+        ['Optymalizacja 60 FPS dla 4K:', 'płynniejsze odtwarzanie i mniejsze obciążenie GPU/CPU oraz naprawiony efekt 3D Parallax.']
       ]},
       { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Wallhaven 4K / Ultrawide 21:9 i naprawione filtry tematów:', '24 tapety 4K na stronę, prawdziwe kategorie DesktopHut/MotionBGs (+ Games, Abstract, Lo-Fi, Pixel Art).']
+        ['Filtry tematów i większy wybór:', 'poprawione kategorie (Cars, Anime, Cyberpunk itp.), nowe tagi Games, Abstract, Lo-Fi, Pixel Art, 2× więcej tapet i pełne Wallhaven 4K/Ultrawide.']
       ]},
       { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
-        ['Oddzielne sekcje Żywe / Zwykłe i prawdziwe 4K MP4:', 'przełącznik Wideo/Zdjęcia, weryfikacja Content-Type, ścisły filtr rozdzielczości i 7 trybów sortowania.']
+        ['Żywe i zwykłe osobno:', 'oddzielne sekcje wideo/foto, prawdziwe pobieranie 4K MP4, dokładny filtr rozdzielczości i 7 trybów sortowania.']
       ]},
       { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Zintegrowany sklep z tapetami (6 stron) i 100% tłumaczenia:', 'DesktopHut, MotionBGs, Coverr, Mixkit, Wallhaven 4K, WallpapersCraft oraz tłumaczenie 28 scen i 110 parametrów.']
+        ['Wbudowany sklep (6 stron) i 10 języków:', 'pobieranie tapet w jednym miejscu z wyborem jakości oraz pełne tłumaczenie aplikacji i widżetów.']
       ]},
-      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
-        ['Obsługa 3, 4+ monitorów + Per-Monitor DPI V2:', 'precyzyjne dopasowanie 1:1 dla dowolnego układu ekranów (po lewej, u góry, pionowych, 4K + FullHD) i automatyczna adaptacja.'],
-        ['Wizualny pasek monitorów w bibliotece:', 'karty podłączonych ekranów z orientacją, rozdzielczością i aktywną tapetą — wybór monitora 1 kliknięciem.'],
-        ['Zakładka „Co nowego” w 10 językach:', 'pełna historia zmian tłumaczona wraz z interfejsem oraz poprawka podglądu Hold-to-Peek po maksymalizacji.']
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new']], items: [
+        ['3+ monitory i Podgląd:', 'obsługa wielu ekranów o różnych rozdzielczościach oraz poprawiony tryb Podglądu po maksymalizacji.']
       ]},
-      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
-        ['Bezramkowe szklane okno Windows 11:', 'usunięto standardowy pasek tytułu, dodano szklane przyciski (— □ ✕), zmianę rozmiaru z 8 stron i płynną animację GPU DWM.'],
-        ['Nowa ikona 3D:', 'flagowa ikona w stylu Apple Squircle (256→16px) na pulpicie, w zasobniku i nagłówku aplikacji.'],
-        ['Interaktywny widżet Now Playing:', 'przyciski ⏮ ⏯ ⏭ na pulpicie, swobodne przeciąganie myszką, własne kolory, budzenie Spotify (WM_APPCOMMAND) i stan PAUSED.'],
-        ['Pełna lokalizacja w 10 językach:', '223 klucze bez brakujących tłumaczeń oraz działające efekty kursora na tapetach wideo i obrazach.']
+      { ver: 'BETA 0.1.0', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Sterowanie muzyką i efekty kursora:', 'przyciski ⏮ ⏯ ⏭, przeciąganie widżetów, swobodne skalowanie okna oraz efekty kursora na wideo i zdjęciach.']
       ]},
       { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
-        ['28 wbudowanych scen WebGL / Canvas:', 'shadery 60+ FPS z obsługą dźwięku WASAPI, zegarem HUD, pogodą na żywo, CPU/RAM HUD, regułami Per-App i autoaktualizacją z GitHub.']
+        ['Podstawowe funkcje:', '28 scen, zegar, pogoda, monitor CPU/RAM, autopauza w grach, playlisty i autoaktualizacje.']
       ]}
     ],
     de: [
       { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
-        ['Now-Playing-Steuerung (⏮ ⏯ ⏭) & Widget-Dragging behoben:', 'Mouse-Up-Events und Hover-Erkennung wiederhergestellt sowie vollständige Versionshistorie aktiviert.']
+        ['Desktop-Musiksteuerung:', 'Titelwechsel (⏮ ⏯ ⏭) sowie Verschieben von Musik- und Wetter-Widgets behoben.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['60+ FPS Zero-Copy-4K-Optimierung & 3D-Parallaxe:', 'Hardware DirectComposition Overlay, GPU-Rasterisierung, kein schweres shadowBlur mehr und flüssige 60-FPS-3D-Parallaxe.']
+        ['60-FPS-Optimierung für 4K:', 'flüssigere Wiedergabe bei geringerer GPU-/CPU-Last und reparierter 3D-Parallaxe-Effekt.']
       ]},
       { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Wallhaven 4K / Ultrawide 21:9 & reparierte Themen-Filter:', '24 echte 4K-Wallpaper pro Seite, echte Kategorien auf DesktopHut/MotionBGs (+ Games, Abstract, Lo-Fi, Pixel Art).']
+        ['Themen-Filter & größere Auswahl:', 'Kategorien (Cars, Anime, Cyberpunk usw.) korrigiert, Games/Abstract/Lo-Fi/Pixel Art ergänzt, 2× mehr Treffer und Wallhaven 4K/Ultrawide.']
       ]},
       { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
-        ['Getrennte Bereiche Live / Statisch & echte 4K-MP4s:', 'Video-/Foto-Umschalter, Content-Type-Prüfung, strikter Auflösungsfilter und 7-Modus-Sortierung.']
+        ['Live & Statisch getrennt:', 'Video- und Foto-Wallpaper separat, echte 4K-MP4-Downloads, genauer Auflösungsfilter und 7 Sortiermodi.']
       ]},
       { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Integrierter Wallpaper-Store (6 Seiten) & 100% 10-Sprachen-Lokalisierung:', 'DesktopHut, MotionBGs, Coverr, Mixkit, Wallhaven 4K, WallpapersCraft sowie alle 28 Szenen & 110 Parameter.']
+        ['Integrierter Store (6 Seiten) & 10 Sprachen:', 'Download mit Qualitätswahl an einem Ort sowie vollständige Übersetzung der App und Widgets.']
       ]},
-      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
-        ['3, 4+ Monitore & Per-Monitor DPI V2:', 'pixelgenaue 1:1-Anpassung für jedes Monitor-Layout (links, oben, Hochformat, gemischte 4K + FullHD DPI) inkl. Hotplug-Erkennung.'],
-        ['Visuelle Monitor-Leiste:', 'interaktive Karten für jeden angeschlossenen Bildschirm mit Auflösung und aktivem Wallpaper — 1-Klick-Auswahl.'],
-        ['„Neuigkeiten“-Tab in 10 Sprachen:', 'vollständiger Änderungsverlauf in allen 10 Sprachen sowie Fix für Hold-to-Peek nach dem Maximieren.']
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new']], items: [
+        ['3+ Monitore & Vorschau:', 'Multi-Monitor-Unterstützung bei gemischten Auflösungen sowie Vorschau-Fix nach dem Maximieren.']
       ]},
-      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
-        ['Rahmenloses Windows-11-Glasfenster:', 'Standard-Titelleiste entfernt, Glas-Steuerung (— □ ✕), 8-seitiges Resizing und flüssige native DWM-GPU-Animationen.'],
-        ['Flaggschiff-3D-Icon:', 'Apple-Squircle-Design (256→16px) auf Desktop, Taskleiste, Tray und App-Header.'],
-        ['Interaktives Now-Playing-Widget:', '⏮ ⏯ ⏭ direkt auf dem Desktop, freies Drag-and-Drop, eigene Farben, WM_APPCOMMAND-Wakeup und PAUSED-Anzeige.'],
-        ['Vollständige 10-Sprachen-Lokalisierung & Cursor-Effekte:', '223 übersetzte Schlüssel sowie Funken, Komet und Klick-Schockwellen auch über Video-/Bild-Wallpapern.']
+      { ver: 'BETA 0.1.0', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Musik-Widget & Maus-Effekte:', '⏮ ⏯ ⏭ Steuerung, freies Widget-Dragging, flexible Fenstergröße und Maus-Effekte über Videos/Fotos.']
       ]},
       { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
-        ['28 integrierte WebGL-/Canvas-Szenen:', '60+ FPS Shader mit WASAPI-Audio, Uhr-HUD, Live-Wetter, CPU/RAM-HUD, Per-App-Regeln, Idle Cinema und GitHub Auto-Updates.']
+        ['Grundfunktionen:', '28 Szenen, Uhr, Wetter, CPU/RAM-Monitor, Spiel-Autopause, Playlists und Auto-Updates.']
       ]}
     ],
     fr: [
       { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
-        ['Correctif des contrôles Now Playing (⏮ ⏯ ⏭) et du glisser-déposer :', 'livraison du relâchement de souris (mouse-up), survol rétabli et historique complet des versions conservé.']
+        ['Lecteur sur le bureau :', 'boutons ⏮ ⏯ ⏭ et déplacement des widgets musique et météo corrigés.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Optimisation 60+ FPS 4K Zero-Copy & Parallaxe 3D :', 'DirectComposition Hardware Overlay, rastérisation GPU, suppression du shadowBlur et parallaxe 3D fluide à 60 FPS.']
+        ['Optimisation 60 FPS en 4K :', 'lecture plus fluide avec moins de charge GPU/CPU et parallaxe 3D corrigée.']
       ]},
       { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Wallhaven 4K / Ultrawide 21:9 & filtres thématiques corrigés :', '24 fonds 4K par page, vraies catégories DesktopHut/MotionBGs (+ Games, Abstract, Lo-Fi, Pixel Art).']
+        ['Filtres thématiques et choix doublé :', 'catégories (Cars, Anime, Cyberpunk...) corrigées, ajout de Games/Abstract/Lo-Fi/Pixel Art, 2× plus de fonds et Wallhaven 4K/Ultrawide.']
       ]},
       { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
-        ['Sections Animés / Statiques & vraies vidéos 4K MP4 :', 'sélecteur Vidéo/Photo, vérification Content-Type, filtre résolution strict et tri à 7 modes.']
+        ['Animés et statiques séparés :', 'sections vidéo/photo distinctes, vrais téléchargements 4K MP4, filtre de résolution précis et 7 modes de tri.']
       ]},
       { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Boutique unifiée (6 sites) & traduction 100% en 10 langues :', 'DesktopHut, MotionBGs, Coverr, Mixkit, Wallhaven 4K, WallpapersCraft et traduction des 28 scènes / 110 paramètres.']
+        ['Boutique intégrée (6 sites) & 10 langues :', 'téléchargement en un seul endroit avec choix de qualité et traduction complète de l’application.']
       ]},
-      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
-        ['Support 3, 4+ écrans & Per-Monitor DPI V2 :', 'alignement 1:1 parfait pour toute configuration (gauche, haut, portrait, DPI mixte 4K + FullHD) et détection à chaud.'],
-        ['Barre visuelle des écrans :', 'cartes interactives pour chaque écran connecté avec orientation, résolution et fond actif en 1 clic.'],
-        ['Onglet « Nouveautés » en 10 langues :', 'historique complet traduit dans les 10 langues et correctif du mode Aperçu après maximisation.']
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new']], items: [
+        ['Support 3+ écrans & Aperçu :', 'gestion multi-écrans à résolutions mixtes et correctif du mode Aperçu après maximisation.']
       ]},
-      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
-        ['Fenêtre verre sans bordure Windows 11 :', 'barre de titre supprimée, contrôles verre (— □ ✕), redimensionnement sur 8 bords et animations GPU DWM fluides.'],
-        ['Icône 3D phare :', 'style Apple Squircle (256→16px) sur le bureau, la barre des tâches, le tray et l’en-tête.'],
-        ['Widget Now Playing interactif :', 'boutons ⏮ ⏯ ⏭ sur le bureau, glisser-déposer libre, couleurs personnalisées, réveil Spotify (WM_APPCOMMAND) et état PAUSED.'],
-        ['Localisation complète 10 langues & effets curseur :', '223 clés traduites et effets curseur fonctionnels sur tous les fonds vidéo et image.']
+      { ver: 'BETA 0.1.0', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Contrôles musique & effets curseur :', 'boutons ⏮ ⏯ ⏭, widgets déplaçables, fenêtre redimensionnable et effets curseur sur vidéos/photos.']
       ]},
       { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
-        ['28 scènes WebGL / Canvas intégrées :', 'shaders 60+ FPS avec audio WASAPI, horloge HUD, météo en direct, CPU/RAM HUD, règles Per-App et mises à jour GitHub.']
+        ['Fonctions de base :', '28 scènes, horloge, météo, moniteur CPU/RAM, pause en jeu, playlists et mises à jour auto.']
       ]}
     ],
     es: [
       { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
-        ['Corregidos los botones del reproductor (⏮ ⏯ ⏭) y arrastre de widgets:', 'restaurado el evento mouse-up, el resaltado al pasar el cursor y el historial completo de versiones.']
+        ['Reproductor en el escritorio:', 'corregidos los botones ⏮ ⏯ ⏭ y el arrastre de los widgets de música y clima.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Optimización 60+ FPS 4K Zero-Copy y Paralaje 3D:', 'Hardware DirectComposition Overlay, rasterización GPU, sin shadowBlur pesado y paralaje 3D fluido a 60 FPS.']
+        ['Optimización 60 FPS para 4K:', 'reproducción más fluida con menor uso de GPU/CPU y paralaje 3D corregido.']
       ]},
       { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Wallhaven 4K / Ultrawide 21:9 y filtros temáticos corregidos:', '24 fondos 4K por página y categorías reales en DesktopHut/MotionBGs (+ Games, Abstract, Lo-Fi, Pixel Art).']
+        ['Filtros de temas y más variedad:', 'categorías (Cars, Anime, Cyberpunk...) corregidas, nuevos temas Games/Abstract/Lo-Fi/Pixel Art, 2× más fondos y Wallhaven 4K/Ultrawide.']
       ]},
       { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
-        ['Secciones Animados / Estáticos y videos 4K MP4 reales:', 'selector Video/Foto, verificación Content-Type, filtro estricto de resolución y 7 modos de ordenación.']
+        ['Animados y estáticos por separado:', 'secciones de video y foto separadas, descargas 4K MP4 reales, filtro de resolución preciso y 7 modos de orden.']
       ]},
       { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Tienda integrada (6 sitios) y localización 100% en 10 idiomas:', 'DesktopHut, MotionBGs, Coverr, Mixkit, Wallhaven 4K, WallpapersCraft y traducción de 28 escenas / 110 parámetros.']
+        ['Tienda integrada (6 sitios) y 10 idiomas:', 'descargas con selector de calidad en un solo lugar y traducción completa de la app.']
       ]},
-      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
-        ['Soporte para 3, 4+ monitores y Per-Monitor DPI V2:', 'ajuste 1:1 exacto para cualquier disposición (izquierda, arriba, vertical, 4K + FullHD con distinto DPI) y detección automática.'],
-        ['Barra visual de monitores:', 'tarjetas interactivas con orientación, resolución y fondo activo de cada pantalla en 1 clic.'],
-        ['Pestaña «Novedades» en 10 idiomas:', 'historial traducido en los 10 idiomas y corrección de Vista previa (Hold-to-Peek) al maximizar.']
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new']], items: [
+        ['Soporte para 3+ monitores y Vista previa:', 'soporte multimonitor con distintas resoluciones y corrección de Vista previa al maximizar.']
       ]},
-      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
-        ['Ventana de cristal sin bordes Windows 11:', 'barra de título estándar eliminada, controles de cristal (— □ ✕), redimensionado en 8 bordes y animaciones GPU DWM.'],
-        ['Icono 3D insignia:', 'diseño Apple Squircle (256→16px) en escritorio, barra de tareas, bandeja y cabecera.'],
-        ['Widget Now Playing interactivo:', 'botones ⏮ ⏯ ⏭ en el escritorio, arrastrar y soltar libre, colores personalizados, activación directa de Spotify (WM_APPCOMMAND) y estado PAUSED.'],
-        ['Traducción completa a 10 idiomas y efectos de cursor:', '223 claves traducidas y chispas/ondas funcionales sobre fondos de video e imagen.']
+      { ver: 'BETA 0.1.0', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Control de música y efectos de cursor:', 'botones ⏮ ⏯ ⏭, widgets arrastrables, ventana redimensionable y efectos de cursor sobre videos/fotos.']
       ]},
       { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
-        ['28 escenas WebGL / Canvas integradas:', 'shaders 60+ FPS con audio WASAPI, reloj HUD, clima en vivo, CPU/RAM HUD, reglas Per-App y actualizaciones desde GitHub.']
+        ['Funciones base:', '28 escenas, reloj, clima, monitor CPU/RAM, pausa en juegos, listas y actualizaciones automáticas.']
       ]}
     ],
     it: [
       { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
-        ['Risolti i controlli del player (⏮ ⏯ ⏭) e il trascinamento widget:', 'ripristinati mouse-up e hover sui widget e conservata l’intera cronologia delle versioni.']
+        ['Player sul desktop:', 'risolti i pulsanti ⏮ ⏯ ⏭ e il trascinamento dei widget musica e meteo.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['Ottimizzazione 60+ FPS 4K Zero-Copy e Parallasse 3D:', 'Hardware DirectComposition Overlay, rasterizzazione GPU, rimozione shadowBlur e parallasse 3D fluido a 60 FPS.']
+        ['Ottimizzazione 60 FPS per 4K:', 'riproduzione più fluida con minore carico GPU/CPU e parallasse 3D corretto.']
       ]},
       { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Wallhaven 4K / Ultrawide 21:9 e filtri tematici risolti:', '24 sfondi 4K per pagina e categorie reali su DesktopHut/MotionBGs (+ Games, Abstract, Lo-Fi, Pixel Art).']
+        ['Filtri tematici e più scelta:', 'categorie (Cars, Anime, Cyberpunk...) risolte, aggiunti Games/Abstract/Lo-Fi/Pixel Art, 2× sfondi e Wallhaven 4K/Ultrawide.']
       ]},
       { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
-        ['Sezioni Animati / Statici e veri video 4K MP4:', 'selettore Video/Foto, controllo Content-Type, filtro risoluzione rigoroso e 7 modalità di ordinamento.']
+        ['Animati e statici separati:', 'sezioni video/foto distinte, veri download 4K MP4, filtro risoluzione preciso e 7 modalità di ordinamento.']
       ]},
       { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Store integrato (6 siti) e traduzione 100% in 10 lingue:', 'DesktopHut, MotionBGs, Coverr, Mixkit, Wallhaven 4K, WallpapersCraft e traduzione di 28 scene / 110 parametri.']
+        ['Store integrato (6 siti) e 10 lingue:', 'download con scelta qualità in un unico posto e traduzione completa dell’app.']
       ]},
-      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
-        ['Supporto 3, 4+ monitor e Per-Monitor DPI V2:', 'adattamento 1:1 preciso per ogni configurazione (sinistra, sopra, verticale, 4K + FullHD con DPI misto) e hotplug automatico.'],
-        ['Barra visiva dei monitor:', 'schede interattive con orientamento, risoluzione e sfondo attivo di ogni schermo in 1 clic.'],
-        ['Scheda «Novità» in 10 lingue:', 'cronologia tradotta in tutte le 10 lingue e fix di Anteprima (Hold-to-Peek) dopo la massimizzazione.']
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new']], items: [
+        ['Supporto 3+ monitor e Anteprima:', 'gestione multi-monitor con risoluzioni miste e fix di Anteprima dopo la massimizzazione.']
       ]},
-      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
-        ['Finestra vetro senza bordi Windows 11:', 'rimossa la barra del titolo standard, aggiunti controlli vetro (— □ ✕), ridimensionamento su 8 lati e animazioni GPU DWM.'],
-        ['Icona 3D flagship:', 'stile Apple Squircle (256→16px) su desktop, barra delle applicazioni, tray e intestazione.'],
-        ['Widget Now Playing interattivo:', 'pulsanti ⏮ ⏯ ⏭ sul desktop, trascinamento libero, colori personalizzati, risveglio Spotify (WM_APPCOMMAND) e stato PAUSED.'],
-        ['Localizzazione completa in 10 lingue ed effetti cursore:', '223 chiavi tradotte ed effetti cursore attivi anche su sfondi video e immagini.']
+      { ver: 'BETA 0.1.0', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Controlli musica ed effetti cursore:', 'pulsanti ⏮ ⏯ ⏭, widget trascinabili, finestra ridimensionabile ed effetti cursore su video/foto.']
       ]},
       { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
-        ['28 scene WebGL / Canvas integrate:', 'shader 60+ FPS con audio WASAPI, orologio HUD, meteo live, CPU/RAM HUD, regole Per-App e aggiornamenti GitHub.']
+        ['Funzioni base:', '28 scene, orologio, meteo, monitor CPU/RAM, pausa nei giochi, playlist e aggiornamenti automatici.']
       ]}
     ],
     ja: [
       { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
-        ['デスクトップ再生コントロール（⏮ ⏯ ⏭）とウィジェット移動を修正:', 'mouse-upとホバー検出を復元し、更新履歴にすべてのバージョンを保持するようにしました。']
+        ['デスクトップ再生操作:', '⏮ ⏯ ⏭ ボタンおよび音楽・天気ウィジェットのドラッグ移動を修正しました。']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['60+ FPS 4K Zero-Copy最適化＆3Dパララックス修正:', 'ハードウェアDirectComposition動画オーバーレイ、GPUラスタライズ、shadowBlur撤廃、滑らかな60 FPS 3Dチルト。']
+        ['4K動画の60 FPS最適化:', 'GPU/CPU負荷を軽減して再生を滑らかにし、3Dパララックスを修正しました。']
       ]},
       { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Wallhaven 4K / Ultrawide 21:9 修正＆テーマフィルター対応:', '1ページ24件の4K・Ultrawide取得、DesktopHut/MotionBGsの正規カテゴリ対応（+ Games, Abstract, Lo-Fi, Pixel Art）。']
+        ['テーマフィルターと壁紙数拡大:', 'Cars・Anime・Cyberpunk等を修正しGames/Abstract/Lo-Fi/Pixel Art追加、表示数2倍＆Wallhaven 4K/Ultrawide対応。']
       ]},
       { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
-        ['ライブ/静止画の完全分離＆本物の4K MP4ダウンロード:', '動画/静止画切替バー、Content-Type検証、厳密な解像度フィルターと7モード並び替え。']
+        ['ライブと静止画を分離:', '動画・静止画の別表示、本物の4K MP4保存、正確な解像度フィルターと7種類の並び替え。']
       ]},
       { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['統合アプリ内壁紙ストア（6サイト）＆10言語100%翻訳:', 'DesktopHut・MotionBGs・Coverr・Mixkit・Wallhaven 4K・WallpapersCraftおよび全28シーン・110項目を完全翻訳。']
+        ['アプリ内ストア（6サイト）＆10言語対応:', '画質選択付きワンクリック導入とアプリ全体の完全翻訳。']
       ]},
-      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
-        ['3台・4台以上のマルチモニター＆Per-Monitor DPI V2対応:', '左右・上下・縦置き・4K＋FullHDの混在DPIでも1:1で正確に表示し、モニター着脱時も自動適応します。'],
-        ['ビジュアルモニターバー:', '接続中の各画面の向き・解像度・適用中の壁紙をカード表示し、1クリックで切り替え可能。'],
-        ['10言語対応「更新情報」タブ:', '変更履歴を全10言語に翻訳し、最大化後のプレビュー（Hold-to-Peek）動作も修正しました。']
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new']], items: [
+        ['3台以上のマルチモニター＆プレビュー:', '混在解像度モニター対応と最大化後のプレビュー修正。']
       ]},
-      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
-        ['Windows 11 フレームレスガラスウィンドウ:', '標準タイトルバーを撤廃し、ガラス風操作ボタン（— □ ✕）、8方向リサイズ、滑らかなDWM GPU最大化アニメーションを実装。'],
-        ['新3Dアプリアイコン:', 'Apple Squircle風の立体アイコン（256→16px）をデスクトップ・トレイ・ヘッダーに統一。'],
-        ['インタラクティブ Now Playing ウィジェット:', 'デスクトップ上で ⏮ ⏯ ⏭ 操作、自由ドラッグ移動、色変更、Spotify直接起動（WM_APPCOMMAND）、一時停止中も表示維持。'],
-        ['10言語完全対応＆カーソルエフェクト修正:', '223項目を翻訳し、動画・画像壁紙上でもスパークや衝撃波が動作します。']
+      { ver: 'BETA 0.1.0', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['音楽コントロール＆カーソル効果:', '⏮ ⏯ ⏭操作、ウィジェット自由移動、ウィンドウ操作改善、動画・画像上のカーソル効果対応。']
       ]},
       { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
-        ['28種類の内蔵WebGL/Canvasシーン:', '60+ FPSシェーダー、WASAPIオーディオ連動、時計HUD、天気HUD、CPU/RAMモニター、アプリ別ルール、GitHub自動更新。']
+        ['基本機能:', '28シーン、時計、天気、CPU/RAMモニター、ゲーム中自動停止、プレイリスト、自動更新。']
       ]}
     ],
     ko: [
       { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
-        ['바탕화면 플레이어 버튼(⏮ ⏯ ⏭) 및 위젯 드래그 수정:', 'mouse-up과 호버 감지를 복구하고 모든 버전 이력이 「새로운 기능」에 누적 저장되도록 개선했습니다.']
+        ['바탕화면 플레이어 제어:', '⏮ ⏯ ⏭ 트랙 전환 및 음악·날씨 위젯 드래그 이동을 수정했습니다.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
-        ['60+ FPS 4K Zero-Copy 최적화 및 3D 패럴랙스 수정:', '하드웨어 DirectComposition 비디오 오버레이, GPU 래스터화, shadowBlur 제거 및 부드러운 60 FPS 3D 틸트.']
+        ['4K 60 FPS 최적화:', 'GPU/CPU 사용량을 줄여 더 부드럽게 재생되며 3D 패럴랙스를 수정했습니다.']
       ]},
       { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Wallhaven 4K / Ultrawide 21:9 수정 및 주제 필터 지원:', '페이지당 24개 4K/Ultrawide 로드, DesktopHut/MotionBGs 실제 카테고리 연동 (+ Games, Abstract, Lo-Fi, Pixel Art).']
+        ['주제 필터 및 더 많은 배경화면:', 'Cars·Anime·Cyberpunk 등 수정, Games/Abstract/Lo-Fi/Pixel Art 추가, 페이지당 2배 확대 및 Wallhaven 4K/Ultrawide 지원.']
       ]},
       { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
-        ['라이브/일반 배경화면 분리 및 진짜 4K MP4 다운로드:', '비디오/사진 전환 바, Content-Type 검증, 정확한 해상도 필터 및 7가지 정렬 모드.']
+        ['라이브·일반 분리 및 4K MP4:', '비디오/사진 분리 보기, 진짜 4K 영상 저장, 정확한 해상도 필터 및 7가지 정렬 모드.']
       ]},
       { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['통합 인앱 스토어(6개 사이트) 및 10개 언어 100% 번역:', 'DesktopHut, MotionBGs, Coverr, Mixkit, Wallhaven 4K, WallpapersCraft 및 28개 씬·110개 파라미터 완전 번역.']
+        ['내장 스토어(6개 사이트) 및 10개 언어:', '화질 선택 원클릭 다운로드와 앱·위젯 전체 번역.']
       ]},
-      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
-        ['3~4대 이상 멀티 모니터 및 Per-Monitor DPI V2 지원:', '좌우/상하/세로/4K+FHD 혼합 DPI 환경에서도 1:1 정확히 표시되며 모니터 연결/해제 시 자동 적응합니다.'],
-        ['비주얼 모니터 바:', '연결된 각 화면의 방향, 해상도, 활성 배경화면을 카드로 표시해 원클릭으로 선택할 수 있습니다.'],
-        ['10개 언어 지원 「새로운 기능」 탭:', '전체 업데이트 내역이 10개 언어로 번역되며 창 최대화 후 미리보기(Hold-to-Peek) 오류도 수정했습니다.']
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new']], items: [
+        ['3대 이상 멀티 모니터 및 미리보기:', '혼합 해상도 지원과 창 최대화 후 미리보기 수정.']
       ]},
-      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
-        ['Windows 11 프레임리스 글래스 창:', '기본 제목 표시줄 제거, 글래스 버튼(— □ ✕), 8방향 크기 조절 및 부드러운 DWM GPU 최대화 애니메이션 적용.'],
-        ['플래그십 3D 아이콘:', 'Apple Squircle 스타일 3D 아이콘(256→16px)을 바탕화면, 트레이, 헤더 전체에 적용.'],
-        ['인터랙티브 Now Playing 위젯:', '바탕화면에서 ⏮ ⏯ ⏭ 제어, 자유 드래그 이동, 색상 변경, Spotify 직접 깨우기(WM_APPCOMMAND) 및 일시정지 상태 유지.'],
-        ['10개 언어 완벽 지원 및 커서 효과 수정:', '223개 항목 번역 완료, 비디오/이미지 배경화면 위에서도 스파크·충격파가 정상 작동합니다.']
+      { ver: 'BETA 0.1.0', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['음악 제어 및 커서 효과:', '⏮ ⏯ ⏭ 버튼, 위젯 자유 이동, 창 크기 조절 개선, 비디오/사진 위 커서 효과 지원.']
       ]},
       { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
-        ['28개 내장 WebGL/Canvas 씬:', '60+ FPS 셰이더, WASAPI 오디오 연동, 시계 HUD, 실시간 날씨, CPU/RAM 모니터, 앱별 규칙 및 GitHub 자동 업데이트.']
+        ['기본 기능:', '28개 씬, 시계, 날씨, CPU/RAM 모니터, 게임 자동 일시정지, 재생목록 및 자동 업데이트.']
       ]}
     ]
   };
-
   function renderUpdatesTimeline(code) {
     var box = document.getElementById('updatesTimeline');
     if (!box) return;
