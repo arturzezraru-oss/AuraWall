@@ -1544,7 +1544,8 @@
         fileSizes = data.fileSizes || {};
         previewUrls = data.previewUrls || {};
         if (data.version) {
-          document.getElementById('appVersionBadge').textContent = 'v' + data.version;
+          var vStr = String(data.version);
+          document.getElementById('appVersionBadge').textContent = /^beta-/i.test(vStr) ? ('BETA ' + vStr.slice(5)) : ('v' + vStr);
         }
         if (!selectedWpId && appState.Library && appState.Library.length > 0) {
           var firstActive = (appState.Settings && appState.Settings.MonitorWallpapers && appState.Settings.MonitorWallpapers['0']) || appState.Library[0].Id;

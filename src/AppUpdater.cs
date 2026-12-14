@@ -24,7 +24,7 @@ namespace AuraWall
 
     public static class AppUpdater
     {
-        public const string CurrentVersion = "11.4.3";
+        public const string CurrentVersion = "beta-0.1.0";
         public const string DefaultGitHubReleaseApi = "https://api.github.com/repos/arturzezraru-oss/AuraWall/releases/latest";
 
         public static Task<UpdateCheckResult> CheckAsync(string manifestUrl, string sourceDir)
@@ -259,12 +259,24 @@ namespace AuraWall
             Process.Start(psi);
         }
 
+        private static string ExtractNumericVersion(string s)
+        {
+            if (string.IsNullOrWhiteSpace(s)) return "0.0.0";
+            string t = s.Trim();
+            if (t.StartsWith("beta-", StringComparison.OrdinalIgnoreCase)) t = t.Substring(5);
+            else if (t.StartsWith("beta ", StringComparison.OrdinalIgnoreCase)) t = t.Substring(5);
+            t = t.TrimStart('v', 'V', ' ');
+            int dash = t.IndexOf('-');
+            if (dash > 0) t = t.Substring(0, dash);
+            return t;
+        }
+
         private static bool IsNewerVersion(string remote, string current)
         {
             try
             {
-                Version r = new Version(remote.Trim());
-                Version c = new Version(current.Trim());
+                Version r = new Version(ExtractNumericVersion(remote));
+                Version c = new Version(ExtractNumericVersion(current));
                 return r > c;
             }
             catch

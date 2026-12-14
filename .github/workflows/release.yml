@@ -34,23 +34,25 @@ jobs:
           } else {
             throw "Could not parse CurrentVersion from src\AppUpdater.cs"
           }
-          $tag = "v$ver"
+          $tag = if ($ver -match '^beta-') { $ver } else { "v$ver" }
+          $title = if ($ver -match '^beta-(.+)$') { "AuraWall Beta $($Matches[1])" } else { "AuraWall $tag" }
           $sha = (Get-FileHash "bin\AuraWall.exe" -Algorithm SHA256).Hash
           $sizeMb = [math]::Round((Get-Item "bin\AuraWall.exe").Length / 1MB, 2)
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "title=$title" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "sha=$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "size=$sizeMb" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          Write-Host "Prepared release $tag (Size: $sizeMb MB, SHA256: $sha)"
+          Write-Host "Prepared release $title ($tag, Size: $sizeMb MB, SHA256: $sha)"
 
       - name: Publish or Update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: AuraWall ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.title }}
           make_latest: true
           files: bin/AuraWall.exe
           body: |
-            Automatic build of **AuraWall ${{ steps.meta.outputs.tag }}**
+            Automatic build of **${{ steps.meta.outputs.title }}**
 
             - Standalone single-file executable: `AuraWall.exe` (${{ steps.meta.outputs.size }} MB)
             - SHA256: `${{ steps.meta.outputs.sha }}`
