@@ -245,6 +245,12 @@
             <button class="ws-topic" data-q="rain">Rain</button>
             <button class="ws-topic" data-q="neon">Neon</button>
             <div style="margin-left:auto; display:flex; align-items:center; gap:6px;">
+              <select id="wsQualityFilter" class="select-pill" style="padding:4px 10px; font-size:11px;">
+                <option value="all" data-i18n="wsQualAll">Качество: Авто (Макс)</option>
+                <option value="4k">4K (3840×2160)</option>
+                <option value="2k">2K (2560×1440)</option>
+                <option value="eco" data-i18n="wsQualEco">Eco / Lite (быстрее)</option>
+              </select>
               <button class="btn btn-ghost" id="btnWsPrevPage" style="padding:4px 10px; font-size:11px;">←</button>
               <span id="wsPageLabel" style="font-family:var(--font-hud); font-size:10.5px; color:var(--text-secondary);">1</span>
               <button class="btn btn-ghost" id="btnWsNextPage" style="padding:4px 10px; font-size:11px;">→</button>

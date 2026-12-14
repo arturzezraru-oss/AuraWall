@@ -64,7 +64,7 @@
       lblUpdateSource: 'Папка проєкту (для локального оновлення)', lblUpdateUrl: 'URL маніфесту (update.json або GitHub Releases)',
       btnCheckUpd: 'Перевірити оновлення', btnLocalUpd: 'Оновити та перезапустити (1 клік)', btnRemoteUpd: 'Завантажити та встановити',
       catTitle: 'Встановлення шпалер із сайтів в 1 клік', catDesc: 'Відкрийте будь-який сайт у вбудованому браузері AuraWall і натисніть Download — файл автоматично встановиться на робочий стіл.', catOpenBtn: 'Відкрити сайт',
-      wsSearchPh: 'Пошук живих шпалер по всіх сайтах (anime, cyberpunk, space, cars)...', wsSearchBtn: 'Пошук', wsAllSites: 'Усі сайти', wsDownloadBtn: 'Завантажити і поставити', wsDownloading: 'Завантаження', wsInstalled: 'Встановлено', wsEmpty: 'Нічого не знайдено — спробуйте інший запит англійською (anime, space, neon).',
+      wsSearchPh: 'Пошук живих шпалер по всіх сайтах (anime, cyberpunk, space, cars)...', wsSearchBtn: 'Пошук', wsAllSites: 'Усі сайти', wsDownloadBtn: 'Завантажити', wsDownloading: 'Завантаження', wsInstalled: 'Встановлено', wsEmpty: 'Нічого не знайдено — спробуйте інший запит англійською (anime, space, neon).', wsQualAll: 'Якість: Авто (Макс)', wsQualEco: 'Eco / Lite (швидше)',
       clkTitle: 'Налаштування годинника поверх будь-яких шпалер', clkEnable: 'Увімкнути годинник поверх активних шпалер (відео, шейдери, фото)',
       clkStyleLbl: 'Стиль оформлення', clkStyleGlass: 'Скляна картка (Glass HUD)', clkStyleNeon: 'Неоновий кіберпанк', clkStyleMin: 'Мінімалізм (без рамки)', clkStylePoster: 'Великий постер (жирний)',
       clkFontLbl: 'Шрифт', clkPosLbl: 'Позиція на екрані', posCenter: 'По центру', posTopCenter: 'Зверху по центру', posBotCenter: 'Знизу по центру', posBotLeft: 'Знизу зліва', posBotRight: 'Знизу справа', posTopLeft: 'Зверху зліва', posTopRight: 'Зверху справа',
@@ -125,7 +125,7 @@
       lblUpdateSource: 'Папка проекта (для локального обновления)', lblUpdateUrl: 'URL манифеста (update.json или GitHub Releases)',
       btnCheckUpd: 'Проверить обновления', btnLocalUpd: 'Обновить и перезапустить (1 клик)', btnRemoteUpd: 'Скачать и установить',
       catTitle: 'Установка обоев с сайтов в 1 клик', catDesc: 'Откройте любой сайт во встроенном браузере AuraWall и нажмите Download — файл автоматически установится на рабочий стол.', catOpenBtn: 'Открыть сайт',
-      wsSearchPh: 'Поиск живых обоев по всем сайтам (anime, cyberpunk, space, cars)...', wsSearchBtn: 'Поиск', wsAllSites: 'Все сайты', wsDownloadBtn: 'Скачать и поставить', wsDownloading: 'Скачивание', wsInstalled: 'Установлено', wsEmpty: 'Ничего не найдено — попробуйте другой запрос на английском (anime, space, neon).',
+      wsSearchPh: 'Поиск живых обоев по всем сайтам (anime, cyberpunk, space, cars)...', wsSearchBtn: 'Поиск', wsAllSites: 'Все сайты', wsDownloadBtn: 'Скачать', wsDownloading: 'Скачивание', wsInstalled: 'Установлено', wsEmpty: 'Ничего не найдено — попробуйте другой запрос на английском (anime, space, neon).', wsQualAll: 'Качество: Авто (Макс)', wsQualEco: 'Eco / Lite (быстрее)',
       clkTitle: 'Настройка часов поверх любых обоев', clkEnable: 'Включить часы поверх активных обоев (видео, шейдеры, фото)',
       clkStyleLbl: 'Стиль оформления', clkStyleGlass: 'Стеклянная карточка (Glass HUD)', clkStyleNeon: 'Неоновый киберпанк', clkStyleMin: 'Минимализм (без рамки)', clkStylePoster: 'Крупный постер (жирный)',
       clkFontLbl: 'Шрифт', clkPosLbl: 'Позиция на экране', posCenter: 'По центру', posTopCenter: 'Сверху по центру', posBotCenter: 'Снизу по центру', posBotLeft: 'Снизу слева', posBotRight: 'Снизу справа', posTopLeft: 'Сверху слева', posTopRight: 'Сверху справа',
@@ -186,7 +186,7 @@
       lblUpdateSource: 'Project folder (1-click local update)', lblUpdateUrl: 'Manifest URL (update.json or GitHub Releases)',
       btnCheckUpd: 'Check Updates', btnLocalUpd: 'Update & Restart (1 click)', btnRemoteUpd: 'Download & Install',
       catTitle: 'Install Wallpapers from Websites in 1 Click', catDesc: 'Open any site in AuraWall browser and click Download — the file auto-installs onto your desktop.', catOpenBtn: 'Open Site',
-      wsSearchPh: 'Search live wallpapers across all sites (anime, cyberpunk, space, cars)...', wsSearchBtn: 'Search', wsAllSites: 'All Sites', wsDownloadBtn: 'Download & Apply', wsDownloading: 'Downloading', wsInstalled: 'Installed', wsEmpty: 'No wallpapers found — try another keyword (anime, space, neon).',
+      wsSearchPh: 'Search live wallpapers across all sites (anime, cyberpunk, space, cars)...', wsSearchBtn: 'Search', wsAllSites: 'All Sites', wsDownloadBtn: 'Download', wsDownloading: 'Downloading', wsInstalled: 'Installed', wsEmpty: 'No wallpapers found — try another keyword (anime, space, neon).', wsQualAll: 'Quality: Auto (Max)', wsQualEco: 'Eco / Lite (Faster)',
       clkTitle: 'Global Clock Overlay Studio', clkEnable: 'Enable clock overlay on top of any wallpaper',
       clkStyleLbl: 'Visual Style', clkStyleGlass: 'Glass Card (Glass HUD)', clkStyleNeon: 'Neon Cyberpunk', clkStyleMin: 'Minimal (frameless)', clkStylePoster: 'Bold Poster',
       clkFontLbl: 'Font', clkPosLbl: 'Screen Position', posCenter: 'Center', posTopCenter: 'Top Center', posBotCenter: 'Bottom Center', posBotLeft: 'Bottom Left', posBotRight: 'Bottom Right', posTopLeft: 'Top Left', posTopRight: 'Top Right',
@@ -247,7 +247,7 @@
       lblUpdateSource: 'Folder projektu', lblUpdateUrl: 'URL manifestu',
       btnCheckUpd: 'Sprawdź aktualizacje', btnLocalUpd: 'Zaktualizuj i uruchom ponownie', btnRemoteUpd: 'Pobierz i zainstaluj',
       catTitle: 'Instalacja tapet ze stron w 1 kliknięciu', catDesc: 'Otwórz dowolną stronę w przeglądarce AuraWall i kliknij Download.', catOpenBtn: 'Otwórz stronę',
-      wsSearchPh: 'Szukaj żywych tapet na wszystkich stronach (anime, cyberpunk, space)...', wsSearchBtn: 'Szukaj', wsAllSites: 'Wszystkie', wsDownloadBtn: 'Pobierz i ustaw', wsDownloading: 'Pobieranie', wsInstalled: 'Zainstalowano', wsEmpty: 'Nic nie znaleziono — spróbuj innego hasła (anime, space, neon).',
+      wsSearchPh: 'Szukaj żywych tapet na wszystkich stronach (anime, cyberpunk, space)...', wsSearchBtn: 'Szukaj', wsAllSites: 'Wszystkie', wsDownloadBtn: 'Pobierz', wsDownloading: 'Pobieranie', wsInstalled: 'Zainstalowano', wsEmpty: 'Nic nie znaleziono — spróbuj innego hasła (anime, space, neon).', wsQualAll: 'Jakość: Auto (Maks)', wsQualEco: 'Eco / Lite (szybciej)',
       clkTitle: 'Ustawienia zegara na tapecie', clkEnable: 'Włącz zegar na wszystkich tapetach',
       clkStyleLbl: 'Styl', clkStyleGlass: 'Szklana karta (Glass HUD)', clkStyleNeon: 'Neonowy cyberpunk', clkStyleMin: 'Minimalizm (bez ramki)', clkStylePoster: 'Duży plakat',
       clkFontLbl: 'Czcionka', clkPosLbl: 'Pozycja na ekranie', posCenter: 'Środek', posTopCenter: 'Góra środek', posBotCenter: 'Dół środek', posBotLeft: 'Dół lewo', posBotRight: 'Dół prawo', posTopLeft: 'Góra lewo', posTopRight: 'Góra prawo',
@@ -308,7 +308,7 @@
       lblUpdateSource: 'Projektordner', lblUpdateUrl: 'Manifest-URL',
       btnCheckUpd: 'Nach Updates suchen', btnLocalUpd: 'Aktualisieren & Neustarten', btnRemoteUpd: 'Herunterladen',
       catTitle: 'Wallpaper direkt von Websites installieren', catDesc: 'Öffne eine Seite im AuraWall-Browser und klicke auf Download.', catOpenBtn: 'Seite öffnen',
-      wsSearchPh: 'Live-Wallpaper auf allen Seiten suchen (anime, cyberpunk, space)...', wsSearchBtn: 'Suchen', wsAllSites: 'Alle Seiten', wsDownloadBtn: 'Laden & Anwenden', wsDownloading: 'Lädt', wsInstalled: 'Installiert', wsEmpty: 'Keine Treffer — probiere ein anderes Stichwort (anime, space, neon).',
+      wsSearchPh: 'Live-Wallpaper auf allen Seiten suchen (anime, cyberpunk, space)...', wsSearchBtn: 'Suchen', wsAllSites: 'Alle Seiten', wsDownloadBtn: 'Laden', wsDownloading: 'Lädt', wsInstalled: 'Installiert', wsEmpty: 'Keine Treffer — probiere ein anderes Stichwort (anime, space, neon).', wsQualAll: 'Qualität: Auto (Max)', wsQualEco: 'Eco / Lite (schneller)',
       clkTitle: 'Uhr-Overlay Studio', clkEnable: 'Uhr über jedem Wallpaper anzeigen',
       clkStyleLbl: 'Stil', clkStyleGlass: 'Glaskarte (Glass HUD)', clkStyleNeon: 'Neon-Cyberpunk', clkStyleMin: 'Minimal (rahmenlos)', clkStylePoster: 'Großes Poster',
       clkFontLbl: 'Schriftart', clkPosLbl: 'Position', posCenter: 'Mitte', posTopCenter: 'Oben Mitte', posBotCenter: 'Unten Mitte', posBotLeft: 'Unten Links', posBotRight: 'Unten Rechts', posTopLeft: 'Oben Links', posTopRight: 'Oben Rechts',
@@ -369,7 +369,7 @@
       lblUpdateSource: 'Dossier projet', lblUpdateUrl: 'URL du manifeste',
       btnCheckUpd: 'Vérifier', btnLocalUpd: 'Mettre à jour & Redémarrer', btnRemoteUpd: 'Télécharger',
       catTitle: 'Installer des fonds depuis le web', catDesc: 'Ouvrez un site dans AuraWall et cliquez sur Download.', catOpenBtn: 'Ouvrir',
-      wsSearchPh: 'Rechercher des fonds animés sur tous les sites (anime, space, cars)...', wsSearchBtn: 'Rechercher', wsAllSites: 'Tous les sites', wsDownloadBtn: 'Télécharger & Appliquer', wsDownloading: 'Téléchargement', wsInstalled: 'Installé', wsEmpty: 'Aucun résultat — essayez un autre mot-clé (anime, space, neon).',
+      wsSearchPh: 'Rechercher des fonds animés sur tous les sites (anime, space, cars)...', wsSearchBtn: 'Rechercher', wsAllSites: 'Tous les sites', wsDownloadBtn: 'Télécharger', wsDownloading: 'Téléchargement', wsInstalled: 'Installé', wsEmpty: 'Aucun résultat — essayez un autre mot-clé (anime, space, neon).', wsQualAll: 'Qualité : Auto (Max)', wsQualEco: 'Éco / Lite (rapide)',
       clkTitle: 'Studio Horloge', clkEnable: 'Afficher l’horloge sur tous les fonds',
       clkStyleLbl: 'Style', clkStyleGlass: 'Carte verre (Glass HUD)', clkStyleNeon: 'Néon cyberpunk', clkStyleMin: 'Minimal (sans cadre)', clkStylePoster: 'Affiche grasse',
       clkFontLbl: 'Police', clkPosLbl: 'Position', posCenter: 'Centre', posTopCenter: 'Haut centre', posBotCenter: 'Bas centre', posBotLeft: 'Bas gauche', posBotRight: 'Bas droite', posTopLeft: 'Haut gauche', posTopRight: 'Haut droite',
@@ -430,7 +430,7 @@
       lblUpdateSource: 'Carpeta del proyecto', lblUpdateUrl: 'URL de manifiesto',
       btnCheckUpd: 'Buscar actualizaciones', btnLocalUpd: 'Actualizar y reiniciar', btnRemoteUpd: 'Descargar',
       catTitle: 'Instalar fondos desde sitios web', catDesc: 'Abre cualquier sitio en AuraWall y pulsa Download.', catOpenBtn: 'Abrir sitio',
-      wsSearchPh: 'Buscar fondos animados en todos los sitios (anime, cyberpunk, space)...', wsSearchBtn: 'Buscar', wsAllSites: 'Todos', wsDownloadBtn: 'Descargar y aplicar', wsDownloading: 'Descargando', wsInstalled: 'Instalado', wsEmpty: 'Sin resultados — prueba otra palabra clave (anime, space, neon).',
+      wsSearchPh: 'Buscar fondos animados en todos los sitios (anime, cyberpunk, space)...', wsSearchBtn: 'Buscar', wsAllSites: 'Todos', wsDownloadBtn: 'Descargar', wsDownloading: 'Descargando', wsInstalled: 'Instalado', wsEmpty: 'Sin resultados — prueba otra palabra clave (anime, space, neon).', wsQualAll: 'Calidad: Auto (Máx)', wsQualEco: 'Eco / Lite (rápido)',
       clkTitle: 'Estudio de Reloj', clkEnable: 'Activar reloj sobre cualquier fondo',
       clkStyleLbl: 'Estilo', clkStyleGlass: 'Tarjeta de cristal (Glass HUD)', clkStyleNeon: 'Neón cyberpunk', clkStyleMin: 'Minimalista (sin marco)', clkStylePoster: 'Póster grande',
       clkFontLbl: 'Fuente', clkPosLbl: 'Posición', posCenter: 'Centro', posTopCenter: 'Arriba centro', posBotCenter: 'Abajo centro', posBotLeft: 'Abajo izquierda', posBotRight: 'Abajo derecha', posTopLeft: 'Arriba izquierda', posTopRight: 'Arriba derecha',
@@ -491,7 +491,7 @@
       lblUpdateSource: 'Cartella progetto', lblUpdateUrl: 'URL manifest',
       btnCheckUpd: 'Controlla aggiornamenti', btnLocalUpd: 'Aggiorna e riavvia', btnRemoteUpd: 'Scarica',
       catTitle: 'Installa sfondi da siti web', catDesc: 'Apri qualsiasi sito nel browser AuraWall e clicca Download.', catOpenBtn: 'Apri sito',
-      wsSearchPh: 'Cerca sfondi animati su tutti i siti (anime, cyberpunk, space)...', wsSearchBtn: 'Cerca', wsAllSites: 'Tutti i siti', wsDownloadBtn: 'Scarica e applica', wsDownloading: 'Scaricamento', wsInstalled: 'Installato', wsEmpty: 'Nessun risultato — prova un’altra parola chiave (anime, space, neon).',
+      wsSearchPh: 'Cerca sfondi animati su tutti i siti (anime, cyberpunk, space)...', wsSearchBtn: 'Cerca', wsAllSites: 'Tutti i siti', wsDownloadBtn: 'Scarica', wsDownloading: 'Scaricamento', wsInstalled: 'Installato', wsEmpty: 'Nessun risultato — prova un’altra parola chiave (anime, space, neon).', wsQualAll: 'Qualità: Auto (Max)', wsQualEco: 'Eco / Lite (veloce)',
       clkTitle: 'Studio Orologio', clkEnable: 'Mostra orologio su qualsiasi sfondo',
       clkStyleLbl: 'Stile', clkStyleGlass: 'Scheda vetro (Glass HUD)', clkStyleNeon: 'Neon cyberpunk', clkStyleMin: 'Minimal (senza cornice)', clkStylePoster: 'Poster grande',
       clkFontLbl: 'Carattere', clkPosLbl: 'Posizione', posCenter: 'Centro', posTopCenter: 'In alto centro', posBotCenter: 'In basso centro', posBotLeft: 'In basso sinistra', posBotRight: 'In basso destra', posTopLeft: 'In alto sinistra', posTopRight: 'In alto destra',
@@ -552,7 +552,7 @@
       lblUpdateSource: 'プロジェクトフォルダ', lblUpdateUrl: 'マニフェストURL',
       btnCheckUpd: '更新を確認', btnLocalUpd: '1クリック更新＆再起動', btnRemoteUpd: 'ダウンロード',
       catTitle: 'Webサイトから壁紙を1クリック導入', catDesc: '内蔵ブラウザでDownloadを押すだけで自動適用されます。', catOpenBtn: 'サイトを開く',
-      wsSearchPh: '全サイトからライブ壁紙を検索 (anime, cyberpunk, space, cars)...', wsSearchBtn: '検索', wsAllSites: '全サイト', wsDownloadBtn: 'ダウンロード＆適用', wsDownloading: 'ダウンロード中', wsInstalled: '適用済み', wsEmpty: '見つかりませんでした。別のキーワードを試してください。',
+      wsSearchPh: '全サイトからライブ壁紙を検索 (anime, cyberpunk, space, cars)...', wsSearchBtn: '検索', wsAllSites: '全サイト', wsDownloadBtn: 'ダウンロード', wsDownloading: 'ダウンロード中', wsInstalled: '適用済み', wsEmpty: '見つかりませんでした。別のキーワードを試してください。', wsQualAll: '画質: 自動 (最高)', wsQualEco: 'Eco / Lite (軽量)',
       clkTitle: '時計オーバーレイ設定', clkEnable: 'すべての壁紙の上に時計を表示',
       clkStyleLbl: 'スタイル', clkStyleGlass: 'グラスカード (Glass HUD)', clkStyleNeon: 'ネオンサイバー', clkStyleMin: 'ミニマル (枠なし)', clkStylePoster: 'ボールドポスター',
       clkFontLbl: 'フォント', clkPosLbl: '表示位置', posCenter: '中央', posTopCenter: '上中央', posBotCenter: '下中央', posBotLeft: '左下', posBotRight: '右下', posTopLeft: '左上', posTopRight: '右上',
@@ -613,7 +613,7 @@
       lblUpdateSource: '프로젝트 폴더', lblUpdateUrl: '매니페스트 URL',
       btnCheckUpd: '업데이트 확인', btnLocalUpd: '원클릭 업데이트 및 재시작', btnRemoteUpd: '다운로드',
       catTitle: '웹사이트에서 배경화면 원클릭 설치', catDesc: '내장 브라우저에서 Download를 클릭하면 자동 적용됩니다.', catOpenBtn: '사이트 열기',
-      wsSearchPh: '모든 사이트에서 라이브 배경화면 검색 (anime, cyberpunk, space)...', wsSearchBtn: '검색', wsAllSites: '모든 사이트', wsDownloadBtn: '다운로드 및 적용', wsDownloading: '다운로드 중', wsInstalled: '설치됨', wsEmpty: '결과가 없습니다. 다른 키워드(anime, space, neon)를 입력해 보세요.',
+      wsSearchPh: '모든 사이트에서 라이브 배경화면 검색 (anime, cyberpunk, space)...', wsSearchBtn: '검색', wsAllSites: '모든 사이트', wsDownloadBtn: '다운로드', wsDownloading: '다운로드 중', wsInstalled: '설치됨', wsEmpty: '결과가 없습니다. 다른 키워드(anime, space, neon)를 입력해 보세요.', wsQualAll: '화질: 자동 (최고)', wsQualEco: 'Eco / Lite (빠름)',
       clkTitle: '시계 오버레이 스튜디오', clkEnable: '모든 배경화면 위에 시계 표시',
       clkStyleLbl: '스타일', clkStyleGlass: '글래스 카드 (Glass HUD)', clkStyleNeon: '네온 사이버펑크', clkStyleMin: '미니멀 (테두리 없음)', clkStylePoster: '대형 포스터',
       clkFontLbl: '글꼴', clkPosLbl: '화면 위치', posCenter: '중앙', posTopCenter: '상단 중앙', posBotCenter: '하단 중앙', posBotLeft: '좌측 하단', posBotRight: '우측 하단', posTopLeft: '좌측 상단', posTopRight: '우측 상단',
@@ -1182,6 +1182,7 @@
   var wsSource = 'all';
   var wsQuery = '';
   var wsPage = 1;
+  var wsQuality = 'all';
   var wsLoadedOnce = false;
   var wsItemsCache = [];
   var wsInstalledSet = {};
@@ -1194,7 +1195,7 @@
     if (grid) {
       grid.innerHTML = '<div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>';
     }
-    send('workshopSearch', { query: wsQuery, source: wsSource, page: wsPage });
+    send('workshopSearch', { query: wsQuery, source: wsSource, page: wsPage, quality: wsQuality });
   }
 
   function renderWorkshopGrid(items) {
@@ -1217,6 +1218,14 @@
         mediaHtml = '<video src="' + escapeHtml(it.PreviewUrl) + '#t=0.4" muted playsinline loop preload="metadata"></video>';
       }
       var isDone = !!wsInstalledSet[it.Id];
+      var quals = (it.Qualities && it.Qualities.length > 1) ? it.Qualities : null;
+      var qualHtml = '';
+      if (quals) {
+        var defIdx = (wsQuality === 'eco' && quals.length > 1) ? (quals.length - 1) : 0;
+        qualHtml = '<select class="ws-qual-sel">' + quals.map(function (q, qi) {
+          return '<option value="' + qi + '"' + (qi === defIdx ? ' selected' : '') + '>' + escapeHtml(q.Label) + '</option>';
+        }).join('') + '</select>';
+      }
       card.innerHTML =
         '<div class="ws-thumb-wrap">' +
           mediaHtml +
@@ -1225,9 +1234,12 @@
         '</div>' +
         '<div class="ws-body">' +
           '<div class="ws-title" title="' + escapeHtml(it.Title) + '">' + escapeHtml(it.Title) + '</div>' +
-          '<button class="btn btn-primary ws-dl-btn' + (isDone ? ' installed' : '') + '" data-ws-id="' + escapeHtml(it.Id) + '">' +
-            escapeHtml(isDone ? ('✓ ' + dict.wsInstalled) : dict.wsDownloadBtn) +
-          '</button>' +
+          '<div class="ws-dl-row">' +
+            qualHtml +
+            '<button class="btn btn-primary ws-dl-btn' + (isDone ? ' installed' : '') + '" data-ws-id="' + escapeHtml(it.Id) + '">' +
+              escapeHtml(isDone ? ('✓ ' + dict.wsInstalled) : dict.wsDownloadBtn) +
+            '</button>' +
+          '</div>' +
         '</div>';
 
       // Hover live video preview on MP4 cards
@@ -1257,6 +1269,7 @@
       }
 
       var dlBtn = card.querySelector('.ws-dl-btn');
+      var qualSel = card.querySelector('.ws-qual-sel');
       if (dlBtn) {
         dlBtn.addEventListener('click', function () {
           if (dlBtn.disabled) return;
@@ -1264,12 +1277,21 @@
           dlBtn.textContent = dict.wsDownloading + ' 0%...';
           var monSel = document.getElementById('monitorSelect');
           var monIdx = parseInt((monSel && monSel.value) || '-1', 10);
+          var chosenUrl = it.DownloadUrl;
+          var chosenType = it.MediaType || 'video';
+          if (qualSel && quals) {
+            var qObj = quals[parseInt(qualSel.value, 10) || 0];
+            if (qObj && qObj.Url) {
+              chosenUrl = qObj.Url;
+              chosenType = qObj.MediaType || chosenType;
+            }
+          }
           send('workshopDownload', {
             id: it.Id,
             title: it.Title,
-            downloadUrl: it.DownloadUrl,
+            downloadUrl: chosenUrl,
             fallbackUrl: it.FallbackUrl || '',
-            mediaType: it.MediaType || 'video',
+            mediaType: chosenType,
             monitorIndex: isNaN(monIdx) ? -1 : monIdx
           });
         });
@@ -1306,6 +1328,12 @@
       wsPage = 1;
       triggerWorkshopSearch();
     });
+  });
+  var wsQualFilterEl = document.getElementById('wsQualityFilter');
+  if (wsQualFilterEl) wsQualFilterEl.addEventListener('change', function () {
+    wsQuality = wsQualFilterEl.value || 'all';
+    wsPage = 1;
+    triggerWorkshopSearch();
   });
   var btnWsPrev = document.getElementById('btnWsPrevPage');
   if (btnWsPrev) btnWsPrev.addEventListener('click', function () { if (wsPage > 1) { wsPage--; triggerWorkshopSearch(); } });

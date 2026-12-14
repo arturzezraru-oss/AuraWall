@@ -601,13 +601,31 @@ body.peeking .peek-indicator {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.ws-dl-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.ws-qual-sel {
+  max-width: 112px;
+  padding: 6px 6px;
+  font-size: 10.5px;
+  border-radius: 10px;
+  background: rgba(5, 9, 20, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-secondary);
+  outline: none;
+  cursor: pointer;
+}
+.ws-qual-sel:focus { border-color: var(--neon-cyan); color: var(--text-primary); }
 .ws-dl-btn {
-  width: 100%;
-  padding: 7px 10px;
-  font-size: 11.5px;
+  flex: 1;
+  padding: 7px 8px;
+  font-size: 11px;
   justify-content: center;
   position: relative;
   overflow: hidden;
+  white-space: nowrap;
 }
 .ws-dl-btn.installed {
   background: rgba(52, 211, 153, 0.18) !important;

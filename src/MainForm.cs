@@ -589,7 +589,8 @@ namespace AuraWall
                         string wq = msg.ContainsKey("query") ? Convert.ToString(msg["query"]) : "";
                         string wsrc = msg.ContainsKey("source") ? Convert.ToString(msg["source"]) : "all";
                         int wpage = msg.ContainsKey("page") ? Convert.ToInt32(msg["page"]) : 1;
-                        HandleWorkshopSearchAsync(wq, wsrc, wpage);
+                        string wqual = msg.ContainsKey("quality") ? Convert.ToString(msg["quality"]) : "all";
+                        HandleWorkshopSearchAsync(wq, wsrc, wpage, wqual);
                         break;
 
                     case "workshopDownload":
@@ -1000,11 +1001,11 @@ namespace AuraWall
             }
         }
 
-        private async void HandleWorkshopSearchAsync(string query, string source, int page)
+        private async void HandleWorkshopSearchAsync(string query, string source, int page, string quality)
         {
             try
             {
-                List<WorkshopItem> items = await WorkshopService.SearchAllAsync(query, source, page);
+                List<WorkshopItem> items = await WorkshopService.SearchAllAsync(query, source, page, quality);
                 if (!IsDisposed && _uiReady)
                 {
                     SendToUi(new { type = "workshopResults", items = items, query = query, source = source, page = page });

@@ -10,6 +10,13 @@ using System.Web.Script.Serialization;
 
 namespace AuraWall
 {
+    public class WorkshopQuality
+    {
+        public string Label { get; set; }
+        public string Url { get; set; }
+        public string MediaType { get; set; }
+    }
+
     public class WorkshopItem
     {
         public string Id { get; set; }
@@ -21,6 +28,7 @@ namespace AuraWall
         public string DownloadUrl { get; set; }
         public string FallbackUrl { get; set; }
         public string Resolution { get; set; }
+        public List<WorkshopQuality> Qualities { get; set; }
     }
 
     public static class WorkshopService
@@ -32,19 +40,20 @@ namespace AuraWall
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls; } catch { }
         }
 
-        public static Task<List<WorkshopItem>> SearchAllAsync(string query, string sourceFilter, int page)
+        public static Task<List<WorkshopItem>> SearchAllAsync(string query, string sourceFilter, int page, string minQuality)
         {
             return Task.Run(delegate
             {
                 string q = (query ?? "").Trim();
                 string sf = (sourceFilter ?? "all").Trim().ToLowerInvariant();
+                string mq = (minQuality ?? "all").Trim().ToLowerInvariant();
                 if (page < 1) page = 1;
 
                 List<Task<List<WorkshopItem>>> tasks = new List<Task<List<WorkshopItem>>>();
                 if (sf == "all" || sf == "desktophut") tasks.Add(Task.Run(delegate { return FetchDesktopHut(q, page); }));
                 if (sf == "all" || sf == "motionbgs")  tasks.Add(Task.Run(delegate { return FetchMotionBgs(q, page); }));
                 if (sf == "all" || sf == "mixkit")     tasks.Add(Task.Run(delegate { return FetchMixkit(q); }));
-                if (sf == "all" || sf == "wallhaven")  tasks.Add(Task.Run(delegate { return FetchWallhaven(q, page); }));
+                if (sf == "all" || sf == "wallhaven")  tasks.Add(Task.Run(delegate { return FetchWallhaven(q, page, mq); }));
 
                 try { Task.WaitAll(tasks.ToArray(), 9500); } catch { }
 
@@ -131,7 +140,12 @@ namespace AuraWall
                     PreviewUrl = prev,
                     DownloadUrl = fullMp4,
                     FallbackUrl = prev,
-                    Resolution = "HD MP4"
+                    Resolution = "HD MP4",
+                    Qualities = new List<WorkshopQuality>
+                    {
+                        new WorkshopQuality { Label = "Full HD (MP4)", Url = fullMp4, MediaType = "video" },
+                        new WorkshopQuality { Label = "Lite (Eco MP4)", Url = prev, MediaType = "video" }
+                    }
                 });
                 if (list.Count >= 14) break;
             }
@@ -170,7 +184,12 @@ namespace AuraWall
                     PreviewUrl = mp4,
                     DownloadUrl = mp4,
                     FallbackUrl = fullImg,
-                    Resolution = "MP4"
+                    Resolution = "MP4 / " + res,
+                    Qualities = new List<WorkshopQuality>
+                    {
+                        new WorkshopQuality { Label = "Live MP4 (540p)", Url = mp4, MediaType = "video" },
+                        new WorkshopQuality { Label = "Static " + res, Url = fullImg, MediaType = "image" }
+                    }
                 });
                 if (list.Count >= 14) break;
             }
@@ -193,6 +212,7 @@ namespace AuraWall
                 string id = m.Groups[1].Value;
                 if (!seen.Add(id)) continue;
                 string mp4 = m.Value;
+                string mp4Low = "https://assets.mixkit.co/videos/" + id + "/" + id + "-360.mp4";
                 string thumb = "https://assets.mixkit.co/videos/" + id + "/" + id + "-thumb-720-0.jpg";
                 list.Add(new WorkshopItem
                 {
@@ -203,20 +223,26 @@ namespace AuraWall
                     ThumbUrl = thumb,
                     PreviewUrl = mp4,
                     DownloadUrl = mp4,
-                    FallbackUrl = mp4,
-                    Resolution = "HD MP4"
+                    FallbackUrl = mp4Low,
+                    Resolution = "720p MP4",
+                    Qualities = new List<WorkshopQuality>
+                    {
+                        new WorkshopQuality { Label = "720p HD (MP4)", Url = mp4, MediaType = "video" },
+                        new WorkshopQuality { Label = "360p Eco (MP4)", Url = mp4Low, MediaType = "video" }
+                    }
                 });
                 if (list.Count >= 12) break;
             }
             return list;
         }
 
-        private static List<WorkshopItem> FetchWallhaven(string query, int page)
+        private static List<WorkshopItem> FetchWallhaven(string query, int page, string minQuality)
         {
             List<WorkshopItem> list = new List<WorkshopItem>();
+            string atLeast = minQuality == "4k" ? "3840x2160" : (minQuality == "2k" ? "2560x1440" : "1920x1080");
             string url = string.IsNullOrEmpty(query)
-                ? ("https://wallhaven.cc/api/v1/search?sorting=toplist&topRange=1M&purity=100&atleast=1920x1080&page=" + page)
-                : ("https://wallhaven.cc/api/v1/search?q=" + Uri.EscapeDataString(query) + "&sorting=relevance&purity=100&atleast=1920x1080&page=" + page);
+                ? ("https://wallhaven.cc/api/v1/search?sorting=toplist&topRange=1M&purity=100&atleast=" + atLeast + "&page=" + page)
+                : ("https://wallhaven.cc/api/v1/search?q=" + Uri.EscapeDataString(query) + "&sorting=relevance&purity=100&atleast=" + atLeast + "&page=" + page);
             string raw = HttpGet(url, 7500);
             if (string.IsNullOrEmpty(raw)) return list;
 
@@ -253,7 +279,12 @@ namespace AuraWall
                         PreviewUrl = "",
                         DownloadUrl = path,
                         FallbackUrl = thumb,
-                        Resolution = res
+                        Resolution = res,
+                        Qualities = new List<WorkshopQuality>
+                        {
+                            new WorkshopQuality { Label = "Original (" + res + ")", Url = path, MediaType = "image" },
+                            new WorkshopQuality { Label = "Lite (Fast)", Url = thumb, MediaType = "image" }
+                        }
                     });
                     if (list.Count >= 14) break;
                 }
