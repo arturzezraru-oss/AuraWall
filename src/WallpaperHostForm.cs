@@ -281,23 +281,17 @@ namespace AuraWall
                 "})();";
         }
 
-        public async void LoadWallpaper(WallpaperItem item)
+        public void LoadWallpaper(WallpaperItem item)
         {
             CurrentWallpaper = item;
             if (!IsWebViewUsable || item == null) return;
 
-            int seq = ++_loadSeq;
+            _loadSeq++;
             try
             {
-                if (_transitionStyle != "none")
-                {
-                    try { var _t1 = _webView.CoreWebView2.ExecuteScriptAsync("if(window.__auraExitTransition) window.__auraExitTransition();"); } catch { }
-                    await System.Threading.Tasks.Task.Delay(150);
-                    if (seq != _loadSeq || !IsWebViewUsable) return;
-                }
-
-                try { var _t2 = _webView.CoreWebView2.ExecuteScriptAsync("if(window.__auraDispose) window.__auraDispose();"); } catch { }
-
+                // NOTE: Never fire async ExecuteScriptAsync("__auraDispose()") right before Navigate/NavigateToString —
+                // it can arrive AFTER the new document loads and set window.__aura.disposed = true on the new wallpaper!
+                // Old documents clean up automatically via window.addEventListener('beforeunload', window.__auraDispose).
                 if (item.Type == "url")
                 {
                     _webView.CoreWebView2.Navigate(item.EntryPath);
