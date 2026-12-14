@@ -28,9 +28,6 @@ namespace AuraWall
         private Timer _watchdogTimer;
         private Timer _telemetryTimer;
         private Timer _hibernateTimer;
-        private Timer _boundsAnimTimer;
-        private bool _isPseudoMaximized;
-        private Rectangle _savedNormalBounds;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
         public bool StartMinimizedOnLaunch { get; set; }
 
@@ -38,7 +35,8 @@ namespace AuraWall
         {
             _engine = engine;
             Text = "AuraWall — Live Wallpaper Studio";
-            FormBorderStyle = FormBorderStyle.None;
+            FormBorderStyle = FormBorderStyle.Sizable;
+            ControlBox = true;
             Size = new Size(1280, 820);
             MinimumSize = new Size(980, 620);
             StartPosition = FormStartPosition.CenterScreen;
@@ -603,28 +601,31 @@ namespace AuraWall
                         break;
 
                     case "winDrag":
-                        if (_isPseudoMaximized)
+                        BeginInvoke(new Action(delegate
                         {
-                            _isPseudoMaximized = false;
-                            if (_boundsAnimTimer != null) { _boundsAnimTimer.Stop(); _boundsAnimTimer.Dispose(); _boundsAnimTimer = null; }
-                            if (_savedNormalBounds.Width >= 900 && _savedNormalBounds.Height >= 550)
+                            if (!IsDisposed) Win32Desktop.StartWindowDrag(this.Handle);
+                        }));
+                        break;
+
+                    case "winResize":
+                        int htCode = msg.ContainsKey("ht") ? Convert.ToInt32(msg["ht"]) : 0;
+                        if (htCode >= 10 && htCode <= 17)
+                        {
+                            BeginInvoke(new Action(delegate
                             {
-                                Point curP = Cursor.Position;
-                                int nx = curP.X - _savedNormalBounds.Width / 2;
-                                int ny = Math.Max(0, curP.Y - 24);
-                                this.Bounds = new Rectangle(nx, ny, _savedNormalBounds.Width, _savedNormalBounds.Height);
-                            }
-                            SendToUi(new { type = "winMaxState", maximized = false });
+                                if (!IsDisposed) Win32Desktop.StartWindowHitAction(this.Handle, htCode);
+                            }));
                         }
-                        Win32Desktop.StartWindowDrag(this.Handle);
                         break;
 
                     case "winMin":
-                        this.WindowState = FormWindowState.Minimized;
+                        Win32Desktop.ShowWindow(this.Handle, 6 /* SW_MINIMIZE */);
                         break;
 
                     case "winMax":
-                        ToggleSmoothMaximize();
+                        bool willMax = (this.WindowState != FormWindowState.Maximized);
+                        Win32Desktop.ShowWindow(this.Handle, willMax ? 3 /* SW_MAXIMIZE */ : 9 /* SW_RESTORE */);
+                        SendToUi(new { type = "winMaxState", maximized = willMax });
                         break;
 
                     case "winClose":
@@ -1026,24 +1027,31 @@ namespace AuraWall
             catch { }
         }
 
-        protected override CreateParams CreateParams
-        {
-            get
-            {
-                CreateParams cp = base.CreateParams;
-                // Keep native taskbar minimize/maximize animations & Win11 drop shadow without visible titlebar
-                cp.Style |= 0x00020000 /* WS_MINIMIZEBOX */ | 0x00010000 /* WS_MAXIMIZEBOX */ | 0x00040000 /* WS_THICKFRAME */;
-                return cp;
-            }
-        }
-
         protected override void WndProc(ref Message m)
         {
-            // Remove standard Windows titlebar & frame completely while keeping Win11 rounded corners + shadow
+            // Remove standard Windows titlebar while preserving native Windows 11 DWM GPU minimize/maximize/snap animations!
             if (m.Msg == 0x0083 /* WM_NCCALCSIZE */ && m.WParam != IntPtr.Zero)
             {
+                if (this.WindowState == FormWindowState.Maximized)
+                {
+                    Win32Desktop.NCCALCSIZE_PARAMS nc = (Win32Desktop.NCCALCSIZE_PARAMS)System.Runtime.InteropServices.Marshal.PtrToStructure(m.LParam, typeof(Win32Desktop.NCCALCSIZE_PARAMS));
+                    int pad = Win32Desktop.GetSystemMetrics(92 /* SM_CXPADDEDBORDER */);
+                    int fx = Win32Desktop.GetSystemMetrics(32 /* SM_CXSIZEFRAME */) + pad;
+                    int fy = Win32Desktop.GetSystemMetrics(33 /* SM_CYSIZEFRAME */) + pad;
+                    nc.rgrc0.Left += fx;
+                    nc.rgrc0.Top += fy;
+                    nc.rgrc0.Right -= fx;
+                    nc.rgrc0.Bottom -= fy;
+                    System.Runtime.InteropServices.Marshal.StructureToPtr(nc, m.LParam, false);
+                }
                 m.Result = IntPtr.Zero;
                 return;
+            }
+            if (m.Msg == 0x0005 /* WM_SIZE */ && _uiReady)
+            {
+                int szType = m.WParam.ToInt32();
+                if (szType == 2 /* SIZE_MAXIMIZED */) SendToUi(new { type = "winMaxState", maximized = true });
+                else if (szType == 0 /* SIZE_RESTORED */) SendToUi(new { type = "winMaxState", maximized = false });
             }
             if (_wakeMsg != 0 && m.Msg == (int)_wakeMsg)
             {
@@ -1060,67 +1068,6 @@ namespace AuraWall
                 return;
             }
             base.WndProc(ref m);
-        }
-
-        private void ToggleSmoothMaximize()
-        {
-            if (IsDisposed) return;
-            Rectangle from = this.Bounds;
-            Rectangle to;
-            if (_isPseudoMaximized)
-            {
-                _isPseudoMaximized = false;
-                to = (_savedNormalBounds.Width >= 900 && _savedNormalBounds.Height >= 550)
-                    ? _savedNormalBounds
-                    : new Rectangle(
-                        Screen.FromHandle(this.Handle).WorkingArea.Left + 120,
-                        Screen.FromHandle(this.Handle).WorkingArea.Top + 60,
-                        1280, 820);
-            }
-            else
-            {
-                _savedNormalBounds = this.Bounds;
-                _isPseudoMaximized = true;
-                to = Screen.FromHandle(this.Handle).WorkingArea;
-            }
-
-            SendToUi(new { type = "winMaxState", maximized = _isPseudoMaximized });
-
-            if (_boundsAnimTimer != null)
-            {
-                _boundsAnimTimer.Stop();
-                _boundsAnimTimer.Dispose();
-                _boundsAnimTimer = null;
-            }
-
-            DateTime startUtc = DateTime.UtcNow;
-            const double durMs = 230.0;
-            _boundsAnimTimer = new Timer { Interval = 12 };
-            _boundsAnimTimer.Tick += delegate
-            {
-                if (IsDisposed)
-                {
-                    if (_boundsAnimTimer != null) { _boundsAnimTimer.Stop(); _boundsAnimTimer.Dispose(); _boundsAnimTimer = null; }
-                    return;
-                }
-                double t = (DateTime.UtcNow - startUtc).TotalMilliseconds / durMs;
-                if (t >= 1.0)
-                {
-                    this.Bounds = to;
-                    _boundsAnimTimer.Stop();
-                    _boundsAnimTimer.Dispose();
-                    _boundsAnimTimer = null;
-                    return;
-                }
-                // Cubic ease-out (smooth, responsive spring-like deceleration)
-                double ease = 1.0 - Math.Pow(1.0 - t, 3.0);
-                int x = (int)Math.Round(from.X + (to.X - from.X) * ease);
-                int y = (int)Math.Round(from.Y + (to.Y - from.Y) * ease);
-                int w = (int)Math.Round(from.Width + (to.Width - from.Width) * ease);
-                int h = (int)Math.Round(from.Height + (to.Height - from.Height) * ease);
-                this.Bounds = new Rectangle(x, y, w, h);
-            };
-            _boundsAnimTimer.Start();
         }
 
         public void ForceExit()

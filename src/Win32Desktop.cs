@@ -505,21 +505,38 @@ namespace AuraWall
         public static readonly IntPtr HWND_BROADCAST = new IntPtr(0xFFFF);
 
         [DllImport("user32.dll")]
+        public static extern int GetSystemMetrics(int nIndex);
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct NCCALCSIZE_PARAMS
+        {
+            public RECT rgrc0;
+            public RECT rgrc1;
+            public RECT rgrc2;
+            public IntPtr lppos;
+        }
+
+        [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool ReleaseCapture();
 
         [DllImport("user32.dll", CharSet = CharSet.Auto)]
         public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
-        public static void StartWindowDrag(IntPtr hwnd)
+        public static void StartWindowHitAction(IntPtr hwnd, int htCode)
         {
             if (hwnd == IntPtr.Zero) return;
             try
             {
                 ReleaseCapture();
-                SendMessage(hwnd, 0x00A1 /* WM_NCLBUTTONDOWN */, new IntPtr(2 /* HTCAPTION */), IntPtr.Zero);
+                SendMessage(hwnd, 0x00A1 /* WM_NCLBUTTONDOWN */, new IntPtr(htCode), IntPtr.Zero);
             }
             catch { }
+        }
+
+        public static void StartWindowDrag(IntPtr hwnd)
+        {
+            StartWindowHitAction(hwnd, 2 /* HTCAPTION */);
         }
 
         public static void EnableRoundedCorners(IntPtr hwnd)

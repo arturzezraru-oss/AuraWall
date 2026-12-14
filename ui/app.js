@@ -1163,12 +1163,13 @@
     setTimeout(function () { if (rip.parentNode) rip.parentNode.removeChild(rip); }, 560);
   });
 
-  // Frameless Glass Window Drag & Controls
+  // Frameless Glass Window Drag, 8-Direction Resize & Controls
   var topbarEl = document.querySelector('.topbar');
   if (topbarEl) {
     topbarEl.addEventListener('mousedown', function (e) {
       if (e.button !== 0) return;
       if (e.target.closest('button, select, input, a, .hud-chip-btn')) return;
+      e.preventDefault();
       send('winDrag');
     });
     topbarEl.addEventListener('dblclick', function (e) {
@@ -1176,6 +1177,14 @@
       send('winMax');
     });
   }
+  document.querySelectorAll('.win-resizer').forEach(function (el) {
+    el.addEventListener('mousedown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      var ht = parseInt(el.getAttribute('data-ht'), 10);
+      if (ht >= 10 && ht <= 17) send('winResize', { ht: ht });
+    });
+  });
   var btnWinMin = document.getElementById('btnWinMin');
   if (btnWinMin) btnWinMin.addEventListener('click', function () { send('winMin'); });
   var btnWinMax = document.getElementById('btnWinMax');
