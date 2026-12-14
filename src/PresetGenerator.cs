@@ -449,34 +449,120 @@ window.__auraDispose = function() {
       : ('rgba(2, 4, 10, ' + op.toFixed(2) + ')');
   }
 
-  // Universal Now Playing & Live Weather Glass HUD Widgets
-  var npEl = null, npTrackEl = null, npSrcEl = null, wthEl = null;
+  // Universal Now Playing & Live Weather Glass HUD Widgets (with full layout/style/scale settings)
+  var npEl = null, npTrackEl = null, npSrcEl = null, npEqEl = null, npHeaderEl = null;
+  var wthEl = null, wthMainEl = null, wthSubEl = null;
+  var lastMwData = null;
+
+  function placeWidget(el, pos, scalePct) {
+    if (!el) return;
+    var sc = Math.max(0.65, Math.min(1.6, (scalePct || 100) / 100));
+    el.style.top = 'auto'; el.style.bottom = 'auto'; el.style.left = 'auto'; el.style.right = 'auto';
+    if (pos === 'top-left') { el.style.top = '28px'; el.style.left = '28px'; el.style.transformOrigin = 'top left'; el.style.transform = 'scale(' + sc + ')'; }
+    else if (pos === 'top-right') { el.style.top = '28px'; el.style.right = '28px'; el.style.transformOrigin = 'top right'; el.style.transform = 'scale(' + sc + ')'; }
+    else if (pos === 'top-center') { el.style.top = '28px'; el.style.left = '50%'; el.style.transformOrigin = 'top center'; el.style.transform = 'translateX(-50%) scale(' + sc + ')'; }
+    else if (pos === 'bottom-right') { el.style.bottom = '68px'; el.style.right = '28px'; el.style.transformOrigin = 'bottom right'; el.style.transform = 'scale(' + sc + ')'; }
+    else if (pos === 'bottom-center') { el.style.bottom = '68px'; el.style.left = '50%'; el.style.transformOrigin = 'bottom center'; el.style.transform = 'translateX(-50%) scale(' + sc + ')'; }
+    else { el.style.bottom = '68px'; el.style.left = '28px'; el.style.transformOrigin = 'bottom left'; el.style.transform = 'scale(' + sc + ')'; }
+  }
+
   function ensureMediaWeatherDom() {
     if (!document.body) return;
+    if (!document.getElementById('__awWidgetAnimCss')) {
+      var ws = document.createElement('style');
+      ws.id = '__awWidgetAnimCss';
+      ws.textContent = '@keyframes __awNpEq{0%{transform:scaleY(0.25);}100%{transform:scaleY(1);}}.__awNpEq{display:inline-flex;align-items:flex-end;gap:2px;height:12px;}.__awNpEq i{width:2.5px;height:12px;border-radius:2px;background:#38bdf8;display:block;transform-origin:bottom;animation:__awNpEq 0.55s ease-in-out infinite alternate;}.__awNpEq i:nth-child(2){animation-delay:0.18s;background:#e0f2fe;}.__awNpEq i:nth-child(3){animation-delay:0.34s;}';
+      document.head.appendChild(ws);
+    }
     if (!npEl) {
       npEl = document.createElement('div');
       npEl.id = '__auraNowPlaying';
-      npEl.style.cssText = 'position:fixed;bottom:68px;left:28px;z-index:9999;pointer-events:none;display:none;max-width:340px;padding:11px 16px;border-radius:16px;background:rgba(5,9,20,0.64);backdrop-filter:blur(18px);border:1px solid rgba(56,189,248,0.28);box-shadow:0 12px 32px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.12);font-family:Segoe UI,sans-serif;color:#f1f5f9;';
+      npEl.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;display:none;max-width:360px;font-family:Segoe UI,sans-serif;color:#f1f5f9;transition:all 260ms ease;';
       npEl.innerHTML =
-        '<div style=""display:flex;align-items:center;gap:8px;margin-bottom:3px;"">' +
-          '<span style=""width:6px;height:6px;border-radius:50%;background:#38bdf8;box-shadow:0 0 8px #38bdf8;display:inline-block;""></span>' +
-          '<span id=""__awNpSrc"" style=""font-family:Cascadia Mono,Consolas,monospace;font-size:9px;letter-spacing:1.6px;color:#38bdf8;"">NOW PLAYING</span>' +
+        '<div id=""__awNpHdr"" style=""display:flex;align-items:center;gap:8px;margin-bottom:4px;"">' +
+          '<span id=""__awNpEq"" class=""__awNpEq""><i></i><i></i><i></i></span>' +
+          '<span id=""__awNpSrc"" style=""font-family:Cascadia Mono,Consolas,monospace;font-size:9.5px;letter-spacing:1.6px;color:#38bdf8;"">NOW PLAYING</span>' +
         '</div>' +
-        '<div id=""__awNpTrack"" style=""font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;""></div>';
+        '<div id=""__awNpTrack"" style=""font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;""></div>';
       document.body.appendChild(npEl);
       npTrackEl = document.getElementById('__awNpTrack');
       npSrcEl = document.getElementById('__awNpSrc');
+      npEqEl = document.getElementById('__awNpEq');
+      npHeaderEl = document.getElementById('__awNpHdr');
     }
     if (!wthEl) {
       wthEl = document.createElement('div');
       wthEl.id = '__auraWeather';
-      wthEl.style.cssText = 'position:fixed;top:28px;left:28px;z-index:9999;pointer-events:none;display:none;padding:9px 15px;border-radius:99px;background:rgba(5,9,20,0.62);backdrop-filter:blur(18px);border:1px solid rgba(56,189,248,0.26);box-shadow:0 10px 28px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.12);font-family:Cascadia Mono,Consolas,Segoe UI,monospace;font-size:11.5px;color:#e0f2fe;letter-spacing:0.6px;';
+      wthEl.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;display:none;font-family:Cascadia Mono,Consolas,Segoe UI,monospace;color:#e0f2fe;transition:all 260ms ease;';
+      wthEl.innerHTML =
+        '<div id=""__awWthMain"" style=""font-size:12px;font-weight:600;letter-spacing:0.6px;""></div>' +
+        '<div id=""__awWthSub"" style=""font-size:10px;color:#94a3b8;margin-top:4px;display:none;""></div>';
       document.body.appendChild(wthEl);
+      wthMainEl = document.getElementById('__awWthMain');
+      wthSubEl = document.getElementById('__awWthSub');
     }
   }
+
+  function applyMediaWeatherStyle() {
+    if (!clkCfg) return;
+    ensureMediaWeatherDom();
+    var c = clkCfg;
+    if (npEl) {
+      var npSt = c.NowPlayingStyle || 'glass';
+      var npOp = (c.NowPlayingOpacity !== undefined ? c.NowPlayingOpacity : 92) / 100;
+      npEl.style.opacity = String(npOp);
+      placeWidget(npEl, c.NowPlayingPosition || 'bottom-left', c.NowPlayingScale || 100);
+      if (npSt === 'minimal') {
+        npEl.style.padding = '4px 6px'; npEl.style.borderRadius = '0'; npEl.style.background = 'transparent';
+        npEl.style.backdropFilter = 'none'; npEl.style.border = 'none'; npEl.style.boxShadow = 'none';
+        npEl.style.textShadow = '0 2px 12px rgba(0,0,0,0.85)';
+      } else if (npSt === 'neon') {
+        npEl.style.padding = '12px 18px'; npEl.style.borderRadius = '16px'; npEl.style.background = 'rgba(4,8,18,0.72)';
+        npEl.style.backdropFilter = 'blur(20px)'; npEl.style.border = '1.5px solid rgba(56,189,248,0.65)';
+        npEl.style.boxShadow = '0 0 26px rgba(56,189,248,0.28), inset 0 0 14px rgba(56,189,248,0.12)';
+      } else if (npSt === 'pill') {
+        npEl.style.padding = '8px 18px'; npEl.style.borderRadius = '99px'; npEl.style.background = 'rgba(5,9,20,0.68)';
+        npEl.style.backdropFilter = 'blur(18px)'; npEl.style.border = '1px solid rgba(255,255,255,0.16)';
+        npEl.style.boxShadow = '0 10px 28px rgba(0,0,0,0.45)';
+      } else {
+        npEl.style.padding = '11px 16px'; npEl.style.borderRadius = '16px'; npEl.style.background = 'rgba(5,9,20,0.64)';
+        npEl.style.backdropFilter = 'blur(18px)'; npEl.style.border = '1px solid rgba(56,189,248,0.28)';
+        npEl.style.boxShadow = '0 12px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12)';
+      }
+      if (npEqEl) npEqEl.style.display = c.NowPlayingShowEq !== false ? 'inline-flex' : 'none';
+      if (npSrcEl) npSrcEl.style.display = c.NowPlayingShowSource !== false ? 'inline' : 'none';
+      if (npHeaderEl) npHeaderEl.style.display = (c.NowPlayingShowEq !== false || c.NowPlayingShowSource !== false) ? 'flex' : 'none';
+    }
+    if (wthEl) {
+      var wSt = c.WeatherStyle || 'pill';
+      var wOp = (c.WeatherOpacity !== undefined ? c.WeatherOpacity : 92) / 100;
+      wthEl.style.opacity = String(wOp);
+      placeWidget(wthEl, c.WeatherPosition || 'top-left', c.WeatherScale || 100);
+      if (wSt === 'minimal') {
+        wthEl.style.padding = '4px 6px'; wthEl.style.borderRadius = '0'; wthEl.style.background = 'transparent';
+        wthEl.style.backdropFilter = 'none'; wthEl.style.border = 'none'; wthEl.style.boxShadow = 'none';
+        wthEl.style.textShadow = '0 2px 12px rgba(0,0,0,0.85)';
+      } else if (wSt === 'card') {
+        wthEl.style.padding = '12px 18px'; wthEl.style.borderRadius = '16px'; wthEl.style.background = 'rgba(5,9,20,0.66)';
+        wthEl.style.backdropFilter = 'blur(18px)'; wthEl.style.border = '1px solid rgba(56,189,248,0.28)';
+        wthEl.style.boxShadow = '0 12px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12)';
+      } else {
+        wthEl.style.padding = '9px 16px'; wthEl.style.borderRadius = '99px'; wthEl.style.background = 'rgba(5,9,20,0.62)';
+        wthEl.style.backdropFilter = 'blur(18px)'; wthEl.style.border = '1px solid rgba(56,189,248,0.26)';
+        wthEl.style.boxShadow = '0 10px 28px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)';
+      }
+      if (wthSubEl && lastMwData) {
+        var showDet = c.WeatherShowDetails !== false && wSt === 'card' && lastMwData.weatherDetails;
+        wthSubEl.style.display = showDet ? 'block' : 'none';
+      }
+    }
+  }
+
   window.__auraMediaWeather = function(d) {
     if (!d) return;
+    lastMwData = d;
     ensureMediaWeatherDom();
+    applyMediaWeatherStyle();
     if (npEl) {
       if (d.nowPlaying && d.track) {
         npEl.style.display = 'block';
@@ -489,7 +575,12 @@ window.__auraDispose = function() {
     if (wthEl) {
       if (d.weather && d.weatherText) {
         wthEl.style.display = 'block';
-        wthEl.textContent = d.weatherText;
+        if (wthMainEl) wthMainEl.textContent = d.weatherText;
+        if (wthSubEl) {
+          var showDet = clkCfg && clkCfg.WeatherShowDetails !== false && (clkCfg.WeatherStyle === 'card') && d.weatherDetails;
+          wthSubEl.textContent = d.weatherDetails || '';
+          wthSubEl.style.display = showDet ? 'block' : 'none';
+        }
       } else {
         wthEl.style.display = 'none';
       }
@@ -501,6 +592,7 @@ window.__auraDispose = function() {
     renderGlobalClock();
     renderSysHudLayout();
     renderDimmerOverlay();
+    applyMediaWeatherStyle();
     if (npEl && (!cfg || !cfg.NowPlayingEnabled)) npEl.style.display = 'none';
     if (wthEl && (!cfg || !cfg.WeatherEnabled)) wthEl.style.display = 'none';
     if (hasOverlayActive()) {

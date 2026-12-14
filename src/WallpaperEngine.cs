@@ -216,6 +216,13 @@ namespace AuraWall
         private int _mediaCounter;
         private string _cachedWeatherText = "";
         private string _cachedWeatherCity = "";
+        private string _weatherCityResolved = "";
+        private double _weatherTempC = 0;
+        private int _weatherHumidity = 0;
+        private double _weatherWindKmh = 0;
+        private string _weatherDesc = "";
+        private string _weatherIcon = "";
+        private bool _weatherHasData = false;
         private DateTime _lastWeatherFetchUtc = DateTime.MinValue;
         private bool _fetchingWeather;
         private DateTime _lastAutoTrimUtc = DateTime.UtcNow;
@@ -345,6 +352,11 @@ namespace AuraWall
             menu.Items.Add("🔊  Без звука / Вкл. звук", null, delegate { ToggleGlobalMute(); });
             menu.Items.Add("⏭  Следующие обои", null, delegate { NextWallpaper(); });
             menu.Items.Add("🎲  Случайные обои", null, delegate { RandomWallpaper(); });
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("⏮  Трек: Предыдущий", null, delegate { MediaPrev(); });
+            menu.Items.Add("⏯  Трек: Пауза / Играть", null, delegate { MediaPlayPause(); });
+            menu.Items.Add("⏭  Трек: Следующий", null, delegate { MediaNext(); });
+            menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("◈  Системный HUD (CPU/RAM)", null, delegate
             {
                 if (State.Settings.Clock == null) State.Settings.Clock = new ClockSettings();
@@ -657,13 +669,29 @@ namespace AuraWall
                                 FetchWeatherAsync(reqCity);
                             }
                         }
+                        double dispTemp = _weatherTempC;
+                        string unit = (State.Settings.Clock.WeatherUnit == "F") ? "°F" : "°C";
+                        if (unit == "°F") dispTemp = _weatherTempC * 9.0 / 5.0 + 32.0;
+                        string sign = dispTemp > 0 ? "+" : "";
+                        string formattedWeather = _weatherHasData
+                            ? string.Format("{0} {1} · {2}{3:F0}{4} · {5}", _weatherIcon, _weatherCityResolved, sign, dispTemp, unit, _weatherDesc).Trim()
+                            : _cachedWeatherText;
+                        string weatherDetails = _weatherHasData
+                            ? string.Format("Ветер {0:F0} км/ч · Влажность {1}%", _weatherWindKmh, _weatherHumidity)
+                            : "";
+
                         string mwJson = _json.Serialize(new
                         {
                             nowPlaying = State.Settings.Clock.NowPlayingEnabled && !string.IsNullOrEmpty(npTrack),
                             track = npTrack,
                             source = npSrc,
-                            weather = State.Settings.Clock.WeatherEnabled && !string.IsNullOrEmpty(_cachedWeatherText),
-                            weatherText = _cachedWeatherText
+                            weather = State.Settings.Clock.WeatherEnabled && !string.IsNullOrEmpty(formattedWeather),
+                            weatherText = formattedWeather,
+                            weatherCity = _weatherCityResolved,
+                            weatherTemp = _weatherHasData ? (sign + Math.Round(dispTemp).ToString() + unit) : "",
+                            weatherDesc = _weatherDesc,
+                            weatherIcon = _weatherIcon,
+                            weatherDetails = weatherDetails
                         });
                         for (int i = 0; i < Hosts.Count; i++)
                         {
@@ -738,6 +766,17 @@ namespace AuraWall
             catch { }
         }
 
+        public void MediaPrev() { Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_PREV_TRACK); }
+        public void MediaPlayPause() { Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_PLAY_PAUSE); }
+        public void MediaNext() { Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_NEXT_TRACK); }
+
+        public void ForceRefreshWeather()
+        {
+            _lastWeatherFetchUtc = DateTime.MinValue;
+            string reqCity = (State.Settings.Clock != null ? (State.Settings.Clock.WeatherCity ?? "").Trim() : "");
+            if (!_fetchingWeather) FetchWeatherAsync(reqCity);
+        }
+
         private void FetchWeatherAsync(string cityQuery)
         {
             _fetchingWeather = true;
@@ -794,19 +833,29 @@ namespace AuraWall
                         }
 
                         string wUrl = string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                            "https://api.open-meteo.com/v1/forecast?latitude={0:F4}&longitude={1:F4}&current_weather=true", lat, lon);
+                            "https://api.open-meteo.com/v1/forecast?latitude={0:F4}&longitude={1:F4}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m", lat, lon);
                         string wRaw = wc.DownloadString(wUrl);
                         Dictionary<string, object> wObj = _json.Deserialize<Dictionary<string, object>>(wRaw);
-                        if (wObj != null && wObj.ContainsKey("current_weather"))
+                        if (wObj != null && wObj.ContainsKey("current"))
                         {
-                            Dictionary<string, object> cw = wObj["current_weather"] as Dictionary<string, object>;
-                            if (cw != null && cw.ContainsKey("temperature"))
+                            Dictionary<string, object> cw = wObj["current"] as Dictionary<string, object>;
+                            if (cw != null && cw.ContainsKey("temperature_2m"))
                             {
-                                double temp = Convert.ToDouble(cw["temperature"], System.Globalization.CultureInfo.InvariantCulture);
-                                int code = cw.ContainsKey("weathercode") ? Convert.ToInt32(cw["weathercode"]) : 0;
+                                double temp = Convert.ToDouble(cw["temperature_2m"], System.Globalization.CultureInfo.InvariantCulture);
+                                int hum = cw.ContainsKey("relative_humidity_2m") ? Convert.ToInt32(cw["relative_humidity_2m"]) : 0;
+                                double wind = cw.ContainsKey("wind_speed_10m") ? Convert.ToDouble(cw["wind_speed_10m"], System.Globalization.CultureInfo.InvariantCulture) : 0;
+                                int code = cw.ContainsKey("weather_code") ? Convert.ToInt32(cw["weather_code"]) : 0;
                                 string desc = code == 0 ? "Ясно" : (code <= 3 ? "Облачно" : (code <= 48 ? "Туман" : (code <= 67 ? "Дождь" : (code <= 77 ? "Снег" : (code <= 82 ? "Ливень" : "Гроза")))));
+                                string ico = code == 0 ? "☀" : (code <= 3 ? "☁" : (code <= 48 ? "🌫" : (code <= 67 ? "🌧" : (code <= 77 ? "❄" : (code <= 82 ? "🌦" : "⚡")))));
                                 string sign = temp > 0 ? "+" : "";
-                                _cachedWeatherText = string.Format("{0} · {1}{2:F0}°C · {3}", cityName, sign, temp, desc);
+                                _weatherCityResolved = cityName;
+                                _weatherTempC = temp;
+                                _weatherHumidity = hum;
+                                _weatherWindKmh = wind;
+                                _weatherDesc = desc;
+                                _weatherIcon = ico;
+                                _weatherHasData = true;
+                                _cachedWeatherText = string.Format("{0} {1} · {2}{3:F0}°C · {4}", ico, cityName, sign, temp, desc);
                                 _lastWeatherFetchUtc = DateTime.UtcNow;
                             }
                         }

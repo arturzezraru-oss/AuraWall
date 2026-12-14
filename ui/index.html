@@ -414,15 +414,104 @@
             </div>
 
             <hr class="sep" />
-            <h3 style="margin-bottom:10px;">Виджеты «Сейчас играет» и «Погода» (HUD)</h3>
+            <h3 style="margin-bottom:10px;">Сейчас играет (Now Playing + Управление треками)</h3>
+            <div class="stability-banner" style="margin-top:0; margin-bottom:14px;">
+              <div style="flex:1; min-width:180px;">
+                <div style="font-family:var(--font-hud);font-size:9.5px;letter-spacing:1.4px;color:var(--neon-cyan);" id="studioNpSrc">МЕДИА-ПЛЕЕР</div>
+                <div style="font-size:13px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="studioNpTrack">Нет активного трека (запустите Spotify / YouTube Music)</div>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button class="btn btn-icon" id="btnMediaPrev" title="Предыдущий трек">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+                </button>
+                <button class="btn btn-icon" id="btnMediaPlay" title="Пауза / Воспроизведение">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4 5 13 12 4 19 4 5"/><line x1="17" y1="5" x2="17" y2="19"/><line x1="21" y1="5" x2="21" y2="19"/></svg>
+                </button>
+                <button class="btn btn-icon" id="btnMediaNext" title="Следующий трек">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+                </button>
+              </div>
+            </div>
             <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom: 10px;">
-              <label class="toggle-label"><input type="checkbox" id="npEnabled" /><span>Показывать текущий трек (Spotify, YouTube Music, браузер)</span></label>
-              <label class="toggle-label"><input type="checkbox" id="wthEnabled" /><span>Показывать живую погоду на рабочем столе</span></label>
+              <label class="toggle-label"><input type="checkbox" id="npEnabled" /><span>Показывать виджет «Сейчас играет» на рабочем столе</span></label>
+              <label class="toggle-label"><input type="checkbox" id="npShowEq" checked /><span>Живой мини-эквалайзер</span></label>
+              <label class="toggle-label"><input type="checkbox" id="npShowSource" checked /><span>Показывать источник (Spotify / YT)</span></label>
             </div>
             <div class="form-grid">
               <div class="form-group">
-                <label>Город для погоды (оставьте пустым для автоопределения)</label>
+                <label>Позиция виджета музыки</label>
+                <select id="npPosition" class="select-pill">
+                  <option value="bottom-left">Снизу слева</option>
+                  <option value="bottom-right">Снизу справа</option>
+                  <option value="bottom-center">Снизу по центру</option>
+                  <option value="top-left">Сверху слева</option>
+                  <option value="top-right">Сверху справа</option>
+                  <option value="top-center">Сверху по центру</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Стиль оформления</label>
+                <select id="npStyle" class="select-pill">
+                  <option value="glass">Стеклянная карточка (Glass)</option>
+                  <option value="neon">Неоновый контур (Neon)</option>
+                  <option value="pill">Компактная капсула (Pill)</option>
+                  <option value="minimal">Минимализм (без рамки)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Масштаб: <span class="param-val" id="npScaleVal">100%</span></label>
+                <input type="range" id="npScale" min="75" max="150" step="5" value="100" />
+              </div>
+              <div class="form-group">
+                <label>Прозрачность: <span class="param-val" id="npOpacityVal">92%</span></label>
+                <input type="range" id="npOpacity" min="30" max="100" step="5" value="92" />
+              </div>
+            </div>
+
+            <hr class="sep" />
+            <h3 style="margin-bottom:10px;">Живая погода на рабочем столе (Weather HUD)</h3>
+            <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom: 10px; align-items:center;">
+              <label class="toggle-label"><input type="checkbox" id="wthEnabled" /><span>Показывать живую погоду на рабочем столе</span></label>
+              <label class="toggle-label"><input type="checkbox" id="wthShowDetails" checked /><span>Ветер и влажность (в стиле «Карточка»)</span></label>
+              <button class="btn btn-ghost" id="btnRefreshWeather" style="margin-left:auto; padding:5px 12px; font-size:11.5px;">Обновить погоду</button>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Город (пусто = автоопределение)</label>
                 <input type="text" id="wthCity" class="input-field" placeholder="Например: Киев, Варшава, Берлин..." />
+              </div>
+              <div class="form-group">
+                <label>Позиция виджета погоды</label>
+                <select id="wthPosition" class="select-pill">
+                  <option value="top-left">Сверху слева</option>
+                  <option value="top-right">Сверху справа</option>
+                  <option value="top-center">Сверху по центру</option>
+                  <option value="bottom-left">Снизу слева</option>
+                  <option value="bottom-right">Снизу справа</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Стиль виджета погоды</label>
+                <select id="wthStyle" class="select-pill">
+                  <option value="pill">Стеклянная капсула (Pill)</option>
+                  <option value="card">Карточка с ветром и влажностью</option>
+                  <option value="minimal">Минимализм (без рамки)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Единицы температуры</label>
+                <select id="wthUnit" class="select-pill">
+                  <option value="C">Цельсий (°C)</option>
+                  <option value="F">Фаренгейт (°F)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Масштаб: <span class="param-val" id="wthScaleVal">100%</span></label>
+                <input type="range" id="wthScale" min="75" max="150" step="5" value="100" />
+              </div>
+              <div class="form-group">
+                <label>Прозрачность: <span class="param-val" id="wthOpacityVal">92%</span></label>
+                <input type="range" id="wthOpacity" min="30" max="100" step="5" value="92" />
               </div>
             </div>
           </div>

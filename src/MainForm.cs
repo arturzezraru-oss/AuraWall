@@ -234,7 +234,9 @@ namespace AuraWall
                             {
                                 long mb = System.Diagnostics.Process.GetCurrentProcess().WorkingSet64 / 1048576L;
                                 float peak = _engine.GetAudioPeak();
-                                SendToUi(new { type = "telemetry", ramMb = mb, audioPeak = peak });
+                                string npT = "", npS = "";
+                                Win32Desktop.GetNowPlayingTrack(out npT, out npS);
+                                SendToUi(new { type = "telemetry", ramMb = mb, audioPeak = peak, track = npT, trackSource = npS });
                             }
                             catch { }
                         }
@@ -340,6 +342,23 @@ namespace AuraWall
 
                     case "launchCinema":
                         _engine.LaunchIdleCinema();
+                        break;
+
+                    case "mediaPrev":
+                        _engine.MediaPrev();
+                        break;
+
+                    case "mediaPlayPause":
+                        _engine.MediaPlayPause();
+                        break;
+
+                    case "mediaNext":
+                        _engine.MediaNext();
+                        break;
+
+                    case "refreshWeather":
+                        _engine.ForceRefreshWeather();
+                        SendToUi(new { type = "toast", message = "Обновление прогноза погоды..." });
                         break;
 
                     case "exportPackage":

@@ -90,8 +90,20 @@ namespace AuraWall
         public bool ShowGreeting { get; set; }
         public string CustomGreeting { get; set; }
         public bool NowPlayingEnabled { get; set; }
+        public string NowPlayingPosition { get; set; } // "bottom-left", "bottom-right", "top-left", "top-right", "bottom-center", "top-center"
+        public string NowPlayingStyle { get; set; } // "glass", "neon", "minimal", "pill"
+        public int NowPlayingScale { get; set; } // 75..150
+        public int NowPlayingOpacity { get; set; } // 30..100
+        public bool NowPlayingShowEq { get; set; }
+        public bool NowPlayingShowSource { get; set; }
         public bool WeatherEnabled { get; set; }
         public string WeatherCity { get; set; }
+        public string WeatherPosition { get; set; } // "top-left", "top-right", "bottom-left", "bottom-right", "top-center"
+        public string WeatherStyle { get; set; } // "pill", "card", "minimal"
+        public string WeatherUnit { get; set; } // "C", "F"
+        public int WeatherScale { get; set; } // 75..150
+        public int WeatherOpacity { get; set; } // 30..100
+        public bool WeatherShowDetails { get; set; } // wind + humidity
 
         public ClockSettings()
         {
@@ -123,8 +135,20 @@ namespace AuraWall
             ShowGreeting = false;
             CustomGreeting = "";
             NowPlayingEnabled = false;
+            NowPlayingPosition = "bottom-left";
+            NowPlayingStyle = "glass";
+            NowPlayingScale = 100;
+            NowPlayingOpacity = 92;
+            NowPlayingShowEq = true;
+            NowPlayingShowSource = true;
             WeatherEnabled = false;
             WeatherCity = "";
+            WeatherPosition = "top-left";
+            WeatherStyle = "pill";
+            WeatherUnit = "C";
+            WeatherScale = 100;
+            WeatherOpacity = 92;
+            WeatherShowDetails = true;
         }
     }
 

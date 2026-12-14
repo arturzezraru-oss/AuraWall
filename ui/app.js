@@ -665,8 +665,20 @@
       ShowGreeting: !!(document.getElementById('clkShowGreeting') && document.getElementById('clkShowGreeting').checked),
       CustomGreeting: (document.getElementById('clkCustomGreeting') && document.getElementById('clkCustomGreeting').value) || '',
       NowPlayingEnabled: !!(document.getElementById('npEnabled') && document.getElementById('npEnabled').checked),
+      NowPlayingPosition: (document.getElementById('npPosition') && document.getElementById('npPosition').value) || 'bottom-left',
+      NowPlayingStyle: (document.getElementById('npStyle') && document.getElementById('npStyle').value) || 'glass',
+      NowPlayingScale: parseInt((document.getElementById('npScale') && document.getElementById('npScale').value) || '100', 10) || 100,
+      NowPlayingOpacity: parseInt((document.getElementById('npOpacity') && document.getElementById('npOpacity').value) || '92', 10) || 92,
+      NowPlayingShowEq: !(document.getElementById('npShowEq') && !document.getElementById('npShowEq').checked),
+      NowPlayingShowSource: !(document.getElementById('npShowSource') && !document.getElementById('npShowSource').checked),
       WeatherEnabled: !!(document.getElementById('wthEnabled') && document.getElementById('wthEnabled').checked),
-      WeatherCity: (document.getElementById('wthCity') && document.getElementById('wthCity').value) || ''
+      WeatherCity: (document.getElementById('wthCity') && document.getElementById('wthCity').value) || '',
+      WeatherPosition: (document.getElementById('wthPosition') && document.getElementById('wthPosition').value) || 'top-left',
+      WeatherStyle: (document.getElementById('wthStyle') && document.getElementById('wthStyle').value) || 'pill',
+      WeatherUnit: (document.getElementById('wthUnit') && document.getElementById('wthUnit').value) || 'C',
+      WeatherScale: parseInt((document.getElementById('wthScale') && document.getElementById('wthScale').value) || '100', 10) || 100,
+      WeatherOpacity: parseInt((document.getElementById('wthOpacity') && document.getElementById('wthOpacity').value) || '92', 10) || 92,
+      WeatherShowDetails: !(document.getElementById('wthShowDetails') && !document.getElementById('wthShowDetails').checked)
     };
   }
 
@@ -677,6 +689,10 @@
     var vh = document.getElementById('visHeightVal'); if (vh) vh.textContent = (c.VisualizerHeight || 110) + 'px';
     var vo = document.getElementById('visOpacityVal'); if (vo) vo.textContent = (c.VisualizerOpacity || 80) + '%';
     var dm = document.getElementById('dimStrengthVal'); if (dm) dm.textContent = (c.DimmerStrength || 0) + '%';
+    var nps = document.getElementById('npScaleVal'); if (nps) nps.textContent = (c.NowPlayingScale || 100) + '%';
+    var npo = document.getElementById('npOpacityVal'); if (npo) npo.textContent = (c.NowPlayingOpacity || 92) + '%';
+    var ws = document.getElementById('wthScaleVal'); if (ws) ws.textContent = (c.WeatherScale || 100) + '%';
+    var wo = document.getElementById('wthOpacityVal'); if (wo) wo.textContent = (c.WeatherOpacity || 92) + '%';
 
     var box = document.getElementById('clockPreviewInner');
     var tEl = document.getElementById('clkPrevTime');
@@ -711,7 +727,7 @@
     tEl.textContent = p2(h) + ':' + p2(now.getMinutes()) + (c.ShowSeconds ? ':' + p2(now.getSeconds()) : '') + suf;
   }
 
-  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'clkShowGreeting', 'clkCustomGreeting', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity', 'curEffect', 'curColor', 'sysHudEnabled', 'sysHudPos', 'dimStrength', 'dimAutoNight', 'dimWarmFilter', 'npEnabled', 'wthEnabled', 'wthCity'].forEach(function (id) {
+  ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'clkShowGreeting', 'clkCustomGreeting', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity', 'curEffect', 'curColor', 'sysHudEnabled', 'sysHudPos', 'dimStrength', 'dimAutoNight', 'dimWarmFilter', 'npEnabled', 'npPosition', 'npStyle', 'npScale', 'npOpacity', 'npShowEq', 'npShowSource', 'wthEnabled', 'wthCity', 'wthPosition', 'wthStyle', 'wthUnit', 'wthScale', 'wthOpacity', 'wthShowDetails'].forEach(function (id) {
     var el = document.getElementById(id);
     if (!el) return;
     var evt = (el.type === 'range' || el.type === 'color' || el.type === 'text') ? 'input' : 'change';
@@ -1166,6 +1182,14 @@
         if (ramEl && data.ramMb !== undefined) ramEl.textContent = data.ramMb + ' MB';
         var peakBar = document.getElementById('audioPeakBar');
         if (peakBar && data.audioPeak !== undefined) peakBar.style.width = Math.round(Math.min(1, data.audioPeak) * 100) + '%';
+        var stTrack = document.getElementById('studioNpTrack');
+        var stSrc = document.getElementById('studioNpSrc');
+        if (stTrack && data.track !== undefined) {
+          stTrack.textContent = data.track ? data.track : 'Нет активного трека (запустите Spotify / YouTube Music)';
+        }
+        if (stSrc && data.trackSource !== undefined) {
+          stSrc.textContent = data.trackSource ? (data.trackSource + ' · СЕЙЧАС ИГРАЕТ') : 'МЕДИА-ПЛЕЕР';
+        }
       } else if (data.type === 'uiVisibility') {
         uiHidden = !!data.hidden;
         syncAmbientState(60);
@@ -1270,8 +1294,20 @@
     if (document.getElementById('clkShowGreeting')) document.getElementById('clkShowGreeting').checked = !!c.ShowGreeting;
     if (document.getElementById('clkCustomGreeting')) document.getElementById('clkCustomGreeting').value = c.CustomGreeting || '';
     if (document.getElementById('npEnabled')) document.getElementById('npEnabled').checked = !!c.NowPlayingEnabled;
+    if (document.getElementById('npPosition')) document.getElementById('npPosition').value = c.NowPlayingPosition || 'bottom-left';
+    if (document.getElementById('npStyle')) document.getElementById('npStyle').value = c.NowPlayingStyle || 'glass';
+    if (document.getElementById('npScale')) document.getElementById('npScale').value = c.NowPlayingScale || 100;
+    if (document.getElementById('npOpacity')) document.getElementById('npOpacity').value = c.NowPlayingOpacity !== undefined ? c.NowPlayingOpacity : 92;
+    if (document.getElementById('npShowEq')) document.getElementById('npShowEq').checked = c.NowPlayingShowEq !== false;
+    if (document.getElementById('npShowSource')) document.getElementById('npShowSource').checked = c.NowPlayingShowSource !== false;
     if (document.getElementById('wthEnabled')) document.getElementById('wthEnabled').checked = !!c.WeatherEnabled;
     if (document.getElementById('wthCity')) document.getElementById('wthCity').value = c.WeatherCity || '';
+    if (document.getElementById('wthPosition')) document.getElementById('wthPosition').value = c.WeatherPosition || 'top-left';
+    if (document.getElementById('wthStyle')) document.getElementById('wthStyle').value = c.WeatherStyle || 'pill';
+    if (document.getElementById('wthUnit')) document.getElementById('wthUnit').value = c.WeatherUnit || 'C';
+    if (document.getElementById('wthScale')) document.getElementById('wthScale').value = c.WeatherScale || 100;
+    if (document.getElementById('wthOpacity')) document.getElementById('wthOpacity').value = c.WeatherOpacity !== undefined ? c.WeatherOpacity : 92;
+    if (document.getElementById('wthShowDetails')) document.getElementById('wthShowDetails').checked = c.WeatherShowDetails !== false;
     updateClockPreviewDom(readClockForm());
   }
 
@@ -1729,6 +1765,10 @@
       { label: 'Вкл / Выкл аудио-визуализатор (WASAPI)', tag: 'HUD', run: function () { var el = document.getElementById('visEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Визуализатор включён' : 'Визуализатор выключен'); } } },
       { label: 'Вкл / Выкл Системный HUD (CPU / RAM)', tag: 'HUD', run: function () { var el = document.getElementById('sysHudEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Системный HUD включён' : 'Системный HUD выключен'); } } },
       { label: 'Вкл / Выкл Ночное затемнение (Eye Care)', tag: 'HUD', run: function () { var el = document.getElementById('dimAutoNight'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Ночное затемнение включено' : 'Ночное затемнение выключено'); } } },
+      { label: 'Музыка: Предыдущий трек', tag: 'МЕДИА', run: function () { send('mediaPrev'); showToast('Предыдущий трек'); } },
+      { label: 'Музыка: Пауза / Воспроизведение', tag: 'МЕДИА', run: function () { send('mediaPlayPause'); showToast('Пауза / Воспроизведение'); } },
+      { label: 'Музыка: Следующий трек', tag: 'МЕДИА', run: function () { send('mediaNext'); showToast('Следующий трек'); } },
+      { label: 'Обновить погоду сейчас', tag: 'ПОГОДА', run: function () { send('refreshWeather'); } },
       { label: 'Запустить скринсейвер сейчас (Idle Cinema)', tag: 'ЭКРАН', run: function () { send('launchCinema'); } },
       { label: 'Создать ярлыки (Рабочий стол + Пуск)', tag: 'СИСТЕМА', run: function () { send('createShortcuts'); } },
       { label: 'Проверить и установить обновления с GitHub', tag: 'ОБНОВЛЕНИЕ', run: function () { send('smartUpdate'); } },
@@ -1882,6 +1922,15 @@
       if (selectedWpId) send('exportPackage', { id: selectedWpId });
     });
   }
+
+  var btnMediaPrev = document.getElementById('btnMediaPrev');
+  if (btnMediaPrev) btnMediaPrev.addEventListener('click', function () { send('mediaPrev'); });
+  var btnMediaPlay = document.getElementById('btnMediaPlay');
+  if (btnMediaPlay) btnMediaPlay.addEventListener('click', function () { send('mediaPlayPause'); });
+  var btnMediaNext = document.getElementById('btnMediaNext');
+  if (btnMediaNext) btnMediaNext.addEventListener('click', function () { send('mediaNext'); });
+  var btnRefreshWeather = document.getElementById('btnRefreshWeather');
+  if (btnRefreshWeather) btnRefreshWeather.addEventListener('click', function () { send('refreshWeather'); });
 
   var btnCreateShortcuts = document.getElementById('btnCreateShortcuts');
   if (btnCreateShortcuts) btnCreateShortcuts.addEventListener('click', function () { send('createShortcuts'); });
