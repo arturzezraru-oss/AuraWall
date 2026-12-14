@@ -1,0 +1,334 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+
+namespace AuraWall
+{
+    public class WorkshopItem
+    {
+        public string Id { get; set; }
+        public string Title { get; set; }
+        public string Source { get; set; }
+        public string MediaType { get; set; } // "video" | "image"
+        public string ThumbUrl { get; set; }
+        public string PreviewUrl { get; set; }
+        public string DownloadUrl { get; set; }
+        public string FallbackUrl { get; set; }
+        public string Resolution { get; set; }
+    }
+
+    public static class WorkshopService
+    {
+        private const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+
+        static WorkshopService()
+        {
+            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls; } catch { }
+        }
+
+        public static Task<List<WorkshopItem>> SearchAllAsync(string query, string sourceFilter, int page)
+        {
+            return Task.Run(delegate
+            {
+                string q = (query ?? "").Trim();
+                string sf = (sourceFilter ?? "all").Trim().ToLowerInvariant();
+                if (page < 1) page = 1;
+
+                List<Task<List<WorkshopItem>>> tasks = new List<Task<List<WorkshopItem>>>();
+                if (sf == "all" || sf == "desktophut") tasks.Add(Task.Run(delegate { return FetchDesktopHut(q, page); }));
+                if (sf == "all" || sf == "motionbgs")  tasks.Add(Task.Run(delegate { return FetchMotionBgs(q, page); }));
+                if (sf == "all" || sf == "mixkit")     tasks.Add(Task.Run(delegate { return FetchMixkit(q); }));
+                if (sf == "all" || sf == "wallhaven")  tasks.Add(Task.Run(delegate { return FetchWallhaven(q, page); }));
+
+                try { Task.WaitAll(tasks.ToArray(), 9500); } catch { }
+
+                List<List<WorkshopItem>> buckets = new List<List<WorkshopItem>>();
+                foreach (Task<List<WorkshopItem>> t in tasks)
+                {
+                    if (t.IsCompleted && !t.IsFaulted && t.Result != null && t.Result.Count > 0)
+                    {
+                        buckets.Add(t.Result);
+                    }
+                }
+
+                // Interleave across sources so "All Sites" shows a balanced mix of live MP4 + 4K wallpapers
+                List<WorkshopItem> merged = new List<WorkshopItem>();
+                HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                int maxLen = buckets.Count > 0 ? buckets.Max(b => b.Count) : 0;
+                for (int i = 0; i < maxLen; i++)
+                {
+                    foreach (List<WorkshopItem> b in buckets)
+                    {
+                        if (i < b.Count && !string.IsNullOrEmpty(b[i].DownloadUrl) && seen.Add(b[i].DownloadUrl))
+                        {
+                            merged.Add(b[i]);
+                        }
+                    }
+                }
+                return merged;
+            });
+        }
+
+        private static string HttpGet(string url, int timeoutMs)
+        {
+            try
+            {
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
+                req.UserAgent = UA;
+                req.Timeout = timeoutMs;
+                req.ReadWriteTimeout = timeoutMs;
+                req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                using (Stream s = resp.GetResponseStream())
+                using (StreamReader sr = new StreamReader(s, Encoding.UTF8))
+                {
+                    return sr.ReadToEnd();
+                }
+            }
+            catch { return ""; }
+        }
+
+        private static string CleanTitle(string slug)
+        {
+            if (string.IsNullOrEmpty(slug)) return "Live Wallpaper";
+            string s = Regex.Replace(slug, @"^[A-Za-z0-9]{8,12}-", "");
+            s = Regex.Replace(s, @"-?(live-wallpaper|wallpaper|preview|free|hd|4k)$", "", RegexOptions.IgnoreCase);
+            s = s.Replace("-", " ").Replace("_", " ").Trim();
+            if (s.Length == 0) return "Live Wallpaper";
+            return char.ToUpper(s[0]) + (s.Length > 1 ? s.Substring(1) : "");
+        }
+
+        private static List<WorkshopItem> FetchDesktopHut(string query, int page)
+        {
+            List<WorkshopItem> list = new List<WorkshopItem>();
+            string url = string.IsNullOrEmpty(query)
+                ? ("https://www.desktophut.com/?page=" + page)
+                : ("https://www.desktophut.com/search?q=" + Uri.EscapeDataString(query) + "&page=" + page);
+            string html = HttpGet(url, 7500);
+            if (string.IsNullOrEmpty(html)) return list;
+
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            MatchCollection matches = Regex.Matches(html, @"https://www\.desktophut\.com/previews/([A-Za-z0-9_-]+)-preview\.mp4");
+            foreach (Match m in matches)
+            {
+                string prev = m.Value;
+                if (!seen.Add(prev)) continue;
+                string slug = m.Groups[1].Value;
+                string fullMp4 = "https://www.desktophut.com/files/" + slug + ".mp4";
+                list.Add(new WorkshopItem
+                {
+                    Id = "dh_" + slug.GetHashCode().ToString("x"),
+                    Title = CleanTitle(slug),
+                    Source = "DesktopHut",
+                    MediaType = "video",
+                    ThumbUrl = "",
+                    PreviewUrl = prev,
+                    DownloadUrl = fullMp4,
+                    FallbackUrl = prev,
+                    Resolution = "HD MP4"
+                });
+                if (list.Count >= 14) break;
+            }
+            return list;
+        }
+
+        private static List<WorkshopItem> FetchMotionBgs(string query, int page)
+        {
+            List<WorkshopItem> list = new List<WorkshopItem>();
+            string url = string.IsNullOrEmpty(query)
+                ? (page > 1 ? "https://motionbgs.com/page/" + page : "https://motionbgs.com/")
+                : ("https://motionbgs.com/?s=" + Uri.EscapeDataString(query));
+            string html = HttpGet(url, 7500);
+            if (string.IsNullOrEmpty(html)) return list;
+
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            MatchCollection matches = Regex.Matches(html, @"/media/(\d+)/([a-z0-9-]+)\.(\d+x\d+)\.jpg");
+            foreach (Match m in matches)
+            {
+                string num = m.Groups[1].Value;
+                string slug = m.Groups[2].Value;
+                string res = m.Groups[3].Value;
+                string key = num + "/" + slug;
+                if (!seen.Add(key)) continue;
+
+                string thumb = "https://motionbgs.com/i/c/546x308/media/" + num + "/" + slug + "." + res + ".jpg";
+                string mp4 = "https://motionbgs.com/media/" + num + "/" + slug + ".960x540.mp4";
+                string fullImg = "https://motionbgs.com/media/" + num + "/" + slug + "." + res + ".jpg";
+                list.Add(new WorkshopItem
+                {
+                    Id = "mb_" + num,
+                    Title = CleanTitle(slug),
+                    Source = "MotionBGs",
+                    MediaType = "video",
+                    ThumbUrl = thumb,
+                    PreviewUrl = mp4,
+                    DownloadUrl = mp4,
+                    FallbackUrl = fullImg,
+                    Resolution = "MP4"
+                });
+                if (list.Count >= 14) break;
+            }
+            return list;
+        }
+
+        private static List<WorkshopItem> FetchMixkit(string query)
+        {
+            List<WorkshopItem> list = new List<WorkshopItem>();
+            string slug = string.IsNullOrEmpty(query) ? "space" : Regex.Replace(query.ToLowerInvariant(), @"[^a-z0-9]+", "-").Trim('-');
+            if (string.IsNullOrEmpty(slug)) slug = "space";
+            string url = "https://mixkit.co/free-stock-video/" + Uri.EscapeDataString(slug) + "/";
+            string html = HttpGet(url, 7500);
+            if (string.IsNullOrEmpty(html)) return list;
+
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            MatchCollection matches = Regex.Matches(html, @"https://assets\.mixkit\.co/videos/(\d+)/\1-720\.mp4");
+            foreach (Match m in matches)
+            {
+                string id = m.Groups[1].Value;
+                if (!seen.Add(id)) continue;
+                string mp4 = m.Value;
+                string thumb = "https://assets.mixkit.co/videos/" + id + "/" + id + "-thumb-720-0.jpg";
+                list.Add(new WorkshopItem
+                {
+                    Id = "mk_" + id,
+                    Title = char.ToUpper(slug[0]) + slug.Substring(1).Replace("-", " ") + " Loop #" + id,
+                    Source = "Mixkit",
+                    MediaType = "video",
+                    ThumbUrl = thumb,
+                    PreviewUrl = mp4,
+                    DownloadUrl = mp4,
+                    FallbackUrl = mp4,
+                    Resolution = "HD MP4"
+                });
+                if (list.Count >= 12) break;
+            }
+            return list;
+        }
+
+        private static List<WorkshopItem> FetchWallhaven(string query, int page)
+        {
+            List<WorkshopItem> list = new List<WorkshopItem>();
+            string url = string.IsNullOrEmpty(query)
+                ? ("https://wallhaven.cc/api/v1/search?sorting=toplist&topRange=1M&purity=100&atleast=1920x1080&page=" + page)
+                : ("https://wallhaven.cc/api/v1/search?q=" + Uri.EscapeDataString(query) + "&sorting=relevance&purity=100&atleast=1920x1080&page=" + page);
+            string raw = HttpGet(url, 7500);
+            if (string.IsNullOrEmpty(raw)) return list;
+
+            try
+            {
+                JavaScriptSerializer ser = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+                Dictionary<string, object> obj = ser.Deserialize<Dictionary<string, object>>(raw);
+                if (obj == null || !obj.ContainsKey("data")) return list;
+                object[] data = obj["data"] as object[];
+                if (data == null) return list;
+
+                foreach (object row in data)
+                {
+                    Dictionary<string, object> d = row as Dictionary<string, object>;
+                    if (d == null || !d.ContainsKey("path")) continue;
+                    string id = Convert.ToString(d["id"]);
+                    string path = Convert.ToString(d["path"]);
+                    string res = d.ContainsKey("resolution") ? Convert.ToString(d["resolution"]) : "4K";
+                    string thumb = path;
+                    if (d.ContainsKey("thumbs"))
+                    {
+                        Dictionary<string, object> th = d["thumbs"] as Dictionary<string, object>;
+                        if (th != null && th.ContainsKey("large")) thumb = Convert.ToString(th["large"]);
+                        else if (th != null && th.ContainsKey("small")) thumb = Convert.ToString(th["small"]);
+                    }
+                    string cat = d.ContainsKey("category") ? Convert.ToString(d["category"]) : "4K";
+                    list.Add(new WorkshopItem
+                    {
+                        Id = "wh_" + id,
+                        Title = (string.IsNullOrEmpty(query) ? (char.ToUpper(cat[0]) + cat.Substring(1)) : (char.ToUpper(query[0]) + query.Substring(1))) + " #" + id.ToUpperInvariant(),
+                        Source = "Wallhaven",
+                        MediaType = "image",
+                        ThumbUrl = thumb,
+                        PreviewUrl = "",
+                        DownloadUrl = path,
+                        FallbackUrl = thumb,
+                        Resolution = res
+                    });
+                    if (list.Count >= 14) break;
+                }
+            }
+            catch { }
+            return list;
+        }
+
+        public static Task<string> DownloadFileAsync(string primaryUrl, string fallbackUrl, string suggestedTitle, string mediaType, Action<int> onProgress)
+        {
+            return Task.Run(delegate
+            {
+                string safe = Regex.Replace(suggestedTitle ?? "wallpaper", @"[^a-zA-Z0-9а-яА-ЯёЁіїєґІЇЄҐ_\- ]+", "").Trim();
+                if (safe.Length > 48) safe = safe.Substring(0, 48).Trim();
+                if (string.IsNullOrEmpty(safe)) safe = "wallpaper";
+
+                string ext = (mediaType == "video") ? ".mp4" : ".jpg";
+                try
+                {
+                    string pathExt = Path.GetExtension(new Uri(primaryUrl).AbsolutePath);
+                    if (!string.IsNullOrEmpty(pathExt) && pathExt.Length <= 5) ext = pathExt;
+                }
+                catch { }
+
+                string dest = Path.Combine(ConfigStore.DownloadsDir, safe + "_" + DateTime.UtcNow.ToString("HHmmss") + ext);
+                string[] urls = new string[] { primaryUrl, fallbackUrl };
+
+                Exception lastEx = null;
+                foreach (string u in urls)
+                {
+                    if (string.IsNullOrWhiteSpace(u)) continue;
+                    try
+                    {
+                        HttpWebRequest req = (HttpWebRequest)WebRequest.Create(u);
+                        req.UserAgent = UA;
+                        req.Timeout = 15000;
+                        req.ReadWriteTimeout = 20000;
+                        using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                        using (Stream src = resp.GetResponseStream())
+                        using (FileStream fs = File.Create(dest))
+                        {
+                            long total = resp.ContentLength;
+                            byte[] buf = new byte[32768];
+                            long copied = 0;
+                            int read;
+                            int lastPct = -1;
+                            while ((read = src.Read(buf, 0, buf.Length)) > 0)
+                            {
+                                fs.Write(buf, 0, read);
+                                copied += read;
+                                if (total > 0 && onProgress != null)
+                                {
+                                    int pct = (int)Math.Min(99, (copied * 100L) / total);
+                                    if (pct != lastPct && (pct - lastPct >= 4 || pct >= 98))
+                                    {
+                                        lastPct = pct;
+                                        onProgress(pct);
+                                    }
+                                }
+                            }
+                        }
+                        if (File.Exists(dest) && new FileInfo(dest).Length > 10000)
+                        {
+                            if (onProgress != null) onProgress(100);
+                            return dest;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        lastEx = ex;
+                        try { if (File.Exists(dest)) File.Delete(dest); } catch { }
+                    }
+                }
+                throw lastEx ?? new Exception("Download failed");
+            });
+        }
+    }
+}

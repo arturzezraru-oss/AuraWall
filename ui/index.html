@@ -220,49 +220,49 @@
           </div>
         </section>
 
-        <!-- TAB: WEB CATALOG -->
+        <!-- TAB: UNIFIED WALLPAPER STORE (ALL SITES IN ONE PLACE) -->
         <section id="tab-catalog" class="tab-panel">
-          <div class="card-panel glass-surface" style="max-width: 960px;">
-            <div class="panel-kicker">NATIVE WEB STORE · AUTO-INSTALL</div>
-            <h2 data-i18n="catTitle">Установка обоев с сайтов в 1 клик</h2>
-            <p class="insp-desc" style="margin-bottom: 16px;" data-i18n="catDesc">
-              Откройте любой сайт во встроенном браузере AuraWall и нажмите Download (или кнопку «Поставить видео со страницы») — файл автоматически скачается, добавится в библиотеку и установится на рабочий стол.
-            </p>
-            <div style="display:flex; gap:10px; margin-bottom:18px;">
-              <input type="text" id="catalogCustomUrl" class="input-field" style="flex:1;" placeholder="https://..." />
-              <button class="btn btn-primary" id="btnOpenCustomCatalog" data-i18n="catOpenBtn">🌐 Открыть сайт</button>
+          <div class="workshop-head glass-bar">
+            <input type="text" id="wsSearchInput" class="search-box" style="flex:1; max-width:none;" data-i18n-ph="wsSearchPh" placeholder="Поиск живых обоев по всем сайтам (anime, cyberpunk, space, cars)..." />
+            <button class="btn btn-primary" id="btnWsSearch" data-i18n="wsSearchBtn">Поиск</button>
+            <div class="filter-pills" id="wsSourcePills">
+              <button class="filter-pill active" data-src="all" data-i18n="wsAllSites">Все сайты</button>
+              <button class="filter-pill" data-src="desktophut">DesktopHut</button>
+              <button class="filter-pill" data-src="motionbgs">MotionBGs</button>
+              <button class="filter-pill" data-src="mixkit">Mixkit</button>
+              <button class="filter-pill" data-src="wallhaven">Wallhaven 4K</button>
             </div>
-            <div class="site-grid">
-              <div class="site-card" data-url="https://moewalls.com/">
-                <div class="site-name">MoeWalls</div>
-                <div class="site-desc" data-i18n="siteMoe">Аниме, киберпанк, 4K MP4 живые обои</div>
-                <span class="site-tag">AUTO DOWNLOAD</span>
-              </div>
-              <div class="site-card" data-url="https://motionbgs.com/">
-                <div class="site-name">MotionBGs</div>
-                <div class="site-desc" data-i18n="siteMotion">Абстракции, игры, неон, пейзажи в MP4</div>
-                <span class="site-tag">AUTO DOWNLOAD</span>
-              </div>
-              <div class="site-card" data-url="https://mylivewallpapers.com/">
-                <div class="site-name">MyLiveWallpapers</div>
-                <div class="site-desc" data-i18n="siteMylive">Огромная коллекция бесплатных видео-обоев</div>
-                <span class="site-tag">AUTO DOWNLOAD</span>
-              </div>
-              <div class="site-card" data-url="https://www.desktophut.com/">
-                <div class="site-name">DesktopHut</div>
-                <div class="site-desc" data-i18n="siteHut">Популярные HD/4K живые фоны</div>
-                <span class="site-tag">AUTO DOWNLOAD</span>
-              </div>
-              <div class="site-card" data-url="https://www.pexels.com/videos/">
-                <div class="site-name">Pexels Video</div>
-                <div class="site-desc" data-i18n="sitePexels">Кинематографичные 4K-видео без водяных знаков</div>
-                <span class="site-tag">4K FREE</span>
-              </div>
-              <div class="site-card" data-url="https://pixabay.com/videos/">
-                <div class="site-name">Pixabay Video</div>
-                <div class="site-desc" data-i18n="sitePixabay">Природа, космос, лупы и фоновые видео</div>
-                <span class="site-tag">4K FREE</span>
-              </div>
+          </div>
+
+          <div class="workshop-topics" id="wsTopicPills">
+            <button class="ws-topic active" data-q="">🔥 Trending</button>
+            <button class="ws-topic" data-q="anime">Anime</button>
+            <button class="ws-topic" data-q="cyberpunk">Cyberpunk</button>
+            <button class="ws-topic" data-q="space">Space</button>
+            <button class="ws-topic" data-q="dark">Dark</button>
+            <button class="ws-topic" data-q="nature">Nature</button>
+            <button class="ws-topic" data-q="cars">Cars</button>
+            <button class="ws-topic" data-q="rain">Rain</button>
+            <button class="ws-topic" data-q="neon">Neon</button>
+            <div style="margin-left:auto; display:flex; align-items:center; gap:6px;">
+              <button class="btn btn-ghost" id="btnWsPrevPage" style="padding:4px 10px; font-size:11px;">←</button>
+              <span id="wsPageLabel" style="font-family:var(--font-hud); font-size:10.5px; color:var(--text-secondary);">1</span>
+              <button class="btn btn-ghost" id="btnWsNextPage" style="padding:4px 10px; font-size:11px;">→</button>
+            </div>
+          </div>
+
+          <div class="workshop-grid" id="workshopGrid">
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+          </div>
+
+          <div class="card-panel glass-surface" style="margin-top: 14px; padding: 14px 18px;">
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <span style="font-size:12px; color:var(--text-secondary);" data-i18n="catTitle">Установка обоев с сайтов в 1 клик</span>
+              <input type="text" id="catalogCustomUrl" class="input-field" style="flex:1; min-width:180px;" placeholder="https://moewalls.com/" />
+              <button class="btn btn-ghost" id="btnOpenCustomCatalog" data-i18n="catOpenBtn">Открыть сайт</button>
             </div>
           </div>
         </section>

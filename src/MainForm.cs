@@ -585,6 +585,23 @@ namespace AuraWall
                         OpenWebCatalog(siteUrl);
                         break;
 
+                    case "workshopSearch":
+                        string wq = msg.ContainsKey("query") ? Convert.ToString(msg["query"]) : "";
+                        string wsrc = msg.ContainsKey("source") ? Convert.ToString(msg["source"]) : "all";
+                        int wpage = msg.ContainsKey("page") ? Convert.ToInt32(msg["page"]) : 1;
+                        HandleWorkshopSearchAsync(wq, wsrc, wpage);
+                        break;
+
+                    case "workshopDownload":
+                        string wid = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
+                        string wtitle = msg.ContainsKey("title") ? Convert.ToString(msg["title"]) : "Live Wallpaper";
+                        string wdl = msg.ContainsKey("downloadUrl") ? Convert.ToString(msg["downloadUrl"]) : "";
+                        string wfb = msg.ContainsKey("fallbackUrl") ? Convert.ToString(msg["fallbackUrl"]) : "";
+                        string wmtype = msg.ContainsKey("mediaType") ? Convert.ToString(msg["mediaType"]) : "video";
+                        int wmon = msg.ContainsKey("monitorIndex") ? Convert.ToInt32(msg["monitorIndex"]) : -1;
+                        HandleWorkshopDownloadAsync(wid, wtitle, wdl, wfb, wmtype, wmon);
+                        break;
+
                     case "checkUpdate":
                         HandleCheckUpdateAsync();
                         break;
@@ -980,6 +997,55 @@ namespace AuraWall
                 e.Cancel = true;
                 Hide();
                 _engine.ShowMinimizedBalloonOnce();
+            }
+        }
+
+        private async void HandleWorkshopSearchAsync(string query, string source, int page)
+        {
+            try
+            {
+                List<WorkshopItem> items = await WorkshopService.SearchAllAsync(query, source, page);
+                if (!IsDisposed && _uiReady)
+                {
+                    SendToUi(new { type = "workshopResults", items = items, query = query, source = source, page = page });
+                }
+            }
+            catch
+            {
+                if (!IsDisposed && _uiReady)
+                    SendToUi(new { type = "workshopResults", items = new List<WorkshopItem>(), query = query, source = source, page = page });
+            }
+        }
+
+        private async void HandleWorkshopDownloadAsync(string itemId, string title, string dlUrl, string fbUrl, string mediaType, int monIdx)
+        {
+            try
+            {
+                SendToUi(new { type = "workshopProgress", id = itemId, pct = 5 });
+                string localPath = await WorkshopService.DownloadFileAsync(dlUrl, fbUrl, title, mediaType, delegate(int pct)
+                {
+                    try
+                    {
+                        if (!IsDisposed && _uiReady)
+                            BeginInvoke(new Action(delegate { SendToUi(new { type = "workshopProgress", id = itemId, pct = pct }); }));
+                    }
+                    catch { }
+                });
+                if (!IsDisposed && !string.IsNullOrEmpty(localPath) && File.Exists(localPath))
+                {
+                    WallpaperItem wp = _engine.ImportLocalFile(localPath);
+                    if (wp != null)
+                    {
+                        if (!string.IsNullOrWhiteSpace(title)) _engine.RenameWallpaper(wp.Id, title);
+                        _engine.ApplyWallpaper(wp.Id, monIdx);
+                    }
+                    SendToUi(new { type = "workshopInstalled", id = itemId, title = title });
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!IsDisposed && _uiReady)
+                    SendToUi(new { type = "workshopError", id = itemId, message = ex.Message });
             }
         }
 

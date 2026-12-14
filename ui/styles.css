@@ -496,6 +496,124 @@ body.peeking .peek-indicator {
   color: var(--text-secondary);
 }
 .upd-rel-list b { color: var(--text-primary); }
+
+/* Unified Native Wallpaper Store (All Sites) */
+.workshop-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.workshop-topics {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.ws-topic {
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all 160ms var(--spring-smooth);
+}
+.ws-topic:hover { border-color: rgba(56, 189, 248, 0.4); color: var(--text-primary); }
+.ws-topic.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: var(--neon-cyan);
+  color: var(--text-primary);
+}
+.workshop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+  gap: 14px;
+}
+.ws-card {
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(7, 11, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  flex-direction: column;
+  transition: transform 220ms var(--spring-smooth), border-color 180ms ease, box-shadow 200ms ease;
+}
+.ws-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+.ws-thumb-wrap {
+  position: relative;
+  height: 132px;
+  background: radial-gradient(circle at 30% 25%, rgba(56, 189, 248, 0.16), rgba(4, 7, 16, 0.96) 78%);
+  overflow: hidden;
+}
+.ws-thumb-wrap img,
+.ws-thumb-wrap video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ws-src-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  font-family: var(--font-hud);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgba(3, 7, 18, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  color: #e0f2fe;
+  backdrop-filter: blur(8px);
+}
+.ws-res-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-family: var(--font-hud);
+  font-size: 9px;
+  padding: 3px 7px;
+  border-radius: 99px;
+  background: rgba(3, 7, 18, 0.75);
+  color: var(--neon-cyan);
+}
+.ws-body {
+  padding: 11px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+}
+.ws-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ws-dl-btn {
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+.ws-dl-btn.installed {
+  background: rgba(52, 211, 153, 0.18) !important;
+  border-color: rgba(52, 211, 153, 0.5) !important;
+  color: #6ee7b7 !important;
+}
 #btnQuickUpdate:hover svg {
   transform: rotate(180deg) scale(1.08);
 }
