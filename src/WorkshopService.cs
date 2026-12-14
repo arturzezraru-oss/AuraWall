@@ -483,7 +483,7 @@ namespace AuraWall
                 JavaScriptSerializer ser = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
                 Dictionary<string, object> obj = ser.Deserialize<Dictionary<string, object>>(raw);
                 if (obj == null || !obj.ContainsKey("data")) return list;
-                object[] data = obj["data"] as object[];
+                System.Collections.IEnumerable data = obj["data"] as System.Collections.IEnumerable;
                 if (data == null) return list;
 
                 foreach (object row in data)
