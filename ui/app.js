@@ -1592,6 +1592,20 @@
           var activeWp = appState.Library.find(function (x) { return x.Id === selectedWpId; });
           if (activeWp) updateAmbientBackdrop(activeWp);
         }
+      } else if (data.type === 'winMaxState') {
+        var sh = document.getElementById('appShell');
+        if (sh) {
+          sh.classList.toggle('win-maximized', !!data.maximized);
+          sh.classList.remove('win-morphing');
+          void sh.offsetWidth;
+          sh.classList.add('win-morphing');
+        }
+        var maxBtn = document.getElementById('btnWinMax');
+        if (maxBtn) {
+          maxBtn.innerHTML = data.maximized
+            ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="3" y="5" width="7.5" height="7.5" rx="1.4"/><path d="M5.5 5V3.8A1.3 1.3 0 0 1 6.8 2.5h5.4a1.3 1.3 0 0 1 1.3 1.3v5.4a1.3 1.3 0 0 1-1.3 1.3H10.5"/></svg>'
+            : '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3.5" y="3.5" width="9" height="9" rx="1.8"/></svg>';
+        }
       }
     });
   }

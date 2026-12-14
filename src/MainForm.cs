@@ -28,6 +28,9 @@ namespace AuraWall
         private Timer _watchdogTimer;
         private Timer _telemetryTimer;
         private Timer _hibernateTimer;
+        private Timer _boundsAnimTimer;
+        private bool _isPseudoMaximized;
+        private Rectangle _savedNormalBounds;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
         public bool StartMinimizedOnLaunch { get; set; }
 
@@ -600,6 +603,19 @@ namespace AuraWall
                         break;
 
                     case "winDrag":
+                        if (_isPseudoMaximized)
+                        {
+                            _isPseudoMaximized = false;
+                            if (_boundsAnimTimer != null) { _boundsAnimTimer.Stop(); _boundsAnimTimer.Dispose(); _boundsAnimTimer = null; }
+                            if (_savedNormalBounds.Width >= 900 && _savedNormalBounds.Height >= 550)
+                            {
+                                Point curP = Cursor.Position;
+                                int nx = curP.X - _savedNormalBounds.Width / 2;
+                                int ny = Math.Max(0, curP.Y - 24);
+                                this.Bounds = new Rectangle(nx, ny, _savedNormalBounds.Width, _savedNormalBounds.Height);
+                            }
+                            SendToUi(new { type = "winMaxState", maximized = false });
+                        }
                         Win32Desktop.StartWindowDrag(this.Handle);
                         break;
 
@@ -608,16 +624,7 @@ namespace AuraWall
                         break;
 
                     case "winMax":
-                        if (this.WindowState == FormWindowState.Maximized)
-                        {
-                            this.WindowState = FormWindowState.Normal;
-                        }
-                        else
-                        {
-                            Rectangle wa = Screen.FromHandle(this.Handle).WorkingArea;
-                            this.MaximizedBounds = new Rectangle(wa.X - Screen.FromHandle(this.Handle).Bounds.X, wa.Y - Screen.FromHandle(this.Handle).Bounds.Y, wa.Width, wa.Height);
-                            this.WindowState = FormWindowState.Maximized;
-                        }
+                        ToggleSmoothMaximize();
                         break;
 
                     case "winClose":
@@ -1053,6 +1060,67 @@ namespace AuraWall
                 return;
             }
             base.WndProc(ref m);
+        }
+
+        private void ToggleSmoothMaximize()
+        {
+            if (IsDisposed) return;
+            Rectangle from = this.Bounds;
+            Rectangle to;
+            if (_isPseudoMaximized)
+            {
+                _isPseudoMaximized = false;
+                to = (_savedNormalBounds.Width >= 900 && _savedNormalBounds.Height >= 550)
+                    ? _savedNormalBounds
+                    : new Rectangle(
+                        Screen.FromHandle(this.Handle).WorkingArea.Left + 120,
+                        Screen.FromHandle(this.Handle).WorkingArea.Top + 60,
+                        1280, 820);
+            }
+            else
+            {
+                _savedNormalBounds = this.Bounds;
+                _isPseudoMaximized = true;
+                to = Screen.FromHandle(this.Handle).WorkingArea;
+            }
+
+            SendToUi(new { type = "winMaxState", maximized = _isPseudoMaximized });
+
+            if (_boundsAnimTimer != null)
+            {
+                _boundsAnimTimer.Stop();
+                _boundsAnimTimer.Dispose();
+                _boundsAnimTimer = null;
+            }
+
+            DateTime startUtc = DateTime.UtcNow;
+            const double durMs = 230.0;
+            _boundsAnimTimer = new Timer { Interval = 12 };
+            _boundsAnimTimer.Tick += delegate
+            {
+                if (IsDisposed)
+                {
+                    if (_boundsAnimTimer != null) { _boundsAnimTimer.Stop(); _boundsAnimTimer.Dispose(); _boundsAnimTimer = null; }
+                    return;
+                }
+                double t = (DateTime.UtcNow - startUtc).TotalMilliseconds / durMs;
+                if (t >= 1.0)
+                {
+                    this.Bounds = to;
+                    _boundsAnimTimer.Stop();
+                    _boundsAnimTimer.Dispose();
+                    _boundsAnimTimer = null;
+                    return;
+                }
+                // Cubic ease-out (smooth, responsive spring-like deceleration)
+                double ease = 1.0 - Math.Pow(1.0 - t, 3.0);
+                int x = (int)Math.Round(from.X + (to.X - from.X) * ease);
+                int y = (int)Math.Round(from.Y + (to.Y - from.Y) * ease);
+                int w = (int)Math.Round(from.Width + (to.Width - from.Width) * ease);
+                int h = (int)Math.Round(from.Height + (to.Height - from.Height) * ease);
+                this.Bounds = new Rectangle(x, y, w, h);
+            };
+            _boundsAnimTimer.Start();
         }
 
         public void ForceExit()
