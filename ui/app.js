@@ -20,16 +20,16 @@
   };
 
   var I18N_CATS = {
-    uk: { 'Все': 'Усі', '★ Избранное': '★ Обране', 'Шейдеры': 'Шейдери', 'Аудио-реактивные': 'Аудіо-реактивні', 'Интерактивные': 'Інтерактивні', 'Виджеты': 'Віджети', 'Видео': 'Відео', 'Изображения': 'Зображення', 'Веб': 'Веб', 'Сцены': 'Сцени' },
-    ru: { 'Все': 'Все', '★ Избранное': '★ Избранное', 'Шейдеры': 'Шейдеры', 'Аудио-реактивные': 'Аудио-реактивные', 'Интерактивные': 'Интерактивные', 'Виджеты': 'Виджеты', 'Видео': 'Видео', 'Изображения': 'Изображения', 'Веб': 'Веб', 'Сцены': 'Сцены' },
-    en: { 'Все': 'All', '★ Избранное': '★ Favorites', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-Reactive', 'Интерактивные': 'Interactive', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Images', 'Веб': 'Web', 'Сцены': 'Scenes' },
-    pl: { 'Все': 'Wszystkie', '★ Избранное': '★ Ulubione', 'Шейдеры': 'Shadery', 'Аудио-реактивные': 'Audio-reaktywne', 'Интерактивные': 'Interaktywne', 'Виджеты': 'Widżety', 'Видео': 'Wideo', 'Изображения': 'Obrazy', 'Веб': 'Web', 'Сцены': 'Sceny' },
-    de: { 'Все': 'Alle', '★ Избранное': '★ Favoriten', 'Шейдеры': 'Shader', 'Аудио-реактивные': 'Audio-Reaktiv', 'Интерактивные': 'Interaktiv', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Bilder', 'Веб': 'Web', 'Сцены': 'Szenen' },
-    fr: { 'Все': 'Tous', '★ Избранное': '★ Favoris', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-réactif', 'Интерактивные': 'Interactif', 'Виджеты': 'Widgets', 'Видео': 'Vidéos', 'Изображения': 'Images', 'Веб': 'Web', 'Сцены': 'Scènes' },
-    es: { 'Все': 'Todos', '★ Избранное': '★ Favoritos', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-reactivo', 'Интерактивные': 'Interactivo', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Imágenes', 'Веб': 'Web', 'Сцены': 'Escenas' },
-    it: { 'Все': 'Tutti', '★ Избранное': '★ Preferiti', 'Шейдеры': 'Shader', 'Аудио-реактивные': 'Audio-reattivo', 'Интерактивные': 'Interattivo', 'Виджеты': 'Widget', 'Видео': 'Video', 'Изображения': 'Immagini', 'Веб': 'Web', 'Сцены': 'Scene' },
-    ja: { 'Все': 'すべて', '★ Избранное': '★ お気に入り', 'Шейдеры': 'シェーダー', 'Аудио-реактивные': 'オーディオ連動', 'Интерактивные': 'インタラクティブ', 'Виджеты': 'ウィジェット', 'Видео': '動画', 'Изображения': '画像', 'Веб': 'Web', 'Сцены': 'シーン' },
-    ko: { 'Все': '전체', '★ Избранное': '★ 즐겨찾기', 'Шейдеры': '셰이더', 'Аудио-реактивные': '오디오 반응', 'Интерактивные': '인터랙티브', 'Виджеты': '위젯', 'Видео': '비디오', 'Изображения': '이미지', 'Веб': '웹', 'Сцены': '씬' }
+    uk: { 'Все': 'Усі', '★ Избранное': '★ Обране', 'Шейдеры': 'Шейдери', 'Аудио-реактивные': 'Аудіо-реактивні', 'Интерактивные': 'Інтерактивні', 'Виджеты': 'Віджети', 'Видео': 'Відео', 'Изображения': 'Зображення', 'Веб': 'Веб', 'Сцены': 'Сцени', 'Редактор': 'Редактор', 'Пользовательские': 'Користувацькі' },
+    ru: { 'Все': 'Все', '★ Избранное': '★ Избранное', 'Шейдеры': 'Шейдеры', 'Аудио-реактивные': 'Аудио-реактивные', 'Интерактивные': 'Интерактивные', 'Виджеты': 'Виджеты', 'Видео': 'Видео', 'Изображения': 'Изображения', 'Веб': 'Веб', 'Сцены': 'Сцены', 'Редактор': 'Редактор', 'Пользовательские': 'Пользовательские' },
+    en: { 'Все': 'All', '★ Избранное': '★ Favorites', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-Reactive', 'Интерактивные': 'Interactive', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Images', 'Веб': 'Web', 'Сцены': 'Scenes', 'Редактор': 'Editor', 'Пользовательские': 'Custom' },
+    pl: { 'Все': 'Wszystkie', '★ Избранное': '★ Ulubione', 'Шейдеры': 'Shadery', 'Аудио-реактивные': 'Audio-reaktywne', 'Интерактивные': 'Interaktywne', 'Виджеты': 'Widżety', 'Видео': 'Wideo', 'Изображения': 'Obrazy', 'Веб': 'Web', 'Сцены': 'Sceny', 'Редактор': 'Edytor', 'Пользовательские': 'Własne' },
+    de: { 'Все': 'Alle', '★ Избранное': '★ Favoriten', 'Шейдеры': 'Shader', 'Аудио-реактивные': 'Audio-Reaktiv', 'Интерактивные': 'Interaktiv', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Bilder', 'Веб': 'Web', 'Сцены': 'Szenen', 'Редактор': 'Editor', 'Пользовательские': 'Eigene' },
+    fr: { 'Все': 'Tous', '★ Избранное': '★ Favoris', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-réactif', 'Интерактивные': 'Interactif', 'Виджеты': 'Widgets', 'Видео': 'Vidéos', 'Изображения': 'Images', 'Веб': 'Web', 'Сцены': 'Scènes', 'Редактор': 'Éditeur', 'Пользовательские': 'Personnalisé' },
+    es: { 'Все': 'Todos', '★ Избранное': '★ Favoritos', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-reactivo', 'Интерактивные': 'Interactivo', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Imágenes', 'Веб': 'Web', 'Сцены': 'Escenas', 'Редактор': 'Editor', 'Пользовательские': 'Propio' },
+    it: { 'Все': 'Tutti', '★ Избранное': '★ Preferiti', 'Шейдеры': 'Shader', 'Аудио-реактивные': 'Audio-reattivo', 'Интерактивные': 'Interattivo', 'Виджеты': 'Widget', 'Видео': 'Video', 'Изображения': 'Immagini', 'Веб': 'Web', 'Сцены': 'Scene', 'Редактор': 'Editor', 'Пользовательские': 'Personali' },
+    ja: { 'Все': 'すべて', '★ Избранное': '★ お気に入り', 'Шейдеры': 'シェーダー', 'Аудио-реактивные': 'オーディオ連動', 'Интерактивные': 'インタラクティブ', 'Виджеты': 'ウィジェット', 'Видео': '動画', 'Изображения': '画像', 'Веб': 'Web', 'Сцены': 'シーン', 'Редактор': 'エディタ', 'Пользовательские': 'カスタム' },
+    ko: { 'Все': '전체', '★ Избранное': '★ 즐겨찾기', 'Шейдеры': '셰이더', 'Аудио-реактивные': '오디오 반응', 'Интерактивные': '인터랙티브', 'Виджеты': '위젯', 'Видео': '비디오', 'Изображения': '이미지', 'Веб': '웹', 'Сцены': '씬', 'Редактор': '에디터', 'Пользовательские': '사용자' }
   };
 
   function translateCategory(cat) {
@@ -46,7 +46,7 @@
       peekBtn: 'Перегляд', peekHint: 'ЧИСТИЙ ПЕРЕГЛЯД — ВІДПУСТІТЬ ДЛЯ ПОВЕРНЕННЯ UI', hintPeek: 'перегляд', hintCmd: 'команди',
       importBtn: '+ Імпорт', btnApply: 'Застосувати шпалери', btnReset: 'Скинути', btnSnapshot: 'Знімок', btnFile: 'Файл',
       btnDelete: 'Видалити з бібліотеки', lblSceneParams: 'ПАРАМЕТРИ СЦЕНИ', inspEmpty: 'Оберіть шпалери в каталозі для перегляду та налаштування', inspNoParams: 'У цих шпалер немає налаштовуваних параметрів.',
-      sortDefault: 'За замовчуванням', sortFav: '★ Спочатку обрані', sortName: 'За назвою (А–Я)', sortType: 'За типом',
+      sortDefault: 'За замовчуванням', sortCustom: 'Спочатку завантажені', sortFav: '★ Спочатку обрані', sortName: 'За назвою (А–Я)', sortNameDesc: 'За назвою (Я–А)', sortType: 'За категорією', sortSize: 'За розміром',
       siteMoe: 'Аніме, кіберпанк, 4K MP4 живі шпалери', siteMotion: 'Абстракції, ігри, неон, пейзажі в MP4', siteMylive: 'Велика колекція безкоштовних відео-шпалер',
       siteHut: 'Популярні HD/4K живі фони', sitePexels: 'Кінематографічні 4K-відео без водяних знаків', sitePixabay: 'Природа, космос, лупи та фонові відео',
       secPerf: 'Продуктивність та Автоматизація', lblFullscreen: 'При повноекранному додатку / грі',
@@ -107,7 +107,7 @@
       peekBtn: 'Просмотр', peekHint: 'ЧИСТЫЙ ПРОСМОТР — ОТПУСТИТЕ ДЛЯ ВОЗВРАТА UI', hintPeek: 'просмотр', hintCmd: 'команды',
       importBtn: '+ Импорт', btnApply: 'Применить обои', btnReset: 'Сброс', btnSnapshot: 'Снимок', btnFile: 'Файл',
       btnDelete: 'Удалить из библиотеки', lblSceneParams: 'ПАРАМЕТРЫ СЦЕНЫ', inspEmpty: 'Выберите обои в каталоге для предпросмотра и тонкой настройки', inspNoParams: 'У этих обоев нет настраиваемых параметров.',
-      sortDefault: 'По умолчанию', sortFav: '★ Сначала избранные', sortName: 'По названию (А–Я)', sortType: 'По типу',
+      sortDefault: 'По умолчанию', sortCustom: 'Сначала скачанные', sortFav: '★ Сначала избранные', sortName: 'По названию (А–Я)', sortNameDesc: 'По названию (Я–А)', sortType: 'По категории', sortSize: 'По размеру',
       siteMoe: 'Аниме, киберпанк, 4K MP4 живые обои', siteMotion: 'Абстракции, игры, неон, пейзажи в MP4', siteMylive: 'Огромная коллекция бесплатных видео-обоев',
       siteHut: 'Популярные HD/4K живые фоны', sitePexels: 'Кинематографичные 4K-видео без водяных знаков', sitePixabay: 'Природа, космос, лупы и фоновые видео',
       secPerf: 'Производительность и Автоматизация', lblFullscreen: 'При полноэкранном приложении / игре',
@@ -168,7 +168,7 @@
       peekBtn: 'Peek', peekHint: 'CLEAN PREVIEW — RELEASE TO RESTORE UI', hintPeek: 'peek', hintCmd: 'commands',
       importBtn: '+ Import', btnApply: 'Apply Wallpaper', btnReset: 'Reset', btnSnapshot: 'Snapshot', btnFile: 'File',
       btnDelete: 'Remove from Library', lblSceneParams: 'SCENE PARAMETERS', inspEmpty: 'Select a wallpaper in the library to preview and customize', inspNoParams: 'This wallpaper has no customizable parameters.',
-      sortDefault: 'Default', sortFav: '★ Favorites first', sortName: 'By Name (A–Z)', sortType: 'By Type',
+      sortDefault: 'Default', sortCustom: 'Downloaded First', sortFav: '★ Favorites first', sortName: 'By Name (A–Z)', sortNameDesc: 'By Name (Z–A)', sortType: 'By Category', sortSize: 'By File Size',
       siteMoe: 'Anime, cyberpunk, 4K MP4 live wallpapers', siteMotion: 'Abstract, gaming, neon, landscapes in MP4', siteMylive: 'Huge collection of free video wallpapers',
       siteHut: 'Popular HD/4K animated backgrounds', sitePexels: 'Cinematic 4K videos without watermarks', sitePixabay: 'Nature, space, loops and background videos',
       secPerf: 'Performance & Automation', lblFullscreen: 'When fullscreen app / game runs',
@@ -229,7 +229,7 @@
       peekBtn: 'Podgląd', peekHint: 'CZYSTY PODGLĄD — PUŚĆ, ABY WRÓCIĆ DO UI', hintPeek: 'podgląd', hintCmd: 'komendy',
       importBtn: '+ Importuj', btnApply: 'Zastosuj tapetę', btnReset: 'Resetuj', btnSnapshot: 'Zrzut', btnFile: 'Plik',
       btnDelete: 'Usuń z biblioteki', lblSceneParams: 'PARAMETRY SCENY', inspEmpty: 'Wybierz tapetę z katalogu, aby ją dostosować', inspNoParams: 'Ta tapeta nie ma konfigurowalnych parametrów.',
-      sortDefault: 'Domyślnie', sortFav: '★ Najpierw ulubione', sortName: 'Wg nazwy (A–Z)', sortType: 'Wg typu',
+      sortDefault: 'Domyślnie', sortCustom: 'Najpierw pobrane', sortFav: '★ Najpierw ulubione', sortName: 'Wg nazwy (A–Z)', sortNameDesc: 'Wg nazwy (Z–A)', sortType: 'Wg kategorii', sortSize: 'Wg rozmiaru',
       siteMoe: 'Anime, cyberpunk, tapety 4K MP4', siteMotion: 'Abstrakcje, gry, neon, krajobrazy MP4', siteMylive: 'Ogromna kolekcja darmowych tapet wideo',
       siteHut: 'Popularne animowane tła HD/4K', sitePexels: 'Kinowe filmy 4K bez znaków wodnych', sitePixabay: 'Natura, kosmos i pętle wideo',
       secPerf: 'Wydajność i Automatyzacja', lblFullscreen: 'Gdy aplikacja / gra na pełnym ekranie',
@@ -290,7 +290,7 @@
       peekBtn: 'Vorschau', peekHint: 'REINE VORSCHAU — LOSLASSEN FÜR UI', hintPeek: 'Vorschau', hintCmd: 'Befehle',
       importBtn: '+ Import', btnApply: 'Anwenden', btnReset: 'Zurücksetzen', btnSnapshot: 'Schnappschuss', btnFile: 'Datei',
       btnDelete: 'Entfernen', lblSceneParams: 'SZENEN-PARAMETER', inspEmpty: 'Wähle ein Wallpaper zum Anpassen aus', inspNoParams: 'Dieses Wallpaper hat keine anpassbaren Parameter.',
-      sortDefault: 'Standard', sortFav: '★ Favoriten zuerst', sortName: 'Nach Name (A–Z)', sortType: 'Nach Typ',
+      sortDefault: 'Standard', sortCustom: 'Heruntergeladene zuerst', sortFav: '★ Favoriten zuerst', sortName: 'Nach Name (A–Z)', sortNameDesc: 'Nach Name (Z–A)', sortType: 'Nach Kategorie', sortSize: 'Nach Dateigröße',
       siteMoe: 'Anime, Cyberpunk, 4K MP4 Live-Wallpaper', siteMotion: 'Abstrakt, Gaming, Neon, Landschaften in MP4', siteMylive: 'Riesige Sammlung kostenloser Video-Wallpaper',
       siteHut: 'Beliebte HD/4K animierte Hintergründe', sitePexels: 'Kinoreife 4K-Videos ohne Wasserzeichen', sitePixabay: 'Natur, Weltraum und Video-Loops',
       secPerf: 'Leistung & Automatisierung', lblFullscreen: 'Bei Vollbild-App / Spiel',
@@ -351,7 +351,7 @@
       peekBtn: 'Aperçu', peekHint: 'APERÇU PUR — RELÂCHEZ POUR AFFICHER L’UI', hintPeek: 'aperçu', hintCmd: 'commandes',
       importBtn: '+ Importer', btnApply: 'Appliquer', btnReset: 'Réinitialiser', btnSnapshot: 'Capture', btnFile: 'Fichier',
       btnDelete: 'Supprimer', lblSceneParams: 'PARAMÈTRES', inspEmpty: 'Sélectionnez un fond pour le prévisualiser et le personnaliser', inspNoParams: 'Ce fond n’a aucun paramètre personnalisable.',
-      sortDefault: 'Par défaut', sortFav: '★ Favoris d’abord', sortName: 'Par nom (A–Z)', sortType: 'Par type',
+      sortDefault: 'Par défaut', sortCustom: 'Téléchargés d’abord', sortFav: '★ Favoris d’abord', sortName: 'Par nom (A–Z)', sortNameDesc: 'Par nom (Z–A)', sortType: 'Par catégorie', sortSize: 'Par taille',
       siteMoe: 'Anime, cyberpunk, fonds 4K MP4', siteMotion: 'Abstrait, jeux, néon, paysages MP4', siteMylive: 'Vaste collection de fonds vidéo gratuits',
       siteHut: 'Fonds animés HD/4K populaires', sitePexels: 'Vidéos 4K cinématiques sans filigrane', sitePixabay: 'Nature, espace et boucles vidéo',
       secPerf: 'Performance & Automatisation', lblFullscreen: 'En plein écran / jeu',
@@ -412,7 +412,7 @@
       peekBtn: 'Vista previa', peekHint: 'VISTA LIMPIA — SUELTA PARA VOLVER AL UI', hintPeek: 'vista', hintCmd: 'comandos',
       importBtn: '+ Importar', btnApply: 'Aplicar fondo', btnReset: 'Restablecer', btnSnapshot: 'Captura', btnFile: 'Archivo',
       btnDelete: 'Eliminar', lblSceneParams: 'PARÁMETROS', inspEmpty: 'Selecciona un fondo para previsualizar y personalizar', inspNoParams: 'Este fondo no tiene parámetros editables.',
-      sortDefault: 'Por defecto', sortFav: '★ Favoritos primero', sortName: 'Por nombre (A–Z)', sortType: 'Por tipo',
+      sortDefault: 'Por defecto', sortCustom: 'Descargados primero', sortFav: '★ Favoritos primero', sortName: 'Por nombre (A–Z)', sortNameDesc: 'Por nombre (Z–A)', sortType: 'Por categoría', sortSize: 'Por tamaño',
       siteMoe: 'Anime, cyberpunk, fondos 4K MP4', siteMotion: 'Abstracto, juegos, neón, paisajes MP4', siteMylive: 'Gran colección de fondos de video gratis',
       siteHut: 'Fondos animados HD/4K populares', sitePexels: 'Videos 4K cinematográficos sin marca de agua', sitePixabay: 'Naturaleza, espacio y bucles de video',
       secPerf: 'Rendimiento y Automatización', lblFullscreen: 'En pantalla completa / juego',
@@ -473,7 +473,7 @@
       peekBtn: 'Anteprima', peekHint: 'ANTEPRIMA PULITA — RILASCIA PER L’UI', hintPeek: 'anteprima', hintCmd: 'comandi',
       importBtn: '+ Importa', btnApply: 'Applica sfondo', btnReset: 'Ripristina', btnSnapshot: 'Istantanea', btnFile: 'File',
       btnDelete: 'Elimina', lblSceneParams: 'PARAMETRI SCENA', inspEmpty: 'Seleziona uno sfondo per l’anteprima e la personalizzazione', inspNoParams: 'Questo sfondo non ha parametri modificabili.',
-      sortDefault: 'Predefinito', sortFav: '★ Prima i preferiti', sortName: 'Per nome (A–Z)', sortType: 'Per tipo',
+      sortDefault: 'Predefinito', sortCustom: 'Scaricati prima', sortFav: '★ Prima i preferiti', sortName: 'Per nome (A–Z)', sortNameDesc: 'Per nome (Z–A)', sortType: 'Per categoria', sortSize: 'Per dimensione',
       siteMoe: 'Anime, cyberpunk, sfondi 4K MP4', siteMotion: 'Astratti, gaming, neon, paesaggi MP4', siteMylive: 'Vasta raccolta di sfondi video gratuiti',
       siteHut: 'Sfondi animati HD/4K popolari', sitePexels: 'Video 4K cinematografici senza filigrana', sitePixabay: 'Natura, spazio e loop video',
       secPerf: 'Prestazioni e Automazione', lblFullscreen: 'Con app/gioco a schermo intero',
@@ -534,7 +534,7 @@
       peekBtn: 'プレビュー', peekHint: 'クリーン表示 — 離すとUIに戻ります', hintPeek: 'プレビュー', hintCmd: 'コマンド',
       importBtn: '+ 追加', btnApply: '壁紙を適用', btnReset: 'リセット', btnSnapshot: 'スナップ', btnFile: 'ファイル',
       btnDelete: '削除', lblSceneParams: 'シーン設定', inspEmpty: '壁紙を選択してプレビューと設定を行います', inspNoParams: 'この壁紙には調整可能なパラメータがありません。',
-      sortDefault: 'デフォルト', sortFav: '★ お気に入り優先', sortName: '名前順', sortType: '種類順',
+      sortDefault: 'デフォルト', sortCustom: 'ダウンロード優先', sortFav: '★ お気に入り優先', sortName: '名前順 (A–Z)', sortNameDesc: '名前逆順 (Z–A)', sortType: 'カテゴリ順', sortSize: 'サイズ順',
       siteMoe: 'アニメ・サイバーパンク・4K MP4壁紙', siteMotion: '抽象・ゲーム・ネオン・風景 MP4', siteMylive: '無料ライブ壁紙の大規模コレクション',
       siteHut: '人気のHD/4Kライブ背景', sitePexels: '透かしなしの4Kシネマティック動画', sitePixabay: '自然・宇宙・背景ループ動画',
       secPerf: 'パフォーマンスと自動化', lblFullscreen: 'フルスクリーンアプリ実行時',
@@ -595,7 +595,7 @@
       peekBtn: '미리보기', peekHint: '깔끔한 미리보기 — 놓으면 UI로 복귀', hintPeek: '미리보기', hintCmd: '명령',
       importBtn: '+ 가져오기', btnApply: '배경화면 적용', btnReset: '초기화', btnSnapshot: '스냅샷', btnFile: '파일',
       btnDelete: '삭제', lblSceneParams: '씬 파라미터', inspEmpty: '라이브러리에서 배경화면을 선택해 설정하세요', inspNoParams: '이 배경화면에는 사용자 지정 옵션이 없습니다.',
-      sortDefault: '기본순', sortFav: '★ 즐겨찾기 우선', sortName: '이름순', sortType: '유형순',
+      sortDefault: '기본순', sortCustom: '다운로드 우선', sortFav: '★ 즐겨찾기 우선', sortName: '이름순 (A–Z)', sortNameDesc: '이름 역순 (Z–A)', sortType: '카테고리순', sortSize: '파일 크기순',
       siteMoe: '애니, 사이버펑크, 4K MP4 라이브 배경', siteMotion: '추상, 게임, 네온, 풍경 MP4', siteMylive: '무료 비디오 배경화면 대규모 컬렉션',
       siteHut: '인기 HD/4K 라이브 배경', sitePexels: '워터마크 없는 4K 시네마틱 영상', sitePixabay: '자연, 우주 및 배경 루프 영상',
       secPerf: '성능 및 자동화', lblFullscreen: '전체 화면 앱/게임 실행 시',
@@ -703,10 +703,10 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.4.4', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Єдиний вбудований магазин шпалер (6 сайтів в одному місці):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K та WallpapersCraft — живі превʼю, пошук, теги, нижня і верхня листалка сторінок із плавним прокручуванням угору та встановлення в 1 клік.'],
-        ['Вибір якості на кожній картці та глобальний фільтр:', '4K (3840×2160), Ultrawide (3440×1440), 2K (2560×1440), Full HD (1920×1080), HD (1280×720) та Eco / Lite.'],
-        ['100% локалізація на 10 мов:', 'перекладено всі 28 вбудованих шпалер, усі 110 параметрів сцен, віджети погоди, дати годинника й привітання на робочому столі.']
+      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Точне сортування та фільтр за роздільною здатністю на всіх 6 сайтах:', 'при виборі 4K, Ultrawide 21:9, 2K, 1080p, 720p або Eco показуються лише ті сайти та шпалери, що реально підтримують цю роздільну здатність, а потрібна якість одразу обрана в картці.'],
+        ['Оновлене сортування в бібліотеці (7 режимів):', 'Завантажені спочатку, ★ Обрані, А→Я, Я→А (з урахуванням мови інтерфейсу), За категорією та За розміром файлу із запамʼятовуванням вибору.'],
+        ['Єдиний вбудований магазин (6 сайтів) + 100% локалізація на 10 мов:', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft, верхня і нижня листалка сторінок та повний переклад усіх 28 сцен і 110 параметрів.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Підтримка 3, 4 і більше моніторів + Per-Monitor DPI V2:', 'точна 1:1 привʼязка шпалер при будь-якому розташуванні екранів (зліва, зверху, портретні, 4K + FullHD з різним DPI) та автоадаптація при підключенні монітора.'],
@@ -726,10 +726,10 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.4.4', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Единый встроенный магазин обоев (6 сайтов в одном месте):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K и WallpapersCraft — живые превью по наведению, поиск, теги, верхняя и нижняя листалка страниц с плавным скроллом наверх и установка в 1 клик.'],
-        ['Выбор качества на каждой карточке и глобальный фильтр:', '4K (3840×2160), Ultrawide (3440×1440), 2K (2560×1440), Full HD (1920×1080), HD (1280×720) и Eco / Lite.'],
-        ['100% локализация на 10 языков:', 'переведены все 28 встроенных обоев, все 110 параметров сцен, погода, дата часов и авто-приветствие прямо на рабочем столе.']
+      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Точный фильтр и сортировка по разрешению на всех 6 сайтах:', 'при выборе 4K, Ultrawide 21:9, 2K, 1080p, 720p или Eco показываются только сайты и обои, реально поддерживающие выбранное разрешение, а нужное качество сразу выбрано на карточке.'],
+        ['Обновлённая сортировка в библиотеке (7 режимов):', 'Скачанные сначала, ★ Избранные, А→Я, Я→А (с учётом языка интерфейса), По категориям и По размеру файла с сохранением выбора.'],
+        ['Единый встроенный магазин (6 сайтов) + 100% локализация на 10 языков:', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft, верхняя и нижняя листалка страниц и полный перевод всех 28 сцен и 110 параметров.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Поддержка 3, 4 и более мониторов + Per-Monitor DPI V2:', 'точная 1:1 привязка обоев при любом расположении экранов (слева, сверху, вертикальные/портретные, 4K + FullHD с разным DPI) и авто-адаптация при подключении монитора.'],
@@ -749,10 +749,10 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.4.4', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Unified In-App Wallpaper Store (6 Live Sites):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K & WallpapersCraft — live hover previews, search, tags, top & bottom pagination with smooth scroll-to-top, and 1-click download & apply.'],
-        ['Per-Card Quality Selector & Global Filter:', 'choose 4K (3840×2160), Ultrawide (3440×1440), 2K (2560×1440), Full HD (1920×1080), HD (1280×720), or Eco / Lite.'],
-        ['100% 10-Language Localization:', 'translated all 28 built-in presets, all 110 scene parameters, desktop weather, clock date, and desktop greeting.']
+      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Accurate Resolution Filtering Across All 6 Store Sites:', 'selecting 4K, Ultrawide 21:9, 2K, 1080p, 720p, or Eco now filters strictly to sites and wallpapers that truly support that resolution and preselects the matching quality on every card.'],
+        ['Upgraded 7-Mode Localized Library Sorting:', 'Downloaded First, ★ Favorites, A–Z, Z–A (locale-aware), By Category, and By File Size with persistent selection.'],
+        ['Unified Store (6 Live Sites) & 100% 10-Language Localization:', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft, top & bottom pagination, plus full translation of all 28 scenes and 110 parameters.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitors & Per-Monitor DPI V2:', 'pixel-exact 1:1 desktop attachment for any monitor layout (left, top, portrait, mixed 4K + 1080p DPI) with automatic hotplug adaptation.'],
@@ -772,9 +772,9 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Wbudowany sklep z tapetami (6 stron w 1 miejscu):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K i WallpapersCraft — podgląd na żywo i instalacja 1 kliknięciem.'],
-        ['Wybór jakości na kartach i filtr rozdzielczości:', '4K, Ultrawide, 2K, 1080p, 720p i Eco / Lite oraz pełne tłumaczenie 28 scen, 110 parametrów i pogody na pulpicie.']
+      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Dokładne filtrowanie rozdzielczości na wszystkich 6 stronach:', 'wybór 4K, Ultrawide 21:9, 2K, 1080p, 720p lub Eco pokazuje tylko dopasowane źródła i od razu wybiera właściwą jakość na kartach.'],
+        ['7 trybów sortowania biblioteki i paginacja sklepu:', 'Pobrane najpierw, ★ Ulubione, A–Z, Z–A, Kategorie i Rozmiar pliku, dolna/górna paginacja oraz pełne tłumaczenie 10 języków.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Obsługa 3, 4+ monitorów + Per-Monitor DPI V2:', 'precyzyjne dopasowanie 1:1 dla dowolnego układu ekranów (po lewej, u góry, pionowych, 4K + FullHD) i automatyczna adaptacja.'],
@@ -792,9 +792,9 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Integrierter Wallpaper-Store (6 Live-Seiten):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K & WallpapersCraft — Live-Vorschau und 1-Klick-Download direkt in der App.'],
-        ['Qualitätsauswahl & 100% 10-Sprachen-Lokalisierung:', '4K, Ultrawide, 2K, 1080p, 720p & Eco sowie vollständige Übersetzung aller 28 Szenen, 110 Parameter und Desktop-Widgets.']
+      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Präziser Auflösungsfilter für alle 6 Store-Quellen:', '4K, Ultrawide 21:9, 2K, 1080p, 720p und Eco filtern strikt nach passenden Quellen und wählen die passende Qualität auf jeder Karte vor.'],
+        ['7-Modus-Sortierung in der Bibliothek & Store-Seitennavigation:', 'Geladene zuerst, ★ Favoriten, A–Z, Z–A, Kategorie und Dateigröße mit Speicherung sowie vollständige 10-Sprachen-Lokalisierung.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitore & Per-Monitor DPI V2:', 'pixelgenaue 1:1-Anpassung für jedes Monitor-Layout (links, oben, Hochformat, gemischte 4K + FullHD DPI) inkl. Hotplug-Erkennung.'],
@@ -812,9 +812,9 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Boutique intégrée unifiée (6 sites en direct) :', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K et WallpapersCraft — aperçu vidéo au survol et installation en 1 clic.'],
-        ['Sélecteur de qualité & traduction 100% :', '4K, Ultrawide, 2K, 1080p, 720p et Éco, plus traduction complète des 28 scènes, 110 paramètres et météo sur le bureau.']
+      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Filtre de résolution précis sur les 6 sites de la boutique :', '4K, Ultrawide 21:9, 2K, 1080p, 720p et Éco filtrent strictement les sources compatibles et présélectionnent la bonne qualité sur chaque carte.'],
+        ['Tri de bibliothèque à 7 modes & pagination :', 'Téléchargés d’abord, ★ Favoris, A–Z, Z–A, Catégorie et Taille de fichier mémorisés, plus traduction 100% en 10 langues.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Support 3, 4+ écrans & Per-Monitor DPI V2 :', 'alignement 1:1 parfait pour toute configuration (gauche, haut, portrait, DPI mixte 4K + FullHD) et détection à chaud.'],
@@ -832,9 +832,9 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Tienda integrada unificada (6 sitios en vivo):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K y WallpapersCraft — vista previa y descarga en 1 clic sin salir de la app.'],
-        ['Selector de calidad y localización 100%:', '4K, Ultrawide, 2K, 1080p, 720p y Eco, más traducción total de las 28 escenas, 110 parámetros y clima del escritorio.']
+      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Filtro de resolución preciso en los 6 sitios de la tienda:', '4K, Ultrawide 21:9, 2K, 1080p, 720p y Eco filtran estrictamente las fuentes compatibles y preseleccionan la calidad exacta en cada tarjeta.'],
+        ['Ordenación de biblioteca en 7 modos y paginación:', 'Descargados primero, ★ Favoritos, A–Z, Z–A, Categoría y Tamaño con guardado automático y localización completa en 10 idiomas.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Soporte para 3, 4+ monitores y Per-Monitor DPI V2:', 'ajuste 1:1 exacto para cualquier disposición (izquierda, arriba, vertical, 4K + FullHD con distinto DPI) y detección automática.'],
@@ -852,9 +852,9 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Store integrato unificato (6 siti live):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K e WallpapersCraft — anteprima al passaggio e installazione in 1 clic.'],
-        ['Selettore qualità e traduzione 100%:', '4K, Ultrawide, 2K, 1080p, 720p ed Eco, più traduzione completa di tutte le 28 scene, 110 parametri e meteo desktop.']
+      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Filtro risoluzione accurato su tutti i 6 siti dello store:', '4K, Ultrawide 21:9, 2K, 1080p, 720p ed Eco filtrano solo le fonti compatibili e preselezionano la qualità corretta su ogni scheda.'],
+        ['Ordinamento libreria a 7 modalità e paginazione:', 'Scaricati prima, ★ Preferiti, A–Z, Z–A, Categoria e Dimensione salvati automaticamente, con localizzazione completa in 10 lingue.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Supporto 3, 4+ monitor e Per-Monitor DPI V2:', 'adattamento 1:1 preciso per ogni configurazione (sinistra, sopra, verticale, 4K + FullHD con DPI misto) e hotplug automatico.'],
@@ -872,9 +872,9 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['統合アプリ内壁紙ストア（6サイト一括対応）:', 'DesktopHut、MotionBGs、Coverr 1080p、Mixkit、Wallhaven 4K、WallpapersCraftから直接検索・プレビュー・1クリック適用。'],
-        ['画質選択＆全10言語100%翻訳:', '4K / Ultrawide / 2K / 1080p / 720p / Eco選択に対応し、28シーン・110項目・デスクトップ天気と時計も完全翻訳。']
+      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['全6サイト対応の正確な解像度フィルター:', '4K・Ultrawide 21:9・2K・1080p・720p・Eco選択時に対応サイトのみを表示し、各カードの画質を自動選択します。'],
+        ['7モードのライブラリ並び替え＆ページ送り:', 'ダウンロード済み優先・お気に入り・A→Z・Z→A・カテゴリ・サイズ順の保存に対応、10言語完全翻訳。']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3台・4台以上のマルチモニター＆Per-Monitor DPI V2対応:', '左右・上下・縦置き・4K＋FullHDの混在DPIでも1:1で正確に表示し、モニター着脱時も自動適応します。'],
@@ -892,9 +892,9 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['통합 인앱 배경화면 스토어 (6개 사이트 지원):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft에서 앱을 나가지 않고 검색·미리보기·원클릭 설치.'],
-        ['화질 선택 및 10개 언어 100% 번역:', '4K / Ultrawide / 2K / 1080p / 720p / Eco 선택과 28개 씬·110개 파라미터·바탕화면 날씨/시계 완전 번역.']
+      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['6개 스토어 사이트 정확한 해상도 필터:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco 선택 시 실제 지원 사이트만 표시하고 각 카드의 화질을 자동 선택합니다.'],
+        ['7가지 라이브러리 정렬 모드 및 페이지 이동:', '다운로드 우선, ★ 즐겨찾기, A–Z, Z–A, 카테고리, 크기순 저장 및 10개 언어 100% 번역.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3~4대 이상 멀티 모니터 및 Per-Monitor DPI V2 지원:', '좌우/상하/세로/4K+FHD 혼합 DPI 환경에서도 1:1 정확히 표시되며 모니터 연결/해제 시 자동 적응합니다.'],
@@ -1665,7 +1665,17 @@
   });
 
   document.getElementById('searchInput').addEventListener('input', renderGrid);
-  document.getElementById('sortSelect').addEventListener('change', renderGrid);
+  var sortSelectEl = document.getElementById('sortSelect');
+  try {
+    var savedSort = localStorage.getItem('aurawall_sort_mode');
+    if (savedSort && sortSelectEl) sortSelectEl.value = savedSort;
+  } catch (e) {}
+  if (sortSelectEl) {
+    sortSelectEl.addEventListener('change', function () {
+      try { localStorage.setItem('aurawall_sort_mode', sortSelectEl.value); } catch (e) {}
+      renderGrid();
+    });
+  }
 
   // Library Grid Density Switcher (S / M / L)
   function applyGridDensity(sz) {
@@ -2255,14 +2265,51 @@
     var targetFps = (appState.Settings && appState.Settings.FpsLimit > 0) ? appState.Settings.FpsLimit + ' FPS' : 'MAX FPS';
 
     var sortMode = (document.getElementById('sortSelect') && document.getElementById('sortSelect').value) || 'default';
-    var items = (appState.Library || []).slice();
-    if (sortMode === 'fav') {
-      items.sort(function (a, b) { return (b.IsFavorite ? 1 : 0) - (a.IsFavorite ? 1 : 0); });
+    var loc = I18N_LOCALE[curLang()] || 'ru-RU';
+    var cmpStr = function (a, b) { return String(a || '').localeCompare(String(b || ''), loc, { sensitivity: 'base', numeric: true }); };
+    var parseSz = function (id) {
+      var s = String(fileSizes[id] || '');
+      var m = s.match(/([\d.,]+)\s*(MB|KB|B)/i);
+      if (!m) return 0;
+      var v = parseFloat(m[1].replace(',', '.')) || 0;
+      var u = m[2].toUpperCase();
+      return u === 'MB' ? v * 1024 * 1024 : (u === 'KB' ? v * 1024 : v);
+    };
+
+    var items = (appState.Library || []).map(function (w, idx) { return { w: w, idx: idx }; });
+    if (sortMode === 'custom') {
+      items.sort(function (a, b) {
+        var ac = a.w.IsBuiltIn ? 1 : 0;
+        var bc = b.w.IsBuiltIn ? 1 : 0;
+        if (ac !== bc) return ac - bc;
+        return (!a.w.IsBuiltIn && !b.w.IsBuiltIn) ? (b.idx - a.idx) : (a.idx - b.idx);
+      });
+    } else if (sortMode === 'fav') {
+      items.sort(function (a, b) {
+        var df = (b.w.IsFavorite ? 1 : 0) - (a.w.IsFavorite ? 1 : 0);
+        if (df !== 0) return df;
+        var da = (activeIds.indexOf(b.w.Id) !== -1 ? 1 : 0) - (activeIds.indexOf(a.w.Id) !== -1 ? 1 : 0);
+        if (da !== 0) return da;
+        return cmpStr(tPresetTitle(a.w), tPresetTitle(b.w));
+      });
     } else if (sortMode === 'name') {
-      items.sort(function (a, b) { return String(a.Title || '').localeCompare(String(b.Title || '')); });
+      items.sort(function (a, b) { return cmpStr(tPresetTitle(a.w), tPresetTitle(b.w)); });
+    } else if (sortMode === 'nameDesc') {
+      items.sort(function (a, b) { return cmpStr(tPresetTitle(b.w), tPresetTitle(a.w)); });
     } else if (sortMode === 'type') {
-      items.sort(function (a, b) { return String(a.Type || '').localeCompare(String(b.Type || '')); });
+      items.sort(function (a, b) {
+        var dc = cmpStr(translateCategory(a.w.Category || a.w.Type), translateCategory(b.w.Category || b.w.Type));
+        if (dc !== 0) return dc;
+        return cmpStr(tPresetTitle(a.w), tPresetTitle(b.w));
+      });
+    } else if (sortMode === 'size') {
+      items.sort(function (a, b) {
+        var ds = parseSz(b.w.Id) - parseSz(a.w.Id);
+        if (ds !== 0) return ds;
+        return cmpStr(tPresetTitle(a.w), tPresetTitle(b.w));
+      });
     }
+    items = items.map(function (x) { return x.w; });
 
     items.forEach(function (w, idx) {
       if (activeCategory === '★ Избранное' && !w.IsFavorite) return;

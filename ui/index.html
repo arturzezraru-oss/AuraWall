@@ -199,11 +199,14 @@
           <div class="toolbar glass-bar">
             <input type="text" id="searchInput" class="search-box" placeholder="Поиск обоев, шейдеров, видео..." />
             <div class="filter-pills" id="categoryPills"></div>
-            <select id="sortSelect" class="select-pill" style="margin-left:auto;" title="Сортировка">
+            <select id="sortSelect" class="select-pill" style="margin-left:auto;" title="Sort">
               <option value="default" data-i18n="sortDefault">По умолчанию</option>
+              <option value="custom" data-i18n="sortCustom">Сначала скачанные</option>
               <option value="fav" data-i18n="sortFav">★ Сначала избранные</option>
               <option value="name" data-i18n="sortName">По названию (А–Я)</option>
-              <option value="type" data-i18n="sortType">По типу</option>
+              <option value="nameDesc" data-i18n="sortNameDesc">По названию (Я–А)</option>
+              <option value="type" data-i18n="sortType">По категории</option>
+              <option value="size" data-i18n="sortSize">По размеру</option>
             </select>
             <div class="density-group" id="densityGroup" title="Размер карточек">
               <button class="density-btn" data-size="sm">S</button>
