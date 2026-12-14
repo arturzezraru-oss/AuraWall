@@ -80,7 +80,7 @@ namespace AuraWall
                     return;
                 }
 
-                Win32Desktop.SetProcessDPIAware();
+                Win32Desktop.EnablePerMonitorDpiV2();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
 

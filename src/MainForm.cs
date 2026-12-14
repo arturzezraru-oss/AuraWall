@@ -647,16 +647,25 @@ namespace AuraWall
             }
 
             List<object> monitors = new List<object>();
-            Screen[] screens = Screen.AllScreens;
+            Screen[] screens = Win32Desktop.GetOrderedScreens();
             for (int i = 0; i < screens.Length; i++)
             {
+                string mKey = _engine.State.Settings.SpanMonitors ? "0" : i.ToString();
+                string mWpId = "";
+                if (!_engine.State.Settings.MonitorWallpapers.TryGetValue(mKey, out mWpId))
+                    _engine.State.Settings.MonitorWallpapers.TryGetValue("0", out mWpId);
+
                 monitors.Add(new
                 {
                     index = i,
-                    name = string.Format("Монитор {0} ({1}x{2}){3}", i + 1, screens[i].Bounds.Width, screens[i].Bounds.Height, screens[i].Primary ? " ★" : ""),
+                    name = string.Format("M{0} · {1}×{2}{3}", i + 1, screens[i].Bounds.Width, screens[i].Bounds.Height, screens[i].Primary ? " ★" : ""),
                     width = screens[i].Bounds.Width,
                     height = screens[i].Bounds.Height,
-                    primary = screens[i].Primary
+                    x = screens[i].Bounds.X,
+                    y = screens[i].Bounds.Y,
+                    primary = screens[i].Primary,
+                    portrait = screens[i].Bounds.Height > screens[i].Bounds.Width,
+                    activeWpId = mWpId ?? ""
                 });
             }
 
@@ -936,6 +945,16 @@ namespace AuraWall
 
             if (!Visible) Show();
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            // Ensure window is always on a currently connected monitor (e.g. after unplugging a 2nd/3rd monitor)
+            try
+            {
+                Rectangle wa = Screen.FromHandle(this.Handle).WorkingArea;
+                if (!wa.IntersectsWith(this.Bounds))
+                {
+                    this.Location = new Point(wa.Left + Math.Max(0, (wa.Width - this.Width) / 2), wa.Top + Math.Max(0, (wa.Height - this.Height) / 2));
+                }
+            }
+            catch { }
             Opacity = 1.0;
             Win32Desktop.ForceForegroundWindow(this.Handle);
             TopMost = true;

@@ -340,6 +340,36 @@ namespace AuraWall
         public static extern bool SetProcessDPIAware();
 
         [DllImport("user32.dll")]
+        private static extern bool SetProcessDpiAwarenessContext(IntPtr dpiContext);
+
+        public static void EnablePerMonitorDpiV2()
+        {
+            try
+            {
+                // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = (IntPtr)(-4)
+                // Ensures 1:1 physical pixel accuracy on mixed-DPI 2, 3, 4+ monitor setups (4K + 1080p + Portrait)
+                if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return;
+            }
+            catch { }
+            try { SetProcessDPIAware(); } catch { }
+        }
+
+        public static Screen[] GetOrderedScreens()
+        {
+            Screen[] raw = Screen.AllScreens;
+            if (raw == null || raw.Length <= 1) return raw ?? new Screen[0];
+            Array.Sort(raw, delegate(Screen a, Screen b)
+            {
+                if (a.Primary && !b.Primary) return -1;
+                if (!a.Primary && b.Primary) return 1;
+                int cmpX = a.Bounds.X.CompareTo(b.Bounds.X);
+                if (cmpX != 0) return cmpX;
+                return a.Bounds.Y.CompareTo(b.Bounds.Y);
+            });
+            return raw;
+        }
+
+        [DllImport("user32.dll")]
         public static extern int GetWindowLong(IntPtr hWnd, int nIndex);
 
         [DllImport("user32.dll")]

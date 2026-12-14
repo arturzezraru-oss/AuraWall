@@ -41,7 +41,8 @@
   var I18N = {
     uk: {
       navTitle: 'НАВІГАЦІЯ', navLibrary: 'Бібліотека', navCatalog: 'Сайти шпалер', navClock: 'Годинник (HUD)',
-      navEditor: 'Редактор сцен', navPlaylists: 'Плейлисти', navSettings: 'Налаштування',
+      navEditor: 'Редактор сцен', navPlaylists: 'Плейлисти', navSettings: 'Налаштування', navUpdates: 'Що нового',
+      updTabTitle: 'Що нового в AuraWall', updTabSub: 'Історія всіх оновлень, виправлень та нових функцій програми.',
       peekBtn: 'Перегляд', peekHint: 'ЧИСТИЙ ПЕРЕГЛЯД — ВІДПУСТІТЬ ДЛЯ ПОВЕРНЕННЯ UI', hintPeek: 'перегляд', hintCmd: 'команди',
       importBtn: '+ Імпорт', btnApply: 'Застосувати шпалери', btnReset: 'Скинути', btnSnapshot: 'Знімок', btnFile: 'Файл',
       btnDelete: 'Видалити з бібліотеки', lblSceneParams: 'ПАРАМЕТРИ СЦЕНИ', inspEmpty: 'Оберіть шпалери в каталозі для перегляду та налаштування', inspNoParams: 'У цих шпалер немає налаштовуваних параметрів.',
@@ -100,7 +101,8 @@
     },
     ru: {
       navTitle: 'НАВИГАЦИЯ', navLibrary: 'Библиотека', navCatalog: 'Сайты обоев', navClock: 'Часы (HUD)',
-      navEditor: 'Редактор сцен', navPlaylists: 'Плейлисты', navSettings: 'Настройки',
+      navEditor: 'Редактор сцен', navPlaylists: 'Плейлисты', navSettings: 'Настройки', navUpdates: 'Что нового',
+      updTabTitle: 'Что нового в AuraWall', updTabSub: 'История всех обновлений, исправлений и новых функций приложения.',
       peekBtn: 'Просмотр', peekHint: 'ЧИСТЫЙ ПРОСМОТР — ОТПУСТИТЕ ДЛЯ ВОЗВРАТА UI', hintPeek: 'просмотр', hintCmd: 'команды',
       importBtn: '+ Импорт', btnApply: 'Применить обои', btnReset: 'Сброс', btnSnapshot: 'Снимок', btnFile: 'Файл',
       btnDelete: 'Удалить из библиотеки', lblSceneParams: 'ПАРАМЕТРЫ СЦЕНЫ', inspEmpty: 'Выберите обои в каталоге для предпросмотра и тонкой настройки', inspNoParams: 'У этих обоев нет настраиваемых параметров.',
@@ -159,7 +161,8 @@
     },
     en: {
       navTitle: 'NAVIGATION', navLibrary: 'Library', navCatalog: 'Wallpaper Sites', navClock: 'Clock (HUD)',
-      navEditor: 'Scene Editor', navPlaylists: 'Playlists', navSettings: 'Settings',
+      navEditor: 'Scene Editor', navPlaylists: 'Playlists', navSettings: 'Settings', navUpdates: 'What\'s New',
+      updTabTitle: 'What\'s New in AuraWall', updTabSub: 'Full history of updates, bug fixes, and new features.',
       peekBtn: 'Peek', peekHint: 'CLEAN PREVIEW — RELEASE TO RESTORE UI', hintPeek: 'peek', hintCmd: 'commands',
       importBtn: '+ Import', btnApply: 'Apply Wallpaper', btnReset: 'Reset', btnSnapshot: 'Snapshot', btnFile: 'File',
       btnDelete: 'Remove from Library', lblSceneParams: 'SCENE PARAMETERS', inspEmpty: 'Select a wallpaper in the library to preview and customize', inspNoParams: 'This wallpaper has no customizable parameters.',
@@ -218,7 +221,8 @@
     },
     pl: {
       navTitle: 'NAWIGACJA', navLibrary: 'Biblioteka', navCatalog: 'Strony z tapetami', navClock: 'Zegar (HUD)',
-      navEditor: 'Edytor scen', navPlaylists: 'Playlisty', navSettings: 'Ustawienia',
+      navEditor: 'Edytor scen', navPlaylists: 'Playlisty', navSettings: 'Ustawienia', navUpdates: 'Co nowego',
+      updTabTitle: 'Co nowego w AuraWall', updTabSub: 'Historia wszystkich aktualizacji, poprawek i nowych funkcji.',
       peekBtn: 'Podgląd', peekHint: 'CZYSTY PODGLĄD — PUŚĆ, ABY WRÓCIĆ DO UI', hintPeek: 'podgląd', hintCmd: 'komendy',
       importBtn: '+ Importuj', btnApply: 'Zastosuj tapetę', btnReset: 'Resetuj', btnSnapshot: 'Zrzut', btnFile: 'Plik',
       btnDelete: 'Usuń z biblioteki', lblSceneParams: 'PARAMETRY SCENY', inspEmpty: 'Wybierz tapetę z katalogu, aby ją dostosować', inspNoParams: 'Ta tapeta nie ma konfigurowalnych parametrów.',
@@ -277,7 +281,8 @@
     },
     de: {
       navTitle: 'NAVIGATION', navLibrary: 'Bibliothek', navCatalog: 'Wallpaper-Seiten', navClock: 'Uhr (HUD)',
-      navEditor: 'Szenen-Editor', navPlaylists: 'Playlists', navSettings: 'Einstellungen',
+      navEditor: 'Szenen-Editor', navPlaylists: 'Playlists', navSettings: 'Einstellungen', navUpdates: 'Neuigkeiten',
+      updTabTitle: 'Neuigkeiten in AuraWall', updTabSub: 'Verlauf aller Updates, Fehlerbehebungen und neuen Funktionen.',
       peekBtn: 'Vorschau', peekHint: 'REINE VORSCHAU — LOSLASSEN FÜR UI', hintPeek: 'Vorschau', hintCmd: 'Befehle',
       importBtn: '+ Import', btnApply: 'Anwenden', btnReset: 'Zurücksetzen', btnSnapshot: 'Schnappschuss', btnFile: 'Datei',
       btnDelete: 'Entfernen', lblSceneParams: 'SZENEN-PARAMETER', inspEmpty: 'Wähle ein Wallpaper zum Anpassen aus', inspNoParams: 'Dieses Wallpaper hat keine anpassbaren Parameter.',
@@ -336,7 +341,8 @@
     },
     fr: {
       navTitle: 'NAVIGATION', navLibrary: 'Bibliothèque', navCatalog: 'Sites de fonds', navClock: 'Horloge (HUD)',
-      navEditor: 'Éditeur', navPlaylists: 'Playlists', navSettings: 'Paramètres',
+      navEditor: 'Éditeur', navPlaylists: 'Playlists', navSettings: 'Paramètres', navUpdates: 'Nouveautés',
+      updTabTitle: 'Nouveautés dans AuraWall', updTabSub: 'Historique complet des mises à jour, correctifs et nouveautés.',
       peekBtn: 'Aperçu', peekHint: 'APERÇU PUR — RELÂCHEZ POUR AFFICHER L’UI', hintPeek: 'aperçu', hintCmd: 'commandes',
       importBtn: '+ Importer', btnApply: 'Appliquer', btnReset: 'Réinitialiser', btnSnapshot: 'Capture', btnFile: 'Fichier',
       btnDelete: 'Supprimer', lblSceneParams: 'PARAMÈTRES', inspEmpty: 'Sélectionnez un fond pour le prévisualiser et le personnaliser', inspNoParams: 'Ce fond n’a aucun paramètre personnalisable.',
@@ -395,7 +401,8 @@
     },
     es: {
       navTitle: 'NAVEGACIÓN', navLibrary: 'Biblioteca', navCatalog: 'Sitios web', navClock: 'Reloj (HUD)',
-      navEditor: 'Editor', navPlaylists: 'Listas', navSettings: 'Ajustes',
+      navEditor: 'Editor', navPlaylists: 'Listas', navSettings: 'Ajustes', navUpdates: 'Novedades',
+      updTabTitle: 'Novedades en AuraWall', updTabSub: 'Historial de actualizaciones, correcciones y nuevas funciones.',
       peekBtn: 'Vista previa', peekHint: 'VISTA LIMPIA — SUELTA PARA VOLVER AL UI', hintPeek: 'vista', hintCmd: 'comandos',
       importBtn: '+ Importar', btnApply: 'Aplicar fondo', btnReset: 'Restablecer', btnSnapshot: 'Captura', btnFile: 'Archivo',
       btnDelete: 'Eliminar', lblSceneParams: 'PARÁMETROS', inspEmpty: 'Selecciona un fondo para previsualizar y personalizar', inspNoParams: 'Este fondo no tiene parámetros editables.',
@@ -454,7 +461,8 @@
     },
     it: {
       navTitle: 'NAVIGAZIONE', navLibrary: 'Libreria', navCatalog: 'Siti sfondi', navClock: 'Orologio (HUD)',
-      navEditor: 'Editor', navPlaylists: 'Playlist', navSettings: 'Impostazioni',
+      navEditor: 'Editor', navPlaylists: 'Playlist', navSettings: 'Impostazioni', navUpdates: 'Novità',
+      updTabTitle: 'Novità in AuraWall', updTabSub: 'Cronologia completa di aggiornamenti, correzioni e nuove funzioni.',
       peekBtn: 'Anteprima', peekHint: 'ANTEPRIMA PULITA — RILASCIA PER L’UI', hintPeek: 'anteprima', hintCmd: 'comandi',
       importBtn: '+ Importa', btnApply: 'Applica sfondo', btnReset: 'Ripristina', btnSnapshot: 'Istantanea', btnFile: 'File',
       btnDelete: 'Elimina', lblSceneParams: 'PARAMETRI SCENA', inspEmpty: 'Seleziona uno sfondo per l’anteprima e la personalizzazione', inspNoParams: 'Questo sfondo non ha parametri modificabili.',
@@ -513,7 +521,8 @@
     },
     ja: {
       navTitle: 'ナビゲーション', navLibrary: 'ライブラリ', navCatalog: '壁紙サイト', navClock: '時計 (HUD)',
-      navEditor: 'シーン編集', navPlaylists: 'プレイリスト', navSettings: '設定',
+      navEditor: 'シーン編集', navPlaylists: 'プレイリスト', navSettings: '設定', navUpdates: '更新情報',
+      updTabTitle: 'AuraWall の新機能', updTabSub: 'アップデート、修正、新機能の履歴。',
       peekBtn: 'プレビュー', peekHint: 'クリーン表示 — 離すとUIに戻ります', hintPeek: 'プレビュー', hintCmd: 'コマンド',
       importBtn: '+ 追加', btnApply: '壁紙を適用', btnReset: 'リセット', btnSnapshot: 'スナップ', btnFile: 'ファイル',
       btnDelete: '削除', lblSceneParams: 'シーン設定', inspEmpty: '壁紙を選択してプレビューと設定を行います', inspNoParams: 'この壁紙には調整可能なパラメータがありません。',
@@ -572,7 +581,8 @@
     },
     ko: {
       navTitle: '탐색', navLibrary: '라이브러리', navCatalog: '배경 사이트', navClock: '시계 (HUD)',
-      navEditor: '씬 에디터', navPlaylists: '재생목록', navSettings: '설정',
+      navEditor: '씬 에디터', navPlaylists: '재생목록', navSettings: '설정', navUpdates: '새로운 기능',
+      updTabTitle: 'AuraWall 업데이트 내역', updTabSub: '모든 업데이트, 버그 수정 및 새로운 기능 기록.',
       peekBtn: '미리보기', peekHint: '깔끔한 미리보기 — 놓으면 UI로 복귀', hintPeek: '미리보기', hintCmd: '명령',
       importBtn: '+ 가져오기', btnApply: '배경화면 적용', btnReset: '초기화', btnSnapshot: '스냅샷', btnFile: '파일',
       btnDelete: '삭제', lblSceneParams: '씬 파라미터', inspEmpty: '라이브러리에서 배경화면을 선택해 설정하세요', inspNoParams: '이 배경화면에는 사용자 지정 옵션이 없습니다.',
@@ -846,7 +856,7 @@
       openCommandPalette();
       return;
     }
-    if (e.ctrlKey && e.key >= '1' && e.key <= '6') {
+    if (e.ctrlKey && e.key >= '1' && e.key <= '7') {
       e.preventDefault();
       var tabIdx = parseInt(e.key, 10) - 1;
       if (navButtons[tabIdx]) navButtons[tabIdx].click();
@@ -1545,7 +1555,10 @@
         previewUrls = data.previewUrls || {};
         if (data.version) {
           var vStr = String(data.version);
-          document.getElementById('appVersionBadge').textContent = /^beta-/i.test(vStr) ? ('BETA ' + vStr.slice(5)) : ('v' + vStr);
+          var dispVer = /^beta-/i.test(vStr) ? ('BETA ' + vStr.slice(5)) : ('v' + vStr);
+          document.getElementById('appVersionBadge').textContent = dispVer;
+          var updPill = document.getElementById('updatesCurrentBadge');
+          if (updPill) updPill.textContent = dispVer;
         }
         if (!selectedWpId && appState.Library && appState.Library.length > 0) {
           var firstActive = (appState.Settings && appState.Settings.MonitorWallpapers && appState.Settings.MonitorWallpapers['0']) || appState.Library[0].Id;
@@ -1628,7 +1641,7 @@
     var fpsMode = s.FpsLimit === 15 ? 'ECO · 15 FPS' : (s.FpsLimit === 30 ? 'BAL · 30 FPS' : (s.FpsLimit === 0 ? 'MAX · ∞ FPS' : 'ULTRA · ' + s.FpsLimit + ' FPS'));
     document.getElementById('hudFps').textContent = fpsMode;
     if (monitors.length > 0) {
-      document.getElementById('hudRes').textContent = monitors[0].width + '×' + monitors[0].height;
+      document.getElementById('hudRes').textContent = (monitors.length > 1 ? (monitors.length + ' MON · ') : '') + monitors[0].width + '×' + monitors[0].height;
     }
     document.getElementById('hudAudio').textContent = s.AudioReactiveEnabled ? 'WASAPI ON' : 'WASAPI OFF';
 
@@ -1662,6 +1675,7 @@
       monSel.appendChild(opt);
     });
     monSel.value = prevMon;
+    renderMonitorStrip();
 
     var cntEl = document.getElementById('navLibCount');
     if (cntEl) cntEl.textContent = String((appState.Library || []).length);
@@ -1728,6 +1742,42 @@
     if (document.getElementById('wthX')) document.getElementById('wthX').value = c.WeatherX !== undefined ? c.WeatherX : -1;
     if (document.getElementById('wthY')) document.getElementById('wthY').value = c.WeatherY !== undefined ? c.WeatherY : -1;
     updateClockPreviewDom(readClockForm());
+  }
+
+  function renderMonitorStrip() {
+    var strip = document.getElementById('monitorStrip');
+    if (!strip) return;
+    if (!monitors || monitors.length <= 1) {
+      strip.style.display = 'none';
+      return;
+    }
+    strip.style.display = 'flex';
+    strip.innerHTML = '';
+    var monSel = document.getElementById('monitorSelect');
+    var curVal = (monSel && monSel.value) || '-1';
+    var dict = getLangDict();
+
+    function makeCard(val, badge, title, sub, isPortrait) {
+      var btn = document.createElement('button');
+      btn.className = 'mon-card' + (String(curVal) === String(val) ? ' active' : '');
+      btn.innerHTML =
+        '<span class="mon-screen-ico' + (isPortrait ? ' portrait' : '') + '">' + escapeHtml(badge) + '</span>' +
+        '<span class="mon-meta"><span class="mon-meta-top">' + escapeHtml(title) + '</span>' +
+        '<span class="mon-meta-sub">' + escapeHtml(sub) + '</span></span>';
+      btn.addEventListener('click', function () {
+        if (monSel) monSel.value = String(val);
+        renderMonitorStrip();
+        renderGrid();
+      });
+      return btn;
+    }
+
+    strip.appendChild(makeCard('-1', monitors.length + '×', dict.allMonitors || 'All Monitors', monitors.length + ' displays', false));
+    monitors.forEach(function (m) {
+      var wp = (appState && appState.Library || []).find(function (x) { return x.Id === m.activeWpId; });
+      var title = 'M' + (m.index + 1) + (m.primary ? ' ★' : '') + ' · ' + m.width + '×' + m.height;
+      strip.appendChild(makeCard(String(m.index), 'M' + (m.index + 1), title, wp ? wp.Title : '—', !!m.portrait));
+    });
   }
 
   function renderCategories() {
@@ -2354,16 +2404,24 @@
   var btnCreateShortcuts = document.getElementById('btnCreateShortcuts');
   if (btnCreateShortcuts) btnCreateShortcuts.addEventListener('click', function () { send('createShortcuts'); });
 
-  // Changelog Modal
+  // Version Badge -> jump directly to "What's New" tab
   var verBadge = document.getElementById('appVersionBadge');
-  var clModal = document.getElementById('changelogModal');
-  var clClose = document.getElementById('btnCloseChangelog');
-  if (verBadge && clModal) {
-    verBadge.addEventListener('click', function () { clModal.style.display = 'flex'; });
-    clModal.addEventListener('click', function (e) { if (e.target === clModal) clModal.style.display = 'none'; });
+  if (verBadge) {
+    verBadge.addEventListener('click', function () {
+      var updNav = document.querySelector('.nav-item[data-tab="updates"]');
+      if (updNav) updNav.click();
+    });
   }
-  if (clClose && clModal) {
-    clClose.addEventListener('click', function () { clModal.style.display = 'none'; });
+  var btnUpdatesSmartSync = document.getElementById('btnUpdatesSmartSync');
+  if (btnUpdatesSmartSync) {
+    btnUpdatesSmartSync.addEventListener('click', function () {
+      showToast('Проверка обновлений AuraWall...');
+      send('smartUpdate');
+    });
+  }
+  var monSelectEl = document.getElementById('monitorSelect');
+  if (monSelectEl) {
+    monSelectEl.addEventListener('change', function () { renderMonitorStrip(); });
   }
 
   send('getState');

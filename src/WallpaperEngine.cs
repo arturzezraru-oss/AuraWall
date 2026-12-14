@@ -289,7 +289,11 @@ namespace AuraWall
                 _lastDisplayChangeUtc = DateTime.UtcNow;
                 if (Hosts.Count > 0 && Hosts[0] != null && !Hosts[0].IsDisposed)
                 {
-                    Hosts[0].BeginInvoke(new Action(delegate { SpawnMonitorHosts(); }));
+                    Hosts[0].BeginInvoke(new Action(delegate
+                    {
+                        SpawnMonitorHosts();
+                        if (OnStateChanged != null) OnStateChanged();
+                    }));
                 }
             }
             catch { }
@@ -404,7 +408,7 @@ namespace AuraWall
             _lastPaused.Clear();
             _lastMuted.Clear();
 
-            Screen[] screens = Screen.AllScreens;
+            Screen[] screens = Win32Desktop.GetOrderedScreens();
             for (int i = 0; i < screens.Length; i++)
             {
                 Screen scr = screens[i];

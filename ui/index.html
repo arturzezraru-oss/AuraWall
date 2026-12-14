@@ -176,6 +176,10 @@
             <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>
             <span data-i18n="navSettings">Настройки</span>
           </button>
+          <button class="nav-item" data-tab="updates">
+            <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg></span>
+            <span data-i18n="navUpdates">Что нового</span>
+          </button>
         </div>
 
         <div class="sidebar-footer">
@@ -191,6 +195,7 @@
       <main class="content">
         <!-- TAB: LIBRARY -->
         <section id="tab-library" class="tab-panel active">
+          <div class="monitor-strip glass-bar" id="monitorStrip" style="display:none;"></div>
           <div class="toolbar glass-bar">
             <input type="text" id="searchInput" class="search-box" placeholder="Поиск обоев, шейдеров, видео..." />
             <div class="filter-pills" id="categoryPills"></div>
@@ -922,6 +927,64 @@
             </div>
           </div>
         </section>
+
+        <!-- TAB: UPDATES / WHAT'S NEW -->
+        <section id="tab-updates" class="tab-panel">
+          <div class="card-panel glass-surface" style="max-width: 960px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:16px;">
+              <div>
+                <div class="panel-kicker">CHANGELOG · RELEASE HISTORY</div>
+                <h2 style="margin-bottom:4px;" data-i18n="updTabTitle">Что нового в AuraWall</h2>
+                <div style="font-size:12.5px; color:var(--text-secondary);" data-i18n="updTabSub">История всех обновлений, исправлений и новых функций приложения.</div>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <span class="upd-ver-pill" id="updatesCurrentBadge">BETA 0.2.0</span>
+                <button class="btn btn-primary" id="btnUpdatesSmartSync" data-i18n="btnCheckUpd">Проверить обновления</button>
+              </div>
+            </div>
+
+            <div class="updates-timeline">
+              <div class="upd-release-card is-latest">
+                <div class="upd-rel-head">
+                  <span class="upd-rel-ver">BETA 0.2.0</span>
+                  <span class="upd-tag tag-new">NEW</span>
+                  <span class="upd-tag tag-engine">MULTI-MONITOR</span>
+                </div>
+                <ul class="upd-rel-list">
+                  <li><b>Поддержка 3, 4 и более мониторов + Per-Monitor DPI V2:</b> точная 1:1 привязка обоев при любом расположении экранов (слева, сверху, вертикальные/портретные, 4K + FullHD с разным масштабом DPI) и авто-адаптация при подключении/отключении монитора.</li>
+                  <li><b>Визуальная панель мониторов в библиотеке:</b> наглядные карточки каждого подключённого экрана с ориентацией, разрешением и активными обоями — переключение целевого монитора в 1 клик.</li>
+                  <li><b>Новая вкладка «Что нового»:</b> полная история версий и изменений прямо в боковом меню приложения.</li>
+                </ul>
+              </div>
+
+              <div class="upd-release-card">
+                <div class="upd-rel-head">
+                  <span class="upd-rel-ver">BETA 0.1.0</span>
+                  <span class="upd-tag tag-ui">UI</span>
+                  <span class="upd-tag tag-fix">FIX</span>
+                </div>
+                <ul class="upd-rel-list">
+                  <li><b>Безрамочное стеклянное окно Windows 11:</b> полностью убрана стандартная полоска заголовка Windows, добавлены встроенные стеклянные кнопки (— □ ✕), свободное изменение размера за все 8 сторон/углов и нативная плавная GPU-анимация разворачивания DWM.</li>
+                  <li><b>Флагманская 3D-иконка:</b> новый логотип в стиле macOS/Apple Squircle (256→16px) на рабочем столе, в трее, в Пуске и в шапке приложения.</li>
+                  <li><b>Интерактивный виджет Now Playing:</b> кнопки переключения треков ⏮ ⏯ ⏭ прямо на рабочем столе, свободное перетаскивание мышью, настройка цветов, прямое пробуждение Spotify через WM_APPCOMMAND и сохранение виджета на паузе (PAUSED).</li>
+                  <li><b>Полная локализация на 10 языков:</b> 220+ ключей (Українська, Русский, English, Polski, Deutsch, Français, Español, Italiano, 日本語, 한국어) без пропусков.</li>
+                  <li><b>Исправлены эффекты курсора поверх видео/фото обоев:</b> ледяные искры, комета, водная рябь и ударные волны клика теперь работают на любых обоях с первого клика.</li>
+                </ul>
+              </div>
+
+              <div class="upd-release-card">
+                <div class="upd-rel-head">
+                  <span class="upd-rel-ver">EARLY ALPHA</span>
+                  <span class="upd-tag tag-engine">CORE</span>
+                </div>
+                <ul class="upd-rel-list">
+                  <li><b>28 встроенных WebGL / Canvas сцен:</b> включая флагманские шейдеры (Кротовая Нора, Биолюминесценция, AuraWall X Signature) с честным 60+ FPS delta-time и WASAPI аудио-реактивностью.</li>
+                  <li><b>Глобальный HUD-комбайн:</b> настраиваемые часы, живая погода (Open-Meteo), системный монитор CPU/RAM, ночное затемнение (Night Dimmer), Per-App правила под приложения, скринсейвер Idle Cinema и автообновления с GitHub.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       <!-- Right Glass Inspector -->
@@ -950,20 +1013,20 @@
               <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
               <span data-i18n="btnApply">Применить обои</span>
             </button>
-            <div style="display:flex; gap:8px; margin-top:8px;">
-              <button class="btn btn-ghost" id="btnResetParams" style="flex:1;" title="Reset">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">
+              <button class="btn btn-ghost" id="btnResetParams" title="Reset">
                 <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
                 <span data-i18n="btnReset">Сброс</span>
               </button>
-              <button class="btn btn-ghost" id="btnSnapshot" style="flex:1;" title="Snapshot">
+              <button class="btn btn-ghost" id="btnSnapshot" title="Snapshot">
                 <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 <span data-i18n="btnSnapshot">Снимок</span>
               </button>
-              <button class="btn btn-ghost" id="btnExportPkg" style="flex:1;" title=".aurawall">
+              <button class="btn btn-ghost" id="btnExportPkg" title=".aurawall">
                 <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
                 <span>.aurawall</span>
               </button>
-              <button class="btn btn-ghost" id="btnRevealFile" style="flex:1; display:none;" title="File">
+              <button class="btn btn-ghost" id="btnRevealFile" style="display:none;" title="File">
                 <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                 <span data-i18n="btnFile">Файл</span>
               </button>
