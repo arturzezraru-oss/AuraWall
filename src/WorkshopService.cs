@@ -50,12 +50,16 @@ namespace AuraWall
                 if (page < 1) page = 1;
 
                 List<Task<List<WorkshopItem>>> tasks = new List<Task<List<WorkshopItem>>>();
-                bool allowDH = (sf == "desktophut") || (sf == "all" && mq != "ultrawide");
-                bool allowMB = (sf == "motionbgs")  || (sf == "all" && (mq == "all" || mq == "4k" || mq == "720p" || mq == "eco"));
-                bool allowCV = (sf == "coverr")     || (sf == "all" && (mq == "all" || mq == "1080p" || mq == "eco"));
-                bool allowMK = (sf == "mixkit")     || (sf == "all" && (mq == "all" || mq == "720p" || mq == "eco"));
-                bool allowWH = (sf == "wallhaven")  || (sf == "all" && mq != "eco");
-                bool allowWC = (sf == "wallpaperscraft") || (sf == "all" && mq != "ultrawide" && mq != "eco");
+                bool isAll = (sf == "all");
+                bool isLive = (sf == "live");
+                bool isStatic = (sf == "static");
+
+                bool allowDH = (sf == "desktophut") || ((isAll || isLive) && (mq != "ultrawide" || isLive));
+                bool allowMB = (sf == "motionbgs")  || ((isAll || isLive) && (mq == "all" || mq == "4k" || mq == "720p" || mq == "eco" || (isLive && mq == "ultrawide")));
+                bool allowCV = (sf == "coverr")     || ((isAll || isLive) && (mq == "all" || mq == "1080p" || mq == "eco"));
+                bool allowMK = (sf == "mixkit")     || ((isAll || isLive) && (mq == "all" || mq == "720p" || mq == "eco"));
+                bool allowWH = (sf == "wallhaven")  || ((isAll || isStatic) && (mq != "eco" || isStatic));
+                bool allowWC = (sf == "wallpaperscraft") || ((isAll || isStatic) && mq != "ultrawide" && (mq != "eco" || isStatic));
 
                 if (allowDH) tasks.Add(Task.Run(delegate { return FetchDesktopHut(q, page, mq); }));
                 if (allowMB) tasks.Add(Task.Run(delegate { return FetchMotionBgs(q, page, mq); }));

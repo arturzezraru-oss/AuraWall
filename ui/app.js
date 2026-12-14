@@ -20,16 +20,16 @@
   };
 
   var I18N_CATS = {
-    uk: { 'Все': 'Усі', '★ Избранное': '★ Обране', 'Шейдеры': 'Шейдери', 'Аудио-реактивные': 'Аудіо-реактивні', 'Интерактивные': 'Інтерактивні', 'Виджеты': 'Віджети', 'Видео': 'Відео', 'Изображения': 'Зображення', 'Веб': 'Веб', 'Сцены': 'Сцени', 'Редактор': 'Редактор', 'Пользовательские': 'Користувацькі' },
-    ru: { 'Все': 'Все', '★ Избранное': '★ Избранное', 'Шейдеры': 'Шейдеры', 'Аудио-реактивные': 'Аудио-реактивные', 'Интерактивные': 'Интерактивные', 'Виджеты': 'Виджеты', 'Видео': 'Видео', 'Изображения': 'Изображения', 'Веб': 'Веб', 'Сцены': 'Сцены', 'Редактор': 'Редактор', 'Пользовательские': 'Пользовательские' },
-    en: { 'Все': 'All', '★ Избранное': '★ Favorites', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-Reactive', 'Интерактивные': 'Interactive', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Images', 'Веб': 'Web', 'Сцены': 'Scenes', 'Редактор': 'Editor', 'Пользовательские': 'Custom' },
-    pl: { 'Все': 'Wszystkie', '★ Избранное': '★ Ulubione', 'Шейдеры': 'Shadery', 'Аудио-реактивные': 'Audio-reaktywne', 'Интерактивные': 'Interaktywne', 'Виджеты': 'Widżety', 'Видео': 'Wideo', 'Изображения': 'Obrazy', 'Веб': 'Web', 'Сцены': 'Sceny', 'Редактор': 'Edytor', 'Пользовательские': 'Własne' },
-    de: { 'Все': 'Alle', '★ Избранное': '★ Favoriten', 'Шейдеры': 'Shader', 'Аудио-реактивные': 'Audio-Reaktiv', 'Интерактивные': 'Interaktiv', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Bilder', 'Веб': 'Web', 'Сцены': 'Szenen', 'Редактор': 'Editor', 'Пользовательские': 'Eigene' },
-    fr: { 'Все': 'Tous', '★ Избранное': '★ Favoris', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-réactif', 'Интерактивные': 'Interactif', 'Виджеты': 'Widgets', 'Видео': 'Vidéos', 'Изображения': 'Images', 'Веб': 'Web', 'Сцены': 'Scènes', 'Редактор': 'Éditeur', 'Пользовательские': 'Personnalisé' },
-    es: { 'Все': 'Todos', '★ Избранное': '★ Favoritos', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-reactivo', 'Интерактивные': 'Interactivo', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Imágenes', 'Веб': 'Web', 'Сцены': 'Escenas', 'Редактор': 'Editor', 'Пользовательские': 'Propio' },
-    it: { 'Все': 'Tutti', '★ Избранное': '★ Preferiti', 'Шейдеры': 'Shader', 'Аудио-реактивные': 'Audio-reattivo', 'Интерактивные': 'Interattivo', 'Виджеты': 'Widget', 'Видео': 'Video', 'Изображения': 'Immagini', 'Веб': 'Web', 'Сцены': 'Scene', 'Редактор': 'Editor', 'Пользовательские': 'Personali' },
-    ja: { 'Все': 'すべて', '★ Избранное': '★ お気に入り', 'Шейдеры': 'シェーダー', 'Аудио-реактивные': 'オーディオ連動', 'Интерактивные': 'インタラクティブ', 'Виджеты': 'ウィジェット', 'Видео': '動画', 'Изображения': '画像', 'Веб': 'Web', 'Сцены': 'シーン', 'Редактор': 'エディタ', 'Пользовательские': 'カスタム' },
-    ko: { 'Все': '전체', '★ Избранное': '★ 즐겨찾기', 'Шейдеры': '셰이더', 'Аудио-реактивные': '오디오 반응', 'Интерактивные': '인터랙티브', 'Виджеты': '위젯', 'Видео': '비디오', 'Изображения': '이미지', 'Веб': '웹', 'Сцены': '씬', 'Редактор': '에디터', 'Пользовательские': '사용자' }
+    uk: { 'Все': 'Усі', '★ Избранное': '★ Обране', 'Живые': 'Живі', 'Обычные': 'Звичайні', 'Шейдеры': 'Шейдери', 'Аудио-реактивные': 'Аудіо-реактивні', 'Интерактивные': 'Інтерактивні', 'Виджеты': 'Віджети', 'Видео': 'Відео', 'Изображения': 'Зображення', 'Веб': 'Веб', 'Сцены': 'Сцени', 'Редактор': 'Редактор', 'Пользовательские': 'Користувацькі' },
+    ru: { 'Все': 'Все', '★ Избранное': '★ Избранное', 'Живые': 'Живые', 'Обычные': 'Обычные', 'Шейдеры': 'Шейдеры', 'Аудио-реактивные': 'Аудио-реактивные', 'Интерактивные': 'Интерактивные', 'Виджеты': 'Виджеты', 'Видео': 'Видео', 'Изображения': 'Изображения', 'Веб': 'Веб', 'Сцены': 'Сцены', 'Редактор': 'Редактор', 'Пользовательские': 'Пользовательские' },
+    en: { 'Все': 'All', '★ Избранное': '★ Favorites', 'Живые': 'Live', 'Обычные': 'Static', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-Reactive', 'Интерактивные': 'Interactive', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Images', 'Веб': 'Web', 'Сцены': 'Scenes', 'Редактор': 'Editor', 'Пользовательские': 'Custom' },
+    pl: { 'Все': 'Wszystkie', '★ Избранное': '★ Ulubione', 'Живые': 'Żywe', 'Обычные': 'Zwykłe', 'Шейдеры': 'Shadery', 'Аудио-реактивные': 'Audio-reaktywne', 'Интерактивные': 'Interaktywne', 'Виджеты': 'Widżety', 'Видео': 'Wideo', 'Изображения': 'Obrazy', 'Веб': 'Web', 'Сцены': 'Sceny', 'Редактор': 'Edytor', 'Пользовательские': 'Własne' },
+    de: { 'Все': 'Alle', '★ Избранное': '★ Favoriten', 'Живые': 'Live', 'Обычные': 'Statisch', 'Шейдеры': 'Shader', 'Аудио-реактивные': 'Audio-Reaktiv', 'Интерактивные': 'Interaktiv', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Bilder', 'Веб': 'Web', 'Сцены': 'Szenen', 'Редактор': 'Editor', 'Пользовательские': 'Eigene' },
+    fr: { 'Все': 'Tous', '★ Избранное': '★ Favoris', 'Живые': 'Animés', 'Обычные': 'Statiques', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-réactif', 'Интерактивные': 'Interactif', 'Виджеты': 'Widgets', 'Видео': 'Vidéos', 'Изображения': 'Images', 'Веб': 'Web', 'Сцены': 'Scènes', 'Редактор': 'Éditeur', 'Пользовательские': 'Personnalisé' },
+    es: { 'Все': 'Todos', '★ Избранное': '★ Favoritos', 'Живые': 'Animados', 'Обычные': 'Estáticos', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-reactivo', 'Интерактивные': 'Interactivo', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Imágenes', 'Веб': 'Web', 'Сцены': 'Escenas', 'Редактор': 'Editor', 'Пользовательские': 'Propio' },
+    it: { 'Все': 'Tutti', '★ Избранное': '★ Preferiti', 'Живые': 'Animati', 'Обычные': 'Statici', 'Шейдеры': 'Shader', 'Аудио-реактивные': 'Audio-reattivo', 'Интерактивные': 'Interattivo', 'Виджеты': 'Widget', 'Видео': 'Video', 'Изображения': 'Immagini', 'Веб': 'Web', 'Сцены': 'Scene', 'Редактор': 'Editor', 'Пользовательские': 'Personali' },
+    ja: { 'Все': 'すべて', '★ Избранное': '★ お気に入り', 'Живые': 'ライブ', 'Обычные': '静止画', 'Шейдеры': 'シェーダー', 'Аудио-реактивные': 'オーディオ連動', 'Интерактивные': 'インタラクティブ', 'Виджеты': 'ウィジェット', 'Видео': '動画', 'Изображения': '画像', 'Веб': 'Web', 'Сцены': 'シーン', 'Редактор': 'エディタ', 'Пользовательские': 'カスタム' },
+    ko: { 'Все': '전체', '★ Избранное': '★ 즐겨찾기', 'Живые': '라이브', 'Обычные': '일반', 'Шейдеры': '셰이더', 'Аудио-реактивные': '오디오 반응', 'Интерактивные': '인터랙티브', 'Виджеты': '위젯', 'Видео': '비디오', 'Изображения': '이미지', 'Веб': '웹', 'Сцены': '씬', 'Редактор': '에디터', 'Пользовательские': '사용자' }
   };
 
   function translateCategory(cat) {
@@ -64,7 +64,7 @@
       lblUpdateSource: 'Папка проєкту (для локального оновлення)', lblUpdateUrl: 'URL маніфесту (update.json або GitHub Releases)',
       btnCheckUpd: 'Перевірити оновлення', btnLocalUpd: 'Оновити та перезапустити (1 клік)', btnRemoteUpd: 'Завантажити та встановити',
       catTitle: 'Встановлення шпалер із сайтів в 1 клік', catDesc: 'Відкрийте будь-який сайт у вбудованому браузері AuraWall і натисніть Download — файл автоматично встановиться на робочий стіл.', catOpenBtn: 'Відкрити сайт',
-      wsSearchPh: 'Пошук живих шпалер по всіх сайтах (anime, cyberpunk, space, cars)...', wsSearchBtn: 'Пошук', wsAllSites: 'Усі сайти', wsDownloadBtn: 'Завантажити', wsDownloading: 'Завантаження', wsInstalled: 'Встановлено', wsEmpty: 'Нічого не знайдено — спробуйте інший запит англійською (anime, space, neon).', wsQualAll: 'Якість: Авто (Макс)', wsQualEco: 'Eco / Lite (швидше)',
+      wsSearchPh: 'Пошук живих шпалер по всіх сайтах (anime, cyberpunk, space, cars)...', wsSearchBtn: 'Пошук', wsAllSites: 'Усі сайти', wsTypeLive: 'Живі шпалери (Відео)', wsTypeStatic: 'Звичайні шпалери (Фото)', wsTypeAll: 'Усі разом', wsDownloadBtn: 'Завантажити', wsDownloading: 'Завантаження', wsInstalled: 'Встановлено', wsEmpty: 'Нічого не знайдено — спробуйте інший запит англійською (anime, space, neon).', wsQualAll: 'Якість: Авто (Макс)', wsQualEco: 'Eco / Lite (швидше)',
       clkTitle: 'Налаштування годинника поверх будь-яких шпалер', clkEnable: 'Увімкнути годинник поверх активних шпалер (відео, шейдери, фото)',
       clkStyleLbl: 'Стиль оформлення', clkStyleGlass: 'Скляна картка (Glass HUD)', clkStyleNeon: 'Неоновий кіберпанк', clkStyleMin: 'Мінімалізм (без рамки)', clkStylePoster: 'Великий постер (жирний)',
       clkFontLbl: 'Шрифт', clkPosLbl: 'Позиція на екрані', posCenter: 'По центру', posTopCenter: 'Зверху по центру', posBotCenter: 'Знизу по центру', posBotLeft: 'Знизу зліва', posBotRight: 'Знизу справа', posTopLeft: 'Зверху зліва', posTopRight: 'Зверху справа',
@@ -125,7 +125,7 @@
       lblUpdateSource: 'Папка проекта (для локального обновления)', lblUpdateUrl: 'URL манифеста (update.json или GitHub Releases)',
       btnCheckUpd: 'Проверить обновления', btnLocalUpd: 'Обновить и перезапустить (1 клик)', btnRemoteUpd: 'Скачать и установить',
       catTitle: 'Установка обоев с сайтов в 1 клик', catDesc: 'Откройте любой сайт во встроенном браузере AuraWall и нажмите Download — файл автоматически установится на рабочий стол.', catOpenBtn: 'Открыть сайт',
-      wsSearchPh: 'Поиск живых обоев по всем сайтам (anime, cyberpunk, space, cars)...', wsSearchBtn: 'Поиск', wsAllSites: 'Все сайты', wsDownloadBtn: 'Скачать', wsDownloading: 'Скачивание', wsInstalled: 'Установлено', wsEmpty: 'Ничего не найдено — попробуйте другой запрос на английском (anime, space, neon).', wsQualAll: 'Качество: Авто (Макс)', wsQualEco: 'Eco / Lite (быстрее)',
+      wsSearchPh: 'Поиск живых обоев по всем сайтам (anime, cyberpunk, space, cars)...', wsSearchBtn: 'Поиск', wsAllSites: 'Все сайты', wsTypeLive: 'Живые обои (Видео)', wsTypeStatic: 'Обычные обои (Фото)', wsTypeAll: 'Все вместе', wsDownloadBtn: 'Скачать', wsDownloading: 'Скачивание', wsInstalled: 'Установлено', wsEmpty: 'Ничего не найдено — попробуйте другой запрос на английском (anime, space, neon).', wsQualAll: 'Качество: Авто (Макс)', wsQualEco: 'Eco / Lite (быстрее)',
       clkTitle: 'Настройка часов поверх любых обоев', clkEnable: 'Включить часы поверх активных обоев (видео, шейдеры, фото)',
       clkStyleLbl: 'Стиль оформления', clkStyleGlass: 'Стеклянная карточка (Glass HUD)', clkStyleNeon: 'Неоновый киберпанк', clkStyleMin: 'Минимализм (без рамки)', clkStylePoster: 'Крупный постер (жирный)',
       clkFontLbl: 'Шрифт', clkPosLbl: 'Позиция на экране', posCenter: 'По центру', posTopCenter: 'Сверху по центру', posBotCenter: 'Снизу по центру', posBotLeft: 'Снизу слева', posBotRight: 'Снизу справа', posTopLeft: 'Сверху слева', posTopRight: 'Сверху справа',
@@ -186,7 +186,7 @@
       lblUpdateSource: 'Project folder (1-click local update)', lblUpdateUrl: 'Manifest URL (update.json or GitHub Releases)',
       btnCheckUpd: 'Check Updates', btnLocalUpd: 'Update & Restart (1 click)', btnRemoteUpd: 'Download & Install',
       catTitle: 'Install Wallpapers from Websites in 1 Click', catDesc: 'Open any site in AuraWall browser and click Download — the file auto-installs onto your desktop.', catOpenBtn: 'Open Site',
-      wsSearchPh: 'Search live wallpapers across all sites (anime, cyberpunk, space, cars)...', wsSearchBtn: 'Search', wsAllSites: 'All Sites', wsDownloadBtn: 'Download', wsDownloading: 'Downloading', wsInstalled: 'Installed', wsEmpty: 'No wallpapers found — try another keyword (anime, space, neon).', wsQualAll: 'Quality: Auto (Max)', wsQualEco: 'Eco / Lite (Faster)',
+      wsSearchPh: 'Search live wallpapers across all sites (anime, cyberpunk, space, cars)...', wsSearchBtn: 'Search', wsAllSites: 'All Sites', wsTypeLive: 'Live Wallpapers (Video)', wsTypeStatic: 'Static Wallpapers (Photo)', wsTypeAll: 'All Together', wsDownloadBtn: 'Download', wsDownloading: 'Downloading', wsInstalled: 'Installed', wsEmpty: 'No wallpapers found — try another keyword (anime, space, neon).', wsQualAll: 'Quality: Auto (Max)', wsQualEco: 'Eco / Lite (Faster)',
       clkTitle: 'Global Clock Overlay Studio', clkEnable: 'Enable clock overlay on top of any wallpaper',
       clkStyleLbl: 'Visual Style', clkStyleGlass: 'Glass Card (Glass HUD)', clkStyleNeon: 'Neon Cyberpunk', clkStyleMin: 'Minimal (frameless)', clkStylePoster: 'Bold Poster',
       clkFontLbl: 'Font', clkPosLbl: 'Screen Position', posCenter: 'Center', posTopCenter: 'Top Center', posBotCenter: 'Bottom Center', posBotLeft: 'Bottom Left', posBotRight: 'Bottom Right', posTopLeft: 'Top Left', posTopRight: 'Top Right',
@@ -247,7 +247,7 @@
       lblUpdateSource: 'Folder projektu', lblUpdateUrl: 'URL manifestu',
       btnCheckUpd: 'Sprawdź aktualizacje', btnLocalUpd: 'Zaktualizuj i uruchom ponownie', btnRemoteUpd: 'Pobierz i zainstaluj',
       catTitle: 'Instalacja tapet ze stron w 1 kliknięciu', catDesc: 'Otwórz dowolną stronę w przeglądarce AuraWall i kliknij Download.', catOpenBtn: 'Otwórz stronę',
-      wsSearchPh: 'Szukaj żywych tapet na wszystkich stronach (anime, cyberpunk, space)...', wsSearchBtn: 'Szukaj', wsAllSites: 'Wszystkie', wsDownloadBtn: 'Pobierz', wsDownloading: 'Pobieranie', wsInstalled: 'Zainstalowano', wsEmpty: 'Nic nie znaleziono — spróbuj innego hasła (anime, space, neon).', wsQualAll: 'Jakość: Auto (Maks)', wsQualEco: 'Eco / Lite (szybciej)',
+      wsSearchPh: 'Szukaj żywych tapet na wszystkich stronach (anime, cyberpunk, space)...', wsSearchBtn: 'Szukaj', wsAllSites: 'Wszystkie', wsTypeLive: 'Żywe tapety (Wideo)', wsTypeStatic: 'Zwykłe tapety (Zdjęcia)', wsTypeAll: 'Wszystkie razem', wsDownloadBtn: 'Pobierz', wsDownloading: 'Pobieranie', wsInstalled: 'Zainstalowano', wsEmpty: 'Nic nie znaleziono — spróbuj innego hasła (anime, space, neon).', wsQualAll: 'Jakość: Auto (Maks)', wsQualEco: 'Eco / Lite (szybciej)',
       clkTitle: 'Ustawienia zegara na tapecie', clkEnable: 'Włącz zegar na wszystkich tapetach',
       clkStyleLbl: 'Styl', clkStyleGlass: 'Szklana karta (Glass HUD)', clkStyleNeon: 'Neonowy cyberpunk', clkStyleMin: 'Minimalizm (bez ramki)', clkStylePoster: 'Duży plakat',
       clkFontLbl: 'Czcionka', clkPosLbl: 'Pozycja na ekranie', posCenter: 'Środek', posTopCenter: 'Góra środek', posBotCenter: 'Dół środek', posBotLeft: 'Dół lewo', posBotRight: 'Dół prawo', posTopLeft: 'Góra lewo', posTopRight: 'Góra prawo',
@@ -308,7 +308,7 @@
       lblUpdateSource: 'Projektordner', lblUpdateUrl: 'Manifest-URL',
       btnCheckUpd: 'Nach Updates suchen', btnLocalUpd: 'Aktualisieren & Neustarten', btnRemoteUpd: 'Herunterladen',
       catTitle: 'Wallpaper direkt von Websites installieren', catDesc: 'Öffne eine Seite im AuraWall-Browser und klicke auf Download.', catOpenBtn: 'Seite öffnen',
-      wsSearchPh: 'Live-Wallpaper auf allen Seiten suchen (anime, cyberpunk, space)...', wsSearchBtn: 'Suchen', wsAllSites: 'Alle Seiten', wsDownloadBtn: 'Laden', wsDownloading: 'Lädt', wsInstalled: 'Installiert', wsEmpty: 'Keine Treffer — probiere ein anderes Stichwort (anime, space, neon).', wsQualAll: 'Qualität: Auto (Max)', wsQualEco: 'Eco / Lite (schneller)',
+      wsSearchPh: 'Live-Wallpaper auf allen Seiten suchen (anime, cyberpunk, space)...', wsSearchBtn: 'Suchen', wsAllSites: 'Alle Seiten', wsTypeLive: 'Live-Wallpaper (Video)', wsTypeStatic: 'Statische Wallpaper (Foto)', wsTypeAll: 'Alle zusammen', wsDownloadBtn: 'Laden', wsDownloading: 'Lädt', wsInstalled: 'Installiert', wsEmpty: 'Keine Treffer — probiere ein anderes Stichwort (anime, space, neon).', wsQualAll: 'Qualität: Auto (Max)', wsQualEco: 'Eco / Lite (schneller)',
       clkTitle: 'Uhr-Overlay Studio', clkEnable: 'Uhr über jedem Wallpaper anzeigen',
       clkStyleLbl: 'Stil', clkStyleGlass: 'Glaskarte (Glass HUD)', clkStyleNeon: 'Neon-Cyberpunk', clkStyleMin: 'Minimal (rahmenlos)', clkStylePoster: 'Großes Poster',
       clkFontLbl: 'Schriftart', clkPosLbl: 'Position', posCenter: 'Mitte', posTopCenter: 'Oben Mitte', posBotCenter: 'Unten Mitte', posBotLeft: 'Unten Links', posBotRight: 'Unten Rechts', posTopLeft: 'Oben Links', posTopRight: 'Oben Rechts',
@@ -369,7 +369,7 @@
       lblUpdateSource: 'Dossier projet', lblUpdateUrl: 'URL du manifeste',
       btnCheckUpd: 'Vérifier', btnLocalUpd: 'Mettre à jour & Redémarrer', btnRemoteUpd: 'Télécharger',
       catTitle: 'Installer des fonds depuis le web', catDesc: 'Ouvrez un site dans AuraWall et cliquez sur Download.', catOpenBtn: 'Ouvrir',
-      wsSearchPh: 'Rechercher des fonds animés sur tous les sites (anime, space, cars)...', wsSearchBtn: 'Rechercher', wsAllSites: 'Tous les sites', wsDownloadBtn: 'Télécharger', wsDownloading: 'Téléchargement', wsInstalled: 'Installé', wsEmpty: 'Aucun résultat — essayez un autre mot-clé (anime, space, neon).', wsQualAll: 'Qualité : Auto (Max)', wsQualEco: 'Éco / Lite (rapide)',
+      wsSearchPh: 'Rechercher des fonds animés sur tous les sites (anime, space, cars)...', wsSearchBtn: 'Rechercher', wsAllSites: 'Tous les sites', wsTypeLive: 'Fonds animés (Vidéo)', wsTypeStatic: 'Fonds statiques (Photo)', wsTypeAll: 'Tous ensemble', wsDownloadBtn: 'Télécharger', wsDownloading: 'Téléchargement', wsInstalled: 'Installé', wsEmpty: 'Aucun résultat — essayez un autre mot-clé (anime, space, neon).', wsQualAll: 'Qualité : Auto (Max)', wsQualEco: 'Éco / Lite (rapide)',
       clkTitle: 'Studio Horloge', clkEnable: 'Afficher l’horloge sur tous les fonds',
       clkStyleLbl: 'Style', clkStyleGlass: 'Carte verre (Glass HUD)', clkStyleNeon: 'Néon cyberpunk', clkStyleMin: 'Minimal (sans cadre)', clkStylePoster: 'Affiche grasse',
       clkFontLbl: 'Police', clkPosLbl: 'Position', posCenter: 'Centre', posTopCenter: 'Haut centre', posBotCenter: 'Bas centre', posBotLeft: 'Bas gauche', posBotRight: 'Bas droite', posTopLeft: 'Haut gauche', posTopRight: 'Haut droite',
@@ -430,7 +430,7 @@
       lblUpdateSource: 'Carpeta del proyecto', lblUpdateUrl: 'URL de manifiesto',
       btnCheckUpd: 'Buscar actualizaciones', btnLocalUpd: 'Actualizar y reiniciar', btnRemoteUpd: 'Descargar',
       catTitle: 'Instalar fondos desde sitios web', catDesc: 'Abre cualquier sitio en AuraWall y pulsa Download.', catOpenBtn: 'Abrir sitio',
-      wsSearchPh: 'Buscar fondos animados en todos los sitios (anime, cyberpunk, space)...', wsSearchBtn: 'Buscar', wsAllSites: 'Todos', wsDownloadBtn: 'Descargar', wsDownloading: 'Descargando', wsInstalled: 'Instalado', wsEmpty: 'Sin resultados — prueba otra palabra clave (anime, space, neon).', wsQualAll: 'Calidad: Auto (Máx)', wsQualEco: 'Eco / Lite (rápido)',
+      wsSearchPh: 'Buscar fondos animados en todos los sitios (anime, cyberpunk, space)...', wsSearchBtn: 'Buscar', wsAllSites: 'Todos', wsTypeLive: 'Fondos animados (Video)', wsTypeStatic: 'Fondos estáticos (Foto)', wsTypeAll: 'Todos juntos', wsDownloadBtn: 'Descargar', wsDownloading: 'Descargando', wsInstalled: 'Instalado', wsEmpty: 'Sin resultados — prueba otra palabra clave (anime, space, neon).', wsQualAll: 'Calidad: Auto (Máx)', wsQualEco: 'Eco / Lite (rápido)',
       clkTitle: 'Estudio de Reloj', clkEnable: 'Activar reloj sobre cualquier fondo',
       clkStyleLbl: 'Estilo', clkStyleGlass: 'Tarjeta de cristal (Glass HUD)', clkStyleNeon: 'Neón cyberpunk', clkStyleMin: 'Minimalista (sin marco)', clkStylePoster: 'Póster grande',
       clkFontLbl: 'Fuente', clkPosLbl: 'Posición', posCenter: 'Centro', posTopCenter: 'Arriba centro', posBotCenter: 'Abajo centro', posBotLeft: 'Abajo izquierda', posBotRight: 'Abajo derecha', posTopLeft: 'Arriba izquierda', posTopRight: 'Arriba derecha',
@@ -491,7 +491,7 @@
       lblUpdateSource: 'Cartella progetto', lblUpdateUrl: 'URL manifest',
       btnCheckUpd: 'Controlla aggiornamenti', btnLocalUpd: 'Aggiorna e riavvia', btnRemoteUpd: 'Scarica',
       catTitle: 'Installa sfondi da siti web', catDesc: 'Apri qualsiasi sito nel browser AuraWall e clicca Download.', catOpenBtn: 'Apri sito',
-      wsSearchPh: 'Cerca sfondi animati su tutti i siti (anime, cyberpunk, space)...', wsSearchBtn: 'Cerca', wsAllSites: 'Tutti i siti', wsDownloadBtn: 'Scarica', wsDownloading: 'Scaricamento', wsInstalled: 'Installato', wsEmpty: 'Nessun risultato — prova un’altra parola chiave (anime, space, neon).', wsQualAll: 'Qualità: Auto (Max)', wsQualEco: 'Eco / Lite (veloce)',
+      wsSearchPh: 'Cerca sfondi animati su tutti i siti (anime, cyberpunk, space)...', wsSearchBtn: 'Cerca', wsAllSites: 'Tutti i siti', wsTypeLive: 'Sfondi animati (Video)', wsTypeStatic: 'Sfondi statici (Foto)', wsTypeAll: 'Tutti insieme', wsDownloadBtn: 'Scarica', wsDownloading: 'Scaricamento', wsInstalled: 'Installato', wsEmpty: 'Nessun risultato — prova un’altra parola chiave (anime, space, neon).', wsQualAll: 'Qualità: Auto (Max)', wsQualEco: 'Eco / Lite (veloce)',
       clkTitle: 'Studio Orologio', clkEnable: 'Mostra orologio su qualsiasi sfondo',
       clkStyleLbl: 'Stile', clkStyleGlass: 'Scheda vetro (Glass HUD)', clkStyleNeon: 'Neon cyberpunk', clkStyleMin: 'Minimal (senza cornice)', clkStylePoster: 'Poster grande',
       clkFontLbl: 'Carattere', clkPosLbl: 'Posizione', posCenter: 'Centro', posTopCenter: 'In alto centro', posBotCenter: 'In basso centro', posBotLeft: 'In basso sinistra', posBotRight: 'In basso destra', posTopLeft: 'In alto sinistra', posTopRight: 'In alto destra',
@@ -552,7 +552,7 @@
       lblUpdateSource: 'プロジェクトフォルダ', lblUpdateUrl: 'マニフェストURL',
       btnCheckUpd: '更新を確認', btnLocalUpd: '1クリック更新＆再起動', btnRemoteUpd: 'ダウンロード',
       catTitle: 'Webサイトから壁紙を1クリック導入', catDesc: '内蔵ブラウザでDownloadを押すだけで自動適用されます。', catOpenBtn: 'サイトを開く',
-      wsSearchPh: '全サイトからライブ壁紙を検索 (anime, cyberpunk, space, cars)...', wsSearchBtn: '検索', wsAllSites: '全サイト', wsDownloadBtn: 'ダウンロード', wsDownloading: 'ダウンロード中', wsInstalled: '適用済み', wsEmpty: '見つかりませんでした。別のキーワードを試してください。', wsQualAll: '画質: 自動 (最高)', wsQualEco: 'Eco / Lite (軽量)',
+      wsSearchPh: '全サイトからライブ壁紙を検索 (anime, cyberpunk, space, cars)...', wsSearchBtn: '検索', wsAllSites: '全サイト', wsTypeLive: 'ライブ壁紙 (動画)', wsTypeStatic: '通常壁紙 (静止画)', wsTypeAll: 'すべて表示', wsDownloadBtn: 'ダウンロード', wsDownloading: 'ダウンロード中', wsInstalled: '適用済み', wsEmpty: '見つかりませんでした。別のキーワードを試してください。', wsQualAll: '画質: 自動 (最高)', wsQualEco: 'Eco / Lite (軽量)',
       clkTitle: '時計オーバーレイ設定', clkEnable: 'すべての壁紙の上に時計を表示',
       clkStyleLbl: 'スタイル', clkStyleGlass: 'グラスカード (Glass HUD)', clkStyleNeon: 'ネオンサイバー', clkStyleMin: 'ミニマル (枠なし)', clkStylePoster: 'ボールドポスター',
       clkFontLbl: 'フォント', clkPosLbl: '表示位置', posCenter: '中央', posTopCenter: '上中央', posBotCenter: '下中央', posBotLeft: '左下', posBotRight: '右下', posTopLeft: '左上', posTopRight: '右上',
@@ -613,7 +613,7 @@
       lblUpdateSource: '프로젝트 폴더', lblUpdateUrl: '매니페스트 URL',
       btnCheckUpd: '업데이트 확인', btnLocalUpd: '원클릭 업데이트 및 재시작', btnRemoteUpd: '다운로드',
       catTitle: '웹사이트에서 배경화면 원클릭 설치', catDesc: '내장 브라우저에서 Download를 클릭하면 자동 적용됩니다.', catOpenBtn: '사이트 열기',
-      wsSearchPh: '모든 사이트에서 라이브 배경화면 검색 (anime, cyberpunk, space)...', wsSearchBtn: '검색', wsAllSites: '모든 사이트', wsDownloadBtn: '다운로드', wsDownloading: '다운로드 중', wsInstalled: '설치됨', wsEmpty: '결과가 없습니다. 다른 키워드(anime, space, neon)를 입력해 보세요.', wsQualAll: '화질: 자동 (최고)', wsQualEco: 'Eco / Lite (빠름)',
+      wsSearchPh: '모든 사이트에서 라이브 배경화면 검색 (anime, cyberpunk, space)...', wsSearchBtn: '검색', wsAllSites: '모든 사이트', wsTypeLive: '라이브 배경화면 (비디오)', wsTypeStatic: '일반 배경화면 (사진)', wsTypeAll: '모두 보기', wsDownloadBtn: '다운로드', wsDownloading: '다운로드 중', wsInstalled: '설치됨', wsEmpty: '결과가 없습니다. 다른 키워드(anime, space, neon)를 입력해 보세요.', wsQualAll: '화질: 자동 (최고)', wsQualEco: 'Eco / Lite (빠름)',
       clkTitle: '시계 오버레이 스튜디오', clkEnable: '모든 배경화면 위에 시계 표시',
       clkStyleLbl: '스타일', clkStyleGlass: '글래스 카드 (Glass HUD)', clkStyleNeon: '네온 사이버펑크', clkStyleMin: '미니멀 (테두리 없음)', clkStylePoster: '대형 포스터',
       clkFontLbl: '글꼴', clkPosLbl: '화면 위치', posCenter: '중앙', posTopCenter: '상단 중앙', posBotCenter: '하단 중앙', posBotLeft: '좌측 하단', posBotRight: '우측 하단', posTopLeft: '좌측 상단', posTopRight: '우측 상단',
@@ -703,10 +703,10 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Точне сортування та фільтр за роздільною здатністю на всіх 6 сайтах:', 'при виборі 4K, Ultrawide 21:9, 2K, 1080p, 720p або Eco показуються лише ті сайти та шпалери, що реально підтримують цю роздільну здатність, а потрібна якість одразу обрана в картці.'],
-        ['Оновлене сортування в бібліотеці (7 режимів):', 'Завантажені спочатку, ★ Обрані, А→Я, Я→А (з урахуванням мови інтерфейсу), За категорією та За розміром файлу із запамʼятовуванням вибору.'],
-        ['Єдиний вбудований магазин (6 сайтів) + 100% локалізація на 10 мов:', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft, верхня і нижня листалка сторінок та повний переклад усіх 28 сцен і 110 параметрів.']
+      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Окремі розділи «Живі шпалери» та «Звичайні шпалери»:', 'у магазині зʼявився перемикач «Живі шпалери (Відео)» / «Звичайні шпалери (Фото)» / «Усі разом» із фільтрацією відповідних сайтів, а в бібліотеці — швидкі фільтри «Живі» та «Звичайні».'],
+        ['Точний фільтр за роздільною здатністю (4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco):', 'показуються лише сайти та шпалери, що реально підтримують обрану якість, із 7-режимним сортуванням у бібліотеці.'],
+        ['Єдиний магазин (6 сайтів) + 100% локалізація на 10 мов:', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft та повний переклад інтерфейсу, сцен і віджетів.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Підтримка 3, 4 і більше моніторів + Per-Monitor DPI V2:', 'точна 1:1 привʼязка шпалер при будь-якому розташуванні екранів (зліва, зверху, портретні, 4K + FullHD з різним DPI) та автоадаптація при підключенні монітора.'],
@@ -726,10 +726,10 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Точный фильтр и сортировка по разрешению на всех 6 сайтах:', 'при выборе 4K, Ultrawide 21:9, 2K, 1080p, 720p или Eco показываются только сайты и обои, реально поддерживающие выбранное разрешение, а нужное качество сразу выбрано на карточке.'],
-        ['Обновлённая сортировка в библиотеке (7 режимов):', 'Скачанные сначала, ★ Избранные, А→Я, Я→А (с учётом языка интерфейса), По категориям и По размеру файла с сохранением выбора.'],
-        ['Единый встроенный магазин (6 сайтов) + 100% локализация на 10 языков:', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft, верхняя и нижняя листалка страниц и полный перевод всех 28 сцен и 110 параметров.']
+      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Раздельные разделы «Живые обои» и «Обычные обои»:', 'в магазине добавлен переключатель «Живые обои (Видео)» / «Обычные обои (Фото)» / «Все вместе» с авто-фильтром нужных сайтов, а в библиотеке — быстрые вкладки «Живые» и «Обычные».'],
+        ['Точный фильтр по разрешению (4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco):', 'показываются только сайты и обои, реально поддерживающие выбранное качество, плюс 7 режимов сортировки в библиотеке.'],
+        ['Единый магазин (6 сайтов) + 100% локализация на 10 языков:', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft и полный перевод интерфейса, всех 28 сцен и 110 параметров.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Поддержка 3, 4 и более мониторов + Per-Monitor DPI V2:', 'точная 1:1 привязка обоев при любом расположении экранов (слева, сверху, вертикальные/портретные, 4K + FullHD с разным DPI) и авто-адаптация при подключении монитора.'],
@@ -749,10 +749,10 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Accurate Resolution Filtering Across All 6 Store Sites:', 'selecting 4K, Ultrawide 21:9, 2K, 1080p, 720p, or Eco now filters strictly to sites and wallpapers that truly support that resolution and preselects the matching quality on every card.'],
-        ['Upgraded 7-Mode Localized Library Sorting:', 'Downloaded First, ★ Favorites, A–Z, Z–A (locale-aware), By Category, and By File Size with persistent selection.'],
-        ['Unified Store (6 Live Sites) & 100% 10-Language Localization:', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft, top & bottom pagination, plus full translation of all 28 scenes and 110 parameters.']
+      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Dedicated "Live Wallpapers" & "Static Wallpapers" Sections:', 'new segmented switcher in the Store (Live Video / Static Photo / All Together) that filters sources automatically, plus quick "Live" and "Static" filter pills in the Library.'],
+        ['Accurate Resolution Filtering (4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco):', 'strictly matches capable sites and preselects the right quality on every card, paired with 7-mode localized Library sorting.'],
+        ['Unified Store (6 Live Sites) & 100% 10-Language Localization:', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft, plus full translation of all 28 scenes and 110 parameters.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitors & Per-Monitor DPI V2:', 'pixel-exact 1:1 desktop attachment for any monitor layout (left, top, portrait, mixed 4K + 1080p DPI) with automatic hotplug adaptation.'],
@@ -772,9 +772,9 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Dokładne filtrowanie rozdzielczości na wszystkich 6 stronach:', 'wybór 4K, Ultrawide 21:9, 2K, 1080p, 720p lub Eco pokazuje tylko dopasowane źródła i od razu wybiera właściwą jakość na kartach.'],
-        ['7 trybów sortowania biblioteki i paginacja sklepu:', 'Pobrane najpierw, ★ Ulubione, A–Z, Z–A, Kategorie i Rozmiar pliku, dolna/górna paginacja oraz pełne tłumaczenie 10 języków.']
+      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Oddzielne sekcje „Żywe tapety” i „Zwykłe tapety”:', 'przełącznik Wideo / Zdjęcia / Wszystkie w sklepie oraz szybkie filtry „Żywe” i „Zwykłe” w bibliotece.'],
+        ['Dokładny filtr rozdzielczości i 7 trybów sortowania:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco oraz pełne tłumaczenie na 10 języków.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Obsługa 3, 4+ monitorów + Per-Monitor DPI V2:', 'precyzyjne dopasowanie 1:1 dla dowolnego układu ekranów (po lewej, u góry, pionowych, 4K + FullHD) i automatyczna adaptacja.'],
@@ -792,9 +792,9 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Präziser Auflösungsfilter für alle 6 Store-Quellen:', '4K, Ultrawide 21:9, 2K, 1080p, 720p und Eco filtern strikt nach passenden Quellen und wählen die passende Qualität auf jeder Karte vor.'],
-        ['7-Modus-Sortierung in der Bibliothek & Store-Seitennavigation:', 'Geladene zuerst, ★ Favoriten, A–Z, Z–A, Kategorie und Dateigröße mit Speicherung sowie vollständige 10-Sprachen-Lokalisierung.']
+      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Getrennte Bereiche „Live-Wallpaper“ & „Statische Wallpaper“:', 'Umschalter für Video / Foto / Alle im Store inkl. automatischer Quellenfilterung sowie Schnellfilter „Live“ & „Statisch“ in der Bibliothek.'],
+        ['Präziser Auflösungsfilter & 7-Modus-Sortierung:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco und vollständige 10-Sprachen-Lokalisierung.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitore & Per-Monitor DPI V2:', 'pixelgenaue 1:1-Anpassung für jedes Monitor-Layout (links, oben, Hochformat, gemischte 4K + FullHD DPI) inkl. Hotplug-Erkennung.'],
@@ -812,9 +812,9 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Filtre de résolution précis sur les 6 sites de la boutique :', '4K, Ultrawide 21:9, 2K, 1080p, 720p et Éco filtrent strictement les sources compatibles et présélectionnent la bonne qualité sur chaque carte.'],
-        ['Tri de bibliothèque à 7 modes & pagination :', 'Téléchargés d’abord, ★ Favoris, A–Z, Z–A, Catégorie et Taille de fichier mémorisés, plus traduction 100% en 10 langues.']
+      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Sections séparées « Fonds animés » et « Fonds statiques » :', 'sélecteur Vidéo / Photo / Tous dans la boutique avec filtrage des sources, plus filtres « Animés » et « Statiques » dans la bibliothèque.'],
+        ['Filtre de résolution précis & tri à 7 modes :', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Éco et traduction 100% en 10 langues.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Support 3, 4+ écrans & Per-Monitor DPI V2 :', 'alignement 1:1 parfait pour toute configuration (gauche, haut, portrait, DPI mixte 4K + FullHD) et détection à chaud.'],
@@ -832,9 +832,9 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Filtro de resolución preciso en los 6 sitios de la tienda:', '4K, Ultrawide 21:9, 2K, 1080p, 720p y Eco filtran estrictamente las fuentes compatibles y preseleccionan la calidad exacta en cada tarjeta.'],
-        ['Ordenación de biblioteca en 7 modos y paginación:', 'Descargados primero, ★ Favoritos, A–Z, Z–A, Categoría y Tamaño con guardado automático y localización completa en 10 idiomas.']
+      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Secciones separadas «Fondos animados» y «Fondos estáticos»:', 'selector Video / Foto / Todos en la tienda con filtrado automático de fuentes, más filtros «Animados» y «Estáticos» en la biblioteca.'],
+        ['Filtro de resolución preciso y ordenación en 7 modos:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco y localización completa en 10 idiomas.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Soporte para 3, 4+ monitores y Per-Monitor DPI V2:', 'ajuste 1:1 exacto para cualquier disposición (izquierda, arriba, vertical, 4K + FullHD con distinto DPI) y detección automática.'],
@@ -852,9 +852,9 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Filtro risoluzione accurato su tutti i 6 siti dello store:', '4K, Ultrawide 21:9, 2K, 1080p, 720p ed Eco filtrano solo le fonti compatibili e preselezionano la qualità corretta su ogni scheda.'],
-        ['Ordinamento libreria a 7 modalità e paginazione:', 'Scaricati prima, ★ Preferiti, A–Z, Z–A, Categoria e Dimensione salvati automaticamente, con localizzazione completa in 10 lingue.']
+      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Sezioni separate «Sfondi animati» e «Sfondi statici»:', 'selettore Video / Foto / Tutti nello store con filtro fonti automatico e filtri rapidi «Animati» e «Statici» nella libreria.'],
+        ['Filtro risoluzione accurato e ordinamento a 7 modalità:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco e localizzazione completa in 10 lingue.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Supporto 3, 4+ monitor e Per-Monitor DPI V2:', 'adattamento 1:1 preciso per ogni configurazione (sinistra, sopra, verticale, 4K + FullHD con DPI misto) e hotplug automatico.'],
@@ -872,9 +872,9 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['全6サイト対応の正確な解像度フィルター:', '4K・Ultrawide 21:9・2K・1080p・720p・Eco選択時に対応サイトのみを表示し、各カードの画質を自動選択します。'],
-        ['7モードのライブラリ並び替え＆ページ送り:', 'ダウンロード済み優先・お気に入り・A→Z・Z→A・カテゴリ・サイズ順の保存に対応、10言語完全翻訳。']
+      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['「ライブ壁紙」と「通常壁紙」を完全分離:', 'ストア上部に動画・静止画・すべての切替バーを追加し対応サイトのみ表示、ライブラリにも「ライブ」「静止画」フィルターを搭載。'],
+        ['正確な解像度フィルター＆7モード並び替え:', '4K・Ultrawide 21:9・2K・1080p・720p・Ecoに対応し、10言語完全翻訳。']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3台・4台以上のマルチモニター＆Per-Monitor DPI V2対応:', '左右・上下・縦置き・4K＋FullHDの混在DPIでも1:1で正確に表示し、モニター着脱時も自動適応します。'],
@@ -892,9 +892,9 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.4.5', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['6개 스토어 사이트 정확한 해상도 필터:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco 선택 시 실제 지원 사이트만 표시하고 각 카드의 화질을 자동 선택합니다.'],
-        ['7가지 라이브러리 정렬 모드 및 페이지 이동:', '다운로드 우선, ★ 즐겨찾기, A–Z, Z–A, 카테고리, 크기순 저장 및 10개 언어 100% 번역.']
+      { ver: 'BETA 0.4.6', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['「라이브 배경화면」과 「일반 배경화면」 분리:', '스토어 상단에 비디오 / 사진 / 모두 보기 전환 바를 추가해 해당 사이트만 표시하며, 라이브러리에도 「라이브」「일반」 필터를 추가했습니다.'],
+        ['정확한 해상도 필터 및 7가지 정렬 모드:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, Eco 지원 및 10개 언어 100% 번역.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3~4대 이상 멀티 모니터 및 Per-Monitor DPI V2 지원:', '좌우/상하/세로/4K+FHD 혼합 DPI 환경에서도 1:1 정확히 표시되며 모니터 연결/해제 시 자동 적응합니다.'],
@@ -1221,7 +1221,8 @@
     showToast('Режим производительности: ' + label);
   });
 
-  // Unified Native Wallpaper Store (DesktopHut + MotionBGs + Mixkit + Wallhaven 4K)
+  // Unified Native Wallpaper Store (Live Video vs Static Photo + All 6 Sites)
+  var wsType = 'live';
   var wsSource = 'all';
   var wsQuery = '';
   var wsPage = 1;
@@ -1229,6 +1230,23 @@
   var wsLoadedOnce = false;
   var wsItemsCache = [];
   var wsInstalledSet = {};
+
+  function syncWsSourcePills() {
+    var activeVisible = false;
+    document.querySelectorAll('#wsSourcePills .filter-pill').forEach(function (p) {
+      var kind = p.getAttribute('data-kind') || 'all';
+      var show = (wsType === 'all') || (kind === 'all') || (kind === wsType);
+      p.style.display = show ? '' : 'none';
+      if (show && p.classList.contains('active')) activeVisible = true;
+    });
+    if (!activeVisible) {
+      wsSource = 'all';
+      document.querySelectorAll('#wsSourcePills .filter-pill').forEach(function (p) {
+        p.classList.toggle('active', p.getAttribute('data-src') === 'all');
+      });
+    }
+  }
+  syncWsSourcePills();
 
   function triggerWorkshopSearch(scrollTop) {
     wsLoadedOnce = true;
@@ -1244,7 +1262,8 @@
     if (grid) {
       grid.innerHTML = '<div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>';
     }
-    send('workshopSearch', { query: wsQuery, source: wsSource, page: wsPage, quality: wsQuality });
+    var effectiveSource = (wsSource === 'all') ? wsType : wsSource;
+    send('workshopSearch', { query: wsQuery, source: effectiveSource, page: wsPage, quality: wsQuality });
   }
 
   function renderWorkshopGrid(items) {
@@ -1358,6 +1377,20 @@
   });
   if (wsSearchInp) wsSearchInp.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { wsQuery = wsSearchInp.value.trim(); wsPage = 1; triggerWorkshopSearch(); }
+  });
+  document.querySelectorAll('#wsTypeTabs .ws-type-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#wsTypeTabs .ws-type-btn').forEach(function (x) { x.classList.remove('active'); });
+      b.classList.add('active');
+      wsType = b.getAttribute('data-type') || 'live';
+      wsSource = 'all';
+      document.querySelectorAll('#wsSourcePills .filter-pill').forEach(function (p) {
+        p.classList.toggle('active', p.getAttribute('data-src') === 'all');
+      });
+      syncWsSourcePills();
+      wsPage = 1;
+      triggerWorkshopSearch(true);
+    });
   });
   document.querySelectorAll('#wsSourcePills .filter-pill').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -2233,7 +2266,7 @@
   }
 
   function renderCategories() {
-    var cats = ['Все', '★ Избранное'];
+    var cats = ['Все', '★ Избранное', 'Живые', 'Обычные'];
     (appState.Library || []).forEach(function (w) {
       if (w.Category && cats.indexOf(w.Category) === -1) cats.push(w.Category);
     });
@@ -2313,7 +2346,9 @@
 
     items.forEach(function (w, idx) {
       if (activeCategory === '★ Избранное' && !w.IsFavorite) return;
-      if (activeCategory !== 'Все' && activeCategory !== '★ Избранное' && w.Category !== activeCategory) return;
+      if (activeCategory === 'Живые' && w.Type === 'image') return;
+      if (activeCategory === 'Обычные' && w.Type !== 'image') return;
+      if (activeCategory !== 'Все' && activeCategory !== '★ Избранное' && activeCategory !== 'Живые' && activeCategory !== 'Обычные' && w.Category !== activeCategory) return;
       var dispTitle = tPresetTitle(w);
       if (q && (w.Title || '').toLowerCase().indexOf(q) === -1 && dispTitle.toLowerCase().indexOf(q) === -1) return;
 

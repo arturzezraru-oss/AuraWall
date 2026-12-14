@@ -225,17 +225,31 @@
 
         <!-- TAB: UNIFIED WALLPAPER STORE (ALL SITES IN ONE PLACE) -->
         <section id="tab-catalog" class="tab-panel">
+          <div class="ws-type-bar glass-bar" id="wsTypeTabs">
+            <button class="ws-type-btn active" data-type="live">
+              <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span data-i18n="wsTypeLive">Живые обои (Видео)</span>
+            </button>
+            <button class="ws-type-btn" data-type="static">
+              <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span data-i18n="wsTypeStatic">Обычные обои (Фото)</span>
+            </button>
+            <button class="ws-type-btn" data-type="all">
+              <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              <span data-i18n="wsTypeAll">Все вместе</span>
+            </button>
+          </div>
           <div class="workshop-head glass-bar">
             <input type="text" id="wsSearchInput" class="search-box" style="flex:1; max-width:none;" data-i18n-ph="wsSearchPh" placeholder="Поиск живых обоев по всем сайтам (anime, cyberpunk, space, cars)..." />
             <button class="btn btn-primary" id="btnWsSearch" data-i18n="wsSearchBtn">Поиск</button>
             <div class="filter-pills" id="wsSourcePills">
-              <button class="filter-pill active" data-src="all" data-i18n="wsAllSites">Все сайты</button>
-              <button class="filter-pill" data-src="desktophut">DesktopHut</button>
-              <button class="filter-pill" data-src="motionbgs">MotionBGs</button>
-              <button class="filter-pill" data-src="coverr">Coverr 1080p</button>
-              <button class="filter-pill" data-src="mixkit">Mixkit</button>
-              <button class="filter-pill" data-src="wallhaven">Wallhaven 4K</button>
-              <button class="filter-pill" data-src="wallpaperscraft">WallpapersCraft</button>
+              <button class="filter-pill active" data-src="all" data-kind="all" data-i18n="wsAllSites">Все сайты</button>
+              <button class="filter-pill" data-src="desktophut" data-kind="live">DesktopHut</button>
+              <button class="filter-pill" data-src="motionbgs" data-kind="live">MotionBGs</button>
+              <button class="filter-pill" data-src="coverr" data-kind="live">Coverr 1080p</button>
+              <button class="filter-pill" data-src="mixkit" data-kind="live">Mixkit</button>
+              <button class="filter-pill" data-src="wallhaven" data-kind="static">Wallhaven 4K</button>
+              <button class="filter-pill" data-src="wallpaperscraft" data-kind="static">WallpapersCraft</button>
             </div>
           </div>
 
