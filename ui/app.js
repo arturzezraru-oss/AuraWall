@@ -703,9 +703,28 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
         ['Виправлено кнопки плеєра (⏮ ⏯ ⏭) та перетягування віджетів на робочому столі:', 'відновлено передачу відпускання миші (mouse-up) та наведення на віджети Now Playing і Погоди при ввімкненій оптимізації IPC.'],
-        ['Оптимізація 60+ FPS, Zero-Copy 4K-відео та виправлений 3D-паралакс:', 'апаратний DirectComposition Video Overlay, GPU-прапорці WebView2, прибрано важкий shadowBlur і переведено 3D-паралакс на плавний 60 FPS mouseTarget.']
+        ['Повна хронологія версій у «Що нового»:', 'відтепер кожна версія залишається в історії оновлень на всіх 10 мовах.']
+      ]},
+      { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Велика оптимізація 60+ FPS та Zero-Copy 4K-відео:', 'прибрано зайвий 5-етапний CSS-фільтр при стандартних налаштуваннях (апаратний DirectComposition Video Overlay), додано GPU-прапорці WebView2 (--enable-gpu-rasterization --enable-zero-copy) та прибрано важкий shadowBlur у Canvas2D-оверлеї.'],
+        ['Розумна економія CPU/IPC та оптимізований годинник:', 'аудіо й миша не шлються впусту, годинник оновлює лише текст без скидання backdrop-filter кожні 250 мс, фонове відео студії ставиться на паузу в магазині.'],
+        ['Виправлено 3D-паралакс на відео та фото шпалерах:', 'переведено на живий mouseTarget із плавним GPU-згладжуванням 60 FPS (perspective + rotateX/rotateY + translate3d) і 0% навантаження в простої.']
+      ]},
+      { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Розблоковано Wallhaven 4K / Ultrawide 21:9 (виправлено парсинг JSON):', 'стабільно віддає по 24 справжні 4K, Ultrawide 21:9, 2K та 1080p шпалери на кожній сторінці.'],
+        ['Повністю виправлено фільтри тем (+4 нові теми: Games, Abstract, Lo-Fi, Pixel Art):', 'DesktopHut та MotionBGs використовують справжні категорії й теги (/category/... та /tag:.../), у 2 рази більше шпалер на сторінці (до 60–80+).']
+      ]},
+      { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Окремі розділи «Живі шпалери» та «Звичайні шпалери»:', 'перемикач Відео / Фото / Усі разом у магазині та швидкі фільтри «Живі» / «Звичайні» в бібліотеці.'],
+        ['Справжні 4K/1080p MP4 із MotionBGs та точний фільтр роздільної здатності:', 'MotionBGs качає реальні 3840×2160 та 1920×1080 MP4 із перевіркою Content-Type, а 7-режимне сортування в бібліотеці запамʼятовує вибір.']
+      ]},
+      { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Єдиний вбудований магазин шпалер (6 живих сайтів в одному місці):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K та WallpapersCraft — живі відео-превʼю по наведенню, вибір якості на картках, верхня і нижня листалка сторінок та встановлення в 1 клік.']
+      ]},
+      { ver: 'BETA 0.3.1', tags: [['UI', 'tag-ui']], items: [
+        ['100% локалізація всього застосунку на 10 мов:', 'перекладено всі 28 вбудованих шпалер, усі 110 параметрів сцен, палітру команд Ctrl+K, погоду, дату годинника й авто-привітання прямо на робочому столі.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Підтримка 3, 4 і більше моніторів + Per-Monitor DPI V2:', 'точна 1:1 привʼязка шпалер при будь-якому розташуванні екранів (зліва, зверху, портретні, 4K + FullHD з різним DPI) та автоадаптація при підключенні монітора.'],
@@ -725,9 +744,28 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
         ['Исправлены кнопки плеера (⏮ ⏯ ⏭) и перетаскивание виджетов на рабочем столе:', 'восстановлена доставка отпускания мыши (mouse-up) и наведения на виджеты Now Playing и Погоды при включённой оптимизации IPC.'],
-        ['Оптимизация 60+ FPS, Zero-Copy 4K-видео и исправленный 3D-параллакс:', 'аппаратный DirectComposition Video Overlay, GPU-флаги WebView2, убран тяжёлый shadowBlur и переведён 3D-параллакс на плавный 60 FPS mouseTarget.']
+        ['Полная хронология версий в «Что нового»:', 'теперь каждая версия сохраняется в истории обновлений на всех 10 языках.']
+      ]},
+      { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Большая оптимизация 60+ FPS и аппаратный Zero-Copy рендер 4K-видео:', 'убран лишний 5-ступенчатый CSS-фильтр при стандартных настройках (аппаратный DirectComposition Video Overlay), включены GPU-флаги WebView2 (--enable-gpu-rasterization --enable-zero-copy) и убран тяжёлый shadowBlur в Canvas2D-оверлее.'],
+        ['Умная экономия CPU/IPC и оптимизированные часы:', 'аудио и мышь больше не шлются впустую, часы обновляют только текст без сброса backdrop-filter каждые 250 мс, фоновое видео студии ставится на паузу в магазине.'],
+        ['Исправлен 3D-параллакс на видео и фото обоях:', 'переведён на живой mouseTarget с плавным GPU-сглаживанием 60 FPS (perspective + rotateX/rotateY + translate3d) и 0% нагрузки в простое.']
+      ]},
+      { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Разблокирован Wallhaven 4K / Ultrawide 21:9 (исправлен парсинг JSON):', 'стабильно отдаёт по 24 настоящих 4K, Ultrawide 21:9, 2K и 1080p обоев на каждой странице.'],
+        ['Починены фильтры тем (+4 новые темы: Games, Abstract, Lo-Fi, Pixel Art):', 'DesktopHut и MotionBGs используют реальные категории и теги (/category/... и /tag:.../), в 2 раза больше обоев на странице (до 60–80+).']
+      ]},
+      { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Раздельные разделы «Живые обои» и «Обычные обои»:', 'переключатель Видео / Фото / Все вместе в магазине и быстрые фильтры «Живые» / «Обычные» в библиотеке.'],
+        ['Настоящие 4K/1080p MP4 с MotionBGs и точный фильтр разрешения:', 'MotionBGs скачивает реальные 3840×2160 и 1920×1080 MP4 с проверкой Content-Type, плюс 7 режимов сортировки в библиотеке.']
+      ]},
+      { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Единый встроенный магазин обоев (6 живых сайтов в одном месте):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K и WallpapersCraft — живые видео-превью по наведению, выбор качества на карточках, верхняя и нижняя листалка страниц и установка в 1 клик.']
+      ]},
+      { ver: 'BETA 0.3.1', tags: [['UI', 'tag-ui']], items: [
+        ['100% локализация всего приложения на 10 языков:', 'переведены все 28 встроенных обоев, все 110 параметров сцен, палитра команд Ctrl+K, погода, дата часов и авто-приветствие прямо на рабочем столе.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Поддержка 3, 4 и более мониторов + Per-Monitor DPI V2:', 'точная 1:1 привязка обоев при любом расположении экранов (слева, сверху, вертикальные/портретные, 4K + FullHD с разным DPI) и авто-адаптация при подключении монитора.'],
@@ -747,9 +785,28 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
-        ['Fixed Desktop Now Playing Controls (⏮ ⏯ ⏭) & Widget Dragging:', 'restored mouse-up delivery and hover tracking whenever Now Playing or Weather widgets are enabled under the new smart IPC gating.'],
-        ['60+ FPS Zero-Copy 4K Video Optimization & Fixed 3D Parallax:', 'hardware DirectComposition Video Overlay, WebView2 GPU rasterization flags, zero-shadowBlur Canvas2D overlay, and smooth 60 FPS mouseTarget 3D parallax.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+        ['Fixed Desktop Now Playing Controls (⏮ ⏯ ⏭) & Widget Dragging:', 'restored mouse-up delivery and hover tracking whenever Now Playing or Weather widgets are enabled under smart IPC gating.'],
+        ['Full Version History Preserved:', 'every release is now kept chronologically in the What\'s New timeline across all 10 languages.']
+      ]},
+      { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Major 60+ FPS & Zero-Copy 4K Video Optimization:', 'removed redundant CSS filter chain at default sliders to restore hardware DirectComposition Video Overlay (MPO), enabled WebView2 GPU rasterization & zero-copy flags, and eliminated expensive Canvas2D shadowBlur passes.'],
+        ['Smart IPC Gating & Zero-Reflow Clock:', 'skipped idle audio/mouse IPC broadcasts, separated clock text ticks from style/backdrop-filter updates, and paused studio ambient video while browsing the Store.'],
+        ['Fixed 3D Parallax on Video & Image Wallpapers:', 'switched mouse tracking to live mouseTarget with buttery 60 FPS GPU perspective + rotateX/rotateY smoothing that idles at 0% GPU when cursor stops.']
+      ]},
+      { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Unlocked Wallhaven 4K & Ultrawide 21:9 (Fixed JSON ArrayList Parsing):', 'reliably returns 24 genuine 4K, Ultrawide 21:9, 2K, and 1080p wallpapers per page.'],
+        ['Fixed Topic Filters (+4 New Topics: Games, Abstract, Lo-Fi, Pixel Art) & 2× More Results:', 'DesktopHut and MotionBGs route to real category/tag endpoints with up to 24 items per source.']
+      ]},
+      { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Dedicated Live Video & Static Photo Sections:', 'separate Video / Photo / All switcher in the Store and Live / Static pills in the Library.'],
+        ['True 4K/1080p Live MP4s from MotionBGs & Strict Resolution Filtering:', 'Content-Type verified video downloads (3840×2160 & 1920×1080 MP4) plus 7-mode localized Library sorting.']
+      ]},
+      { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Unified Native In-App Wallpaper Store (6 Live Sites):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K & WallpapersCraft with live hover video previews, per-card quality selectors, top & bottom pagination, and 1-click install.']
+      ]},
+      { ver: 'BETA 0.3.1', tags: [['UI', 'tag-ui']], items: [
+        ['100% 10-Language Localization:', 'translated all 28 built-in presets, all 110 scene parameters, Ctrl+K command palette, desktop weather, clock date, and desktop greeting.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitors & Per-Monitor DPI V2:', 'pixel-exact 1:1 desktop attachment for any monitor layout (left, top, portrait, mixed 4K + 1080p DPI) with automatic hotplug adaptation.'],
@@ -769,9 +826,20 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
-        ['Naprawiono przyciski odtwarzacza (⏮ ⏯ ⏭) i przeciąganie widżetów:', 'przywrócono dostarczanie zwolnienia myszy (mouse-up) i podświetlania przycisków dla Now Playing i Pogody.'],
-        ['Optymalizacja 60+ FPS, 4K Zero-Copy i efekt 3D Parallax:', 'sprzętowy DirectComposition Overlay, GPU rasterization i płynny 3D Parallax 60 FPS.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+        ['Naprawiono przyciski odtwarzacza (⏮ ⏯ ⏭) i przeciąganie widżetów:', 'przywrócono dostarczanie zwolnienia myszy (mouse-up) i podświetlania przycisków oraz pełną historię wszystkich wersji.']
+      ]},
+      { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Duża optymalizacja 60+ FPS, 4K Zero-Copy i efekt 3D Parallax:', 'sprzętowy DirectComposition Overlay, GPU rasterization, usunięty shadowBlur, lżejszy zegar i płynny 3D Parallax 60 FPS.']
+      ]},
+      { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Wallhaven 4K / Ultrawide 21:9 i naprawione filtry tematów:', '24 tapety 4K na stronę, prawdziwe kategorie DesktopHut/MotionBGs (+ Games, Abstract, Lo-Fi, Pixel Art).']
+      ]},
+      { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Oddzielne sekcje Żywe / Zwykłe i prawdziwe 4K MP4:', 'przełącznik Wideo/Zdjęcia, weryfikacja Content-Type, ścisły filtr rozdzielczości i 7 trybów sortowania.']
+      ]},
+      { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Zintegrowany sklep z tapetami (6 stron) i 100% tłumaczenia:', 'DesktopHut, MotionBGs, Coverr, Mixkit, Wallhaven 4K, WallpapersCraft oraz tłumaczenie 28 scen i 110 parametrów.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Obsługa 3, 4+ monitorów + Per-Monitor DPI V2:', 'precyzyjne dopasowanie 1:1 dla dowolnego układu ekranów (po lewej, u góry, pionowych, 4K + FullHD) i automatyczna adaptacja.'],
@@ -789,9 +857,20 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
-        ['Now-Playing-Steuerung (⏮ ⏯ ⏭) & Widget-Dragging behoben:', 'Mouse-Up-Events und Hover-Erkennung für Now Playing und Wetter unter der neuen IPC-Optimierung wiederhergestellt.'],
-        ['60+ FPS Zero-Copy-4K-Optimierung & 3D-Parallaxe:', 'Hardware DirectComposition Overlay, GPU-Rasterisierung und flüssige 60-FPS-3D-Parallaxe.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+        ['Now-Playing-Steuerung (⏮ ⏯ ⏭) & Widget-Dragging behoben:', 'Mouse-Up-Events und Hover-Erkennung wiederhergestellt sowie vollständige Versionshistorie aktiviert.']
+      ]},
+      { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['60+ FPS Zero-Copy-4K-Optimierung & 3D-Parallaxe:', 'Hardware DirectComposition Overlay, GPU-Rasterisierung, kein schweres shadowBlur mehr und flüssige 60-FPS-3D-Parallaxe.']
+      ]},
+      { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Wallhaven 4K / Ultrawide 21:9 & reparierte Themen-Filter:', '24 echte 4K-Wallpaper pro Seite, echte Kategorien auf DesktopHut/MotionBGs (+ Games, Abstract, Lo-Fi, Pixel Art).']
+      ]},
+      { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Getrennte Bereiche Live / Statisch & echte 4K-MP4s:', 'Video-/Foto-Umschalter, Content-Type-Prüfung, strikter Auflösungsfilter und 7-Modus-Sortierung.']
+      ]},
+      { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Integrierter Wallpaper-Store (6 Seiten) & 100% 10-Sprachen-Lokalisierung:', 'DesktopHut, MotionBGs, Coverr, Mixkit, Wallhaven 4K, WallpapersCraft sowie alle 28 Szenen & 110 Parameter.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitore & Per-Monitor DPI V2:', 'pixelgenaue 1:1-Anpassung für jedes Monitor-Layout (links, oben, Hochformat, gemischte 4K + FullHD DPI) inkl. Hotplug-Erkennung.'],
@@ -809,9 +888,20 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
-        ['Correctif des contrôles Now Playing (⏮ ⏯ ⏭) et du glisser-déposer :', 'livraison du relâchement de souris (mouse-up) et survol rétablis pour les widgets Musique et Météo.'],
-        ['Optimisation 60+ FPS 4K Zero-Copy & Parallaxe 3D :', 'DirectComposition Hardware Overlay, rastérisation GPU et parallaxe 3D fluide à 60 FPS.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+        ['Correctif des contrôles Now Playing (⏮ ⏯ ⏭) et du glisser-déposer :', 'livraison du relâchement de souris (mouse-up), survol rétabli et historique complet des versions conservé.']
+      ]},
+      { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Optimisation 60+ FPS 4K Zero-Copy & Parallaxe 3D :', 'DirectComposition Hardware Overlay, rastérisation GPU, suppression du shadowBlur et parallaxe 3D fluide à 60 FPS.']
+      ]},
+      { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Wallhaven 4K / Ultrawide 21:9 & filtres thématiques corrigés :', '24 fonds 4K par page, vraies catégories DesktopHut/MotionBGs (+ Games, Abstract, Lo-Fi, Pixel Art).']
+      ]},
+      { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Sections Animés / Statiques & vraies vidéos 4K MP4 :', 'sélecteur Vidéo/Photo, vérification Content-Type, filtre résolution strict et tri à 7 modes.']
+      ]},
+      { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Boutique unifiée (6 sites) & traduction 100% en 10 langues :', 'DesktopHut, MotionBGs, Coverr, Mixkit, Wallhaven 4K, WallpapersCraft et traduction des 28 scènes / 110 paramètres.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Support 3, 4+ écrans & Per-Monitor DPI V2 :', 'alignement 1:1 parfait pour toute configuration (gauche, haut, portrait, DPI mixte 4K + FullHD) et détection à chaud.'],
@@ -829,9 +919,20 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
-        ['Corregidos los botones del reproductor (⏮ ⏯ ⏭) y el arrastre de widgets:', 'restaurado el evento mouse-up y el resaltado al pasar el cursor en los widgets Now Playing y Clima.'],
-        ['Optimización 60+ FPS 4K Zero-Copy y Paralaje 3D:', 'Hardware DirectComposition Overlay, rasterización GPU y paralaje 3D fluido a 60 FPS.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+        ['Corregidos los botones del reproductor (⏮ ⏯ ⏭) y arrastre de widgets:', 'restaurado el evento mouse-up, el resaltado al pasar el cursor y el historial completo de versiones.']
+      ]},
+      { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Optimización 60+ FPS 4K Zero-Copy y Paralaje 3D:', 'Hardware DirectComposition Overlay, rasterización GPU, sin shadowBlur pesado y paralaje 3D fluido a 60 FPS.']
+      ]},
+      { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Wallhaven 4K / Ultrawide 21:9 y filtros temáticos corregidos:', '24 fondos 4K por página y categorías reales en DesktopHut/MotionBGs (+ Games, Abstract, Lo-Fi, Pixel Art).']
+      ]},
+      { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Secciones Animados / Estáticos y videos 4K MP4 reales:', 'selector Video/Foto, verificación Content-Type, filtro estricto de resolución y 7 modos de ordenación.']
+      ]},
+      { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Tienda integrada (6 sitios) y localización 100% en 10 idiomas:', 'DesktopHut, MotionBGs, Coverr, Mixkit, Wallhaven 4K, WallpapersCraft y traducción de 28 escenas / 110 parámetros.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Soporte para 3, 4+ monitores y Per-Monitor DPI V2:', 'ajuste 1:1 exacto para cualquier disposición (izquierda, arriba, vertical, 4K + FullHD con distinto DPI) y detección automática.'],
@@ -849,9 +950,20 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
-        ['Risolti i controlli del player (⏮ ⏯ ⏭) e il trascinamento widget:', 'ripristinati mouse-up e hover sui widget Now Playing e Meteo con la nuova ottimizzazione IPC.'],
-        ['Ottimizzazione 60+ FPS 4K Zero-Copy e Parallasse 3D:', 'Hardware DirectComposition Overlay, rasterizzazione GPU e parallasse 3D fluido a 60 FPS.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+        ['Risolti i controlli del player (⏮ ⏯ ⏭) e il trascinamento widget:', 'ripristinati mouse-up e hover sui widget e conservata l’intera cronologia delle versioni.']
+      ]},
+      { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Ottimizzazione 60+ FPS 4K Zero-Copy e Parallasse 3D:', 'Hardware DirectComposition Overlay, rasterizzazione GPU, rimozione shadowBlur e parallasse 3D fluido a 60 FPS.']
+      ]},
+      { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Wallhaven 4K / Ultrawide 21:9 e filtri tematici risolti:', '24 sfondi 4K per pagina e categorie reali su DesktopHut/MotionBGs (+ Games, Abstract, Lo-Fi, Pixel Art).']
+      ]},
+      { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['Sezioni Animati / Statici e veri video 4K MP4:', 'selettore Video/Foto, controllo Content-Type, filtro risoluzione rigoroso e 7 modalità di ordinamento.']
+      ]},
+      { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Store integrato (6 siti) e traduzione 100% in 10 lingue:', 'DesktopHut, MotionBGs, Coverr, Mixkit, Wallhaven 4K, WallpapersCraft e traduzione di 28 scene / 110 parametri.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Supporto 3, 4+ monitor e Per-Monitor DPI V2:', 'adattamento 1:1 preciso per ogni configurazione (sinistra, sopra, verticale, 4K + FullHD con DPI misto) e hotplug automatico.'],
@@ -869,9 +981,20 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
-        ['デスクトップ再生コントロール（⏮ ⏯ ⏭）とウィジェット移動を修正:', 'IPC最適化下でNow Playing・天気ウィジェットのマウス離し（mouse-up）とホバー検出を復元しました。'],
-        ['60+ FPS 4K Zero-Copy最適化＆3Dパララックス修正:', 'ハードウェアDirectComposition動画オーバーレイと滑らかな60 FPS 3Dチルト。']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+        ['デスクトップ再生コントロール（⏮ ⏯ ⏭）とウィジェット移動を修正:', 'mouse-upとホバー検出を復元し、更新履歴にすべてのバージョンを保持するようにしました。']
+      ]},
+      { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['60+ FPS 4K Zero-Copy最適化＆3Dパララックス修正:', 'ハードウェアDirectComposition動画オーバーレイ、GPUラスタライズ、shadowBlur撤廃、滑らかな60 FPS 3Dチルト。']
+      ]},
+      { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Wallhaven 4K / Ultrawide 21:9 修正＆テーマフィルター対応:', '1ページ24件の4K・Ultrawide取得、DesktopHut/MotionBGsの正規カテゴリ対応（+ Games, Abstract, Lo-Fi, Pixel Art）。']
+      ]},
+      { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['ライブ/静止画の完全分離＆本物の4K MP4ダウンロード:', '動画/静止画切替バー、Content-Type検証、厳密な解像度フィルターと7モード並び替え。']
+      ]},
+      { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['統合アプリ内壁紙ストア（6サイト）＆10言語100%翻訳:', 'DesktopHut・MotionBGs・Coverr・Mixkit・Wallhaven 4K・WallpapersCraftおよび全28シーン・110項目を完全翻訳。']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3台・4台以上のマルチモニター＆Per-Monitor DPI V2対応:', '左右・上下・縦置き・4K＋FullHDの混在DPIでも1:1で正確に表示し、モニター着脱時も自動適応します。'],
@@ -889,9 +1012,20 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix'], ['PERF', 'tag-engine']], items: [
-        ['바탕화면 플레이어 버튼(⏮ ⏯ ⏭) 및 위젯 드래그 수정:', 'IPC 최적화 환경에서 Now Playing·날씨 위젯의 마우스 놓기(mouse-up) 및 호버 감지를 복구했습니다.'],
-        ['60+ FPS 4K Zero-Copy 최적화 및 3D 패럴랙스 수정:', '하드웨어 DirectComposition 비디오 오버레이 및 부드러운 60 FPS 3D 틸트 지원.']
+      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+        ['바탕화면 플레이어 버튼(⏮ ⏯ ⏭) 및 위젯 드래그 수정:', 'mouse-up과 호버 감지를 복구하고 모든 버전 이력이 「새로운 기능」에 누적 저장되도록 개선했습니다.']
+      ]},
+      { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['60+ FPS 4K Zero-Copy 최적화 및 3D 패럴랙스 수정:', '하드웨어 DirectComposition 비디오 오버레이, GPU 래스터화, shadowBlur 제거 및 부드러운 60 FPS 3D 틸트.']
+      ]},
+      { ver: 'BETA 0.4.9', tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Wallhaven 4K / Ultrawide 21:9 수정 및 주제 필터 지원:', '페이지당 24개 4K/Ultrawide 로드, DesktopHut/MotionBGs 실제 카테고리 연동 (+ Games, Abstract, Lo-Fi, Pixel Art).']
+      ]},
+      { ver: 'BETA 0.4.6', tags: [['NEW', 'tag-new'], ['FIX', 'tag-fix']], items: [
+        ['라이브/일반 배경화면 분리 및 진짜 4K MP4 다운로드:', '비디오/사진 전환 바, Content-Type 검증, 정확한 해상도 필터 및 7가지 정렬 모드.']
+      ]},
+      { ver: 'BETA 0.4.0', tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['통합 인앱 스토어(6개 사이트) 및 10개 언어 100% 번역:', 'DesktopHut, MotionBGs, Coverr, Mixkit, Wallhaven 4K, WallpapersCraft 및 28개 씬·110개 파라미터 완전 번역.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3~4대 이상 멀티 모니터 및 Per-Monitor DPI V2 지원:', '좌우/상하/세로/4K+FHD 혼합 DPI 환경에서도 1:1 정확히 표시되며 모니터 연결/해제 시 자동 적응합니다.'],
