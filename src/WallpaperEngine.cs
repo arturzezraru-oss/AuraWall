@@ -113,7 +113,7 @@ namespace AuraWall
             List<ParamDef> list = new List<ParamDef>
             {
                 new ParamDef { Key = "particleEffect", Label = "Погода / Частицы", Type = "select", DefaultValue = "Нет", Options = new List<string> { "Нет", "Снег", "Дождь", "Искры", "Светлячки", "Сакура" } },
-                new ParamDef { Key = "parallax", Label = "3D Параллакс от мыши", Type = "toggle", DefaultValue = true },
+                new ParamDef { Key = "parallax", Label = "3D Параллакс от мыши", Type = "toggle", DefaultValue = false },
                 new ParamDef { Key = "parallaxStrength", Label = "Сила параллакса", Type = "range", Min = 5, Max = 45, Step = 1, DefaultValue = 22 },
                 new ParamDef { Key = "audioPulse", Label = "Аудио-пульс (бас)", Type = "toggle", DefaultValue = false },
                 new ParamDef { Key = "audioBars", Label = "Неоновый эквалайзер", Type = "toggle", DefaultValue = false },
@@ -141,7 +141,7 @@ namespace AuraWall
         private static void EnsureDefaultMediaParams(Dictionary<string, object> p, bool isVideo)
         {
             if (!p.ContainsKey("particleEffect")) p["particleEffect"] = "Нет";
-            if (!p.ContainsKey("parallax")) p["parallax"] = true;
+            if (!p.ContainsKey("parallax")) p["parallax"] = false;
             if (!p.ContainsKey("parallaxStrength")) p["parallaxStrength"] = 22;
             if (!p.ContainsKey("audioPulse")) p["audioPulse"] = false;
             if (!p.ContainsKey("audioBars")) p["audioBars"] = false;
@@ -187,6 +187,7 @@ namespace AuraWall
             if (WebViewEnv != null) return;
             CoreWebView2EnvironmentOptions opts = new CoreWebView2EnvironmentOptions(
                 "--allow-file-access-from-files --autoplay-policy=no-user-gesture-required " +
+                "--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist " +
                 "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding " +
                 "--disable-features=CalculateNativeWinOcclusion " +
                 "--js-flags=--max-old-space-size=192 --disable-speech-api --disable-notifications " +
@@ -495,10 +496,28 @@ namespace AuraWall
                         for (int i = 0; i < Hosts.Count; i++)
                         {
                             WallpaperHostForm h = Hosts[i];
-                            if (h != null && !h.IsDisposed && h.CurrentWallpaper != null && (globalVis || h.CurrentWallpaper.IsAudioReactive || h.CurrentWallpaper.Type == "web" || h.CurrentWallpaper.Type == "scene"))
+                            if (h == null || h.IsDisposed || h.CurrentWallpaper == null) continue;
+                            bool needsAudio = globalVis;
+                            if (!needsAudio)
                             {
-                                h.PushAudio(audioJson);
+                                WallpaperItem cw = h.CurrentWallpaper;
+                                if (cw.Type == "video" || cw.Type == "image")
+                                {
+                                    if (cw.Params != null)
+                                    {
+                                        object v;
+                                        if ((cw.Params.TryGetValue("audioPulse", out v) && Convert.ToBoolean(v)) ||
+                                            (cw.Params.TryGetValue("audioBars", out v) && Convert.ToBoolean(v)) ||
+                                            (cw.Params.TryGetValue("audioGlitch", out v) && Convert.ToBoolean(v)))
+                                            needsAudio = true;
+                                    }
+                                }
+                                else if (cw.IsAudioReactive || cw.Type == "web" || cw.Type == "scene")
+                                {
+                                    needsAudio = true;
+                                }
                             }
+                            if (needsAudio) h.PushAudio(audioJson);
                         }
                     }
                 }
@@ -526,10 +545,29 @@ namespace AuraWall
                             _lastCursor = new Point(pt.X, pt.Y);
                             _lastMouseDown = down;
                             _lastMousePush = nowUtc;
+                            bool hasGlobalCursorFx = State.Settings.Clock != null &&
+                                !string.IsNullOrEmpty(State.Settings.Clock.CursorEffect) &&
+                                !State.Settings.Clock.CursorEffect.Equals("none", StringComparison.OrdinalIgnoreCase);
                             for (int i = 0; i < Hosts.Count; i++)
                             {
                                 WallpaperHostForm h = Hosts[i];
                                 if (h == null || h.IsDisposed) continue;
+                                bool needsMouse = hasGlobalCursorFx || down;
+                                if (!needsMouse && h.CurrentWallpaper != null)
+                                {
+                                    WallpaperItem cw = h.CurrentWallpaper;
+                                    if (cw.Type == "video" || cw.Type == "image")
+                                    {
+                                        object pv;
+                                        if (cw.Params != null && cw.Params.TryGetValue("parallax", out pv) && Convert.ToBoolean(pv))
+                                            needsMouse = true;
+                                    }
+                                    else
+                                    {
+                                        needsMouse = true;
+                                    }
+                                }
+                                if (!needsMouse) continue;
                                 Rectangle b = h.TargetScreen.Bounds;
                                 bool onThisMonitor = b.Contains(pt.X, pt.Y);
                                 double nx = Math.Max(0.0, Math.Min(1.0, (double)(pt.X - b.Left) / Math.Max(1, b.Width)));

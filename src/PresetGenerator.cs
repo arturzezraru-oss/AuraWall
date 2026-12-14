@@ -111,6 +111,48 @@ window.__auraDispose = function() {
     document.body.appendChild(clkEl);
   }
 
+  var lastClkTimeStr = '', lastClkDateStr = '', lastClkGreetStr = '';
+  function tickClockText() {
+    if (!clkCfg || !clkCfg.Enabled || !clkEl || !clkTime) return;
+    var c = clkCfg;
+    var now = new Date();
+    var h = now.getHours();
+    var suf = '';
+    if (c.Use24h === false) { suf = h >= 12 ? ' PM' : ' AM'; h = h % 12; if (h === 0) h = 12; }
+    var tStr = pad2(h) + ':' + pad2(now.getMinutes()) + (c.ShowSeconds !== false ? ':' + pad2(now.getSeconds()) : '') + suf;
+    if (tStr !== lastClkTimeStr) { lastClkTimeStr = tStr; clkTime.textContent = tStr; }
+    var activeLang = (lastMwData && lastMwData.lang) || 'ru';
+    var locMap = { uk:'uk-UA', ru:'ru-RU', en:'en-US', pl:'pl-PL', de:'de-DE', fr:'fr-FR', es:'es-ES', it:'it-IT', ja:'ja-JP', ko:'ko-KR' };
+    var dStr;
+    try {
+      dStr = now.toLocaleDateString(locMap[activeLang] || 'ru-RU', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    } catch(e) {
+      dStr = daysRu[now.getDay()] + ', ' + now.getDate() + ' ' + monthsRu[now.getMonth()] + ' ' + now.getFullYear();
+    }
+    if (dStr !== lastClkDateStr) { lastClkDateStr = dStr; clkDate.textContent = dStr; }
+    if (clkGreet && c.ShowGreeting) {
+      var customG = (c.CustomGreeting || '').trim();
+      if (!customG) {
+        var hr2 = now.getHours();
+        var gIdx = hr2 >= 5 && hr2 < 12 ? 0 : (hr2 >= 12 && hr2 < 18 ? 1 : (hr2 >= 18 && hr2 < 23 ? 2 : 3));
+        var gMap = {
+          uk: ['ДОБРОГО РАНКУ','ДОБРИЙ ДЕНЬ','ДОБРИЙ ВЕЧІР','ДОБРОЇ НОЧІ'],
+          ru: ['ДОБРОЕ УТРО','ДОБРЫЙ ДЕНЬ','ДОБРЫЙ ВЕЧЕР','ДОБРОЙ НОЧИ'],
+          en: ['GOOD MORNING','GOOD AFTERNOON','GOOD EVENING','GOOD NIGHT'],
+          pl: ['DZIEŃ DOBRY','MIŁEGO DNIA','DOBRY WIECZÓR','DOBRANOC'],
+          de: ['GUTEN MORGEN','GUTEN TAG','GUTEN ABEND','GUTE NACHT'],
+          fr: ['BONJOUR','BON APRÈS-MIDI','BONSOIR','BONNE NUIT'],
+          es: ['BUENOS DÍAS','BUENAS TARDES','BUENAS NOCHES','BUENAS NOCHES'],
+          it: ['BUONGIORNO','BUON POMERIGGIO','BUONASERA','BUONANOTTE'],
+          ja: ['おはようございます','こんにちは','こんばんは','おやすみなさい'],
+          ko: ['좋은 아침이에요','좋은 오후예요','좋은 저녁이에요','안녕히 주무세요']
+        };
+        customG = (gMap[activeLang] || gMap.ru)[gIdx];
+      }
+      if (customG !== lastClkGreetStr) { lastClkGreetStr = customG; clkGreet.textContent = customG; }
+    }
+  }
+
   function renderGlobalClock() {
     if (!clkCfg || !clkCfg.Enabled) {
       if (clkEl) clkEl.style.display = 'none';
@@ -163,40 +205,8 @@ window.__auraDispose = function() {
     clkTime.style.textShadow = glow > 0 ? ('0 0 ' + glow + 'px ' + gCol + ', 0 4px 20px rgba(0,0,0,0.65)') : '0 4px 20px rgba(0,0,0,0.65)';
     clkDate.style.fontSize = Math.max(13, Math.round(sz * 0.22)) + 'px';
     clkDate.style.display = c.ShowDate !== false ? 'block' : 'none';
-
-    var now = new Date();
-    var h = now.getHours();
-    var suf = '';
-    if (c.Use24h === false) { suf = h >= 12 ? ' PM' : ' AM'; h = h % 12; if (h === 0) h = 12; }
-    clkTime.textContent = pad2(h) + ':' + pad2(now.getMinutes()) + (c.ShowSeconds !== false ? ':' + pad2(now.getSeconds()) : '') + suf;
-    var activeLang = (lastMwData && lastMwData.lang) || 'ru';
-    var locMap = { uk:'uk-UA', ru:'ru-RU', en:'en-US', pl:'pl-PL', de:'de-DE', fr:'fr-FR', es:'es-ES', it:'it-IT', ja:'ja-JP', ko:'ko-KR' };
-    try {
-      clkDate.textContent = now.toLocaleDateString(locMap[activeLang] || 'ru-RU', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
-    } catch(e) {
-      clkDate.textContent = daysRu[now.getDay()] + ', ' + now.getDate() + ' ' + monthsRu[now.getMonth()] + ' ' + now.getFullYear();
-    }
     if (clkGreet) {
       if (c.ShowGreeting) {
-        var customG = (c.CustomGreeting || '').trim();
-        if (!customG) {
-          var hr2 = now.getHours();
-          var gIdx = hr2 >= 5 && hr2 < 12 ? 0 : (hr2 >= 12 && hr2 < 18 ? 1 : (hr2 >= 18 && hr2 < 23 ? 2 : 3));
-          var gMap = {
-            uk: ['ДОБРОГО РАНКУ','ДОБРИЙ ДЕНЬ','ДОБРИЙ ВЕЧІР','ДОБРОЇ НОЧІ'],
-            ru: ['ДОБРОЕ УТРО','ДОБРЫЙ ДЕНЬ','ДОБРЫЙ ВЕЧЕР','ДОБРОЙ НОЧИ'],
-            en: ['GOOD MORNING','GOOD AFTERNOON','GOOD EVENING','GOOD NIGHT'],
-            pl: ['DZIEŃ DOBRY','MIŁEGO DNIA','DOBRY WIECZÓR','DOBRANOC'],
-            de: ['GUTEN MORGEN','GUTEN TAG','GUTEN ABEND','GUTE NACHT'],
-            fr: ['BONJOUR','BON APRÈS-MIDI','BONSOIR','BONNE NUIT'],
-            es: ['BUENOS DÍAS','BUENAS TARDES','BUENAS NOCHES','BUENAS NOCHES'],
-            it: ['BUONGIORNO','BUON POMERIGGIO','BUONASERA','BUONANOTTE'],
-            ja: ['おはようございます','こんにちは','こんばんは','おやすみなさい'],
-            ko: ['좋은 아침이에요','좋은 오후예요','좋은 저녁이에요','안녕히 주무세요']
-          };
-          customG = (gMap[activeLang] || gMap.ru)[gIdx];
-        }
-        clkGreet.textContent = customG;
         clkGreet.style.fontSize = Math.max(10, Math.round(sz * 0.16)) + 'px';
         clkGreet.style.color = gCol;
         clkGreet.style.display = 'block';
@@ -204,6 +214,8 @@ window.__auraDispose = function() {
         clkGreet.style.display = 'none';
       }
     }
+    lastClkTimeStr = ''; lastClkDateStr = ''; lastClkGreetStr = '';
+    tickClockText();
   }
 
   // Universal Global Audio Visualizer + Interactive Desktop Cursor Effects (WASAPI + Mouse)
@@ -250,8 +262,6 @@ window.__auraDispose = function() {
       var mode = clkCfg.VisualizerStyle || 'bars';
       visCtx.save();
       visCtx.globalAlpha = (clkCfg.VisualizerOpacity !== undefined ? clkCfg.VisualizerOpacity : 80) / 100;
-      visCtx.shadowColor = col;
-      visCtx.shadowBlur = 14;
       if (mode === 'bars') {
         var total = 64, gap = 4;
         var bw = Math.max(3, (W * 0.72) / total - gap);
@@ -338,8 +348,6 @@ window.__auraDispose = function() {
       lastCurX = mx; lastCurY = my;
 
       visCtx.save();
-      visCtx.shadowColor = cCol;
-      visCtx.shadowBlur = 12;
       if (cFx === 'sparks') {
         for (var p = curParts.length - 1; p >= 0; p--) {
           var pt = curParts[p];
@@ -753,7 +761,7 @@ window.__auraDispose = function() {
     }
   };
   setInterval(function(){ if (clkCfg && clkCfg.AutoNightDimmer) renderDimmerOverlay(); }, 30000);
-  setInterval(function(){ if (clkCfg && clkCfg.Enabled) renderGlobalClock(); }, 250);
+  setInterval(function(){ if (clkCfg && clkCfg.Enabled) tickClockText(); }, 500);
 })();
 
 window.addEventListener('beforeunload', window.__auraDispose);
@@ -1533,9 +1541,9 @@ window.addEventListener('beforeunload', window.__auraDispose);
 <head>
 <meta charset='utf-8'>
 <style>
-  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000; perspective:1200px; }
-  #wrap { width:100%; height:100%; display:flex; align-items:center; justify-content:center; transition: transform 0.14s ease-out; will-change: transform; }
-  #media { width:100%; height:100%; object-fit:cover; display:block; will-change: filter; }
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000; }
+  #wrap { width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+  #media { width:100%; height:100%; object-fit:cover; display:block; }
   #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; display:none; }
   #vignette { position:fixed; inset:0; pointer-events:none; z-index:6; transition: opacity 0.25s; opacity:0; }
   #scanlines {
@@ -1597,25 +1605,59 @@ function initParticles(type) {
   }
 }
 
+var trRaf = 0;
+var smoothMx = 0.5, smoothMy = 0.5;
+function scheduleTransform() {
+  if (trRaf) return;
+  trRaf = requestAnimationFrame(tickTransform);
+}
+
+function tickTransform() {
+  trRaf = 0;
+  var p = window.__aura.params || {};
+  var hasParallax = !!p.parallax;
+  if (hasParallax) {
+    smoothMx += (curMouse.x - smoothMx) * 0.16;
+    smoothMy += (curMouse.y - smoothMy) * 0.16;
+  } else {
+    smoothMx = 0.5; smoothMy = 0.5;
+  }
+  updateTransform();
+  if (hasParallax && (Math.abs(curMouse.x - smoothMx) > 0.0008 || Math.abs(curMouse.y - smoothMy) > 0.0008)) {
+    trRaf = requestAnimationFrame(tickTransform);
+  }
+}
+
 function updateTransform() {
   var p = window.__aura.params || {};
   var baseZoom = (p.zoom !== undefined ? p.zoom : 100) / 100;
+  var hasParallax = !!p.parallax;
+  var hasPulse = !!(p.audioPulse && curBass > 0.01);
+  var hasGlitch = !!(p.audioGlitch && curBass > 0.42);
+  if (!hasParallax && Math.abs(baseZoom - 1.0) < 0.001 && !p.flipX && !hasPulse && !hasGlitch) {
+    if (wrap.style.transform !== 'none') wrap.style.transform = 'none';
+    return;
+  }
   var scale = baseZoom;
   var tx = 0, ty = 0, rx = 0, ry = 0;
-  if (p.parallax) {
+  if (hasParallax) {
     var str = p.parallaxStrength !== undefined ? p.parallaxStrength : 22;
-    scale = baseZoom * (1.05 + (str / 400));
-    tx = (curMouse.x - 0.5) * -str;
-    ty = (curMouse.y - 0.5) * -str;
-    ry = (curMouse.x - 0.5) * (str * 0.14);
-    rx = (curMouse.y - 0.5) * -(str * 0.14);
+    scale = baseZoom * (1.06 + (str / 340));
+    tx = (smoothMx - 0.5) * -(str * 1.4);
+    ty = (smoothMy - 0.5) * -(str * 1.4);
+    ry = (smoothMx - 0.5) * (str * 0.24);
+    rx = (smoothMy - 0.5) * -(str * 0.24);
   }
-  if (p.audioPulse && curBass > 0.01) {
+  if (hasPulse) {
     scale += curBass * 0.055;
   }
   var sx = p.flipX ? -scale : scale;
-  var glitchX = (p.audioGlitch && curBass > 0.42) ? ((Math.random() - 0.5) * curBass * 18) : 0;
-  wrap.style.transform = 'scale(' + sx.toFixed(4) + ',' + scale.toFixed(4) + ') translate3d(' + (tx + glitchX).toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+  var glitchX = hasGlitch ? ((Math.random() - 0.5) * curBass * 18) : 0;
+  if (hasParallax) {
+    wrap.style.transform = 'perspective(1100px) translate3d(' + (tx + glitchX).toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) scale(' + sx.toFixed(4) + ',' + scale.toFixed(4) + ')';
+  } else {
+    wrap.style.transform = 'translate3d(' + glitchX.toFixed(1) + 'px,0,0) scale(' + sx.toFixed(4) + ',' + scale.toFixed(4) + ')';
+  }
   if (p.audioGlitch && curBass > 0.45) {
     media.style.filter = 'brightness(' + (p.brightness || 100) + '%) contrast(' + ((p.contrast || 100) + 25) + '%) saturate(' + ((p.saturation || 100) + 35) + '%) hue-rotate(' + (((p.hue || 0) + Math.round(curBass * 28)) % 360) + 'deg) blur(' + (p.blur || 0) + 'px)';
   }
@@ -1712,7 +1754,11 @@ function applyAll() {
   var sat = p.saturation !== undefined ? p.saturation : 100;
   var blur = p.blur !== undefined ? p.blur : 0;
   var hue = p.hue !== undefined ? p.hue : 0;
-  media.style.filter = 'brightness(' + br + '%) contrast(' + ct + '%) saturate(' + sat + '%) hue-rotate(' + hue + 'deg) blur(' + blur + 'px)';
+  if (br === 100 && ct === 100 && sat === 100 && hue === 0 && blur === 0) {
+    media.style.filter = 'none';
+  } else {
+    media.style.filter = 'brightness(' + br + '%) contrast(' + ct + '%) saturate(' + sat + '%) hue-rotate(' + hue + 'deg)' + (blur > 0 ? (' blur(' + blur + 'px)') : '');
+  }
 
   if (media.tagName === 'VIDEO') {
     media.playbackRate = p.speed !== undefined ? p.speed : 1.0;
@@ -1751,12 +1797,13 @@ window.onAuraState = function(s) {
   }
 };
 window.onAuraMouse = function(m) {
-  curMouse = m;
-  updateTransform();
+  var src = (window.__aura && window.__aura.mouseTarget) || m;
+  if (src) curMouse = { x: src.x, y: src.y };
+  if (window.__aura.params && window.__aura.params.parallax) scheduleTransform();
 };
 window.onAuraAudio = function(a) {
   curBass = (a && a.bass) || 0;
-  if (window.__aura.params && (window.__aura.params.audioPulse || window.__aura.params.audioGlitch)) updateTransform();
+  if (window.__aura.params && (window.__aura.params.audioPulse || window.__aura.params.audioGlitch)) scheduleTransform();
 };
 setInterval(updateClock, 1000);
 applyAll();
