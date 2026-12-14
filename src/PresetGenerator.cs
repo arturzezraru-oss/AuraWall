@@ -169,13 +169,32 @@ window.__auraDispose = function() {
     var suf = '';
     if (c.Use24h === false) { suf = h >= 12 ? ' PM' : ' AM'; h = h % 12; if (h === 0) h = 12; }
     clkTime.textContent = pad2(h) + ':' + pad2(now.getMinutes()) + (c.ShowSeconds !== false ? ':' + pad2(now.getSeconds()) : '') + suf;
-    clkDate.textContent = daysRu[now.getDay()] + ', ' + now.getDate() + ' ' + monthsRu[now.getMonth()] + ' ' + now.getFullYear();
+    var activeLang = (lastMwData && lastMwData.lang) || 'ru';
+    var locMap = { uk:'uk-UA', ru:'ru-RU', en:'en-US', pl:'pl-PL', de:'de-DE', fr:'fr-FR', es:'es-ES', it:'it-IT', ja:'ja-JP', ko:'ko-KR' };
+    try {
+      clkDate.textContent = now.toLocaleDateString(locMap[activeLang] || 'ru-RU', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    } catch(e) {
+      clkDate.textContent = daysRu[now.getDay()] + ', ' + now.getDate() + ' ' + monthsRu[now.getMonth()] + ' ' + now.getFullYear();
+    }
     if (clkGreet) {
       if (c.ShowGreeting) {
         var customG = (c.CustomGreeting || '').trim();
         if (!customG) {
           var hr2 = now.getHours();
-          customG = hr2 >= 5 && hr2 < 12 ? 'ДОБРОЕ УТРО' : (hr2 >= 12 && hr2 < 18 ? 'ДОБРЫЙ ДЕНЬ' : (hr2 >= 18 && hr2 < 23 ? 'ДОБРЫЙ ВЕЧЕР' : 'ДОБРОЙ НОЧИ'));
+          var gIdx = hr2 >= 5 && hr2 < 12 ? 0 : (hr2 >= 12 && hr2 < 18 ? 1 : (hr2 >= 18 && hr2 < 23 ? 2 : 3));
+          var gMap = {
+            uk: ['ДОБРОГО РАНКУ','ДОБРИЙ ДЕНЬ','ДОБРИЙ ВЕЧІР','ДОБРОЇ НОЧІ'],
+            ru: ['ДОБРОЕ УТРО','ДОБРЫЙ ДЕНЬ','ДОБРЫЙ ВЕЧЕР','ДОБРОЙ НОЧИ'],
+            en: ['GOOD MORNING','GOOD AFTERNOON','GOOD EVENING','GOOD NIGHT'],
+            pl: ['DZIEŃ DOBRY','MIŁEGO DNIA','DOBRY WIECZÓR','DOBRANOC'],
+            de: ['GUTEN MORGEN','GUTEN TAG','GUTEN ABEND','GUTE NACHT'],
+            fr: ['BONJOUR','BON APRÈS-MIDI','BONSOIR','BONNE NUIT'],
+            es: ['BUENOS DÍAS','BUENAS TARDES','BUENAS NOCHES','BUENAS NOCHES'],
+            it: ['BUONGIORNO','BUON POMERIGGIO','BUONASERA','BUONANOTTE'],
+            ja: ['おはようございます','こんにちは','こんばんは','おやすみなさい'],
+            ko: ['좋은 아침이에요','좋은 오후예요','좋은 저녁이에요','안녕히 주무세요']
+          };
+          customG = (gMap[activeLang] || gMap.ru)[gIdx];
         }
         clkGreet.textContent = customG;
         clkGreet.style.fontSize = Math.max(10, Math.round(sz * 0.16)) + 'px';
@@ -691,6 +710,7 @@ window.__auraDispose = function() {
     lastMwData = d;
     ensureMediaWeatherDom();
     applyMediaWeatherStyle();
+    if (clkCfg && clkCfg.Enabled) renderGlobalClock();
     if (npEl) {
       if (d.nowPlaying && d.track) {
         npEl.style.display = 'block';

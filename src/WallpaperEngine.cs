@@ -224,6 +224,7 @@ namespace AuraWall
         private int _weatherHumidity = 0;
         private double _weatherWindKmh = 0;
         private string _weatherDesc = "";
+        private int _weatherCode = 0;
         private string _weatherIcon = "";
         private bool _weatherHasData = false;
         private DateTime _lastWeatherFetchUtc = DateTime.MinValue;
@@ -722,18 +723,21 @@ namespace AuraWall
                             }
                         }
                         double dispTemp = _weatherTempC;
+                        string langCode = (State.Settings != null && !string.IsNullOrEmpty(State.Settings.Language)) ? State.Settings.Language.ToLowerInvariant() : "ru";
                         string unit = (State.Settings.Clock.WeatherUnit == "F") ? "°F" : "°C";
                         if (unit == "°F") dispTemp = _weatherTempC * 9.0 / 5.0 + 32.0;
                         string sign = dispTemp > 0 ? "+" : "";
+                        string locDesc = LocalizeWeatherCode(_weatherCode, langCode);
                         string formattedWeather = _weatherHasData
-                            ? string.Format("{0} {1} · {2}{3:F0}{4} · {5}", _weatherIcon, _weatherCityResolved, sign, dispTemp, unit, _weatherDesc).Trim()
+                            ? string.Format("{0} {1} · {2}{3:F0}{4} · {5}", _weatherIcon, _weatherCityResolved, sign, dispTemp, unit, locDesc).Trim()
                             : _cachedWeatherText;
                         string weatherDetails = _weatherHasData
-                            ? string.Format("Ветер {0:F0} км/ч · Влажность {1}%", _weatherWindKmh, _weatherHumidity)
+                            ? FormatWeatherDetails(_weatherWindKmh, _weatherHumidity, langCode)
                             : "";
 
                         string mwJson = _json.Serialize(new
                         {
+                            lang = langCode,
                             nowPlaying = State.Settings.Clock.NowPlayingEnabled && !string.IsNullOrEmpty(npTrack),
                             track = npTrack,
                             source = npSrc,
@@ -742,7 +746,7 @@ namespace AuraWall
                             weatherText = formattedWeather,
                             weatherCity = _weatherCityResolved,
                             weatherTemp = _weatherHasData ? (sign + Math.Round(dispTemp).ToString() + unit) : "",
-                            weatherDesc = _weatherDesc,
+                            weatherDesc = locDesc,
                             weatherIcon = _weatherIcon,
                             weatherDetails = weatherDetails
                         });
@@ -842,6 +846,35 @@ namespace AuraWall
             _mediaCounter = 2;
         }
 
+        private static string LocalizeWeatherCode(int code, string lang)
+        {
+            int idx = code == 0 ? 0 : (code <= 3 ? 1 : (code <= 48 ? 2 : (code <= 67 ? 3 : (code <= 77 ? 4 : (code <= 82 ? 5 : 6)))));
+            if (lang == "uk") return new string[] { "Ясно", "Хмарно", "Туман", "Дощ", "Сніг", "Злива", "Гроза" }[idx];
+            if (lang == "en") return new string[] { "Clear", "Cloudy", "Fog", "Rain", "Snow", "Showers", "Storm" }[idx];
+            if (lang == "pl") return new string[] { "Bezchmurnie", "Pochmurno", "Mgła", "Deszcz", "Śnieg", "Ulewa", "Burza" }[idx];
+            if (lang == "de") return new string[] { "Klar", "Bewölkt", "Nebel", "Regen", "Schnee", "Schauer", "Gewitter" }[idx];
+            if (lang == "fr") return new string[] { "Clair", "Nuageux", "Brouillard", "Pluie", "Neige", "Averse", "Orage" }[idx];
+            if (lang == "es") return new string[] { "Despejado", "Nublado", "Niebla", "Lluvia", "Nieve", "Chubasco", "Tormenta" }[idx];
+            if (lang == "it") return new string[] { "Sereno", "Nuvoloso", "Nebbia", "Pioggia", "Neve", "Rovesci", "Temporale" }[idx];
+            if (lang == "ja") return new string[] { "晴れ", "曇り", "霧", "雨", "雪", "にわか雨", "雷雨" }[idx];
+            if (lang == "ko") return new string[] { "맑음", "흐림", "안개", "비", "눈", "소나기", "뇌우" }[idx];
+            return new string[] { "Ясно", "Облачно", "Туман", "Дождь", "Снег", "Ливень", "Гроза" }[idx];
+        }
+
+        private static string FormatWeatherDetails(double windKmh, int hum, string lang)
+        {
+            if (lang == "uk") return string.Format("Вітер {0:F0} км/год · Вологість {1}%", windKmh, hum);
+            if (lang == "en") return string.Format("Wind {0:F0} km/h · Humidity {1}%", windKmh, hum);
+            if (lang == "pl") return string.Format("Wiatr {0:F0} km/h · Wilgotność {1}%", windKmh, hum);
+            if (lang == "de") return string.Format("Wind {0:F0} km/h · Luftfeuchte {1}%", windKmh, hum);
+            if (lang == "fr") return string.Format("Vent {0:F0} km/h · Humidité {1}%", windKmh, hum);
+            if (lang == "es") return string.Format("Viento {0:F0} km/h · Humedad {1}%", windKmh, hum);
+            if (lang == "it") return string.Format("Vento {0:F0} km/h · Umidità {1}%", windKmh, hum);
+            if (lang == "ja") return string.Format("風速 {0:F0} km/h · 湿度 {1}%", windKmh, hum);
+            if (lang == "ko") return string.Format("풍속 {0:F0} km/h · 습도 {1}%", windKmh, hum);
+            return string.Format("Ветер {0:F0} км/ч · Влажность {1}%", windKmh, hum);
+        }
+
         public void ForceRefreshWeather()
         {
             _lastWeatherFetchUtc = DateTime.MinValue;
@@ -884,7 +917,8 @@ namespace AuraWall
                         {
                             try
                             {
-                                string geoRaw = wc.DownloadString("https://geocoding-api.open-meteo.com/v1/search?name=" + Uri.EscapeDataString(cityQuery) + "&count=1&language=ru");
+                                string geoLang = (State.Settings != null && !string.IsNullOrEmpty(State.Settings.Language)) ? State.Settings.Language : "ru";
+                                string geoRaw = wc.DownloadString("https://geocoding-api.open-meteo.com/v1/search?name=" + Uri.EscapeDataString(cityQuery) + "&count=1&language=" + Uri.EscapeDataString(geoLang));
                                 Dictionary<string, object> geoObj = _json.Deserialize<Dictionary<string, object>>(geoRaw);
                                 if (geoObj != null && geoObj.ContainsKey("results"))
                                 {
@@ -917,13 +951,15 @@ namespace AuraWall
                                 int hum = cw.ContainsKey("relative_humidity_2m") ? Convert.ToInt32(cw["relative_humidity_2m"]) : 0;
                                 double wind = cw.ContainsKey("wind_speed_10m") ? Convert.ToDouble(cw["wind_speed_10m"], System.Globalization.CultureInfo.InvariantCulture) : 0;
                                 int code = cw.ContainsKey("weather_code") ? Convert.ToInt32(cw["weather_code"]) : 0;
-                                string desc = code == 0 ? "Ясно" : (code <= 3 ? "Облачно" : (code <= 48 ? "Туман" : (code <= 67 ? "Дождь" : (code <= 77 ? "Снег" : (code <= 82 ? "Ливень" : "Гроза")))));
+                                string curLang = (State.Settings != null && !string.IsNullOrEmpty(State.Settings.Language)) ? State.Settings.Language.ToLowerInvariant() : "ru";
+                                string desc = LocalizeWeatherCode(code, curLang);
                                 string ico = code == 0 ? "☀" : (code <= 3 ? "☁" : (code <= 48 ? "🌫" : (code <= 67 ? "🌧" : (code <= 77 ? "❄" : (code <= 82 ? "🌦" : "⚡")))));
                                 string sign = temp > 0 ? "+" : "";
                                 _weatherCityResolved = cityName;
                                 _weatherTempC = temp;
                                 _weatherHumidity = hum;
                                 _weatherWindKmh = wind;
+                                _weatherCode = code;
                                 _weatherDesc = desc;
                                 _weatherIcon = ico;
                                 _weatherHasData = true;
