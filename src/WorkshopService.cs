@@ -239,10 +239,14 @@ namespace AuraWall
         private static List<WorkshopItem> FetchWallhaven(string query, int page, string minQuality)
         {
             List<WorkshopItem> list = new List<WorkshopItem>();
-            string atLeast = minQuality == "4k" ? "3840x2160" : (minQuality == "2k" ? "2560x1440" : "1920x1080");
+            string atLeast = minQuality == "4k" ? "3840x2160"
+                : (minQuality == "ultrawide" ? "3440x1440"
+                : (minQuality == "2k" ? "2560x1440"
+                : (minQuality == "720p" || minQuality == "eco" ? "1280x720" : "1920x1080")));
+            string extraRatio = minQuality == "ultrawide" ? "&ratios=21x9" : "";
             string url = string.IsNullOrEmpty(query)
-                ? ("https://wallhaven.cc/api/v1/search?sorting=toplist&topRange=1M&purity=100&atleast=" + atLeast + "&page=" + page)
-                : ("https://wallhaven.cc/api/v1/search?q=" + Uri.EscapeDataString(query) + "&sorting=relevance&purity=100&atleast=" + atLeast + "&page=" + page);
+                ? ("https://wallhaven.cc/api/v1/search?sorting=toplist&topRange=1M&purity=100&atleast=" + atLeast + extraRatio + "&page=" + page)
+                : ("https://wallhaven.cc/api/v1/search?q=" + Uri.EscapeDataString(query) + "&sorting=relevance&purity=100&atleast=" + atLeast + extraRatio + "&page=" + page);
             string raw = HttpGet(url, 7500);
             if (string.IsNullOrEmpty(raw)) return list;
 
