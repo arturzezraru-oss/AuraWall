@@ -69,6 +69,7 @@ $csFiles = Get-ChildItem "$src\*.cs" | ForEach-Object { $_.FullName }
     /resource:"$bin\WebView2Loader.dll,WebView2Loader.dll" `
     /resource:"$uiSrc\index.html,ui.index.html" `
     /resource:"$uiSrc\styles.css,ui.styles.css" `
+    /resource:"$uiSrc\i18n_extra.js,ui.i18n_extra.js" `
     /resource:"$uiSrc\app.js,ui.app.js" `
     $csFiles
 

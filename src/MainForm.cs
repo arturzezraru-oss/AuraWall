@@ -271,6 +271,7 @@ namespace AuraWall
             if (!Directory.Exists(appDataUi)) Directory.CreateDirectory(appDataUi);
             ExtractUiResource("ui.index.html", Path.Combine(appDataUi, "index.html"));
             ExtractUiResource("ui.styles.css", Path.Combine(appDataUi, "styles.css"));
+            ExtractUiResource("ui.i18n_extra.js", Path.Combine(appDataUi, "i18n_extra.js"));
             ExtractUiResource("ui.app.js", Path.Combine(appDataUi, "app.js"));
             return appDataUi;
         }
@@ -281,9 +282,11 @@ namespace AuraWall
             {
                 string html = ReadEmbeddedText("ui.index.html");
                 string css = ReadEmbeddedText("ui.styles.css");
+                string i18nExtra = ReadEmbeddedText("ui.i18n_extra.js");
                 string js = ReadEmbeddedText("ui.app.js");
                 if (string.IsNullOrEmpty(html)) return;
                 html = html.Replace("<link rel=\"stylesheet\" href=\"styles.css\" />", "<style>" + css + "</style>");
+                html = html.Replace("<script src=\"i18n_extra.js\"></script>", "<script>" + i18nExtra + "</script>");
                 html = html.Replace("<script src=\"app.js\"></script>", "<script>" + js + "</script>");
                 _webView.CoreWebView2.NavigateToString(html);
             }

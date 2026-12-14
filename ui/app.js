@@ -641,9 +641,21 @@
     }
   };
 
+  function curLang() {
+    return (appState && appState.Settings && appState.Settings.Language) || 'ru';
+  }
   function getLangDict() {
-    var code = (appState && appState.Settings && appState.Settings.Language) || 'ru';
+    var code = curLang();
     return I18N[code] || I18N.ru;
+  }
+  function tPresetTitle(wp) {
+    return window.AURA_I18N_EXTRA ? window.AURA_I18N_EXTRA.presetTitle(wp, curLang()) : ((wp && wp.Title) || '');
+  }
+  function tPresetDesc(wp) {
+    return window.AURA_I18N_EXTRA ? window.AURA_I18N_EXTRA.presetDesc(wp, curLang()) : ((wp && wp.Description) || '');
+  }
+  function tParam(lbl) {
+    return window.AURA_I18N_EXTRA ? window.AURA_I18N_EXTRA.param(lbl, curLang()) : lbl;
   }
 
   var UI_THEMES = {
@@ -1719,9 +1731,12 @@
       appState.Settings.Language = lang;
       var s = Object.assign({}, appState.Settings, { Language: lang });
       applyLanguage(lang);
+      renderMonitorStrip();
       renderCategories();
       renderGrid();
       renderInspector();
+      renderEditorTemplates();
+      renderPlaylists();
       updateClockPreviewDom(readClockForm());
       send('updateSettings', { settings: s });
       showToast((I18N[lang] || I18N.ru).toastSaved);
@@ -1964,7 +1979,7 @@
     monitors.forEach(function (m) {
       var wp = (appState && appState.Library || []).find(function (x) { return x.Id === m.activeWpId; });
       var title = 'M' + (m.index + 1) + (m.primary ? ' ★' : '') + ' · ' + m.width + '×' + m.height;
-      strip.appendChild(makeCard(String(m.index), 'M' + (m.index + 1), title, wp ? wp.Title : '—', !!m.portrait));
+      strip.appendChild(makeCard(String(m.index), 'M' + (m.index + 1), title, wp ? tPresetTitle(wp) : '—', !!m.portrait));
     });
   }
 
@@ -2013,7 +2028,8 @@
     items.forEach(function (w, idx) {
       if (activeCategory === '★ Избранное' && !w.IsFavorite) return;
       if (activeCategory !== 'Все' && activeCategory !== '★ Избранное' && w.Category !== activeCategory) return;
-      if (q && (w.Title || '').toLowerCase().indexOf(q) === -1) return;
+      var dispTitle = tPresetTitle(w);
+      if (q && (w.Title || '').toLowerCase().indexOf(q) === -1 && dispTitle.toLowerCase().indexOf(q) === -1) return;
 
       var isActive = activeIds.indexOf(w.Id) !== -1;
       var activeMons = [];
@@ -2063,7 +2079,7 @@
           '<button class="wp-fav-btn' + (w.IsFavorite ? ' is-fav' : '') + '" title="Избранное">' + (w.IsFavorite ? '★' : '☆') + '</button>' +
         '</div>' +
         '<div class="wp-info">' +
-          '<div class="wp-title">' + escapeHtml(w.Title) + '</div>' +
+          '<div class="wp-title">' + escapeHtml(dispTitle) + '</div>' +
           '<div class="wp-meta"><span>' + escapeHtml(w.Author || '') + '</span>' +
           (w.IsAudioReactive ? '<span class="wp-audio-pill">AUDIO</span>' : '') + '</div>' +
         '</div>';
@@ -2143,8 +2159,8 @@
 
     document.getElementById('inspType').textContent = translateCategory(wp.Category || wp.Type || '').toUpperCase();
     document.getElementById('inspSize').textContent = fileSizes[wp.Id] || '—';
-    document.getElementById('inspTitle').textContent = wp.Title;
-    document.getElementById('inspDesc').textContent = wp.Description || '';
+    document.getElementById('inspTitle').textContent = tPresetTitle(wp);
+    document.getElementById('inspDesc').textContent = tPresetDesc(wp);
     document.getElementById('btnDeleteSelected').style.display = wp.IsBuiltIn ? 'none' : 'block';
     document.getElementById('btnRevealFile').style.display = (!wp.IsBuiltIn && wp.Type !== 'url') ? 'inline-block' : 'none';
 
@@ -2171,12 +2187,12 @@
         grades.forEach(function (g) {
           var b = document.createElement('button');
           b.className = 'grade-pill';
-          b.textContent = g.name;
+          b.textContent = tParam(g.name);
           b.addEventListener('click', function () {
             wp.Params = Object.assign({}, wp.Params, g.p);
             send('updateParams', { wallpaperId: wp.Id, params: g.p });
             renderInspector();
-            showToast('Цветокоррекция: ' + g.name);
+            showToast(tParam(g.name));
           });
           gradesEl.appendChild(b);
         });
@@ -2223,8 +2239,9 @@
         } catch (e) {}
       }
 
+      var lblText = tParam(def.Label);
       if (def.Type === 'range') {
-        wrap.innerHTML = '<div class="param-label"><span>' + def.Label + '</span><span class="param-val" id="pv_' + def.Key + '">' + val + '</span></div>';
+        wrap.innerHTML = '<div class="param-label"><span>' + escapeHtml(lblText) + '</span><span class="param-val" id="pv_' + def.Key + '">' + val + '</span></div>';
         var inp = document.createElement('input');
         inp.type = 'range'; inp.min = def.Min; inp.max = def.Max; inp.step = def.Step; inp.value = val;
         inp.addEventListener('input', function () {
@@ -2236,7 +2253,7 @@
         });
         wrap.appendChild(inp);
       } else if (def.Type === 'color') {
-        wrap.innerHTML = '<div class="param-label"><span>' + def.Label + '</span><span class="param-val">' + (val || '') + '</span></div>';
+        wrap.innerHTML = '<div class="param-label"><span>' + escapeHtml(lblText) + '</span><span class="param-val">' + (val || '') + '</span></div>';
         var col = document.createElement('input');
         col.type = 'color'; col.value = val || '#00f0ff';
         col.addEventListener('input', function () {
@@ -2256,16 +2273,16 @@
           pushPatch(patch);
         });
         lbl.appendChild(cb);
-        var sp = document.createElement('span'); sp.textContent = def.Label;
+        var sp = document.createElement('span'); sp.textContent = lblText;
         lbl.appendChild(sp);
         wrap.appendChild(lbl);
       } else if (def.Type === 'select') {
-        wrap.innerHTML = '<div class="param-label"><span>' + def.Label + '</span></div>';
+        wrap.innerHTML = '<div class="param-label"><span>' + escapeHtml(lblText) + '</span></div>';
         var sel = document.createElement('select');
         sel.className = 'select-pill';
         (def.Options || []).forEach(function (o) {
           var opt = document.createElement('option');
-          opt.value = o; opt.textContent = o;
+          opt.value = o; opt.textContent = tParam(o);
           sel.appendChild(opt);
         });
         sel.value = val;
@@ -2284,12 +2301,12 @@
   function renderEditorTemplates() {
     var sel = document.getElementById('sceneTemplateSelect');
     var cur = sel.value;
-    sel.innerHTML = '<option value="">Новый шаблон (Canvas + Аудио)</option>';
+    sel.innerHTML = '<option value="">' + escapeHtml(getLangDict().edNewTpl || 'New Template (Canvas + Audio)') + '</option>';
     (appState.Library || []).forEach(function (w) {
       if (w.Type === 'shader' || w.Type === 'audio' || w.Type === 'web' || w.Type === 'scene') {
         var opt = document.createElement('option');
         opt.value = w.Id;
-        opt.textContent = 'Редактировать: ' + w.Title;
+        opt.textContent = tParam('Редактировать: ') + tPresetTitle(w);
         sel.appendChild(opt);
       }
     });
@@ -2312,7 +2329,7 @@
       cb.type = 'checkbox'; cb.className = 'pl-wp-check'; cb.value = w.Id;
       cb.checked = (pl.WallpaperIds || []).indexOf(w.Id) !== -1;
       lbl.appendChild(cb);
-      var sp = document.createElement('span'); sp.textContent = w.Title;
+      var sp = document.createElement('span'); sp.textContent = tPresetTitle(w);
       lbl.appendChild(sp);
       list.appendChild(lbl);
     });
@@ -2326,8 +2343,8 @@
     var nightSel = document.getElementById('dnNightWp');
     daySel.innerHTML = ''; nightSel.innerHTML = '';
     (appState.Library || []).forEach(function (w) {
-      var o1 = document.createElement('option'); o1.value = w.Id; o1.textContent = w.Title; daySel.appendChild(o1);
-      var o2 = document.createElement('option'); o2.value = w.Id; o2.textContent = w.Title; nightSel.appendChild(o2);
+      var o1 = document.createElement('option'); o1.value = w.Id; o1.textContent = tPresetTitle(w); daySel.appendChild(o1);
+      var o2 = document.createElement('option'); o2.value = w.Id; o2.textContent = tPresetTitle(w); nightSel.appendChild(o2);
     });
     if (dn.DayWallpaperId) daySel.value = dn.DayWallpaperId;
     if (dn.NightWallpaperId) nightSel.value = dn.NightWallpaperId;
@@ -2337,7 +2354,7 @@
     if (ruleSel) {
       ruleSel.innerHTML = '';
       (appState.Library || []).forEach(function (w) {
-        var o = document.createElement('option'); o.value = w.Id; o.textContent = w.Title; ruleSel.appendChild(o);
+        var o = document.createElement('option'); o.value = w.Id; o.textContent = tPresetTitle(w); ruleSel.appendChild(o);
       });
     }
     var rulesList = document.getElementById('appRulesList');
@@ -2349,7 +2366,7 @@
         var row = document.createElement('div');
         row.className = 'pl-item';
         row.style.justifyContent = 'space-between';
-        row.innerHTML = '<span><b>' + escapeHtml(r.ProcessName) + '</b> → ' + escapeHtml(wp ? wp.Title : r.WallpaperId) + '</span>' +
+        row.innerHTML = '<span><b>' + escapeHtml(r.ProcessName) + '</b> → ' + escapeHtml(wp ? tPresetTitle(wp) : r.WallpaperId) + '</span>' +
           '<button class="btn btn-ghost" style="padding:3px 9px;font-size:11px;">✕</button>';
         row.querySelector('button').addEventListener('click', function () {
           var next = rules.slice();
@@ -2409,44 +2426,45 @@
     if (isNaN(monIdx)) monIdx = -1;
 
     var actions = [
-      { label: 'Пауза / Продолжить обои', tag: 'ДЕЙСТВИЕ', run: function () { send('togglePause'); } },
-      { label: 'Включить / Выключить звук', tag: 'ДЕЙСТВИЕ', run: function () { send('toggleMute'); } },
-      { label: 'Следующие обои', tag: 'ДЕЙСТВИЕ', run: function () { send('nextWallpaper'); } },
-      { label: 'Случайные обои', tag: 'ДЕЙСТВИЕ', run: function () { send('randomWallpaper'); } },
-      { label: 'Перепривязать к рабочему столу', tag: 'СИСТЕМА', run: function () { send('reattach'); showToast('Слой рабочего стола обновлён'); } },
-      { label: 'Сделать PNG-снимок обоев', tag: 'СНИМОК', run: function () { send('captureSnapshot'); } },
-      { label: 'Режим Эко (15 FPS)', tag: 'FPS', run: function () { if (appState && appState.Settings) { var s = Object.assign({}, appState.Settings, { FpsLimit: 15 }); send('updateSettings', { settings: s }); showToast('Режим: ECO 15 FPS'); } } },
-      { label: 'Режим Баланс (30 FPS)', tag: 'FPS', run: function () { if (appState && appState.Settings) { var s = Object.assign({}, appState.Settings, { FpsLimit: 30 }); send('updateSettings', { settings: s }); showToast('Режим: BALANCED 30 FPS'); } } },
-      { label: 'Режим Ультра (60 FPS)', tag: 'FPS', run: function () { if (appState && appState.Settings) { var s = Object.assign({}, appState.Settings, { FpsLimit: 60 }); send('updateSettings', { settings: s }); showToast('Режим: ULTRA 60 FPS'); } } },
-      { label: 'Вкл / Выкл часы поверх обоев (HUD)', tag: 'HUD', run: function () { var el = document.getElementById('clkEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Часы включены' : 'Часы выключены'); } } },
-      { label: 'Вкл / Выкл аудио-визуализатор (WASAPI)', tag: 'HUD', run: function () { var el = document.getElementById('visEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Визуализатор включён' : 'Визуализатор выключен'); } } },
-      { label: 'Вкл / Выкл Системный HUD (CPU / RAM)', tag: 'HUD', run: function () { var el = document.getElementById('sysHudEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Системный HUD включён' : 'Системный HUD выключен'); } } },
-      { label: 'Вкл / Выкл Ночное затемнение (Eye Care)', tag: 'HUD', run: function () { var el = document.getElementById('dimAutoNight'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); showToast(el.checked ? 'Ночное затемнение включено' : 'Ночное затемнение выключено'); } } },
-      { label: 'Музыка: Предыдущий трек', tag: 'МЕДИА', run: function () { send('mediaPrev'); showToast('Предыдущий трек'); } },
-      { label: 'Музыка: Пауза / Воспроизведение', tag: 'МЕДИА', run: function () { send('mediaPlayPause'); showToast('Пауза / Воспроизведение'); } },
-      { label: 'Музыка: Следующий трек', tag: 'МЕДИА', run: function () { send('mediaNext'); showToast('Следующий трек'); } },
-      { label: 'Обновить погоду сейчас', tag: 'ПОГОДА', run: function () { send('refreshWeather'); } },
-      { label: 'Запустить скринсейвер сейчас (Idle Cinema)', tag: 'ЭКРАН', run: function () { send('launchCinema'); } },
-      { label: 'Создать ярлыки (Рабочий стол + Пуск)', tag: 'СИСТЕМА', run: function () { send('createShortcuts'); } },
-      { label: 'Проверить и установить обновления с GitHub', tag: 'ОБНОВЛЕНИЕ', run: function () { send('smartUpdate'); } },
-      { label: 'Сжать оперативную память сейчас', tag: 'ОЗУ', run: function () { send('trimMemory'); } },
-      { label: 'Профиль: Gaming Mode (30 FPS + Автопауза)', tag: 'ПРОФИЛЬ', run: function () { applyQuickProfile('gaming'); } },
-      { label: 'Профиль: Focus Studio (Часы + 30 FPS)', tag: 'ПРОФИЛЬ', run: function () { applyQuickProfile('focus'); } },
-      { label: 'Профиль: Cinema Ultra (60 FPS + Кино-вход)', tag: 'ПРОФИЛЬ', run: function () { applyQuickProfile('cinema'); } },
-      { label: 'Профиль: Audio Reactive (60 FPS + Визуализатор)', tag: 'ПРОФИЛЬ', run: function () { applyQuickProfile('party'); } },
-      { label: 'Импортировать файл обоев...', tag: 'ИМПОРТ', run: function () { send('importFiles'); } }
+      { label: tParam('Пауза / Продолжить обои'), tag: 'ACT', run: function () { send('togglePause'); } },
+      { label: tParam('Включить / Выключить звук'), tag: 'ACT', run: function () { send('toggleMute'); } },
+      { label: tParam('Следующие обои'), tag: 'ACT', run: function () { send('nextWallpaper'); } },
+      { label: tParam('Случайные обои'), tag: 'ACT', run: function () { send('randomWallpaper'); } },
+      { label: tParam('Перепривязать к рабочему столу'), tag: 'SYS', run: function () { send('reattach'); } },
+      { label: tParam('Сделать PNG-снимок обоев'), tag: 'PNG', run: function () { send('captureSnapshot'); } },
+      { label: 'Eco (15 FPS)', tag: 'FPS', run: function () { if (appState && appState.Settings) { var s = Object.assign({}, appState.Settings, { FpsLimit: 15 }); send('updateSettings', { settings: s }); showToast('ECO · 15 FPS'); } } },
+      { label: 'Balanced (30 FPS)', tag: 'FPS', run: function () { if (appState && appState.Settings) { var s = Object.assign({}, appState.Settings, { FpsLimit: 30 }); send('updateSettings', { settings: s }); showToast('BALANCED · 30 FPS'); } } },
+      { label: 'Ultra (60 FPS)', tag: 'FPS', run: function () { if (appState && appState.Settings) { var s = Object.assign({}, appState.Settings, { FpsLimit: 60 }); send('updateSettings', { settings: s }); showToast('ULTRA · 60 FPS'); } } },
+      { label: getLangDict().navClock, tag: 'HUD', run: function () { var el = document.getElementById('clkEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); } } },
+      { label: getLangDict().visTitle, tag: 'HUD', run: function () { var el = document.getElementById('visEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); } } },
+      { label: getLangDict().sysHudTitle, tag: 'HUD', run: function () { var el = document.getElementById('sysHudEnabled'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); } } },
+      { label: getLangDict().dimTitle, tag: 'HUD', run: function () { var el = document.getElementById('dimAutoNight'); if (el) { el.checked = !el.checked; el.dispatchEvent(new Event('change')); } } },
+      { label: '⏮ Previous Track', tag: 'MEDIA', run: function () { send('mediaPrev'); } },
+      { label: '⏯ Play / Pause', tag: 'MEDIA', run: function () { send('mediaPlayPause'); } },
+      { label: '⏭ Next Track', tag: 'MEDIA', run: function () { send('mediaNext'); } },
+      { label: getLangDict().wthRefreshBtn, tag: 'WEATHER', run: function () { send('refreshWeather'); } },
+      { label: getLangDict().idleTitle, tag: 'CINEMA', run: function () { send('launchCinema'); } },
+      { label: getLangDict().btnShortcuts, tag: 'SYS', run: function () { send('createShortcuts'); } },
+      { label: getLangDict().btnCheckUpd, tag: 'UPD', run: function () { send('smartUpdate'); } },
+      { label: tParam('Сжать оперативную память сейчас'), tag: 'RAM', run: function () { send('trimMemory'); } },
+      { label: 'Gaming Mode', tag: 'PROFILE', run: function () { applyQuickProfile('gaming'); } },
+      { label: 'Focus Studio', tag: 'PROFILE', run: function () { applyQuickProfile('focus'); } },
+      { label: 'Cinema Ultra', tag: 'PROFILE', run: function () { applyQuickProfile('cinema'); } },
+      { label: 'Audio Reactive', tag: 'PROFILE', run: function () { applyQuickProfile('party'); } },
+      { label: tParam('Импортировать файл обоев...'), tag: 'IMPORT', run: function () { send('importFiles'); } }
     ];
 
     var wps = ((appState && appState.Library) || []).map(function (w) {
+      var wt = tPresetTitle(w);
       return {
-        label: w.Title || w.Id,
-        tag: (w.Category || w.Type || 'ОБОИ').toUpperCase(),
+        label: wt || w.Id,
+        tag: translateCategory(w.Category || w.Type || '').toUpperCase(),
         run: function () {
           selectedWpId = w.Id;
           send('applyWallpaper', { wallpaperId: w.Id, monitorIndex: monIdx });
           renderGrid();
           renderInspector();
-          showToast('Применено: ' + (w.Title || ''));
+          showToast(getLangDict().toastApplied + ': ' + wt);
         }
       };
     });
