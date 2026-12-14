@@ -14,27 +14,80 @@
   var ambientAllowed = false;
   var pendingAmbientWp = null;
 
+  var I18N_LOCALE = {
+    uk: 'uk-UA', ru: 'ru-RU', en: 'en-US', pl: 'pl-PL', de: 'de-DE',
+    fr: 'fr-FR', es: 'es-ES', it: 'it-IT', ja: 'ja-JP', ko: 'ko-KR'
+  };
+
+  var I18N_CATS = {
+    uk: { 'Все': 'Усі', '★ Избранное': '★ Обране', 'Шейдеры': 'Шейдери', 'Аудио-реактивные': 'Аудіо-реактивні', 'Интерактивные': 'Інтерактивні', 'Виджеты': 'Віджети', 'Видео': 'Відео', 'Изображения': 'Зображення', 'Веб': 'Веб', 'Сцены': 'Сцени' },
+    ru: { 'Все': 'Все', '★ Избранное': '★ Избранное', 'Шейдеры': 'Шейдеры', 'Аудио-реактивные': 'Аудио-реактивные', 'Интерактивные': 'Интерактивные', 'Виджеты': 'Виджеты', 'Видео': 'Видео', 'Изображения': 'Изображения', 'Веб': 'Веб', 'Сцены': 'Сцены' },
+    en: { 'Все': 'All', '★ Избранное': '★ Favorites', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-Reactive', 'Интерактивные': 'Interactive', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Images', 'Веб': 'Web', 'Сцены': 'Scenes' },
+    pl: { 'Все': 'Wszystkie', '★ Избранное': '★ Ulubione', 'Шейдеры': 'Shadery', 'Аудио-реактивные': 'Audio-reaktywne', 'Интерактивные': 'Interaktywne', 'Виджеты': 'Widżety', 'Видео': 'Wideo', 'Изображения': 'Obrazy', 'Веб': 'Web', 'Сцены': 'Sceny' },
+    de: { 'Все': 'Alle', '★ Избранное': '★ Favoriten', 'Шейдеры': 'Shader', 'Аудио-реактивные': 'Audio-Reaktiv', 'Интерактивные': 'Interaktiv', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Bilder', 'Веб': 'Web', 'Сцены': 'Szenen' },
+    fr: { 'Все': 'Tous', '★ Избранное': '★ Favoris', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-réactif', 'Интерактивные': 'Interactif', 'Виджеты': 'Widgets', 'Видео': 'Vidéos', 'Изображения': 'Images', 'Веб': 'Web', 'Сцены': 'Scènes' },
+    es: { 'Все': 'Todos', '★ Избранное': '★ Favoritos', 'Шейдеры': 'Shaders', 'Аудио-реактивные': 'Audio-reactivo', 'Интерактивные': 'Interactivo', 'Виджеты': 'Widgets', 'Видео': 'Videos', 'Изображения': 'Imágenes', 'Веб': 'Web', 'Сцены': 'Escenas' },
+    it: { 'Все': 'Tutti', '★ Избранное': '★ Preferiti', 'Шейдеры': 'Shader', 'Аудио-реактивные': 'Audio-reattivo', 'Интерактивные': 'Interattivo', 'Виджеты': 'Widget', 'Видео': 'Video', 'Изображения': 'Immagini', 'Веб': 'Web', 'Сцены': 'Scene' },
+    ja: { 'Все': 'すべて', '★ Избранное': '★ お気に入り', 'Шейдеры': 'シェーダー', 'Аудио-реактивные': 'オーディオ連動', 'Интерактивные': 'インタラクティブ', 'Виджеты': 'ウィジェット', 'Видео': '動画', 'Изображения': '画像', 'Веб': 'Web', 'Сцены': 'シーン' },
+    ko: { 'Все': '전체', '★ Избранное': '★ 즐겨찾기', 'Шейдеры': '셰이더', 'Аудио-реактивные': '오디오 반응', 'Интерактивные': '인터랙티브', 'Виджеты': '위젯', 'Видео': '비디오', 'Изображения': '이미지', 'Веб': '웹', 'Сцены': '씬' }
+  };
+
+  function translateCategory(cat) {
+    var code = (appState && appState.Settings && appState.Settings.Language) || 'ru';
+    var map = I18N_CATS[code] || I18N_CATS.ru;
+    return map[cat] || cat;
+  }
+
   var I18N = {
     uk: {
       navTitle: 'НАВІГАЦІЯ', navLibrary: 'Бібліотека', navCatalog: 'Сайти шпалер', navClock: 'Годинник (HUD)',
       navEditor: 'Редактор сцен', navPlaylists: 'Плейлисти', navSettings: 'Налаштування',
-      peekBtn: 'Перегляд', importBtn: '+ Імпорт', btnApply: 'Застосувати шпалери',
-      btnDelete: 'Видалити з бібліотеки', lblSceneParams: 'ПАРАМЕТРИ СЦЕНИ',
+      peekBtn: 'Перегляд', peekHint: 'ЧИСТИЙ ПЕРЕГЛЯД — ВІДПУСТІТЬ ДЛЯ ПОВЕРНЕННЯ UI', hintPeek: 'перегляд', hintCmd: 'команди',
+      importBtn: '+ Імпорт', btnApply: 'Застосувати шпалери', btnReset: 'Скинути', btnSnapshot: 'Знімок', btnFile: 'Файл',
+      btnDelete: 'Видалити з бібліотеки', lblSceneParams: 'ПАРАМЕТРИ СЦЕНИ', inspEmpty: 'Оберіть шпалери в каталозі для перегляду та налаштування', inspNoParams: 'У цих шпалер немає налаштовуваних параметрів.',
+      sortDefault: 'За замовчуванням', sortFav: '★ Спочатку обрані', sortName: 'За назвою (А–Я)', sortType: 'За типом',
+      siteMoe: 'Аніме, кіберпанк, 4K MP4 живі шпалери', siteMotion: 'Абстракції, ігри, неон, пейзажі в MP4', siteMylive: 'Велика колекція безкоштовних відео-шпалер',
+      siteHut: 'Популярні HD/4K живі фони', sitePexels: 'Кінематографічні 4K-відео без водяних знаків', sitePixabay: 'Природа, космос, лупи та фонові відео',
       secPerf: 'Продуктивність та Автоматизація', lblFullscreen: 'При повноекранному додатку / грі',
       optFsPause: 'Ставити на паузу (економія GPU/CPU)', optFsMute: 'Тільки вимикати звук', optFsNone: 'Нічого не робити',
       lblFps: 'Обмеження FPS для шейдерів/сцен', lblPauseMax: 'Також ставити на паузу при розгорнутому вікні',
       lblPauseBattery: 'Автопауза від батареї (та при блокуванні екрана)',
       secAudio: 'Аудіо (WASAPI Loopback) та Монітори', lblAudioEnable: 'Захоплювати системний звук для аудіо-шпалер',
       lblAudioSens: 'Чутливість аудіо', lblSpanMonitors: 'Єдині шпалери (клонувати на всі монітори)',
-      secSystem: 'Система та Мова', lblLanguage: 'Мова інтерфейсу / Language',
-      lblAutostart: 'Запускати AuraWall автоматично разом із Windows',
-      lblMinimized: 'Запускати згорнутим у системний трей', btnSaveSettings: 'Застосувати налаштування',
+      ambSoundLbl: 'Фоновий амбіент-звук (WebAudio)', ambOff: 'Вимкнено', ambRain: 'Мʼякий дощ (Rain)', ambBrown: 'Глибокий фокус (Brown Noise)', ambSpace: 'Космічний дрон (Deep Space)', ambVolLbl: 'Гучність амбіенту',
+      secSystem: 'Система та Мова', lblLanguage: 'Мова інтерфейсу / Language', themeDynamic: '✦ Авто-колір під шпалери (Dynamic)',
+      idleTitle: 'Скрінсейвер при простої (Idle Cinema)', idle3: 'Через 3 хвилини', idle5: 'Через 5 хвилин', idle10: 'Через 10 хвилин', idle15: 'Через 15 хвилин', idle30: 'Через 30 хвилин',
+      lblAutostart: 'Запускати AuraWall автоматично разом із Windows', lblMinimized: 'Запускати згорнутим у системний трей',
+      stabHibernate: 'UI Гібернація (0 MB у треї)', btnTrimRam: 'Стиснути ОЗП зараз', btnSaveSettings: 'Застосувати налаштування',
       secUpdater: 'Оновлення програми', updHint: 'Натисніть «Перевірити оновлення» або оновіться в 1 клік.',
       lblUpdateSource: 'Папка проєкту (для локального оновлення)', lblUpdateUrl: 'URL маніфесту (update.json або GitHub Releases)',
-      btnCheckUpd: '🔍 Перевірити оновлення', btnLocalUpd: '⚡ Оновити та перезапустити (1 клік)', btnRemoteUpd: '⬇ Завантажити та встановити',
-      catTitle: 'Встановлення шпалер із сайтів в 1 клік', catDesc: 'Відкрийте будь-який сайт у вбудованому браузері AuraWall і натисніть Download — файл автоматично встановиться на робочий стіл.', catOpenBtn: '🌐 Відкрити сайт',
+      btnCheckUpd: 'Перевірити оновлення', btnLocalUpd: 'Оновити та перезапустити (1 клік)', btnRemoteUpd: 'Завантажити та встановити',
+      catTitle: 'Встановлення шпалер із сайтів в 1 клік', catDesc: 'Відкрийте будь-який сайт у вбудованому браузері AuraWall і натисніть Download — файл автоматично встановиться на робочий стіл.', catOpenBtn: 'Відкрити сайт',
       clkTitle: 'Налаштування годинника поверх будь-яких шпалер', clkEnable: 'Увімкнути годинник поверх активних шпалер (відео, шейдери, фото)',
+      clkStyleLbl: 'Стиль оформлення', clkStyleGlass: 'Скляна картка (Glass HUD)', clkStyleNeon: 'Неоновий кіберпанк', clkStyleMin: 'Мінімалізм (без рамки)', clkStylePoster: 'Великий постер (жирний)',
+      clkFontLbl: 'Шрифт', clkPosLbl: 'Позиція на екрані', posCenter: 'По центру', posTopCenter: 'Зверху по центру', posBotCenter: 'Знизу по центру', posBotLeft: 'Знизу зліва', posBotRight: 'Знизу справа', posTopLeft: 'Зверху зліва', posTopRight: 'Зверху справа',
+      clkSizeLbl: 'Розмір шрифту', clkGlowLbl: 'Сила світіння', opacityLbl: 'Прозорість', scaleLbl: 'Масштаб', clkTextColLbl: 'Колір цифр', clkGlowColLbl: 'Колір неонового світіння',
+      clk24h: '24-годинний формат', clkSec: 'Показувати секунди', clkDate: 'Показувати дату', clkGlassBg: 'Скляна підкладка (Blur)', clkGreetToggle: 'Привітання / Підпис під годинником',
+      clkGreetLbl: 'Свій текст під годинником (порожньо = авто-привітання)', clkGreetPh: 'Наприклад: WELCOME BACK або ваш нік...',
+      visTitle: 'Універсальний аудіо-візуалізатор (WASAPI)', visEnable: 'Увімкнути аудіо-візуалізатор поверх будь-яких шпалер', visStyleLbl: 'Стиль візуалізатора',
+      visBars: 'Дзеркальні стовпчики (знизу)', visWave: 'Неонова хвиля (знизу)', visRing: 'Орбітальне кільце (по центру)', visHeightLbl: 'Висота амплітуди', visColorLbl: 'Колір візуалізатора',
+      curTitle: 'Інтерактивний шлейф курсора (поверх шпалер)', curEffectLbl: 'Ефект курсора на робочому столі', curNone: 'Вимкнено', curSparks: 'Крижані іскри (Sparks)', curComet: 'Неонова комета (Comet Trail)', curRipples: 'Водна брижа (Ripples)', curClickwave: 'Ударна хвиля кліку (Click Shockwave)', curColorLbl: 'Колір шлейфу курсора',
+      sysHudTitle: 'Системний HUD-монітор (CPU / RAM поверх шпалер)', sysHudEnable: 'Показувати скляний віджет CPU та ОЗП на робочому столі', sysHudPosLbl: 'Позиція системного HUD',
+      dimTitle: 'Розумне затемнення та захист очей (Night Dimmer)', dimStrengthLbl: 'Затемнення будь-яких шпалер', dimAutoNight: 'Авто-затемнення вночі (22:00 – 07:00)', dimWarmFilter: 'Теплий нічний фільтр (Eye Care)',
+      npTitle: 'Зараз грає (Now Playing + Керування треками)', npSrcDefault: 'МЕДІА-ПЛЕЄР', npNoTrack: 'Немає активного треку (запустіть Spotify / YouTube Music)', npEnable: 'Показувати віджет «Зараз грає» на робочому столі', npShowEq: 'Живий міні-еквалайзер', npShowSrc: 'Показувати джерело (Spotify / YT)',
+      npPosLbl: 'Позиція віджета музики', npStyleGlass: 'Скляна картка (Glass)', npStyleNeon: 'Неоновий контур (Neon)', npStylePill: 'Компактна капсула (Pill)',
+      textColLbl: 'Колір тексту', accentColLbl: 'Колір акценту / рамки', freeXLbl: 'Вільна позиція X', freeYLbl: 'Вільна позиція Y', autoVal: 'Авто',
+      npDragHint: 'Порада: ви можете затиснути віджет мишкою прямо на робочому столі та перетягнути його куди завгодно, а кнопки ⏮ ⏯ ⏭ працюють прямо на віджеті!',
+      wthTitle: 'Жива погода на робочому столі (Weather HUD)', wthEnable: 'Показувати живу погоду на робочому столі', wthShowDet: 'Вітер і вологість (у стилі «Картка»)', wthRefreshBtn: 'Оновити погоду',
+      wthCityLbl: 'Місто (порожньо = автовизначення)', wthCityPh: 'Наприклад: Київ, Варшава, Берлін...', wthPosLbl: 'Позиція віджета погоди', wthStyleLbl: 'Стиль віджета погоди', wthStylePill: 'Скляна капсула (Pill)', wthStyleCard: 'Картка з вітром і вологістю', wthUnitLbl: 'Одиниці температури', wthUnitC: 'Цельсій (°C)', wthUnitF: 'Фаренгейт (°F)',
+      edTitlePh: 'Назва сцени...', edNewTpl: 'Новий шаблон (Canvas + Аудіо)', edPreviewBtn: 'Перегляд', edCodeBtn: 'Код', edSaveBtn: 'Зберегти і застосувати',
       plTitle: 'Автоматичне слайд-шоу (Плейлист)', plEnable: 'Увімкнути автозміну шпалер за таймером', plNameLbl: 'Назва плейлиста', plIntervalLbl: 'Інтервал зміни', plShuffleLbl: 'Випадковий порядок', plItemsLbl: 'Шпалери у плейлисті', plSaveBtn: 'Зберегти плейлист',
+      dnTitle: 'День / Ніч — Автозміна за часом доби', dnEnable: 'Автоматично змінювати шпалери вранці та ввечері', dnDayLbl: 'Денні шпалери (з години)', dnNightLbl: 'Нічні шпалери (з години)', dnSaveBtn: 'Зберегти розклад День/Ніч',
+      appRuleTitle: 'Розумні правила для програм (Per-App Rules)', appRuleDesc: 'Коли ви відкриваєте вказану програму (spotify, code, discord), AuraWall автоматично ставить обрані шпалери, а потім повертає попередні.', appRuleProcLbl: 'Імʼя процесу (без .exe)', appRuleProcPh: 'spotify, code, discord...', appRuleWpLbl: 'Шпалери для цієї програми', appRuleAddBtn: '+ Додати правило',
+      profTitle: 'Швидкі профілі в 1 клік', profGamingSub: 'Автопауза в іграх · 30 FPS · 0% навантаження', profFocusSub: 'Скляний годинник · 30 FPS · Мʼякий перехід', profCinemaSub: '60 FPS · Кінематографічний вхід · Чистий екран', profPartySub: '60 FPS · WASAPI Візуалізатор · Іскри курсора',
+      ctxApply: 'Застосувати шпалери', ctxFav: 'Обране', ctxRename: 'Перейменувати', ctxReset: 'Скинути параметри', ctxReveal: 'Показати у Провіднику', ctxDelete: 'Видалити',
+      dropTitle: 'Відпустіть файли для імпорту', urlModalTitle: 'Додати веб-сторінку як шпалери', urlNameLbl: 'Назва', urlAddrLbl: 'URL адреса', btnCancel: 'Скасувати', btnAdd: 'Додати',
+      cmdPh: 'Пошук шпалер або команди (пауза, 60 fps, годинник, знімок)...', changelogTitle: 'AuraWall Studio — Що нового', btnOk: 'Чудово',
       searchPh: 'Пошук шпалер, шейдерів, відео...', statusActive: 'Движок активний', statusPaused: 'На паузі', allMonitors: 'Усі монітори',
       lblUiTheme: 'Єдина тема акценту', lblTransition: 'Анімація появи шпалер',
       optTrCin: '✦ Кінематографічна', optTrIris: '◎ Радіальне розкриття', optTrSweep: '➔ Світлова хвиля', optTrFade: '◌ Мʼяке розчинення', optTrNone: '✕ Без анімації',
@@ -48,23 +101,52 @@
     ru: {
       navTitle: 'НАВИГАЦИЯ', navLibrary: 'Библиотека', navCatalog: 'Сайты обоев', navClock: 'Часы (HUD)',
       navEditor: 'Редактор сцен', navPlaylists: 'Плейлисты', navSettings: 'Настройки',
-      peekBtn: 'Просмотр', importBtn: '+ Импорт', btnApply: 'Применить обои',
-      btnDelete: 'Удалить из библиотеки', lblSceneParams: 'ПАРАМЕТРЫ СЦЕНЫ',
+      peekBtn: 'Просмотр', peekHint: 'ЧИСТЫЙ ПРОСМОТР — ОТПУСТИТЕ ДЛЯ ВОЗВРАТА UI', hintPeek: 'просмотр', hintCmd: 'команды',
+      importBtn: '+ Импорт', btnApply: 'Применить обои', btnReset: 'Сброс', btnSnapshot: 'Снимок', btnFile: 'Файл',
+      btnDelete: 'Удалить из библиотеки', lblSceneParams: 'ПАРАМЕТРЫ СЦЕНЫ', inspEmpty: 'Выберите обои в каталоге для предпросмотра и тонкой настройки', inspNoParams: 'У этих обоев нет настраиваемых параметров.',
+      sortDefault: 'По умолчанию', sortFav: '★ Сначала избранные', sortName: 'По названию (А–Я)', sortType: 'По типу',
+      siteMoe: 'Аниме, киберпанк, 4K MP4 живые обои', siteMotion: 'Абстракции, игры, неон, пейзажи в MP4', siteMylive: 'Огромная коллекция бесплатных видео-обоев',
+      siteHut: 'Популярные HD/4K живые фоны', sitePexels: 'Кинематографичные 4K-видео без водяных знаков', sitePixabay: 'Природа, космос, лупы и фоновые видео',
       secPerf: 'Производительность и Автоматизация', lblFullscreen: 'При полноэкранном приложении / игре',
       optFsPause: 'Ставить на паузу (экономия GPU/CPU)', optFsMute: 'Только отключать звук', optFsNone: 'Ничего не делать',
       lblFps: 'Ограничение FPS для шейдеров/сцен', lblPauseMax: 'Также ставить на паузу при развёрнутом окне',
       lblPauseBattery: 'Автопауза от батареи (и при блокировке экрана)',
       secAudio: 'Аудио (WASAPI Loopback) и Мониторы', lblAudioEnable: 'Захватывать системный звук для аудио-обоев',
       lblAudioSens: 'Чувствительность аудио', lblSpanMonitors: 'Единые обои (клонировать на все мониторы)',
-      secSystem: 'Система и Язык', lblLanguage: 'Язык интерфейса / Language',
-      lblAutostart: 'Запускать AuraWall автоматически вместе с Windows',
-      lblMinimized: 'Запускать свёрнутым в системный трей', btnSaveSettings: 'Применить настройки',
+      ambSoundLbl: 'Фоновый амбиент-звук (WebAudio)', ambOff: 'Выключен', ambRain: 'Мягкий дождь (Rain)', ambBrown: 'Глубокий фокус (Brown Noise)', ambSpace: 'Космический дрон (Deep Space)', ambVolLbl: 'Громкость амбиента',
+      secSystem: 'Система и Язык', lblLanguage: 'Язык интерфейса / Language', themeDynamic: '✦ Авто-цвет под обои (Dynamic)',
+      idleTitle: 'Скринсейвер при простое (Idle Cinema)', idle3: 'Через 3 минуты', idle5: 'Через 5 минут', idle10: 'Через 10 минут', idle15: 'Через 15 минут', idle30: 'Через 30 минут',
+      lblAutostart: 'Запускать AuraWall автоматически вместе с Windows', lblMinimized: 'Запускать свёрнутым в системный трей',
+      stabHibernate: 'UI Гибернация (0 MB в трее)', btnTrimRam: 'Сжать ОЗУ сейчас', btnSaveSettings: 'Применить настройки',
       secUpdater: 'Обновление приложения', updHint: 'Нажмите «Проверить обновления» или обновите в 1 клик.',
       lblUpdateSource: 'Папка проекта (для локального обновления)', lblUpdateUrl: 'URL манифеста (update.json или GitHub Releases)',
-      btnCheckUpd: '🔍 Проверить обновления', btnLocalUpd: '⚡ Обновить и перезапустить (1 клик)', btnRemoteUpd: '⬇ Скачать и установить',
-      catTitle: 'Установка обоев с сайтов в 1 клик', catDesc: 'Откройте любой сайт во встроенном браузере AuraWall и нажмите Download — файл автоматически установится на рабочий стол.', catOpenBtn: '🌐 Открыть сайт',
+      btnCheckUpd: 'Проверить обновления', btnLocalUpd: 'Обновить и перезапустить (1 клик)', btnRemoteUpd: 'Скачать и установить',
+      catTitle: 'Установка обоев с сайтов в 1 клик', catDesc: 'Откройте любой сайт во встроенном браузере AuraWall и нажмите Download — файл автоматически установится на рабочий стол.', catOpenBtn: 'Открыть сайт',
       clkTitle: 'Настройка часов поверх любых обоев', clkEnable: 'Включить часы поверх активных обоев (видео, шейдеры, фото)',
+      clkStyleLbl: 'Стиль оформления', clkStyleGlass: 'Стеклянная карточка (Glass HUD)', clkStyleNeon: 'Неоновый киберпанк', clkStyleMin: 'Минимализм (без рамки)', clkStylePoster: 'Крупный постер (жирный)',
+      clkFontLbl: 'Шрифт', clkPosLbl: 'Позиция на экране', posCenter: 'По центру', posTopCenter: 'Сверху по центру', posBotCenter: 'Снизу по центру', posBotLeft: 'Снизу слева', posBotRight: 'Снизу справа', posTopLeft: 'Сверху слева', posTopRight: 'Сверху справа',
+      clkSizeLbl: 'Размер шрифта', clkGlowLbl: 'Сила свечения', opacityLbl: 'Прозрачность', scaleLbl: 'Масштаб', clkTextColLbl: 'Цвет цифр', clkGlowColLbl: 'Цвет неонового свечения',
+      clk24h: '24-часовой формат', clkSec: 'Показывать секунды', clkDate: 'Показывать дату', clkGlassBg: 'Стеклянная подложка (Blur)', clkGreetToggle: 'Приветствие / Подпись под часами',
+      clkGreetLbl: 'Свой текст под часами (оставьте пустым для авто-приветствия)', clkGreetPh: 'Например: WELCOME BACK или ваш ник...',
+      visTitle: 'Универсальный аудио-визуализатор (WASAPI)', visEnable: 'Включить аудио-визуализатор поверх любых обоев', visStyleLbl: 'Стиль визуализатора',
+      visBars: 'Зеркальные столбики (снизу)', visWave: 'Неоновая волна (снизу)', visRing: 'Орбитальное кольцо (по центру)', visHeightLbl: 'Высота амплитуды', visColorLbl: 'Цвет визуализатора',
+      curTitle: 'Интерактивный шлейф курсора (поверх любых обоев)', curEffectLbl: 'Эффект курсора на рабочем столе', curNone: 'Выключено', curSparks: 'Ледяные искры (Sparks)', curComet: 'Неоновая комета (Comet Trail)', curRipples: 'Водная рябь (Ripples)', curClickwave: 'Ударная волна клика (Click Shockwave)', curColorLbl: 'Цвет шлейфа курсора',
+      sysHudTitle: 'Системный HUD-монитор (CPU / RAM поверх обоев)', sysHudEnable: 'Показывать стеклянный виджет загрузки CPU и ОЗУ на рабочем столе', sysHudPosLbl: 'Позиция системного HUD',
+      dimTitle: 'Умное затемнение и защита глаз (Night Dimmer)', dimStrengthLbl: 'Затемнение любых обоев', dimAutoNight: 'Авто-затемнение ночью (22:00 – 07:00)', dimWarmFilter: 'Тёплый ночной фильтр (Eye Care)',
+      npTitle: 'Сейчас играет (Now Playing + Управление треками)', npSrcDefault: 'МЕДИА-ПЛЕЕР', npNoTrack: 'Нет активного трека (запустите Spotify / YouTube Music)', npEnable: 'Показывать виджет «Сейчас играет» на рабочем столе', npShowEq: 'Живой мини-эквалайзер', npShowSrc: 'Показывать источник (Spotify / YT)',
+      npPosLbl: 'Позиция виджета музыки', npStyleGlass: 'Стеклянная карточка (Glass)', npStyleNeon: 'Неоновый контур (Neon)', npStylePill: 'Компактная капсула (Pill)',
+      textColLbl: 'Цвет текста', accentColLbl: 'Цвет акцента / рамки', freeXLbl: 'Свободная позиция X', freeYLbl: 'Свободная позиция Y', autoVal: 'Авто',
+      npDragHint: 'Совет: вы также можете просто зажать виджет мышкой прямо на рабочем столе и перетащить его куда угодно, а кнопки ⏮ ⏯ ⏭ работают прямо на виджете!',
+      wthTitle: 'Живая погода на рабочем столе (Weather HUD)', wthEnable: 'Показывать живую погоду на рабочем столе', wthShowDet: 'Ветер и влажность (в стиле «Карточка»)', wthRefreshBtn: 'Обновить погоду',
+      wthCityLbl: 'Город (пусто = автоопределение)', wthCityPh: 'Например: Киев, Варшава, Берлин...', wthPosLbl: 'Позиция виджета погоды', wthStyleLbl: 'Стиль виджета погоды', wthStylePill: 'Стеклянная капсула (Pill)', wthStyleCard: 'Карточка с ветром и влажностью', wthUnitLbl: 'Единицы температуры', wthUnitC: 'Цельсий (°C)', wthUnitF: 'Фаренгейт (°F)',
+      edTitlePh: 'Название сцены...', edNewTpl: 'Новый шаблон (Canvas + Аудио)', edPreviewBtn: 'Предпросмотр', edCodeBtn: 'Код', edSaveBtn: 'Сохранить и применить',
       plTitle: 'Автоматическое слайд-шоу (Плейлист)', plEnable: 'Включить автосмену обоев по таймеру', plNameLbl: 'Название плейлиста', plIntervalLbl: 'Интервал смены', plShuffleLbl: 'Случайный порядок', plItemsLbl: 'Обои в плейлисте', plSaveBtn: 'Сохранить плейлист',
+      dnTitle: 'День / Ночь — Автосмена по времени суток', dnEnable: 'Автоматически менять обои утром и вечером', dnDayLbl: 'Дневные обои (с часа)', dnNightLbl: 'Ночные обои (с часа)', dnSaveBtn: 'Сохранить расписание День/Ночь',
+      appRuleTitle: 'Умные правила под приложения (Per-App Rules)', appRuleDesc: 'Когда вы открываете указанное приложение (spotify, code, discord), AuraWall автоматически ставит выбранные обои, а после переключения возвращает прежние.', appRuleProcLbl: 'Имя процесса (без .exe)', appRuleProcPh: 'spotify, code, discord...', appRuleWpLbl: 'Обои для этого приложения', appRuleAddBtn: '+ Добавить правило',
+      profTitle: 'Быстрые профили в 1 клик', profGamingSub: 'Автопауза в играх · 30 FPS · 0% нагрузки', profFocusSub: 'Стеклянные часы · 30 FPS · Мягкий переход', profCinemaSub: '60 FPS · Кинематографичный вход · Чистый экран', profPartySub: '60 FPS · WASAPI Визуализатор · Искры курсора',
+      ctxApply: 'Применить обои', ctxFav: 'Избранное', ctxRename: 'Переименовать', ctxReset: 'Сбросить параметры', ctxReveal: 'Показать в Проводнике', ctxDelete: 'Удалить',
+      dropTitle: 'Отпустите файлы для импорта', urlModalTitle: 'Добавить веб-страницу как обои', urlNameLbl: 'Название', urlAddrLbl: 'URL адрес', btnCancel: 'Отмена', btnAdd: 'Добавить',
+      cmdPh: 'Поиск обоев или команды (пауза, 60 fps, часы, снимок)...', changelogTitle: 'AuraWall Studio — Что нового', btnOk: 'Отлично',
       searchPh: 'Поиск обоев, шейдеров, видео...', statusActive: 'Движок активен', statusPaused: 'На паузе', allMonitors: 'Все мониторы',
       lblUiTheme: 'Единая тема акцента', lblTransition: 'Анимация появления обоев',
       optTrCin: '✦ Кинематографичная', optTrIris: '◎ Радиальное раскрытие', optTrSweep: '➔ Световая волна', optTrFade: '◌ Мягкое растворение', optTrNone: '✕ Без анимации',
@@ -78,23 +160,52 @@
     en: {
       navTitle: 'NAVIGATION', navLibrary: 'Library', navCatalog: 'Wallpaper Sites', navClock: 'Clock (HUD)',
       navEditor: 'Scene Editor', navPlaylists: 'Playlists', navSettings: 'Settings',
-      peekBtn: 'Peek', importBtn: '+ Import', btnApply: 'Apply Wallpaper',
-      btnDelete: 'Remove from Library', lblSceneParams: 'SCENE PARAMETERS',
+      peekBtn: 'Peek', peekHint: 'CLEAN PREVIEW — RELEASE TO RESTORE UI', hintPeek: 'peek', hintCmd: 'commands',
+      importBtn: '+ Import', btnApply: 'Apply Wallpaper', btnReset: 'Reset', btnSnapshot: 'Snapshot', btnFile: 'File',
+      btnDelete: 'Remove from Library', lblSceneParams: 'SCENE PARAMETERS', inspEmpty: 'Select a wallpaper in the library to preview and customize', inspNoParams: 'This wallpaper has no customizable parameters.',
+      sortDefault: 'Default', sortFav: '★ Favorites first', sortName: 'By Name (A–Z)', sortType: 'By Type',
+      siteMoe: 'Anime, cyberpunk, 4K MP4 live wallpapers', siteMotion: 'Abstract, gaming, neon, landscapes in MP4', siteMylive: 'Huge collection of free video wallpapers',
+      siteHut: 'Popular HD/4K animated backgrounds', sitePexels: 'Cinematic 4K videos without watermarks', sitePixabay: 'Nature, space, loops and background videos',
       secPerf: 'Performance & Automation', lblFullscreen: 'When fullscreen app / game runs',
       optFsPause: 'Pause wallpaper (save GPU/CPU)', optFsMute: 'Mute audio only', optFsNone: 'Keep running',
       lblFps: 'FPS Limit for shaders/scenes', lblPauseMax: 'Also pause when a window is maximized',
       lblPauseBattery: 'Auto-pause on battery power (and screen lock)',
       secAudio: 'Audio (WASAPI Loopback) & Displays', lblAudioEnable: 'Capture system audio for reactive wallpapers',
       lblAudioSens: 'Audio Sensitivity', lblSpanMonitors: 'Clone same wallpaper to all monitors',
-      secSystem: 'System & Language', lblLanguage: 'Interface Language',
-      lblAutostart: 'Start AuraWall automatically with Windows',
-      lblMinimized: 'Start minimized to system tray', btnSaveSettings: 'Apply Settings',
-      secUpdater: 'App Updates', updHint: 'Click Check Updates or rebuild in 1 click.',
+      ambSoundLbl: 'Ambient Focus Sound (WebAudio)', ambOff: 'Off', ambRain: 'Soft Rain', ambBrown: 'Deep Focus (Brown Noise)', ambSpace: 'Deep Space Drone', ambVolLbl: 'Ambient Volume',
+      secSystem: 'System & Language', lblLanguage: 'Interface Language', themeDynamic: '✦ Auto-Match Wallpaper (Dynamic)',
+      idleTitle: 'Idle Screensaver (Idle Cinema)', idle3: 'After 3 minutes', idle5: 'After 5 minutes', idle10: 'After 10 minutes', idle15: 'After 15 minutes', idle30: 'After 30 minutes',
+      lblAutostart: 'Start AuraWall automatically with Windows', lblMinimized: 'Start minimized to system tray',
+      stabHibernate: 'UI Hibernation (0 MB in tray)', btnTrimRam: 'Trim RAM now', btnSaveSettings: 'Apply Settings',
+      secUpdater: 'App Updates', updHint: 'Click Check Updates or update in 1 click.',
       lblUpdateSource: 'Project folder (1-click local update)', lblUpdateUrl: 'Manifest URL (update.json or GitHub Releases)',
-      btnCheckUpd: '🔍 Check Updates', btnLocalUpd: '⚡ Update & Restart (1 click)', btnRemoteUpd: '⬇ Download & Install',
-      catTitle: 'Install Wallpapers from Websites in 1 Click', catDesc: 'Open any site in AuraWall browser and click Download — the file auto-installs onto your desktop.', catOpenBtn: '🌐 Open Site',
+      btnCheckUpd: 'Check Updates', btnLocalUpd: 'Update & Restart (1 click)', btnRemoteUpd: 'Download & Install',
+      catTitle: 'Install Wallpapers from Websites in 1 Click', catDesc: 'Open any site in AuraWall browser and click Download — the file auto-installs onto your desktop.', catOpenBtn: 'Open Site',
       clkTitle: 'Global Clock Overlay Studio', clkEnable: 'Enable clock overlay on top of any wallpaper',
+      clkStyleLbl: 'Visual Style', clkStyleGlass: 'Glass Card (Glass HUD)', clkStyleNeon: 'Neon Cyberpunk', clkStyleMin: 'Minimal (frameless)', clkStylePoster: 'Bold Poster',
+      clkFontLbl: 'Font', clkPosLbl: 'Screen Position', posCenter: 'Center', posTopCenter: 'Top Center', posBotCenter: 'Bottom Center', posBotLeft: 'Bottom Left', posBotRight: 'Bottom Right', posTopLeft: 'Top Left', posTopRight: 'Top Right',
+      clkSizeLbl: 'Font Size', clkGlowLbl: 'Glow Strength', opacityLbl: 'Opacity', scaleLbl: 'Scale', clkTextColLbl: 'Digit Color', clkGlowColLbl: 'Neon Glow Color',
+      clk24h: '24-hour format', clkSec: 'Show seconds', clkDate: 'Show date', clkGlassBg: 'Glass backdrop (Blur)', clkGreetToggle: 'Greeting / Caption under clock',
+      clkGreetLbl: 'Custom caption (leave empty for time-of-day greeting)', clkGreetPh: 'e.g. WELCOME BACK or your nickname...',
+      visTitle: 'Universal Audio Visualizer (WASAPI)', visEnable: 'Enable audio visualizer over any wallpaper', visStyleLbl: 'Visualizer Style',
+      visBars: 'Mirrored Bars (bottom)', visWave: 'Neon Wave (bottom)', visRing: 'Orbital Ring (center)', visHeightLbl: 'Amplitude Height', visColorLbl: 'Visualizer Color',
+      curTitle: 'Interactive Cursor Trail (over any wallpaper)', curEffectLbl: 'Desktop Cursor Effect', curNone: 'Disabled', curSparks: 'Ice Sparks', curComet: 'Neon Comet Trail', curRipples: 'Water Ripples', curClickwave: 'Click Shockwave', curColorLbl: 'Cursor Trail Color',
+      sysHudTitle: 'System HUD Monitor (CPU / RAM over wallpaper)', sysHudEnable: 'Show glass CPU & RAM widget on desktop', sysHudPosLbl: 'System HUD Position',
+      dimTitle: 'Smart Dimmer & Eye Care (Night Dimmer)', dimStrengthLbl: 'Dim any wallpaper', dimAutoNight: 'Auto-dim at night (22:00 – 07:00)', dimWarmFilter: 'Warm night filter (Eye Care)',
+      npTitle: 'Now Playing (+ Track Controls)', npSrcDefault: 'MEDIA PLAYER', npNoTrack: 'No active track (launch Spotify / YouTube Music)', npEnable: 'Show Now Playing widget on desktop', npShowEq: 'Live mini equalizer', npShowSrc: 'Show source (Spotify / YT)',
+      npPosLbl: 'Music Widget Position', npStyleGlass: 'Glass Card', npStyleNeon: 'Neon Outline', npStylePill: 'Compact Pill',
+      textColLbl: 'Text Color', accentColLbl: 'Accent / Border Color', freeXLbl: 'Free Position X', freeYLbl: 'Free Position Y', autoVal: 'Auto',
+      npDragHint: 'Tip: drag the widget directly on your desktop to move it anywhere, and click ⏮ ⏯ ⏭ right on the widget to switch tracks!',
+      wthTitle: 'Live Desktop Weather (Weather HUD)', wthEnable: 'Show live weather on desktop', wthShowDet: 'Wind & humidity (Card style)', wthRefreshBtn: 'Refresh Weather',
+      wthCityLbl: 'City (empty = auto-detect)', wthCityPh: 'e.g. London, Kyiv, Berlin...', wthPosLbl: 'Weather Widget Position', wthStyleLbl: 'Weather Widget Style', wthStylePill: 'Glass Pill', wthStyleCard: 'Card with wind & humidity', wthUnitLbl: 'Temperature Unit', wthUnitC: 'Celsius (°C)', wthUnitF: 'Fahrenheit (°F)',
+      edTitlePh: 'Scene name...', edNewTpl: 'New Template (Canvas + Audio)', edPreviewBtn: 'Preview', edCodeBtn: 'Code', edSaveBtn: 'Save & Apply',
       plTitle: 'Automatic Slideshow (Playlist)', plEnable: 'Enable timed wallpaper switching', plNameLbl: 'Playlist Name', plIntervalLbl: 'Switch Interval', plShuffleLbl: 'Shuffle order', plItemsLbl: 'Wallpapers in playlist', plSaveBtn: 'Save Playlist',
+      dnTitle: 'Day / Night — Time-of-Day Switching', dnEnable: 'Automatically switch wallpaper morning & evening', dnDayLbl: 'Day wallpaper (from hour)', dnNightLbl: 'Night wallpaper (from hour)', dnSaveBtn: 'Save Day/Night Schedule',
+      appRuleTitle: 'Per-App Smart Rules', appRuleDesc: 'When you focus a specific app (spotify, code, discord), AuraWall switches to its wallpaper and restores the previous one afterwards.', appRuleProcLbl: 'Process name (without .exe)', appRuleProcPh: 'spotify, code, discord...', appRuleWpLbl: 'Wallpaper for this app', appRuleAddBtn: '+ Add Rule',
+      profTitle: '1-Click Quick Profiles', profGamingSub: 'Auto-pause in games · 30 FPS · 0% load', profFocusSub: 'Glass clock · 30 FPS · Soft fade', profCinemaSub: '60 FPS · Cinematic entrance · Clean screen', profPartySub: '60 FPS · WASAPI Visualizer · Cursor sparks',
+      ctxApply: 'Apply Wallpaper', ctxFav: 'Favorite', ctxRename: 'Rename', ctxReset: 'Reset Parameters', ctxReveal: 'Show in Explorer', ctxDelete: 'Delete',
+      dropTitle: 'Drop files to import', urlModalTitle: 'Add web page as wallpaper', urlNameLbl: 'Title', urlAddrLbl: 'URL Address', btnCancel: 'Cancel', btnAdd: 'Add',
+      cmdPh: 'Search wallpapers or commands (pause, 60 fps, clock, snapshot)...', changelogTitle: 'AuraWall Studio — What\'s New', btnOk: 'Great',
       searchPh: 'Search wallpapers, shaders, videos...', statusActive: 'Engine Active', statusPaused: 'Paused', allMonitors: 'All Monitors',
       lblUiTheme: 'Accent Theme', lblTransition: 'Wallpaper Entrance Animation',
       optTrCin: '✦ Cinematic (Blur + Beam)', optTrIris: '◎ Radial Iris Pulse', optTrSweep: '➔ Glacial Light Sweep', optTrFade: '◌ Smooth Fade', optTrNone: '✕ None (Instant)',
@@ -108,196 +219,413 @@
     pl: {
       navTitle: 'NAWIGACJA', navLibrary: 'Biblioteka', navCatalog: 'Strony z tapetami', navClock: 'Zegar (HUD)',
       navEditor: 'Edytor scen', navPlaylists: 'Playlisty', navSettings: 'Ustawienia',
-      peekBtn: 'Podgląd', importBtn: '+ Importuj', btnApply: 'Zastosuj tapetę',
-      btnDelete: 'Usuń z biblioteki', lblSceneParams: 'PARAMETRY SCENY',
+      peekBtn: 'Podgląd', peekHint: 'CZYSTY PODGLĄD — PUŚĆ, ABY WRÓCIĆ DO UI', hintPeek: 'podgląd', hintCmd: 'komendy',
+      importBtn: '+ Importuj', btnApply: 'Zastosuj tapetę', btnReset: 'Resetuj', btnSnapshot: 'Zrzut', btnFile: 'Plik',
+      btnDelete: 'Usuń z biblioteki', lblSceneParams: 'PARAMETRY SCENY', inspEmpty: 'Wybierz tapetę z katalogu, aby ją dostosować', inspNoParams: 'Ta tapeta nie ma konfigurowalnych parametrów.',
+      sortDefault: 'Domyślnie', sortFav: '★ Najpierw ulubione', sortName: 'Wg nazwy (A–Z)', sortType: 'Wg typu',
+      siteMoe: 'Anime, cyberpunk, tapety 4K MP4', siteMotion: 'Abstrakcje, gry, neon, krajobrazy MP4', siteMylive: 'Ogromna kolekcja darmowych tapet wideo',
+      siteHut: 'Popularne animowane tła HD/4K', sitePexels: 'Kinowe filmy 4K bez znaków wodnych', sitePixabay: 'Natura, kosmos i pętle wideo',
       secPerf: 'Wydajność i Automatyzacja', lblFullscreen: 'Gdy aplikacja / gra na pełnym ekranie',
       optFsPause: 'Wstrzymaj (oszczędność GPU/CPU)', optFsMute: 'Tylko wycisz dźwięk', optFsNone: 'Nic nie rób',
       lblFps: 'Limit FPS dla shaderów/scen', lblPauseMax: 'Wstrzymaj także przy zmaksymalizowanym oknie',
       lblPauseBattery: 'Autopauza na baterii i blokadzie ekranu',
       secAudio: 'Audio (WASAPI) i Monitory', lblAudioEnable: 'Przechwytuj dźwięk systemowy',
       lblAudioSens: 'Czułość audio', lblSpanMonitors: 'Klonuj tapetę na wszystkie monitory',
-      secSystem: 'System i Język', lblLanguage: 'Język interfejsu',
-      lblAutostart: 'Uruchamiaj AuraWall z Windows', lblMinimized: 'Uruchamiaj w zasobniku', btnSaveSettings: 'Zastosuj ustawienia',
+      ambSoundLbl: 'Dźwięk tła (WebAudio)', ambOff: 'Wyłączony', ambRain: 'Delikatny deszcz', ambBrown: 'Głęboki fokus (Brown Noise)', ambSpace: 'Kosmiczny dron', ambVolLbl: 'Głośność tła',
+      secSystem: 'System i Język', lblLanguage: 'Język interfejsu', themeDynamic: '✦ Auto-kolor z tapety (Dynamic)',
+      idleTitle: 'Wygaszacz bezczynności (Idle Cinema)', idle3: 'Po 3 minutach', idle5: 'Po 5 minutach', idle10: 'Po 10 minutach', idle15: 'Po 15 minutach', idle30: 'Po 30 minutach',
+      lblAutostart: 'Uruchamiaj AuraWall z Windows', lblMinimized: 'Uruchamiaj w zasobniku',
+      stabHibernate: 'Hibernacja UI (0 MB w zasobniku)', btnTrimRam: 'Zwolnij RAM', btnSaveSettings: 'Zastosuj ustawienia',
       secUpdater: 'Aktualizacje', updHint: 'Sprawdź aktualizacje lub zaktualizuj 1 kliknięciem.',
       lblUpdateSource: 'Folder projektu', lblUpdateUrl: 'URL manifestu',
-      btnCheckUpd: '🔍 Sprawdź aktualizacje', btnLocalUpd: '⚡ Zaktualizuj i uruchom ponownie', btnRemoteUpd: '⬇ Pobierz i zainstaluj',
-      catTitle: 'Instalacja tapet ze stron w 1 kliknięciu', catDesc: 'Otwórz dowolną stronę w przeglądarce AuraWall i kliknij Download.', catOpenBtn: '🌐 Otwórz stronę',
+      btnCheckUpd: 'Sprawdź aktualizacje', btnLocalUpd: 'Zaktualizuj i uruchom ponownie', btnRemoteUpd: 'Pobierz i zainstaluj',
+      catTitle: 'Instalacja tapet ze stron w 1 kliknięciu', catDesc: 'Otwórz dowolną stronę w przeglądarce AuraWall i kliknij Download.', catOpenBtn: 'Otwórz stronę',
       clkTitle: 'Ustawienia zegara na tapecie', clkEnable: 'Włącz zegar na wszystkich tapetach',
+      clkStyleLbl: 'Styl', clkStyleGlass: 'Szklana karta (Glass HUD)', clkStyleNeon: 'Neonowy cyberpunk', clkStyleMin: 'Minimalizm (bez ramki)', clkStylePoster: 'Duży plakat',
+      clkFontLbl: 'Czcionka', clkPosLbl: 'Pozycja na ekranie', posCenter: 'Środek', posTopCenter: 'Góra środek', posBotCenter: 'Dół środek', posBotLeft: 'Dół lewo', posBotRight: 'Dół prawo', posTopLeft: 'Góra lewo', posTopRight: 'Góra prawo',
+      clkSizeLbl: 'Rozmiar czcionki', clkGlowLbl: 'Siła blasku', opacityLbl: 'Przezroczystość', scaleLbl: 'Skala', clkTextColLbl: 'Kolor cyfr', clkGlowColLbl: 'Kolor blasku',
+      clk24h: 'Format 24-godzinny', clkSec: 'Pokaż sekundy', clkDate: 'Pokaż datę', clkGlassBg: 'Szklane tło (Blur)', clkGreetToggle: 'Powitanie pod zegarem',
+      clkGreetLbl: 'Własny tekst (puste = automatyczne powitanie)', clkGreetPh: 'np. WELCOME BACK lub twój nick...',
+      visTitle: 'Uniwersalny wizualizator audio (WASAPI)', visEnable: 'Włącz wizualizator audio na każdej tapecie', visStyleLbl: 'Styl wizualizatora',
+      visBars: 'Słupki lustrzane (dół)', visWave: 'Neonowa fala (dół)', visRing: 'Pierścień orbitalny (środek)', visHeightLbl: 'Wysokość amplitudy', visColorLbl: 'Kolor wizualizatora',
+      curTitle: 'Interaktywny ślad kursora', curEffectLbl: 'Efekt kursora na pulpicie', curNone: 'Wyłączony', curSparks: 'Lodowe iskry', curComet: 'Neonowa kometa', curRipples: 'Fale wody', curClickwave: 'Fala kliknięcia', curColorLbl: 'Kolor śladu',
+      sysHudTitle: 'Monitor systemowy HUD (CPU / RAM)', sysHudEnable: 'Pokaż widżet CPU i RAM na pulpicie', sysHudPosLbl: 'Pozycja HUD',
+      dimTitle: 'Inteligentne przyciemnianie (Night Dimmer)', dimStrengthLbl: 'Przyciemnienie tapety', dimAutoNight: 'Auto-przyciemnianie w nocy (22:00 – 07:00)', dimWarmFilter: 'Ciepły filtr nocny (Eye Care)',
+      npTitle: 'Teraz odtwarzane (Now Playing + Sterowanie)', npSrcDefault: 'ODTWARZACZ', npNoTrack: 'Brak aktywnego utworu (uruchom Spotify / YT Music)', npEnable: 'Pokaż widżet muzyki na pulpicie', npShowEq: 'Mini korektor na żywo', npShowSrc: 'Pokaż źródło (Spotify / YT)',
+      npPosLbl: 'Pozycja widżetu muzyki', npStyleGlass: 'Szklana karta', npStyleNeon: 'Neonowy kontur', npStylePill: 'Kompaktowa kapsuła',
+      textColLbl: 'Kolor tekstu', accentColLbl: 'Kolor akcentu / ramki', freeXLbl: 'Dowolna pozycja X', freeYLbl: 'Dowolna pozycja Y', autoVal: 'Auto',
+      npDragHint: 'Wskazówka: możesz przeciągnąć widżet myszką bezpośrednio na pulpicie, a przyciski ⏮ ⏯ ⏭ działają prosto na widżecie!',
+      wthTitle: 'Pogoda na żywo na pulpicie (Weather HUD)', wthEnable: 'Pokaż pogodę na pulpicie', wthShowDet: 'Wiatr i wilgotność (styl Karta)', wthRefreshBtn: 'Odśwież pogodę',
+      wthCityLbl: 'Miasto (puste = auto)', wthCityPh: 'np. Warszawa, Kijów, Berlin...', wthPosLbl: 'Pozycja widżetu pogody', wthStyleLbl: 'Styl widżetu pogody', wthStylePill: 'Szklana kapsuła', wthStyleCard: 'Karta z wiatrem i wilgotnością', wthUnitLbl: 'Jednostka temperatury', wthUnitC: 'Celsjusz (°C)', wthUnitF: 'Fahrenheit (°F)',
+      edTitlePh: 'Nazwa sceny...', edNewTpl: 'Nowy szablon (Canvas + Audio)', edPreviewBtn: 'Podgląd', edCodeBtn: 'Kod', edSaveBtn: 'Zapisz i zastosuj',
       plTitle: 'Automatyczny pokaz slajdów', plEnable: 'Włącz zmianę tapet wg czasu', plNameLbl: 'Nazwa playlisty', plIntervalLbl: 'Interwał', plShuffleLbl: 'Losowo', plItemsLbl: 'Tapety w playliście', plSaveBtn: 'Zapisz playlistę',
+      dnTitle: 'Dzień / Noc — Zmiana wg pory dnia', dnEnable: 'Automatycznie zmieniaj tapetę rano i wieczorem', dnDayLbl: 'Tapeta dzienna (od godz.)', dnNightLbl: 'Tapeta nocna (od godz.)', dnSaveBtn: 'Zapisz harmonogram',
+      appRuleTitle: 'Reguły dla aplikacji (Per-App Rules)', appRuleDesc: 'Gdy otworzysz wybraną aplikację (spotify, code, discord), AuraWall automatycznie przełączy tapetę.', appRuleProcLbl: 'Nazwa procesu (bez .exe)', appRuleProcPh: 'spotify, code, discord...', appRuleWpLbl: 'Tapeta dla aplikacji', appRuleAddBtn: '+ Dodaj regułę',
+      profTitle: 'Szybkie profile w 1 kliknięciu', profGamingSub: 'Autopauza w grach · 30 FPS · 0% obciążenia', profFocusSub: 'Szklany zegar · 30 FPS · Miękkie przejście', profCinemaSub: '60 FPS · Kinowe wejście · Czysty ekran', profPartySub: '60 FPS · Wizualizator WASAPI · Iskry kursora',
+      ctxApply: 'Zastosuj tapetę', ctxFav: 'Ulubione', ctxRename: 'Zmień nazwę', ctxReset: 'Resetuj parametry', ctxReveal: 'Pokaż w Eksploratorze', ctxDelete: 'Usuń',
+      dropTitle: 'Upuść pliki, aby zaimportować', urlModalTitle: 'Dodaj stronę jako tapetę', urlNameLbl: 'Nazwa', urlAddrLbl: 'Adres URL', btnCancel: 'Anuluj', btnAdd: 'Dodaj',
+      cmdPh: 'Szukaj tapet lub komend (pauza, 60 fps, zegar)...', changelogTitle: 'AuraWall Studio — Co nowego', btnOk: 'Świetnie',
       searchPh: 'Szukaj tapet, shaderów, wideo...', statusActive: 'Silnik aktywny', statusPaused: 'Wstrzymano', allMonitors: 'Wszystkie monitory',
       lblUiTheme: 'Motyw akcentu', lblTransition: 'Animacja pojawiania tapety',
       optTrCin: '✦ Kinowa', optTrIris: '◎ Promieniste otwarcie', optTrSweep: '➔ Fala światła', optTrFade: '◌ Płynne zanikanie', optTrNone: '✕ Bez animacji',
       lblGlobalHotkeys: 'Globalne skróty: Ctrl+Alt+P pauza · M dźwięk · N dalej · R losowo',
-      btnExportBackup: '💾 Eksport kopii', btnImportBackup: '📥 Przywróć', btnImportFolder: '📂 Importuj folder',
-      btnPruneMissing: '✂ Usuń uszkodzone', btnClearCache: '🧹 Wyczyść cache', btnOpenDataDir: '📁 Folder danych',
+      btnExportBackup: 'Eksport kopii', btnImportBackup: 'Przywróć', btnImportFolder: 'Importuj folder',
+      btnPruneMissing: 'Usuń uszkodzone', btnClearCache: 'Wyczyść cache', btnShortcuts: 'Utwórz skróty', btnOpenDataDir: 'Folder danych',
+      lblAutoUpdate: 'Automatycznie pobieraj i instaluj aktualizacje z GitHub przy starcie',
       toastTheme: 'Motyw zaktualizowany', toastTransition: 'Animacja przejścia zaktualizowana',
       toastSaved: 'Ustawienia zapisane', toastApplied: 'Tapeta zastosowana'
     },
     de: {
       navTitle: 'NAVIGATION', navLibrary: 'Bibliothek', navCatalog: 'Wallpaper-Seiten', navClock: 'Uhr (HUD)',
       navEditor: 'Szenen-Editor', navPlaylists: 'Playlists', navSettings: 'Einstellungen',
-      peekBtn: 'Vorschau', importBtn: '+ Import', btnApply: 'Anwenden',
-      btnDelete: 'Entfernen', lblSceneParams: 'SZENEN-PARAMETER',
+      peekBtn: 'Vorschau', peekHint: 'REINE VORSCHAU — LOSLASSEN FÜR UI', hintPeek: 'Vorschau', hintCmd: 'Befehle',
+      importBtn: '+ Import', btnApply: 'Anwenden', btnReset: 'Zurücksetzen', btnSnapshot: 'Schnappschuss', btnFile: 'Datei',
+      btnDelete: 'Entfernen', lblSceneParams: 'SZENEN-PARAMETER', inspEmpty: 'Wähle ein Wallpaper zum Anpassen aus', inspNoParams: 'Dieses Wallpaper hat keine anpassbaren Parameter.',
+      sortDefault: 'Standard', sortFav: '★ Favoriten zuerst', sortName: 'Nach Name (A–Z)', sortType: 'Nach Typ',
+      siteMoe: 'Anime, Cyberpunk, 4K MP4 Live-Wallpaper', siteMotion: 'Abstrakt, Gaming, Neon, Landschaften in MP4', siteMylive: 'Riesige Sammlung kostenloser Video-Wallpaper',
+      siteHut: 'Beliebte HD/4K animierte Hintergründe', sitePexels: 'Kinoreife 4K-Videos ohne Wasserzeichen', sitePixabay: 'Natur, Weltraum und Video-Loops',
       secPerf: 'Leistung & Automatisierung', lblFullscreen: 'Bei Vollbild-App / Spiel',
       optFsPause: 'Pausieren (GPU/CPU sparen)', optFsMute: 'Nur stummschalten', optFsNone: 'Weiterlaufen',
       lblFps: 'FPS-Limit für Shader/Szenen', lblPauseMax: 'Auch bei maximiertem Fenster pausieren',
       lblPauseBattery: 'Autopause im Akkubetrieb & Sperrbildschirm',
       secAudio: 'Audio (WASAPI) & Monitore', lblAudioEnable: 'System-Audio für reaktive Wallpaper erfassen',
       lblAudioSens: 'Audio-Empfindlichkeit', lblSpanMonitors: 'Wallpaper auf alle Monitore klonen',
-      secSystem: 'System & Sprache', lblLanguage: 'Sprache / Language',
-      lblAutostart: 'AuraWall mit Windows starten', lblMinimized: 'Minimiert im Tray starten', btnSaveSettings: 'Einstellungen speichern',
+      ambSoundLbl: 'Hintergrund-Ambient (WebAudio)', ambOff: 'Aus', ambRain: 'Sanfter Regen', ambBrown: 'Tiefer Fokus (Brown Noise)', ambSpace: 'Weltraum-Drohne', ambVolLbl: 'Ambient-Lautstärke',
+      secSystem: 'System & Sprache', lblLanguage: 'Sprache / Language', themeDynamic: '✦ Auto-Farbe aus Wallpaper (Dynamic)',
+      idleTitle: 'Bildschirmschoner (Idle Cinema)', idle3: 'Nach 3 Minuten', idle5: 'Nach 5 Minuten', idle10: 'Nach 10 Minuten', idle15: 'Nach 15 Minuten', idle30: 'Nach 30 Minuten',
+      lblAutostart: 'AuraWall mit Windows starten', lblMinimized: 'Minimiert im Tray starten',
+      stabHibernate: 'UI-Ruhezustand (0 MB im Tray)', btnTrimRam: 'RAM jetzt leeren', btnSaveSettings: 'Einstellungen speichern',
       secUpdater: 'App-Updates', updHint: 'Nach Updates suchen oder per 1-Klick aktualisieren.',
       lblUpdateSource: 'Projektordner', lblUpdateUrl: 'Manifest-URL',
-      btnCheckUpd: '🔍 Nach Updates suchen', btnLocalUpd: '⚡ Aktualisieren & Neustarten', btnRemoteUpd: '⬇ Herunterladen',
-      catTitle: 'Wallpaper direkt von Websites installieren', catDesc: 'Öffne eine Seite im AuraWall-Browser und klicke auf Download.', catOpenBtn: '🌐 Seite öffnen',
+      btnCheckUpd: 'Nach Updates suchen', btnLocalUpd: 'Aktualisieren & Neustarten', btnRemoteUpd: 'Herunterladen',
+      catTitle: 'Wallpaper direkt von Websites installieren', catDesc: 'Öffne eine Seite im AuraWall-Browser und klicke auf Download.', catOpenBtn: 'Seite öffnen',
       clkTitle: 'Uhr-Overlay Studio', clkEnable: 'Uhr über jedem Wallpaper anzeigen',
+      clkStyleLbl: 'Stil', clkStyleGlass: 'Glaskarte (Glass HUD)', clkStyleNeon: 'Neon-Cyberpunk', clkStyleMin: 'Minimal (rahmenlos)', clkStylePoster: 'Großes Poster',
+      clkFontLbl: 'Schriftart', clkPosLbl: 'Position', posCenter: 'Mitte', posTopCenter: 'Oben Mitte', posBotCenter: 'Unten Mitte', posBotLeft: 'Unten Links', posBotRight: 'Unten Rechts', posTopLeft: 'Oben Links', posTopRight: 'Oben Rechts',
+      clkSizeLbl: 'Schriftgröße', clkGlowLbl: 'Leuchtstärke', opacityLbl: 'Deckkraft', scaleLbl: 'Skalierung', clkTextColLbl: 'Ziffernfarbe', clkGlowColLbl: 'Neonfarbe',
+      clk24h: '24-Stunden-Format', clkSec: 'Sekunden anzeigen', clkDate: 'Datum anzeigen', clkGlassBg: 'Glashintergrund (Blur)', clkGreetToggle: 'Begrüßung unter der Uhr',
+      clkGreetLbl: 'Eigener Text (leer = automatische Begrüßung)', clkGreetPh: 'z.B. WELCOME BACK oder dein Name...',
+      visTitle: 'Universeller Audio-Visualizer (WASAPI)', visEnable: 'Audio-Visualizer über jedem Wallpaper aktivieren', visStyleLbl: 'Visualizer-Stil',
+      visBars: 'Spiegelbalken (unten)', visWave: 'Neonwelle (unten)', visRing: 'Orbitalring (Mitte)', visHeightLbl: 'Amplitude', visColorLbl: 'Visualizer-Farbe',
+      curTitle: 'Interaktive Mausspur (über jedem Wallpaper)', curEffectLbl: 'Desktop-Mauseffekt', curNone: 'Aus', curSparks: 'Eisfunken (Sparks)', curComet: 'Neonkomet (Comet)', curRipples: 'Wasserwellen', curClickwave: 'Klick-Schockwelle', curColorLbl: 'Spurfarbe',
+      sysHudTitle: 'System-HUD Monitor (CPU / RAM)', sysHudEnable: 'Glas-Widget für CPU & RAM auf dem Desktop anzeigen', sysHudPosLbl: 'System-HUD Position',
+      dimTitle: 'Smart Dimmer & Augenschutz (Night Dimmer)', dimStrengthLbl: 'Wallpaper abdunkeln', dimAutoNight: 'Nachts automatisch abdunkeln (22:00 – 07:00)', dimWarmFilter: 'Warmer Nachtfilter (Eye Care)',
+      npTitle: 'Läuft gerade (Now Playing + Steuerung)', npSrcDefault: 'MEDIENPLAYER', npNoTrack: 'Kein aktiver Titel (starte Spotify / YT Music)', npEnable: 'Now-Playing-Widget auf dem Desktop anzeigen', npShowEq: 'Live Mini-Equalizer', npShowSrc: 'Quelle anzeigen (Spotify / YT)',
+      npPosLbl: 'Position Musik-Widget', npStyleGlass: 'Glaskarte', npStyleNeon: 'Neon-Rahmen', npStylePill: 'Kompakte Kapsel',
+      textColLbl: 'Textfarbe', accentColLbl: 'Akzent- / Rahmenfarbe', freeXLbl: 'Freie Position X', freeYLbl: 'Freie Position Y', autoVal: 'Auto',
+      npDragHint: 'Tipp: Ziehe das Widget direkt auf dem Desktop an jede beliebige Stelle — ⏮ ⏯ ⏭ funktionieren direkt darauf!',
+      wthTitle: 'Live-Wetter auf dem Desktop (Weather HUD)', wthEnable: 'Live-Wetter auf dem Desktop anzeigen', wthShowDet: 'Wind & Luftfeuchtigkeit (Karten-Stil)', wthRefreshBtn: 'Wetter aktualisieren',
+      wthCityLbl: 'Stadt (leer = automatisch)', wthCityPh: 'z.B. Berlin, Wien, Zürich...', wthPosLbl: 'Position Wetter-Widget', wthStyleLbl: 'Wetter-Widget Stil', wthStylePill: 'Glaskapsel', wthStyleCard: 'Karte mit Wind & Feuchte', wthUnitLbl: 'Temperatureinheit', wthUnitC: 'Celsius (°C)', wthUnitF: 'Fahrenheit (°F)',
+      edTitlePh: 'Szenenname...', edNewTpl: 'Neue Vorlage (Canvas + Audio)', edPreviewBtn: 'Vorschau', edCodeBtn: 'Code', edSaveBtn: 'Speichern & Anwenden',
       plTitle: 'Automatische Diashow', plEnable: 'Zeitgesteuerten Wechsel aktivieren', plNameLbl: 'Playlist-Name', plIntervalLbl: 'Intervall', plShuffleLbl: 'Zufällig', plItemsLbl: 'Wallpaper', plSaveBtn: 'Playlist speichern',
+      dnTitle: 'Tag / Nacht — Automatischer Wechsel', dnEnable: 'Wallpaper morgens und abends automatisch wechseln', dnDayLbl: 'Tag-Wallpaper (ab Uhr)', dnNightLbl: 'Nacht-Wallpaper (ab Uhr)', dnSaveBtn: 'Tag/Nacht speichern',
+      appRuleTitle: 'App-Regeln (Per-App Rules)', appRuleDesc: 'Beim Fokus einer App (spotify, code, discord) wechselt AuraWall automatisch das Wallpaper.', appRuleProcLbl: 'Prozessname (ohne .exe)', appRuleProcPh: 'spotify, code, discord...', appRuleWpLbl: 'Wallpaper für diese App', appRuleAddBtn: '+ Regel hinzufügen',
+      profTitle: '1-Klick Schnellprofile', profGamingSub: 'Autopause in Spielen · 30 FPS · 0% Last', profFocusSub: 'Glasuhr · 30 FPS · Sanfter Übergang', profCinemaSub: '60 FPS · Kinostart · Freier Bildschirm', profPartySub: '60 FPS · WASAPI Visualizer · Mausfunken',
+      ctxApply: 'Anwenden', ctxFav: 'Favorit', ctxRename: 'Umbenennen', ctxReset: 'Parameter zurücksetzen', ctxReveal: 'Im Explorer zeigen', ctxDelete: 'Löschen',
+      dropTitle: 'Dateien zum Importieren ablegen', urlModalTitle: 'Webseite als Wallpaper hinzufügen', urlNameLbl: 'Titel', urlAddrLbl: 'URL-Adresse', btnCancel: 'Abbrechen', btnAdd: 'Hinzufügen',
+      cmdPh: 'Wallpaper oder Befehl suchen (Pause, 60 fps, Uhr)...', changelogTitle: 'AuraWall Studio — Neuigkeiten', btnOk: 'Super',
       searchPh: 'Wallpaper, Shader, Videos suchen...', statusActive: 'Engine aktiv', statusPaused: 'Pausiert', allMonitors: 'Alle Monitore',
       lblUiTheme: 'Akzent-Theme', lblTransition: 'Wallpaper-Übergang',
       optTrCin: '✦ Kinematisch', optTrIris: '◎ Iris-Öffnung', optTrSweep: '➔ Lichtwelle', optTrFade: '◌ Sanftes Einblenden', optTrNone: '✕ Keine Animation',
       lblGlobalHotkeys: 'Globale Hotkeys: Ctrl+Alt+P Pause · M Ton · N Weiter · R Zufall',
-      btnExportBackup: '💾 Backup exportieren', btnImportBackup: '📥 Wiederherstellen', btnImportFolder: '📂 Ordner importieren',
-      btnPruneMissing: '✂ Defekte entfernen', btnClearCache: '🧹 Cache leeren', btnOpenDataDir: '📁 Datenordner',
+      btnExportBackup: 'Backup exportieren', btnImportBackup: 'Wiederherstellen', btnImportFolder: 'Ordner importieren',
+      btnPruneMissing: 'Defekte entfernen', btnClearCache: 'Cache leeren', btnShortcuts: 'Verknüpfungen', btnOpenDataDir: 'Datenordner',
+      lblAutoUpdate: 'GitHub-Updates beim Start automatisch herunterladen & installieren',
       toastTheme: 'Theme aktualisiert', toastTransition: 'Übergangsanimation aktualisiert',
       toastSaved: 'Einstellungen gespeichert', toastApplied: 'Wallpaper angewendet'
     },
     fr: {
       navTitle: 'NAVIGATION', navLibrary: 'Bibliothèque', navCatalog: 'Sites de fonds', navClock: 'Horloge (HUD)',
       navEditor: 'Éditeur', navPlaylists: 'Playlists', navSettings: 'Paramètres',
-      peekBtn: 'Aperçu', importBtn: '+ Importer', btnApply: 'Appliquer',
-      btnDelete: 'Supprimer', lblSceneParams: 'PARAMÈTRES',
+      peekBtn: 'Aperçu', peekHint: 'APERÇU PUR — RELÂCHEZ POUR AFFICHER L’UI', hintPeek: 'aperçu', hintCmd: 'commandes',
+      importBtn: '+ Importer', btnApply: 'Appliquer', btnReset: 'Réinitialiser', btnSnapshot: 'Capture', btnFile: 'Fichier',
+      btnDelete: 'Supprimer', lblSceneParams: 'PARAMÈTRES', inspEmpty: 'Sélectionnez un fond pour le prévisualiser et le personnaliser', inspNoParams: 'Ce fond n’a aucun paramètre personnalisable.',
+      sortDefault: 'Par défaut', sortFav: '★ Favoris d’abord', sortName: 'Par nom (A–Z)', sortType: 'Par type',
+      siteMoe: 'Anime, cyberpunk, fonds 4K MP4', siteMotion: 'Abstrait, jeux, néon, paysages MP4', siteMylive: 'Vaste collection de fonds vidéo gratuits',
+      siteHut: 'Fonds animés HD/4K populaires', sitePexels: 'Vidéos 4K cinématiques sans filigrane', sitePixabay: 'Nature, espace et boucles vidéo',
       secPerf: 'Performance & Automatisation', lblFullscreen: 'En plein écran / jeu',
       optFsPause: 'Mettre en pause (GPU/CPU)', optFsMute: 'Couper le son uniquement', optFsNone: 'Ne rien faire',
       lblFps: 'Limite FPS', lblPauseMax: 'Pause si une fenêtre est agrandie',
       lblPauseBattery: 'Pause sur batterie et écran verrouillé',
       secAudio: 'Audio (WASAPI) & Écrans', lblAudioEnable: 'Capturer le son système',
       lblAudioSens: 'Sensibilité audio', lblSpanMonitors: 'Cloner sur tous les écrans',
-      secSystem: 'Système & Langue', lblLanguage: 'Langue de l’interface',
-      lblAutostart: 'Lancer avec Windows', lblMinimized: 'Démarrer réduit dans la barre', btnSaveSettings: 'Enregistrer',
+      ambSoundLbl: 'Son ambiant (WebAudio)', ambOff: 'Désactivé', ambRain: 'Pluie douce', ambBrown: 'Focus profond (Brown Noise)', ambSpace: 'Drone spatial', ambVolLbl: 'Volume ambiant',
+      secSystem: 'Système & Langue', lblLanguage: 'Langue de l’interface', themeDynamic: '✦ Couleur auto du fond (Dynamic)',
+      idleTitle: 'Économiseur (Idle Cinema)', idle3: 'Après 3 minutes', idle5: 'Après 5 minutes', idle10: 'Après 10 minutes', idle15: 'Après 15 minutes', idle30: 'Après 30 minutes',
+      lblAutostart: 'Lancer avec Windows', lblMinimized: 'Démarrer réduit dans la barre',
+      stabHibernate: 'Hibernation UI (0 Mo en barre)', btnTrimRam: 'Libérer RAM', btnSaveSettings: 'Enregistrer',
       secUpdater: 'Mises à jour', updHint: 'Vérifiez les mises à jour ou mettez à jour en 1 clic.',
       lblUpdateSource: 'Dossier projet', lblUpdateUrl: 'URL du manifeste',
-      btnCheckUpd: '🔍 Vérifier', btnLocalUpd: '⚡ Mettre à jour & Redémarrer', btnRemoteUpd: '⬇ Télécharger',
-      catTitle: 'Installer des fonds depuis le web', catDesc: 'Ouvrez un site dans AuraWall et cliquez sur Download.', catOpenBtn: '🌐 Ouvrir',
+      btnCheckUpd: 'Vérifier', btnLocalUpd: 'Mettre à jour & Redémarrer', btnRemoteUpd: 'Télécharger',
+      catTitle: 'Installer des fonds depuis le web', catDesc: 'Ouvrez un site dans AuraWall et cliquez sur Download.', catOpenBtn: 'Ouvrir',
       clkTitle: 'Studio Horloge', clkEnable: 'Afficher l’horloge sur tous les fonds',
+      clkStyleLbl: 'Style', clkStyleGlass: 'Carte verre (Glass HUD)', clkStyleNeon: 'Néon cyberpunk', clkStyleMin: 'Minimal (sans cadre)', clkStylePoster: 'Affiche grasse',
+      clkFontLbl: 'Police', clkPosLbl: 'Position', posCenter: 'Centre', posTopCenter: 'Haut centre', posBotCenter: 'Bas centre', posBotLeft: 'Bas gauche', posBotRight: 'Bas droite', posTopLeft: 'Haut gauche', posTopRight: 'Haut droite',
+      clkSizeLbl: 'Taille police', clkGlowLbl: 'Lueur', opacityLbl: 'Opacité', scaleLbl: 'Échelle', clkTextColLbl: 'Couleur chiffres', clkGlowColLbl: 'Couleur néon',
+      clk24h: 'Format 24h', clkSec: 'Afficher secondes', clkDate: 'Afficher date', clkGlassBg: 'Fond verre (Flou)', clkGreetToggle: 'Message sous l’horloge',
+      clkGreetLbl: 'Texte personnalisé (vide = salutation auto)', clkGreetPh: 'ex. WELCOME BACK ou votre pseudo...',
+      visTitle: 'Visualiseur audio universel (WASAPI)', visEnable: 'Activer le visualiseur audio sur tous les fonds', visStyleLbl: 'Style du visualiseur',
+      visBars: 'Barres miroir (bas)', visWave: 'Onde néon (bas)', visRing: 'Anneau orbital (centre)', visHeightLbl: 'Amplitude', visColorLbl: 'Couleur',
+      curTitle: 'Traînée de curseur interactive', curEffectLbl: 'Effet du curseur sur le bureau', curNone: 'Désactivé', curSparks: 'Étincelles glacées', curComet: 'Comète néon', curRipples: 'Ondes d’eau', curClickwave: 'Onde de clic', curColorLbl: 'Couleur traînée',
+      sysHudTitle: 'Moniteur HUD Système (CPU / RAM)', sysHudEnable: 'Afficher le widget CPU et RAM sur le bureau', sysHudPosLbl: 'Position HUD Système',
+      dimTitle: 'Assombrissement nocturne (Night Dimmer)', dimStrengthLbl: 'Assombrir le fond', dimAutoNight: 'Auto-assombrir la nuit (22:00 – 07:00)', dimWarmFilter: 'Filtre chaud (Eye Care)',
+      npTitle: 'En cours (Now Playing + Contrôles)', npSrcDefault: 'LECTEUR MÉDIA', npNoTrack: 'Aucune piste active (lancez Spotify / YT Music)', npEnable: 'Afficher le widget musique sur le bureau', npShowEq: 'Mini égaliseur', npShowSrc: 'Afficher la source (Spotify / YT)',
+      npPosLbl: 'Position widget musique', npStyleGlass: 'Carte verre', npStyleNeon: 'Contour néon', npStylePill: 'Pilule compacte',
+      textColLbl: 'Couleur du texte', accentColLbl: 'Couleur accent / bordure', freeXLbl: 'Position libre X', freeYLbl: 'Position libre Y', autoVal: 'Auto',
+      npDragHint: 'Astuce : faites glisser le widget directement sur le bureau et utilisez ⏮ ⏯ ⏭ dessus !',
+      wthTitle: 'Météo en direct sur le bureau (Weather HUD)', wthEnable: 'Afficher la météo sur le bureau', wthShowDet: 'Vent et humidité (style Carte)', wthRefreshBtn: 'Actualiser météo',
+      wthCityLbl: 'Ville (vide = détection auto)', wthCityPh: 'ex. Paris, Lyon, Bruxelles...', wthPosLbl: 'Position widget météo', wthStyleLbl: 'Style widget météo', wthStylePill: 'Pilule verre', wthStyleCard: 'Carte avec vent & humidité', wthUnitLbl: 'Unité température', wthUnitC: 'Celsius (°C)', wthUnitF: 'Fahrenheit (°F)',
+      edTitlePh: 'Nom de la scène...', edNewTpl: 'Nouveau modèle (Canvas + Audio)', edPreviewBtn: 'Aperçu', edCodeBtn: 'Code', edSaveBtn: 'Enregistrer & Appliquer',
       plTitle: 'Diaporama automatique', plEnable: 'Activer le changement automatique', plNameLbl: 'Nom', plIntervalLbl: 'Intervalle', plShuffleLbl: 'Aléatoire', plItemsLbl: 'Fonds inclus', plSaveBtn: 'Enregistrer',
+      dnTitle: 'Jour / Nuit — Changement automatique', dnEnable: 'Changer le fond automatiquement matin et soir', dnDayLbl: 'Fond de jour (dès h)', dnNightLbl: 'Fond de nuit (dès h)', dnSaveBtn: 'Enregistrer Jour/Nuit',
+      appRuleTitle: 'Règles par application (Per-App Rules)', appRuleDesc: 'Lorsque vous ouvrez une app (spotify, code, discord), AuraWall applique son fond dédié.', appRuleProcLbl: 'Nom du processus (sans .exe)', appRuleProcPh: 'spotify, code, discord...', appRuleWpLbl: 'Fond pour cette app', appRuleAddBtn: '+ Ajouter une règle',
+      profTitle: 'Profils rapides en 1 clic', profGamingSub: 'Pause auto en jeu · 30 FPS · 0% charge', profFocusSub: 'Horloge verre · 30 FPS · Fondu doux', profCinemaSub: '60 FPS · Entrée cinéma · Écran épuré', profPartySub: '60 FPS · Visualiseur WASAPI · Étincelles',
+      ctxApply: 'Appliquer', ctxFav: 'Favori', ctxRename: 'Renommer', ctxReset: 'Réinitialiser', ctxReveal: 'Afficher dans l’Explorateur', ctxDelete: 'Supprimer',
+      dropTitle: 'Déposez vos fichiers pour importer', urlModalTitle: 'Ajouter une page web comme fond', urlNameLbl: 'Titre', urlAddrLbl: 'Adresse URL', btnCancel: 'Annuler', btnAdd: 'Ajouter',
+      cmdPh: 'Rechercher un fond ou une commande (pause, 60 fps)...', changelogTitle: 'AuraWall Studio — Nouveautés', btnOk: 'Parfait',
       searchPh: 'Rechercher...', statusActive: 'Moteur actif', statusPaused: 'En pause', allMonitors: 'Tous les écrans',
       lblUiTheme: 'Thème d’accent', lblTransition: 'Animation d’apparition',
       optTrCin: '✦ Cinématique', optTrIris: '◎ Ouverture radiale', optTrSweep: '➔ Onde lumineuse', optTrFade: '◌ Fondu doux', optTrNone: '✕ Sans animation',
       lblGlobalHotkeys: 'Raccourcis globaux : Ctrl+Alt+P pause · M son · N suivant · R aléatoire',
-      btnExportBackup: '💾 Exporter', btnImportBackup: '📥 Restaurer', btnImportFolder: '📂 Importer dossier',
-      btnPruneMissing: '✂ Nettoyer', btnClearCache: '🧹 Vider le cache', btnOpenDataDir: '📁 Dossier données',
+      btnExportBackup: 'Exporter', btnImportBackup: 'Restaurer', btnImportFolder: 'Importer dossier',
+      btnPruneMissing: 'Nettoyer', btnClearCache: 'Vider le cache', btnShortcuts: 'Créer raccourcis', btnOpenDataDir: 'Dossier données',
+      lblAutoUpdate: 'Télécharger et installer automatiquement les mises à jour GitHub',
       toastTheme: 'Thème mis à jour', toastTransition: 'Animation mise à jour',
       toastSaved: 'Paramètres enregistrés', toastApplied: 'Fond appliqué'
     },
     es: {
       navTitle: 'NAVEGACIÓN', navLibrary: 'Biblioteca', navCatalog: 'Sitios web', navClock: 'Reloj (HUD)',
       navEditor: 'Editor', navPlaylists: 'Listas', navSettings: 'Ajustes',
-      peekBtn: 'Vista previa', importBtn: '+ Importar', btnApply: 'Aplicar fondo',
-      btnDelete: 'Eliminar', lblSceneParams: 'PARÁMETROS',
+      peekBtn: 'Vista previa', peekHint: 'VISTA LIMPIA — SUELTA PARA VOLVER AL UI', hintPeek: 'vista', hintCmd: 'comandos',
+      importBtn: '+ Importar', btnApply: 'Aplicar fondo', btnReset: 'Restablecer', btnSnapshot: 'Captura', btnFile: 'Archivo',
+      btnDelete: 'Eliminar', lblSceneParams: 'PARÁMETROS', inspEmpty: 'Selecciona un fondo para previsualizar y personalizar', inspNoParams: 'Este fondo no tiene parámetros editables.',
+      sortDefault: 'Por defecto', sortFav: '★ Favoritos primero', sortName: 'Por nombre (A–Z)', sortType: 'Por tipo',
+      siteMoe: 'Anime, cyberpunk, fondos 4K MP4', siteMotion: 'Abstracto, juegos, neón, paisajes MP4', siteMylive: 'Gran colección de fondos de video gratis',
+      siteHut: 'Fondos animados HD/4K populares', sitePexels: 'Videos 4K cinematográficos sin marca de agua', sitePixabay: 'Naturaleza, espacio y bucles de video',
       secPerf: 'Rendimiento y Automatización', lblFullscreen: 'En pantalla completa / juego',
       optFsPause: 'Pausar (ahorrar GPU/CPU)', optFsMute: 'Solo silenciar', optFsNone: 'No hacer nada',
       lblFps: 'Límite de FPS', lblPauseMax: 'Pausar con ventana maximizada',
       lblPauseBattery: 'Autopausa con batería y bloqueo',
       secAudio: 'Audio (WASAPI) y Monitores', lblAudioEnable: 'Capturar audio del sistema',
       lblAudioSens: 'Sensibilidad de audio', lblSpanMonitors: 'Clonar en todos los monitores',
-      secSystem: 'Sistema e Idioma', lblLanguage: 'Idioma de la interfaz',
-      lblAutostart: 'Iniciar con Windows', lblMinimized: 'Iniciar minimizado', btnSaveSettings: 'Guardar ajustes',
+      ambSoundLbl: 'Sonido ambiental (WebAudio)', ambOff: 'Apagado', ambRain: 'Lluvia suave', ambBrown: 'Enfoque profundo (Brown Noise)', ambSpace: 'Dron espacial', ambVolLbl: 'Volumen ambiental',
+      secSystem: 'Sistema e Idioma', lblLanguage: 'Idioma de la interfaz', themeDynamic: '✦ Color auto del fondo (Dynamic)',
+      idleTitle: 'Salvapantallas (Idle Cinema)', idle3: 'Tras 3 minutos', idle5: 'Tras 5 minutos', idle10: 'Tras 10 minutos', idle15: 'Tras 15 minutos', idle30: 'Tras 30 minutos',
+      lblAutostart: 'Iniciar con Windows', lblMinimized: 'Iniciar minimizado',
+      stabHibernate: 'Hibernación UI (0 MB en bandeja)', btnTrimRam: 'Liberar RAM', btnSaveSettings: 'Guardar ajustes',
       secUpdater: 'Actualizaciones', updHint: 'Comprueba o actualiza en 1 clic.',
       lblUpdateSource: 'Carpeta del proyecto', lblUpdateUrl: 'URL de manifiesto',
-      btnCheckUpd: '🔍 Buscar actualizaciones', btnLocalUpd: '⚡ Actualizar y reiniciar', btnRemoteUpd: '⬇ Descargar',
-      catTitle: 'Instalar fondos desde sitios web', catDesc: 'Abre cualquier sitio en AuraWall y pulsa Download.', catOpenBtn: '🌐 Abrir sitio',
+      btnCheckUpd: 'Buscar actualizaciones', btnLocalUpd: 'Actualizar y reiniciar', btnRemoteUpd: 'Descargar',
+      catTitle: 'Instalar fondos desde sitios web', catDesc: 'Abre cualquier sitio en AuraWall y pulsa Download.', catOpenBtn: 'Abrir sitio',
       clkTitle: 'Estudio de Reloj', clkEnable: 'Activar reloj sobre cualquier fondo',
+      clkStyleLbl: 'Estilo', clkStyleGlass: 'Tarjeta de cristal (Glass HUD)', clkStyleNeon: 'Neón cyberpunk', clkStyleMin: 'Minimalista (sin marco)', clkStylePoster: 'Póster grande',
+      clkFontLbl: 'Fuente', clkPosLbl: 'Posición', posCenter: 'Centro', posTopCenter: 'Arriba centro', posBotCenter: 'Abajo centro', posBotLeft: 'Abajo izquierda', posBotRight: 'Abajo derecha', posTopLeft: 'Arriba izquierda', posTopRight: 'Arriba derecha',
+      clkSizeLbl: 'Tamaño fuente', clkGlowLbl: 'Brillo', opacityLbl: 'Opacidad', scaleLbl: 'Escala', clkTextColLbl: 'Color dígitos', clkGlowColLbl: 'Color neón',
+      clk24h: 'Formato 24h', clkSec: 'Mostrar segundos', clkDate: 'Mostrar fecha', clkGlassBg: 'Fondo cristal (Blur)', clkGreetToggle: 'Saludo bajo el reloj',
+      clkGreetLbl: 'Texto personalizado (vacío = saludo automático)', clkGreetPh: 'ej. WELCOME BACK o tu nombre...',
+      visTitle: 'Visualizador de audio universal (WASAPI)', visEnable: 'Activar visualizador sobre cualquier fondo', visStyleLbl: 'Estilo visualizador',
+      visBars: 'Barras espejo (abajo)', visWave: 'Onda neón (abajo)', visRing: 'Anillo orbital (centro)', visHeightLbl: 'Amplitud', visColorLbl: 'Color visualizador',
+      curTitle: 'Estela interactiva del cursor', curEffectLbl: 'Efecto del cursor en el escritorio', curNone: 'Desactivado', curSparks: 'Chispas de hielo', curComet: 'Cometa neón', curRipples: 'Ondas de agua', curClickwave: 'Onda de clic', curColorLbl: 'Color estela',
+      sysHudTitle: 'Monitor HUD del sistema (CPU / RAM)', sysHudEnable: 'Mostrar widget de CPU y RAM en el escritorio', sysHudPosLbl: 'Posición HUD',
+      dimTitle: 'Atenuación nocturna (Night Dimmer)', dimStrengthLbl: 'Atenuar fondo', dimAutoNight: 'Auto-atenuar de noche (22:00 – 07:00)', dimWarmFilter: 'Filtro cálido (Eye Care)',
+      npTitle: 'Reproduciendo ahora (Now Playing + Controles)', npSrcDefault: 'REPRODUCTOR', npNoTrack: 'Sin pista activa (abre Spotify / YT Music)', npEnable: 'Mostrar widget de música en el escritorio', npShowEq: 'Mini ecualizador', npShowSrc: 'Mostrar fuente (Spotify / YT)',
+      npPosLbl: 'Posición widget música', npStyleGlass: 'Tarjeta cristal', npStyleNeon: 'Borde neón', npStylePill: 'Cápsula compacta',
+      textColLbl: 'Color del texto', accentColLbl: 'Color acento / borde', freeXLbl: 'Posición libre X', freeYLbl: 'Posición libre Y', autoVal: 'Auto',
+      npDragHint: 'Consejo: arrastra el widget directamente en el escritorio y usa ⏮ ⏯ ⏭ para cambiar de pista.',
+      wthTitle: 'Clima en vivo en el escritorio (Weather HUD)', wthEnable: 'Mostrar clima en el escritorio', wthShowDet: 'Viento y humedad (estilo Tarjeta)', wthRefreshBtn: 'Actualizar clima',
+      wthCityLbl: 'Ciudad (vacío = automático)', wthCityPh: 'ej. Madrid, Buenos Aires, México...', wthPosLbl: 'Posición widget clima', wthStyleLbl: 'Estilo widget clima', wthStylePill: 'Cápsula cristal', wthStyleCard: 'Tarjeta con viento y humedad', wthUnitLbl: 'Unidad temperatura', wthUnitC: 'Celsius (°C)', wthUnitF: 'Fahrenheit (°F)',
+      edTitlePh: 'Nombre de escena...', edNewTpl: 'Nueva plantilla (Canvas + Audio)', edPreviewBtn: 'Vista previa', edCodeBtn: 'Código', edSaveBtn: 'Guardar y aplicar',
       plTitle: 'Presentación automática', plEnable: 'Activar cambio por temporizador', plNameLbl: 'Nombre', plIntervalLbl: 'Intervalo', plShuffleLbl: 'Aleatorio', plItemsLbl: 'Fondos', plSaveBtn: 'Guardar lista',
+      dnTitle: 'Día / Noche — Cambio por hora', dnEnable: 'Cambiar fondo automáticamente mañana y noche', dnDayLbl: 'Fondo de día (desde h)', dnNightLbl: 'Fondo de noche (desde h)', dnSaveBtn: 'Guardar horario',
+      appRuleTitle: 'Reglas por aplicación (Per-App Rules)', appRuleDesc: 'Al abrir una app (spotify, code, discord), AuraWall aplica su fondo automáticamente.', appRuleProcLbl: 'Nombre de proceso (sin .exe)', appRuleProcPh: 'spotify, code, discord...', appRuleWpLbl: 'Fondo para esta app', appRuleAddBtn: '+ Añadir regla',
+      profTitle: 'Perfiles rápidos en 1 clic', profGamingSub: 'Autopausa en juegos · 30 FPS · 0% carga', profFocusSub: 'Reloj cristal · 30 FPS · Transición suave', profCinemaSub: '60 FPS · Entrada cine · Pantalla limpia', profPartySub: '60 FPS · Visualizador WASAPI · Chispas',
+      ctxApply: 'Aplicar fondo', ctxFav: 'Favorito', ctxRename: 'Renombrar', ctxReset: 'Restablecer parámetros', ctxReveal: 'Mostrar en Explorador', ctxDelete: 'Eliminar',
+      dropTitle: 'Suelta archivos para importar', urlModalTitle: 'Añadir página web como fondo', urlNameLbl: 'Título', urlAddrLbl: 'Dirección URL', btnCancel: 'Cancelar', btnAdd: 'Añadir',
+      cmdPh: 'Buscar fondos o comandos (pausa, 60 fps, reloj)...', changelogTitle: 'AuraWall Studio — Novedades', btnOk: 'Genial',
       searchPh: 'Buscar fondos, shaders, videos...', statusActive: 'Motor activo', statusPaused: 'En pausa', allMonitors: 'Todos los monitores',
       lblUiTheme: 'Tema de acento', lblTransition: 'Animación de aparición',
       optTrCin: '✦ Cinematográfica', optTrIris: '◎ Apertura radial', optTrSweep: '➔ Onda de luz', optTrFade: '◌ Fundido suave', optTrNone: '✕ Sin animación',
       lblGlobalHotkeys: 'Atajos globales: Ctrl+Alt+P pausa · M sonido · N siguiente · R aleatorio',
-      btnExportBackup: '💾 Exportar copia', btnImportBackup: '📥 Restaurar', btnImportFolder: '📂 Importar carpeta',
-      btnPruneMissing: '✂ Quitar rotos', btnClearCache: '🧹 Limpiar caché', btnOpenDataDir: '📁 Carpeta datos',
+      btnExportBackup: 'Exportar copia', btnImportBackup: 'Restaurar', btnImportFolder: 'Importar carpeta',
+      btnPruneMissing: 'Quitar rotos', btnClearCache: 'Limpiar caché', btnShortcuts: 'Crear accesos', btnOpenDataDir: 'Carpeta datos',
+      lblAutoUpdate: 'Descargar e instalar actualizaciones de GitHub al iniciar',
       toastTheme: 'Tema actualizado', toastTransition: 'Animación actualizada',
       toastSaved: 'Ajustes guardados', toastApplied: 'Fondo aplicado'
     },
     it: {
       navTitle: 'NAVIGAZIONE', navLibrary: 'Libreria', navCatalog: 'Siti sfondi', navClock: 'Orologio (HUD)',
       navEditor: 'Editor', navPlaylists: 'Playlist', navSettings: 'Impostazioni',
-      peekBtn: 'Anteprima', importBtn: '+ Importa', btnApply: 'Applica sfondo',
-      btnDelete: 'Elimina', lblSceneParams: 'PARAMETRI SCENA',
+      peekBtn: 'Anteprima', peekHint: 'ANTEPRIMA PULITA — RILASCIA PER L’UI', hintPeek: 'anteprima', hintCmd: 'comandi',
+      importBtn: '+ Importa', btnApply: 'Applica sfondo', btnReset: 'Ripristina', btnSnapshot: 'Istantanea', btnFile: 'File',
+      btnDelete: 'Elimina', lblSceneParams: 'PARAMETRI SCENA', inspEmpty: 'Seleziona uno sfondo per l’anteprima e la personalizzazione', inspNoParams: 'Questo sfondo non ha parametri modificabili.',
+      sortDefault: 'Predefinito', sortFav: '★ Prima i preferiti', sortName: 'Per nome (A–Z)', sortType: 'Per tipo',
+      siteMoe: 'Anime, cyberpunk, sfondi 4K MP4', siteMotion: 'Astratti, gaming, neon, paesaggi MP4', siteMylive: 'Vasta raccolta di sfondi video gratuiti',
+      siteHut: 'Sfondi animati HD/4K popolari', sitePexels: 'Video 4K cinematografici senza filigrana', sitePixabay: 'Natura, spazio e loop video',
       secPerf: 'Prestazioni e Automazione', lblFullscreen: 'Con app/gioco a schermo intero',
       optFsPause: 'Metti in pausa (GPU/CPU)', optFsMute: 'Solo muto', optFsNone: 'Nessuna azione',
       lblFps: 'Limite FPS', lblPauseMax: 'Pausa con finestra ingrandita',
       lblPauseBattery: 'Pausa a batteria e blocco schermo',
       secAudio: 'Audio (WASAPI) e Monitor', lblAudioEnable: 'Cattura audio di sistema',
       lblAudioSens: 'Sensibilità audio', lblSpanMonitors: 'Clona su tutti i monitor',
-      secSystem: 'Sistema e Lingua', lblLanguage: 'Lingua interfaccia',
-      lblAutostart: 'Avvia con Windows', lblMinimized: 'Avvia nella tray', btnSaveSettings: 'Salva impostazioni',
+      ambSoundLbl: 'Suono ambientale (WebAudio)', ambOff: 'Spento', ambRain: 'Pioggia leggera', ambBrown: 'Focus profondo (Brown Noise)', ambSpace: 'Drone spaziale', ambVolLbl: 'Volume ambientale',
+      secSystem: 'Sistema e Lingua', lblLanguage: 'Lingua interfaccia', themeDynamic: '✦ Colore auto sfondo (Dynamic)',
+      idleTitle: 'Salvaschermo (Idle Cinema)', idle3: 'Dopo 3 minuti', idle5: 'Dopo 5 minuti', idle10: 'Dopo 10 minuti', idle15: 'Dopo 15 minuti', idle30: 'Dopo 30 minuti',
+      lblAutostart: 'Avvia con Windows', lblMinimized: 'Avvia nella tray',
+      stabHibernate: 'Ibernazione UI (0 MB in tray)', btnTrimRam: 'Libera RAM', btnSaveSettings: 'Salva impostazioni',
       secUpdater: 'Aggiornamenti', updHint: 'Controlla o aggiorna in 1 clic.',
       lblUpdateSource: 'Cartella progetto', lblUpdateUrl: 'URL manifest',
-      btnCheckUpd: '🔍 Controlla aggiornamenti', btnLocalUpd: '⚡ Aggiorna e riavvia', btnRemoteUpd: '⬇ Scarica',
-      catTitle: 'Installa sfondi da siti web', catDesc: 'Apri qualsiasi sito nel browser AuraWall e clicca Download.', catOpenBtn: '🌐 Apri sito',
+      btnCheckUpd: 'Controlla aggiornamenti', btnLocalUpd: 'Aggiorna e riavvia', btnRemoteUpd: 'Scarica',
+      catTitle: 'Installa sfondi da siti web', catDesc: 'Apri qualsiasi sito nel browser AuraWall e clicca Download.', catOpenBtn: 'Apri sito',
       clkTitle: 'Studio Orologio', clkEnable: 'Mostra orologio su qualsiasi sfondo',
+      clkStyleLbl: 'Stile', clkStyleGlass: 'Scheda vetro (Glass HUD)', clkStyleNeon: 'Neon cyberpunk', clkStyleMin: 'Minimal (senza cornice)', clkStylePoster: 'Poster grande',
+      clkFontLbl: 'Carattere', clkPosLbl: 'Posizione', posCenter: 'Centro', posTopCenter: 'In alto centro', posBotCenter: 'In basso centro', posBotLeft: 'In basso sinistra', posBotRight: 'In basso destra', posTopLeft: 'In alto sinistra', posTopRight: 'In alto destra',
+      clkSizeLbl: 'Dimensione testo', clkGlowLbl: 'Bagliore', opacityLbl: 'Opacità', scaleLbl: 'Scala', clkTextColLbl: 'Colore cifre', clkGlowColLbl: 'Colore neon',
+      clk24h: 'Formato 24 ore', clkSec: 'Mostra secondi', clkDate: 'Mostra data', clkGlassBg: 'Sfondo vetro (Blur)', clkGreetToggle: 'Saluto sotto l’orologio',
+      clkGreetLbl: 'Testo personalizzato (vuoto = saluto auto)', clkGreetPh: 'es. WELCOME BACK o il tuo nome...',
+      visTitle: 'Visualizzatore audio universale (WASAPI)', visEnable: 'Attiva visualizzatore su qualsiasi sfondo', visStyleLbl: 'Stile visualizzatore',
+      visBars: 'Barre specchio (basso)', visWave: 'Onda neon (basso)', visRing: 'Anello orbitale (centro)', visHeightLbl: 'Ampiezza', visColorLbl: 'Colore visualizzatore',
+      curTitle: 'Scia interattiva del cursore', curEffectLbl: 'Effetto cursore sul desktop', curNone: 'Disattivato', curSparks: 'Scintille di ghiaccio', curComet: 'Cometa neon', curRipples: 'Onde d’acqua', curClickwave: 'Onda al clic', curColorLbl: 'Colore scia',
+      sysHudTitle: 'Monitor HUD di sistema (CPU / RAM)', sysHudEnable: 'Mostra widget CPU e RAM sul desktop', sysHudPosLbl: 'Posizione HUD',
+      dimTitle: 'Oscuramento notturno (Night Dimmer)', dimStrengthLbl: 'Oscura sfondo', dimAutoNight: 'Auto-oscura di notte (22:00 – 07:00)', dimWarmFilter: 'Filtro caldo (Eye Care)',
+      npTitle: 'In riproduzione (Now Playing + Controlli)', npSrcDefault: 'LETTORE MEDIA', npNoTrack: 'Nessuna traccia attiva (apri Spotify / YT Music)', npEnable: 'Mostra widget musica sul desktop', npShowEq: 'Mini equalizzatore', npShowSrc: 'Mostra sorgente (Spotify / YT)',
+      npPosLbl: 'Posizione widget musica', npStyleGlass: 'Scheda vetro', npStyleNeon: 'Bordo neon', npStylePill: 'Capsula compatta',
+      textColLbl: 'Colore testo', accentColLbl: 'Colore accento / bordo', freeXLbl: 'Posizione libera X', freeYLbl: 'Posizione libera Y', autoVal: 'Auto',
+      npDragHint: 'Consiglio: trascina il widget direttamente sul desktop e clicca ⏮ ⏯ ⏭ per cambiare brano!',
+      wthTitle: 'Meteo live sul desktop (Weather HUD)', wthEnable: 'Mostra meteo sul desktop', wthShowDet: 'Vento e umidità (stile Scheda)', wthRefreshBtn: 'Aggiorna meteo',
+      wthCityLbl: 'Città (vuoto = automatico)', wthCityPh: 'es. Roma, Milano, Torino...', wthPosLbl: 'Posizione widget meteo', wthStyleLbl: 'Stile widget meteo', wthStylePill: 'Capsula vetro', wthStyleCard: 'Scheda con vento e umidità', wthUnitLbl: 'Unità temperatura', wthUnitC: 'Celsius (°C)', wthUnitF: 'Fahrenheit (°F)',
+      edTitlePh: 'Nome scena...', edNewTpl: 'Nuovo modello (Canvas + Audio)', edPreviewBtn: 'Anteprima', edCodeBtn: 'Codice', edSaveBtn: 'Salva e applica',
       plTitle: 'Slideshow automatico', plEnable: 'Attiva cambio a timer', plNameLbl: 'Nome', plIntervalLbl: 'Intervallo', plShuffleLbl: 'Casuale', plItemsLbl: 'Sfondi', plSaveBtn: 'Salva playlist',
+      dnTitle: 'Giorno / Notte — Cambio automatico', dnEnable: 'Cambia sfondo automaticamente mattina e sera', dnDayLbl: 'Sfondo giorno (dalle)', dnNightLbl: 'Sfondo notte (dalle)', dnSaveBtn: 'Salva orario',
+      appRuleTitle: 'Regole per app (Per-App Rules)', appRuleDesc: 'Quando apri un’app (spotify, code, discord), AuraWall applica lo sfondo scelto.', appRuleProcLbl: 'Nome processo (senza .exe)', appRuleProcPh: 'spotify, code, discord...', appRuleWpLbl: 'Sfondo per questa app', appRuleAddBtn: '+ Aggiungi regola',
+      profTitle: 'Profili rapidi in 1 clic', profGamingSub: 'Autopausa nei giochi · 30 FPS · 0% carico', profFocusSub: 'Orologio vetro · 30 FPS · Dissolvenza', profCinemaSub: '60 FPS · Ingresso cinema · Schermo pulito', profPartySub: '60 FPS · Visualizzatore WASAPI · Scintille',
+      ctxApply: 'Applica sfondo', ctxFav: 'Preferito', ctxRename: 'Rinomina', ctxReset: 'Ripristina parametri', ctxReveal: 'Mostra in Esplora file', ctxDelete: 'Elimina',
+      dropTitle: 'Rilascia i file per importare', urlModalTitle: 'Aggiungi pagina web come sfondo', urlNameLbl: 'Titolo', urlAddrLbl: 'Indirizzo URL', btnCancel: 'Annulla', btnAdd: 'Aggiungi',
+      cmdPh: 'Cerca sfondi o comandi (pausa, 60 fps, orologio)...', changelogTitle: 'AuraWall Studio — Novità', btnOk: 'Perfetto',
       searchPh: 'Cerca sfondi, shader, video...', statusActive: 'Motore attivo', statusPaused: 'In pausa', allMonitors: 'Tutti i monitor',
       lblUiTheme: 'Tema accento', lblTransition: 'Animazione comparsa sfondo',
       optTrCin: '✦ Cinematografica', optTrIris: '◎ Apertura radiale', optTrSweep: '➔ Onda luminosa', optTrFade: '◌ Dissolvenza', optTrNone: '✕ Nessuna animazione',
       lblGlobalHotkeys: 'Scorciatoie globali: Ctrl+Alt+P pausa · M audio · N avanti · R casuale',
-      btnExportBackup: '💾 Esporta backup', btnImportBackup: '📥 Ripristina', btnImportFolder: '📂 Importa cartella',
-      btnPruneMissing: '✂ Rimuovi mancanti', btnClearCache: '🧹 Svuota cache', btnOpenDataDir: '📁 Cartella dati',
+      btnExportBackup: 'Esporta backup', btnImportBackup: 'Ripristina', btnImportFolder: 'Importa cartella',
+      btnPruneMissing: 'Rimuovi mancanti', btnClearCache: 'Svuota cache', btnShortcuts: 'Crea collegamenti', btnOpenDataDir: 'Cartella dati',
+      lblAutoUpdate: 'Scarica e installa automaticamente gli aggiornamenti GitHub',
       toastTheme: 'Tema aggiornato', toastTransition: 'Animazione aggiornata',
       toastSaved: 'Impostazioni salvate', toastApplied: 'Sfondo applicato'
     },
     ja: {
       navTitle: 'ナビゲーション', navLibrary: 'ライブラリ', navCatalog: '壁紙サイト', navClock: '時計 (HUD)',
       navEditor: 'シーン編集', navPlaylists: 'プレイリスト', navSettings: '設定',
-      peekBtn: 'プレビュー', importBtn: '+ 追加', btnApply: '壁紙を適用',
-      btnDelete: '削除', lblSceneParams: 'シーン設定',
+      peekBtn: 'プレビュー', peekHint: 'クリーン表示 — 離すとUIに戻ります', hintPeek: 'プレビュー', hintCmd: 'コマンド',
+      importBtn: '+ 追加', btnApply: '壁紙を適用', btnReset: 'リセット', btnSnapshot: 'スナップ', btnFile: 'ファイル',
+      btnDelete: '削除', lblSceneParams: 'シーン設定', inspEmpty: '壁紙を選択してプレビューと設定を行います', inspNoParams: 'この壁紙には調整可能なパラメータがありません。',
+      sortDefault: 'デフォルト', sortFav: '★ お気に入り優先', sortName: '名前順', sortType: '種類順',
+      siteMoe: 'アニメ・サイバーパンク・4K MP4壁紙', siteMotion: '抽象・ゲーム・ネオン・風景 MP4', siteMylive: '無料ライブ壁紙の大規模コレクション',
+      siteHut: '人気のHD/4Kライブ背景', sitePexels: '透かしなしの4Kシネマティック動画', sitePixabay: '自然・宇宙・背景ループ動画',
       secPerf: 'パフォーマンスと自動化', lblFullscreen: 'フルスクリーンアプリ実行時',
       optFsPause: '一時停止 (GPU/CPU節約)', optFsMute: 'ミュートのみ', optFsNone: '何もしない',
       lblFps: 'FPS上限', lblPauseMax: '最大化ウィンドウでも一時停止',
       lblPauseBattery: 'バッテリー駆動時とロック時に一時停止',
       secAudio: 'オーディオ (WASAPI) とモニター', lblAudioEnable: 'システム音声をキャプチャ',
       lblAudioSens: 'オーディオ感度', lblSpanMonitors: '全モニターに複製',
-      secSystem: 'システムと言語', lblLanguage: '表示言語 / Language',
-      lblAutostart: 'Windows起動時に自動起動', lblMinimized: 'トレイに最小化して起動', btnSaveSettings: '設定を保存',
+      ambSoundLbl: '環境音 (WebAudio)', ambOff: 'オフ', ambRain: 'やさしい雨音', ambBrown: '集中ブラウンノイズ', ambSpace: '宇宙ドローン', ambVolLbl: '環境音の音量',
+      secSystem: 'システムと言語', lblLanguage: '表示言語 / Language', themeDynamic: '✦ 壁紙から自動配色 (Dynamic)',
+      idleTitle: 'スクリーンセーバー (Idle Cinema)', idle3: '3分後', idle5: '5分後', idle10: '10分後', idle15: '15分後', idle30: '30分後',
+      lblAutostart: 'Windows起動時に自動起動', lblMinimized: 'トレイに最小化して起動',
+      stabHibernate: 'UI休止モード (トレイ時 0 MB)', btnTrimRam: 'メモリ解放', btnSaveSettings: '設定を保存',
       secUpdater: 'アップデート', updHint: '更新を確認するか1クリックで更新。',
       lblUpdateSource: 'プロジェクトフォルダ', lblUpdateUrl: 'マニフェストURL',
-      btnCheckUpd: '🔍 更新を確認', btnLocalUpd: '⚡ 1クリック更新＆再起動', btnRemoteUpd: '⬇ ダウンロード',
-      catTitle: 'Webサイトから壁紙を1クリック導入', catDesc: '内蔵ブラウザでDownloadを押すだけで自動適用されます。', catOpenBtn: '🌐 サイトを開く',
+      btnCheckUpd: '更新を確認', btnLocalUpd: '1クリック更新＆再起動', btnRemoteUpd: 'ダウンロード',
+      catTitle: 'Webサイトから壁紙を1クリック導入', catDesc: '内蔵ブラウザでDownloadを押すだけで自動適用されます。', catOpenBtn: 'サイトを開く',
       clkTitle: '時計オーバーレイ設定', clkEnable: 'すべての壁紙の上に時計を表示',
+      clkStyleLbl: 'スタイル', clkStyleGlass: 'グラスカード (Glass HUD)', clkStyleNeon: 'ネオンサイバー', clkStyleMin: 'ミニマル (枠なし)', clkStylePoster: 'ボールドポスター',
+      clkFontLbl: 'フォント', clkPosLbl: '表示位置', posCenter: '中央', posTopCenter: '上中央', posBotCenter: '下中央', posBotLeft: '左下', posBotRight: '右下', posTopLeft: '左上', posTopRight: '右上',
+      clkSizeLbl: '文字サイズ', clkGlowLbl: 'グロー強度', opacityLbl: '不透明度', scaleLbl: '拡大率', clkTextColLbl: '文字色', clkGlowColLbl: 'ネオン色',
+      clk24h: '24時間表示', clkSec: '秒を表示', clkDate: '日付を表示', clkGlassBg: 'ガラス背景 (ぼかし)', clkGreetToggle: '時計下の挨拶テキスト',
+      clkGreetLbl: 'カスタムテキスト (空欄＝時間帯の自動挨拶)', clkGreetPh: '例: WELCOME BACK など...',
+      visTitle: 'オーディオビジュアライザー (WASAPI)', visEnable: 'すべての壁紙にビジュアライザーを表示', visStyleLbl: 'スタイル',
+      visBars: 'ミラーバー (下部)', visWave: 'ネオンウェーブ (下部)', visRing: 'オービタルリング (中央)', visHeightLbl: '振幅の高さ', visColorLbl: '色',
+      curTitle: 'インタラクティブ・カーソル軌跡', curEffectLbl: 'デスクトップのカーソル効果', curNone: 'オフ', curSparks: '氷のスパーク', curComet: 'ネオンコメット', curRipples: '水面の波紋', curClickwave: 'クリック衝撃波', curColorLbl: '軌跡の色',
+      sysHudTitle: 'システムHUDモニター (CPU / RAM)', sysHudEnable: 'デスクトップにCPU/RAMウィジェットを表示', sysHudPosLbl: 'HUD位置',
+      dimTitle: 'ナイトディマー＆目の保護', dimStrengthLbl: '壁紙の暗さ', dimAutoNight: '夜間自動調光 (22:00 – 07:00)', dimWarmFilter: '暖色ナイトフィルター',
+      npTitle: '再生中 (Now Playing + トラック操作)', npSrcDefault: 'メディアプレーヤー', npNoTrack: '再生中の曲なし (Spotify / YT Musicを起動)', npEnable: 'デスクトップに再生中ウィジェットを表示', npShowEq: 'ミニイコライザー', npShowSrc: 'ソース表示 (Spotify / YT)',
+      npPosLbl: '音楽ウィジェット位置', npStyleGlass: 'グラスカード', npStyleNeon: 'ネオン枠', npStylePill: 'コンパクトピル',
+      textColLbl: '文字色', accentColLbl: 'アクセント / 枠色', freeXLbl: '自由位置 X', freeYLbl: '自由位置 Y', autoVal: '自動',
+      npDragHint: 'ヒント: デスクトップ上でウィジェットを直接ドラッグ移動でき、⏮ ⏯ ⏭ ボタンで曲送りできます！',
+      wthTitle: 'ライブ天気ウィジェット (Weather HUD)', wthEnable: 'デスクトップに天気を表示', wthShowDet: '風速と湿度 (カードスタイル)', wthRefreshBtn: '天気を更新',
+      wthCityLbl: '都市名 (空欄＝自動検出)', wthCityPh: '例: Tokyo, Osaka, Kyoto...', wthPosLbl: '天気ウィジェット位置', wthStyleLbl: '天気スタイル', wthStylePill: 'グラスピル', wthStyleCard: '風・湿度カード', wthUnitLbl: '温度単位', wthUnitC: '摂氏 (°C)', wthUnitF: '華氏 (°F)',
+      edTitlePh: 'シーン名...', edNewTpl: '新規テンプレート (Canvas + Audio)', edPreviewBtn: 'プレビュー', edCodeBtn: 'コード', edSaveBtn: '保存して適用',
       plTitle: '自動スライドショー', plEnable: 'タイマー切替を有効化', plNameLbl: '名前', plIntervalLbl: '間隔', plShuffleLbl: 'シャッフル', plItemsLbl: '壁紙一覧', plSaveBtn: '保存',
+      dnTitle: '昼 / 夜 — 時間帯自動切替', dnEnable: '朝と夜に壁紙を自動で切り替え', dnDayLbl: '昼の壁紙 (開始時)', dnNightLbl: '夜の壁紙 (開始時)', dnSaveBtn: 'スケジュール保存',
+      appRuleTitle: 'アプリ別ルール (Per-App Rules)', appRuleDesc: '指定アプリ (spotify, code, discord) を開くと自動で壁紙を切り替えます。', appRuleProcLbl: 'プロセス名 (.exe不要)', appRuleProcPh: 'spotify, code, discord...', appRuleWpLbl: 'このアプリ用の壁紙', appRuleAddBtn: '+ ルール追加',
+      profTitle: '1クリック・プロファイル', profGamingSub: 'ゲーム中一時停止 · 30 FPS · 負荷0%', profFocusSub: 'グラス時計 · 30 FPS · スムーズ', profCinemaSub: '60 FPS · シネマ演出 · クリーン', profPartySub: '60 FPS · WASAPI連動 · スパーク',
+      ctxApply: '壁紙を適用', ctxFav: 'お気に入り', ctxRename: '名前変更', ctxReset: 'パラメータ初期化', ctxReveal: 'エクスプローラーで開く', ctxDelete: '削除',
+      dropTitle: 'ファイルをドロップしてインポート', urlModalTitle: 'Webページを壁紙に追加', urlNameLbl: 'タイトル', urlAddrLbl: 'URLアドレス', btnCancel: 'キャンセル', btnAdd: '追加',
+      cmdPh: '壁紙やコマンドを検索 (一時停止, 60 fps, 時計)...', changelogTitle: 'AuraWall Studio — 更新履歴', btnOk: 'OK',
       searchPh: '壁紙・シェーダーを検索...', statusActive: 'エンジン稼働中', statusPaused: '一時停止', allMonitors: 'すべてのモニター',
       lblUiTheme: 'アクセントテーマ', lblTransition: '壁紙の切り替えアニメーション',
       optTrCin: '✦ シネマティック', optTrIris: '◎ アイリス展開', optTrSweep: '➔ ライトスウィープ', optTrFade: '◌ スムーズフェード', optTrNone: '✕ アニメーションなし',
       lblGlobalHotkeys: 'ホットキー: Ctrl+Alt+P 一時停止 · M 消音 · N 次へ · R ランダム',
-      btnExportBackup: '💾 バックアップ', btnImportBackup: '📥 復元', btnImportFolder: '📂 フォルダ追加',
-      btnPruneMissing: '✂ 欠損削除', btnClearCache: '🧹 キャッシュ削除', btnOpenDataDir: '📁 データフォルダ',
+      btnExportBackup: 'バックアップ', btnImportBackup: '復元', btnImportFolder: 'フォルダ追加',
+      btnPruneMissing: '欠損削除', btnClearCache: 'キャッシュ削除', btnShortcuts: 'ショートカット作成', btnOpenDataDir: 'データフォルダ',
+      lblAutoUpdate: '起動時にGitHubから自動で更新をダウンロード＆適用',
       toastTheme: 'テーマを更新しました', toastTransition: 'アニメーションを更新しました',
       toastSaved: '設定を保存しました', toastApplied: '壁紙を適用しました'
     },
     ko: {
       navTitle: '탐색', navLibrary: '라이브러리', navCatalog: '배경 사이트', navClock: '시계 (HUD)',
       navEditor: '씬 에디터', navPlaylists: '재생목록', navSettings: '설정',
-      peekBtn: '미리보기', importBtn: '+ 가져오기', btnApply: '배경화면 적용',
-      btnDelete: '삭제', lblSceneParams: '씬 파라미터',
+      peekBtn: '미리보기', peekHint: '깔끔한 미리보기 — 놓으면 UI로 복귀', hintPeek: '미리보기', hintCmd: '명령',
+      importBtn: '+ 가져오기', btnApply: '배경화면 적용', btnReset: '초기화', btnSnapshot: '스냅샷', btnFile: '파일',
+      btnDelete: '삭제', lblSceneParams: '씬 파라미터', inspEmpty: '라이브러리에서 배경화면을 선택해 설정하세요', inspNoParams: '이 배경화면에는 사용자 지정 옵션이 없습니다.',
+      sortDefault: '기본순', sortFav: '★ 즐겨찾기 우선', sortName: '이름순', sortType: '유형순',
+      siteMoe: '애니, 사이버펑크, 4K MP4 라이브 배경', siteMotion: '추상, 게임, 네온, 풍경 MP4', siteMylive: '무료 비디오 배경화면 대규모 컬렉션',
+      siteHut: '인기 HD/4K 라이브 배경', sitePexels: '워터마크 없는 4K 시네마틱 영상', sitePixabay: '자연, 우주 및 배경 루프 영상',
       secPerf: '성능 및 자동화', lblFullscreen: '전체 화면 앱/게임 실행 시',
       optFsPause: '일시 중지 (GPU/CPU 절약)', optFsMute: '음소거만', optFsNone: '유지',
       lblFps: 'FPS 제한', lblPauseMax: '최대화 창에서도 일시 중지',
       lblPauseBattery: '배터리 사용 및 화면 잠금 시 일시 중지',
       secAudio: '오디오 (WASAPI) 및 모니터', lblAudioEnable: '시스템 오디오 캡처',
       lblAudioSens: '오디오 감도', lblSpanMonitors: '모든 모니터에 복제',
-      secSystem: '시스템 및 언어', lblLanguage: '인터페이스 언어',
-      lblAutostart: 'Windows 시작 시 자동 실행', lblMinimized: '트레이로 최소화 시작', btnSaveSettings: '설정 저장',
+      ambSoundLbl: '배경 앰비언트 사운드 (WebAudio)', ambOff: '꺼짐', ambRain: '부드러운 빗소리', ambBrown: '집중 브라운 노이즈', ambSpace: '우주 드론', ambVolLbl: '앰비언트 볼륨',
+      secSystem: '시스템 및 언어', lblLanguage: '인터페이스 언어', themeDynamic: '✦ 배경화면 자동 색상 (Dynamic)',
+      idleTitle: '화면 보호기 (Idle Cinema)', idle3: '3분 후', idle5: '5분 후', idle10: '10분 후', idle15: '15분 후', idle30: '30분 후',
+      lblAutostart: 'Windows 시작 시 자동 실행', lblMinimized: '트레이로 최소화 시작',
+      stabHibernate: 'UI 절전 모드 (트레이 시 0 MB)', btnTrimRam: 'RAM 정리', btnSaveSettings: '설정 저장',
       secUpdater: '앱 업데이트', updHint: '업데이트를 확인하거나 원클릭으로 업데이트하세요.',
       lblUpdateSource: '프로젝트 폴더', lblUpdateUrl: '매니페스트 URL',
-      btnCheckUpd: '🔍 업데이트 확인', btnLocalUpd: '⚡ 원클릭 업데이트 및 재시작', btnRemoteUpd: '⬇ 다운로드',
-      catTitle: '웹사이트에서 배경화면 원클릭 설치', catDesc: '내장 브라우저에서 Download를 클릭하면 자동 적용됩니다.', catOpenBtn: '🌐 사이트 열기',
+      btnCheckUpd: '업데이트 확인', btnLocalUpd: '원클릭 업데이트 및 재시작', btnRemoteUpd: '다운로드',
+      catTitle: '웹사이트에서 배경화면 원클릭 설치', catDesc: '내장 브라우저에서 Download를 클릭하면 자동 적용됩니다.', catOpenBtn: '사이트 열기',
       clkTitle: '시계 오버레이 스튜디오', clkEnable: '모든 배경화면 위에 시계 표시',
+      clkStyleLbl: '스타일', clkStyleGlass: '글래스 카드 (Glass HUD)', clkStyleNeon: '네온 사이버펑크', clkStyleMin: '미니멀 (테두리 없음)', clkStylePoster: '대형 포스터',
+      clkFontLbl: '글꼴', clkPosLbl: '화면 위치', posCenter: '중앙', posTopCenter: '상단 중앙', posBotCenter: '하단 중앙', posBotLeft: '좌측 하단', posBotRight: '우측 하단', posTopLeft: '좌측 상단', posTopRight: '우측 상단',
+      clkSizeLbl: '글꼴 크기', clkGlowLbl: '발광 강도', opacityLbl: '불투명도', scaleLbl: '크기 비율', clkTextColLbl: '숫자 색상', clkGlowColLbl: '네온 색상',
+      clk24h: '24시간 형식', clkSec: '초 표시', clkDate: '날짜 표시', clkGlassBg: '유리 배경 (블러)', clkGreetToggle: '시계 아래 인사말',
+      clkGreetLbl: '사용자 텍스트 (비워두면 시간대별 자동 인사)', clkGreetPh: '예: WELCOME BACK 또는 닉네임...',
+      visTitle: '범용 오디오 비주얼라이저 (WASAPI)', visEnable: '모든 배경화면 위에 오디오 비주얼라이저 표시', visStyleLbl: '비주얼라이저 스타일',
+      visBars: '미러 막대 (하단)', visWave: '네온 웨이브 (하단)', visRing: '오비탈 링 (중앙)', visHeightLbl: '진폭 높이', visColorLbl: '비주얼라이저 색상',
+      curTitle: '인터랙티브 커서 효과', curEffectLbl: '바탕화면 커서 효과', curNone: '꺼짐', curSparks: '얼음 스파크', curComet: '네온 혜성', curRipples: '물결 파동', curClickwave: '클릭 충격파', curColorLbl: '효과 색상',
+      sysHudTitle: '시스템 HUD 모니터 (CPU / RAM)', sysHudEnable: '바탕화면에 CPU 및 RAM 위젯 표시', sysHudPosLbl: '시스템 HUD 위치',
+      dimTitle: '스마트 야간 어둡게 (Night Dimmer)', dimStrengthLbl: '배경 어둡기', dimAutoNight: '야간 자동 어둡게 (22:00 – 07:00)', dimWarmFilter: '따뜻한 야간 필터 (Eye Care)',
+      npTitle: '재생 중 (Now Playing + 트랙 제어)', npSrcDefault: '미디어 플레이어', npNoTrack: '재생 중인 트랙 없음 (Spotify / YT Music 실행)', npEnable: '바탕화면에 재생 중 위젯 표시', npShowEq: '라이브 미니 이퀄라이저', npShowSrc: '소스 표시 (Spotify / YT)',
+      npPosLbl: '음악 위젯 위치', npStyleGlass: '글래스 카드', npStyleNeon: '네온 테두리', npStylePill: '컴팩트 캡슐',
+      textColLbl: '텍스트 색상', accentColLbl: '강조 / 테두리 색상', freeXLbl: '자유 위치 X', freeYLbl: '자유 위치 Y', autoVal: '자동',
+      npDragHint: '팁: 바탕화면에서 위젯을 마우스로 드래그해 이동하고 ⏮ ⏯ ⏭ 버튼으로 트랙을 바꿀 수 있습니다!',
+      wthTitle: '바탕화면 실시간 날씨 (Weather HUD)', wthEnable: '바탕화면에 실시간 날씨 표시', wthShowDet: '풍속 및 습도 (카드 스타일)', wthRefreshBtn: '날씨 새로고침',
+      wthCityLbl: '도시 (비워두면 자동 감지)', wthCityPh: '예: Seoul, Busan, Tokyo...', wthPosLbl: '날씨 위젯 위치', wthStyleLbl: '날씨 위젯 스타일', wthStylePill: '글래스 캡슐', wthStyleCard: '풍속/습도 카드', wthUnitLbl: '온도 단위', wthUnitC: '섭씨 (°C)', wthUnitF: '화씨 (°F)',
+      edTitlePh: '씬 이름...', edNewTpl: '새 템플릿 (Canvas + Audio)', edPreviewBtn: '미리보기', edCodeBtn: '코드', edSaveBtn: '저장 및 적용',
       plTitle: '자동 슬라이드쇼', plEnable: '타이머 변경 활성화', plNameLbl: '이름', plIntervalLbl: '간격', plShuffleLbl: '셔플', plItemsLbl: '배경화면', plSaveBtn: '저장',
+      dnTitle: '낮 / 밤 — 시간대별 자동 전환', dnEnable: '아침과 저녁에 배경화면 자동 변경', dnDayLbl: '낮 배경 (시작 시)', dnNightLbl: '밤 배경 (시작 시)', dnSaveBtn: '일정 저장',
+      appRuleTitle: '앱별 스마트 규칙 (Per-App Rules)', appRuleDesc: '지정 앱 (spotify, code, discord)을 열면 해당 배경화면으로 자동 전환됩니다.', appRuleProcLbl: '프로세스 이름 (.exe 제외)', appRuleProcPh: 'spotify, code, discord...', appRuleWpLbl: '이 앱의 배경화면', appRuleAddBtn: '+ 규칙 추가',
+      profTitle: '원클릭 빠른 프로필', profGamingSub: '게임 중 일시정지 · 30 FPS · 부하 0%', profFocusSub: '글래스 시계 · 30 FPS · 부드러운 전환', profCinemaSub: '60 FPS · 시네마틱 전환 · 깔끔한 화면', profPartySub: '60 FPS · WASAPI 비주얼라이저 · 스파크',
+      ctxApply: '배경화면 적용', ctxFav: '즐겨찾기', ctxRename: '이름 바꾸기', ctxReset: '파라미터 초기화', ctxReveal: '탐색기에서 보기', ctxDelete: '삭제',
+      dropTitle: '파일을 놓아 가져오기', urlModalTitle: '웹페이지를 배경화면으로 추가', urlNameLbl: '제목', urlAddrLbl: 'URL 주소', btnCancel: '취소', btnAdd: '추가',
+      cmdPh: '배경화면 또는 명령 검색 (일시정지, 60 fps, 시계)...', changelogTitle: 'AuraWall Studio — 새로운 기능', btnOk: '확인',
       searchPh: '배경화면, 셰이더 검색...', statusActive: '엔진 실행 중', statusPaused: '일시 중지됨', allMonitors: '모든 모니터',
       lblUiTheme: '강조 테마', lblTransition: '배경화면 전환 애니메이션',
       optTrCin: '✦ 시네마틱', optTrIris: '◎ 원형 확장', optTrSweep: '➔ 라이트 스윕', optTrFade: '◌ 부드러운 페이드', optTrNone: '✕ 애니메이션 없음',
       lblGlobalHotkeys: '전역 단축키: Ctrl+Alt+P 일시정지 · M 음소거 · N 다음 · R 랜덤',
-      btnExportBackup: '💾 백업 내보내기', btnImportBackup: '📥 복원', btnImportFolder: '📂 폴더 가져오기',
-      btnPruneMissing: '✂ 깨진 항목 제거', btnClearCache: '🧹 캐시 비우기', btnOpenDataDir: '📁 데이터 폴더',
+      btnExportBackup: '백업 내보내기', btnImportBackup: '복원', btnImportFolder: '폴더 가져오기',
+      btnPruneMissing: '깨진 항목 제거', btnClearCache: '캐시 비우기', btnShortcuts: '바로가기 만들기', btnOpenDataDir: '데이터 폴더',
+      lblAutoUpdate: '시작 시 GitHub 업데이트 자동 다운로드 및 설치',
       toastTheme: '테마가 업데이트되었습니다', toastTransition: '전환 애니메이션이 업데이트되었습니다',
       toastSaved: '설정이 저장되었습니다', toastApplied: '배경화면이 적용되었습니다'
     }
@@ -342,15 +670,24 @@
   }
 
   function applyLanguage(code) {
-    var dict = I18N[code] || I18N.ru;
+    var lang = I18N[code] ? code : 'ru';
+    var dict = I18N[lang];
+    document.documentElement.lang = lang;
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var k = el.getAttribute('data-i18n');
       if (dict[k]) el.textContent = dict[k];
     });
+    document.querySelectorAll('[data-i18n-ph]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n-ph');
+      if (dict[k]) el.placeholder = dict[k];
+    });
     var searchEl = document.getElementById('searchInput');
     if (searchEl && dict.searchPh) searchEl.placeholder = dict.searchPh;
+    var monAllOpt = document.querySelector('#monitorSelect option[value="-1"]');
+    if (monAllOpt && dict.allMonitors) monAllOpt.textContent = dict.allMonitors;
     if (appState && appState.Settings) {
-      document.getElementById('statusText').textContent = appState.Settings.GlobalPause ? dict.statusPaused : dict.statusActive;
+      var stEl = document.getElementById('statusText');
+      if (stEl) stEl.textContent = appState.Settings.GlobalPause ? dict.statusPaused : dict.statusActive;
     }
   }
 
@@ -701,10 +1038,11 @@
     var npo = document.getElementById('npOpacityVal'); if (npo) npo.textContent = (c.NowPlayingOpacity || 92) + '%';
     var ws = document.getElementById('wthScaleVal'); if (ws) ws.textContent = (c.WeatherScale || 100) + '%';
     var wo = document.getElementById('wthOpacityVal'); if (wo) wo.textContent = (c.WeatherOpacity || 92) + '%';
-    var npx = document.getElementById('npXVal'); if (npx) npx.textContent = (c.NowPlayingX >= 0 ? Math.round(c.NowPlayingX) + '%' : 'Авто');
-    var npy = document.getElementById('npYVal'); if (npy) npy.textContent = (c.NowPlayingY >= 0 ? Math.round(c.NowPlayingY) + '%' : 'Авто');
-    var wx = document.getElementById('wthXVal'); if (wx) wx.textContent = (c.WeatherX >= 0 ? Math.round(c.WeatherX) + '%' : 'Авто');
-    var wy = document.getElementById('wthYVal'); if (wy) wy.textContent = (c.WeatherY >= 0 ? Math.round(c.WeatherY) + '%' : 'Авто');
+    var autoLbl = getLangDict().autoVal || 'Auto';
+    var npx = document.getElementById('npXVal'); if (npx) npx.textContent = (c.NowPlayingX >= 0 ? Math.round(c.NowPlayingX) + '%' : autoLbl);
+    var npy = document.getElementById('npYVal'); if (npy) npy.textContent = (c.NowPlayingY >= 0 ? Math.round(c.NowPlayingY) + '%' : autoLbl);
+    var wx = document.getElementById('wthXVal'); if (wx) wx.textContent = (c.WeatherX >= 0 ? Math.round(c.WeatherX) + '%' : autoLbl);
+    var wy = document.getElementById('wthYVal'); if (wy) wy.textContent = (c.WeatherY >= 0 ? Math.round(c.WeatherY) + '%' : autoLbl);
 
     var box = document.getElementById('clockPreviewInner');
     var tEl = document.getElementById('clkPrevTime');
@@ -737,6 +1075,10 @@
     if (!c.Use24h) { suf = h >= 12 ? ' PM' : ' AM'; h = h % 12; if (h === 0) h = 12; }
     var p2 = function (n) { return n < 10 ? '0' + n : '' + n; };
     tEl.textContent = p2(h) + ':' + p2(now.getMinutes()) + (c.ShowSeconds ? ':' + p2(now.getSeconds()) : '') + suf;
+    try {
+      var lcode = (appState && appState.Settings && appState.Settings.Language) || 'ru';
+      dEl.textContent = now.toLocaleDateString(I18N_LOCALE[lcode] || 'ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    } catch (e) {}
   }
 
   ['clkEnabled', 'clkStyle', 'clkFont', 'clkSize', 'clkPosition', 'clkTextColor', 'clkGlowColor', 'clkGlow', 'clkOpacity', 'clkUse24h', 'clkShowSeconds', 'clkShowDate', 'clkGlassBg', 'clkShowGreeting', 'clkCustomGreeting', 'visEnabled', 'visStyle', 'visColor', 'visHeight', 'visOpacity', 'curEffect', 'curColor', 'sysHudEnabled', 'sysHudPos', 'dimStrength', 'dimAutoNight', 'dimWarmFilter', 'npEnabled', 'npPosition', 'npStyle', 'npScale', 'npOpacity', 'npShowEq', 'npShowSource', 'npTextColor', 'npAccentColor', 'npX', 'npY', 'wthEnabled', 'wthCity', 'wthPosition', 'wthStyle', 'wthUnit', 'wthScale', 'wthOpacity', 'wthShowDetails', 'wthTextColor', 'wthAccentColor', 'wthX', 'wthY'].forEach(function (id) {
@@ -1151,6 +1493,10 @@
       appState.Settings.Language = lang;
       var s = Object.assign({}, appState.Settings, { Language: lang });
       applyLanguage(lang);
+      renderCategories();
+      renderGrid();
+      renderInspector();
+      updateClockPreviewDom(readClockForm());
       send('updateSettings', { settings: s });
       showToast((I18N[lang] || I18N.ru).toastSaved);
     } else {
@@ -1203,11 +1549,12 @@
         if (peakBar && data.audioPeak !== undefined) peakBar.style.width = Math.round(Math.min(1, data.audioPeak) * 100) + '%';
         var stTrack = document.getElementById('studioNpTrack');
         var stSrc = document.getElementById('studioNpSrc');
+        var d = getLangDict();
         if (stTrack && data.track !== undefined) {
-          stTrack.textContent = data.track ? data.track : 'Нет активного трека (запустите Spotify / YouTube Music)';
+          stTrack.textContent = data.track ? data.track : d.npNoTrack;
         }
         if (stSrc && data.trackSource !== undefined) {
-          stSrc.textContent = data.trackSource ? (data.trackSource + ' · СЕЙЧАС ИГРАЕТ') : 'МЕДИА-ПЛЕЕР';
+          stSrc.textContent = data.trackSource ? (data.trackSource + ' · LIVE') : d.npSrcDefault;
         }
       } else if (data.type === 'uiVisibility') {
         uiHidden = !!data.hidden;
@@ -1255,14 +1602,15 @@
     btnMute.classList.toggle('active', !!s.GlobalMute);
     btnMute.innerHTML = s.GlobalMute ? SVG_MUTE : SVG_VOL;
 
+    var dict = getLangDict();
     var statusPill = document.getElementById('statusPill');
     statusPill.classList.toggle('paused', !!s.GlobalPause);
-    document.getElementById('statusText').textContent = s.GlobalPause ? 'На паузе' : 'Движок активен';
+    document.getElementById('statusText').textContent = s.GlobalPause ? dict.statusPaused : dict.statusActive;
 
     // Monitors dropdown
     var monSel = document.getElementById('monitorSelect');
     var prevMon = monSel.value || '-1';
-    monSel.innerHTML = '<option value="-1">Все мониторы</option>';
+    monSel.innerHTML = '<option value="-1">' + escapeHtml(dict.allMonitors) + '</option>';
     monitors.forEach(function (m) {
       var opt = document.createElement('option');
       opt.value = String(m.index);
@@ -1348,7 +1696,7 @@
     cats.forEach(function (c) {
       var btn = document.createElement('button');
       btn.className = 'filter-pill' + (activeCategory === c ? ' active' : '');
-      btn.textContent = c;
+      btn.textContent = translateCategory(c);
       btn.addEventListener('click', function () {
         activeCategory = c;
         var cntEl = document.getElementById('navLibCount');
@@ -1427,7 +1775,7 @@
       card.innerHTML =
         '<div class="wp-thumb" style="background: radial-gradient(circle at 30% 25%, rgba(56,189,248,0.16), rgba(5,8,17,0.94) 78%);">' +
           visualHtml +
-          '<div class="wp-badge">' + escapeHtml(w.Category || w.Type) + '</div>' +
+          '<div class="wp-badge">' + escapeHtml(translateCategory(w.Category || w.Type)) + '</div>' +
           (isMissing ? '<div class="wp-missing-tag">MISSING</div>' : (isActive ? '<div class="wp-active-tag">' + activeLabel + '</div>' : '')) +
           '<div class="wp-hud-bar"><span>' + targetFps + '</span><span style="margin-right:32px;">' + escapeHtml(sz) + '</span></div>' +
           '<button class="wp-fav-btn' + (w.IsFavorite ? ' is-fav' : '') + '" title="Избранное">' + (w.IsFavorite ? '★' : '☆') + '</button>' +
@@ -1511,7 +1859,7 @@
     empty.style.display = 'none';
     body.style.display = 'block';
 
-    document.getElementById('inspType').textContent = (wp.Category || wp.Type || '').toUpperCase();
+    document.getElementById('inspType').textContent = translateCategory(wp.Category || wp.Type || '').toUpperCase();
     document.getElementById('inspSize').textContent = fileSizes[wp.Id] || '—';
     document.getElementById('inspTitle').textContent = wp.Title;
     document.getElementById('inspDesc').textContent = wp.Description || '';
@@ -1574,7 +1922,7 @@
 
     var schema = wp.ParamSchema || [];
     if (schema.length === 0) {
-      paramsEl.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">У этих обоев нет настраиваемых параметров.</div>';
+      paramsEl.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">' + escapeHtml(getLangDict().inspNoParams) + '</div>';
       return;
     }
 

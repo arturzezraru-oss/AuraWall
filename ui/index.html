@@ -57,7 +57,7 @@
   </div>
 
   <!-- Hold-to-Peek Floating Hint -->
-  <div class="peek-indicator" id="peekIndicator">ЧИСТЫЙ ПРОСМОТР — ОТПУСТИТЕ ДЛЯ ВОЗВРАТА UI</div>
+  <div class="peek-indicator" id="peekIndicator" data-i18n="peekHint">ЧИСТЫЙ ПРОСМОТР — ОТПУСТИТЕ ДЛЯ ВОЗВРАТА UI</div>
 
   <div class="app-shell launching" id="appShell">
     <!-- Top Glass HUD Bar -->
@@ -153,7 +153,7 @@
             <span class="dot"></span>
             <span id="statusText">Движок активен</span>
           </div>
-          <div class="shortcut-hint"><kbd>Space</kbd> просмотр · <kbd>Ctrl+K</kbd> команды</div>
+          <div class="shortcut-hint"><kbd>Space</kbd> <span data-i18n="hintPeek">просмотр</span> · <kbd>Ctrl+K</kbd> <span data-i18n="hintCmd">команды</span></div>
         </div>
       </aside>
 
@@ -165,10 +165,10 @@
             <input type="text" id="searchInput" class="search-box" placeholder="Поиск обоев, шейдеров, видео..." />
             <div class="filter-pills" id="categoryPills"></div>
             <select id="sortSelect" class="select-pill" style="margin-left:auto;" title="Сортировка">
-              <option value="default">По умолчанию</option>
-              <option value="fav">★ Сначала избранные</option>
-              <option value="name">По названию (А–Я)</option>
-              <option value="type">По типу</option>
+              <option value="default" data-i18n="sortDefault">По умолчанию</option>
+              <option value="fav" data-i18n="sortFav">★ Сначала избранные</option>
+              <option value="name" data-i18n="sortName">По названию (А–Я)</option>
+              <option value="type" data-i18n="sortType">По типу</option>
             </select>
             <div class="density-group" id="densityGroup" title="Размер карточек">
               <button class="density-btn" data-size="sm">S</button>
@@ -200,32 +200,32 @@
             <div class="site-grid">
               <div class="site-card" data-url="https://moewalls.com/">
                 <div class="site-name">MoeWalls</div>
-                <div class="site-desc">Аниме, киберпанк, 4K MP4 живые обои</div>
+                <div class="site-desc" data-i18n="siteMoe">Аниме, киберпанк, 4K MP4 живые обои</div>
                 <span class="site-tag">AUTO DOWNLOAD</span>
               </div>
               <div class="site-card" data-url="https://motionbgs.com/">
                 <div class="site-name">MotionBGs</div>
-                <div class="site-desc">Абстракции, игры, неон, пейзажи в MP4</div>
+                <div class="site-desc" data-i18n="siteMotion">Абстракции, игры, неон, пейзажи в MP4</div>
                 <span class="site-tag">AUTO DOWNLOAD</span>
               </div>
               <div class="site-card" data-url="https://mylivewallpapers.com/">
                 <div class="site-name">MyLiveWallpapers</div>
-                <div class="site-desc">Огромная коллекция бесплатных видео-обоев</div>
+                <div class="site-desc" data-i18n="siteMylive">Огромная коллекция бесплатных видео-обоев</div>
                 <span class="site-tag">AUTO DOWNLOAD</span>
               </div>
               <div class="site-card" data-url="https://www.desktophut.com/">
                 <div class="site-name">DesktopHut</div>
-                <div class="site-desc">Популярные HD/4K живые фоны</div>
+                <div class="site-desc" data-i18n="siteHut">Популярные HD/4K живые фоны</div>
                 <span class="site-tag">AUTO DOWNLOAD</span>
               </div>
               <div class="site-card" data-url="https://www.pexels.com/videos/">
                 <div class="site-name">Pexels Video</div>
-                <div class="site-desc">Кинематографичные 4K-видео без водяных знаков</div>
+                <div class="site-desc" data-i18n="sitePexels">Кинематографичные 4K-видео без водяных знаков</div>
                 <span class="site-tag">4K FREE</span>
               </div>
               <div class="site-card" data-url="https://pixabay.com/videos/">
                 <div class="site-name">Pixabay Video</div>
-                <div class="site-desc">Природа, космос, лупы и фоновые видео</div>
+                <div class="site-desc" data-i18n="sitePixabay">Природа, космос, лупы и фоновые видео</div>
                 <span class="site-tag">4K FREE</span>
               </div>
             </div>
@@ -260,290 +260,290 @@
 
             <div class="form-grid" style="margin-top: 16px;">
               <div class="form-group">
-                <label>Стиль оформления</label>
+                <label data-i18n="clkStyleLbl">Стиль оформления</label>
                 <select id="clkStyle" class="select-pill">
-                  <option value="glass">Стеклянная карточка (Glass HUD)</option>
-                  <option value="neon">Неоновый киберпанк</option>
-                  <option value="minimal">Минимализм (без рамки)</option>
-                  <option value="poster">Крупный постер (жирный)</option>
+                  <option value="glass" data-i18n="clkStyleGlass">Стеклянная карточка (Glass HUD)</option>
+                  <option value="neon" data-i18n="clkStyleNeon">Неоновый киберпанк</option>
+                  <option value="minimal" data-i18n="clkStyleMin">Минимализм (без рамки)</option>
+                  <option value="poster" data-i18n="clkStylePoster">Крупный постер (жирный)</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Шрифт</label>
+                <label data-i18n="clkFontLbl">Шрифт</label>
                 <select id="clkFont" class="select-pill">
-                  <option value="Segoe UI">Segoe UI (Современный)</option>
-                  <option value="Cascadia Mono">Cascadia Mono (HUD / Код)</option>
-                  <option value="Impact">Impact (Футуризм / Постер)</option>
-                  <option value="Georgia">Georgia (Классика)</option>
+                  <option value="Segoe UI">Segoe UI</option>
+                  <option value="Cascadia Mono">Cascadia Mono (HUD)</option>
+                  <option value="Impact">Impact (Poster)</option>
+                  <option value="Georgia">Georgia (Classic)</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Позиция на экране</label>
+                <label data-i18n="clkPosLbl">Позиция на экране</label>
                 <select id="clkPosition" class="select-pill">
-                  <option value="center">По центру</option>
-                  <option value="top-center">Сверху по центру</option>
-                  <option value="bottom-left">Снизу слева</option>
-                  <option value="bottom-right">Снизу справа</option>
-                  <option value="top-left">Сверху слева</option>
-                  <option value="top-right">Сверху справа</option>
+                  <option value="center" data-i18n="posCenter">По центру</option>
+                  <option value="top-center" data-i18n="posTopCenter">Сверху по центру</option>
+                  <option value="bottom-left" data-i18n="posBotLeft">Снизу слева</option>
+                  <option value="bottom-right" data-i18n="posBotRight">Снизу справа</option>
+                  <option value="top-left" data-i18n="posTopLeft">Сверху слева</option>
+                  <option value="top-right" data-i18n="posTopRight">Сверху справа</option>
                 </select>
               </div>
             </div>
 
             <div class="form-grid" style="margin-top: 8px;">
               <div class="form-group">
-                <label>Размер шрифта: <span class="param-val" id="clkSizeVal">84px</span></label>
+                <label><span data-i18n="clkSizeLbl">Размер шрифта</span>: <span class="param-val" id="clkSizeVal">84px</span></label>
                 <input type="range" id="clkSize" min="36" max="140" step="2" value="84" />
               </div>
               <div class="form-group">
-                <label>Сила свечения: <span class="param-val" id="clkGlowVal">18px</span></label>
+                <label><span data-i18n="clkGlowLbl">Сила свечения</span>: <span class="param-val" id="clkGlowVal">18px</span></label>
                 <input type="range" id="clkGlow" min="0" max="40" step="1" value="18" />
               </div>
               <div class="form-group">
-                <label>Прозрачность: <span class="param-val" id="clkOpacityVal">95%</span></label>
+                <label><span data-i18n="opacityLbl">Прозрачность</span>: <span class="param-val" id="clkOpacityVal">95%</span></label>
                 <input type="range" id="clkOpacity" min="20" max="100" step="5" value="95" />
               </div>
             </div>
 
             <div class="form-grid" style="margin-top: 8px;">
               <div class="form-group">
-                <label>Цвет цифр</label>
+                <label data-i18n="clkTextColLbl">Цвет цифр</label>
                 <input type="color" id="clkTextColor" value="#ffffff" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
               </div>
               <div class="form-group">
-                <label>Цвет неонового свечения</label>
+                <label data-i18n="clkGlowColLbl">Цвет неонового свечения</label>
                 <input type="color" id="clkGlowColor" value="#00f0ff" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
               </div>
             </div>
 
             <div style="display:flex; gap:18px; flex-wrap:wrap; margin-top: 14px;">
-              <label class="toggle-label"><input type="checkbox" id="clkUse24h" checked /><span>24-часовой формат</span></label>
-              <label class="toggle-label"><input type="checkbox" id="clkShowSeconds" checked /><span>Показывать секунды</span></label>
-              <label class="toggle-label"><input type="checkbox" id="clkShowDate" checked /><span>Показывать дату</span></label>
-              <label class="toggle-label"><input type="checkbox" id="clkGlassBg" checked /><span>Стеклянная подложка (Blur)</span></label>
-              <label class="toggle-label"><input type="checkbox" id="clkShowGreeting" /><span>Приветствие / Подпись под часами</span></label>
+              <label class="toggle-label"><input type="checkbox" id="clkUse24h" checked /><span data-i18n="clk24h">24-часовой формат</span></label>
+              <label class="toggle-label"><input type="checkbox" id="clkShowSeconds" checked /><span data-i18n="clkSec">Показывать секунды</span></label>
+              <label class="toggle-label"><input type="checkbox" id="clkShowDate" checked /><span data-i18n="clkDate">Показывать дату</span></label>
+              <label class="toggle-label"><input type="checkbox" id="clkGlassBg" checked /><span data-i18n="clkGlassBg">Стеклянная подложка (Blur)</span></label>
+              <label class="toggle-label"><input type="checkbox" id="clkShowGreeting" /><span data-i18n="clkGreetToggle">Приветствие / Подпись под часами</span></label>
             </div>
             <div class="form-grid" style="margin-top: 10px;">
               <div class="form-group">
-                <label>Свой текст под часами (оставьте пустым для авто-приветствия по времени суток)</label>
-                <input type="text" id="clkCustomGreeting" class="input-field" placeholder="Например: WELCOME BACK или ваш ник..." />
+                <label data-i18n="clkGreetLbl">Свой текст под часами (оставьте пустым для авто-приветствия по времени суток)</label>
+                <input type="text" id="clkCustomGreeting" class="input-field" data-i18n-ph="clkGreetPh" placeholder="Например: WELCOME BACK или ваш ник..." />
               </div>
             </div>
 
             <hr class="sep" />
-            <h3 style="margin-bottom:10px;">Универсальный аудио-визуализатор (WASAPI)</h3>
+            <h3 style="margin-bottom:10px;" data-i18n="visTitle">Универсальный аудио-визуализатор (WASAPI)</h3>
             <div class="form-row">
               <label class="toggle-label">
                 <input type="checkbox" id="visEnabled" />
-                <span>Включить аудио-визуализатор поверх любых обоев (видео, фото, шейдеров)</span>
+                <span data-i18n="visEnable">Включить аудио-визуализатор поверх любых обоев (видео, фото, шейдеров)</span>
               </label>
             </div>
             <div class="form-grid" style="margin-top: 10px;">
               <div class="form-group">
-                <label>Стиль визуализатора</label>
+                <label data-i18n="visStyleLbl">Стиль визуализатора</label>
                 <select id="visStyle" class="select-pill">
-                  <option value="bars">Зеркальные столбики (снизу)</option>
-                  <option value="wave">Неоновая волна (снизу)</option>
-                  <option value="ring">Орбитальное кольцо (по центру)</option>
+                  <option value="bars" data-i18n="visBars">Зеркальные столбики (снизу)</option>
+                  <option value="wave" data-i18n="visWave">Неоновая волна (снизу)</option>
+                  <option value="ring" data-i18n="visRing">Орбитальное кольцо (по центру)</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Высота амплитуды: <span class="param-val" id="visHeightVal">110px</span></label>
+                <label><span data-i18n="visHeightLbl">Высота амплитуды</span>: <span class="param-val" id="visHeightVal">110px</span></label>
                 <input type="range" id="visHeight" min="40" max="220" step="5" value="110" />
               </div>
               <div class="form-group">
-                <label>Прозрачность: <span class="param-val" id="visOpacityVal">80%</span></label>
+                <label><span data-i18n="opacityLbl">Прозрачность</span>: <span class="param-val" id="visOpacityVal">80%</span></label>
                 <input type="range" id="visOpacity" min="20" max="100" step="5" value="80" />
               </div>
               <div class="form-group">
-                <label>Цвет визуализатора</label>
+                <label data-i18n="visColorLbl">Цвет визуализатора</label>
                 <input type="color" id="visColor" value="#38bdf8" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
               </div>
             </div>
 
             <hr class="sep" />
-            <h3 style="margin-bottom:10px;">Интерактивный шлейф курсора (поверх любых обоев)</h3>
+            <h3 style="margin-bottom:10px;" data-i18n="curTitle">Интерактивный шлейф курсора (поверх любых обоев)</h3>
             <div class="form-grid">
               <div class="form-group">
-                <label>Эффект курсора на рабочем столе</label>
+                <label data-i18n="curEffectLbl">Эффект курсора на рабочем столе</label>
                 <select id="curEffect" class="select-pill">
-                  <option value="none">Выключено</option>
-                  <option value="sparks">Ледяные искры (Sparks)</option>
-                  <option value="comet">Неоновая комета (Comet Trail)</option>
-                  <option value="ripples">Водная рябь (Ripples)</option>
-                  <option value="clickwave">Ударная волна клика (Click Shockwave)</option>
+                  <option value="none" data-i18n="curNone">Выключено</option>
+                  <option value="sparks" data-i18n="curSparks">Ледяные искры (Sparks)</option>
+                  <option value="comet" data-i18n="curComet">Неоновая комета (Comet Trail)</option>
+                  <option value="ripples" data-i18n="curRipples">Водная рябь (Ripples)</option>
+                  <option value="clickwave" data-i18n="curClickwave">Ударная волна клика (Click Shockwave)</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Цвет шлейфа курсора</label>
+                <label data-i18n="curColorLbl">Цвет шлейфа курсора</label>
                 <input type="color" id="curColor" value="#38bdf8" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
               </div>
             </div>
 
             <hr class="sep" />
-            <h3 style="margin-bottom:10px;">Системный HUD-монитор (CPU / RAM поверх обоев)</h3>
+            <h3 style="margin-bottom:10px;" data-i18n="sysHudTitle">Системный HUD-монитор (CPU / RAM поверх обоев)</h3>
             <div class="form-row">
               <label class="toggle-label">
                 <input type="checkbox" id="sysHudEnabled" />
-                <span>Показывать стеклянный виджет загрузки CPU и ОЗУ на рабочем столе</span>
+                <span data-i18n="sysHudEnable">Показывать стеклянный виджет загрузки CPU и ОЗУ на рабочем столе</span>
               </label>
             </div>
             <div class="form-grid" style="margin-top: 8px;">
               <div class="form-group">
-                <label>Позиция системного HUD</label>
+                <label data-i18n="sysHudPosLbl">Позиция системного HUD</label>
                 <select id="sysHudPos" class="select-pill">
-                  <option value="top-right">Сверху справа</option>
-                  <option value="top-left">Сверху слева</option>
-                  <option value="bottom-right">Снизу справа</option>
-                  <option value="bottom-left">Снизу слева</option>
+                  <option value="top-right" data-i18n="posTopRight">Сверху справа</option>
+                  <option value="top-left" data-i18n="posTopLeft">Сверху слева</option>
+                  <option value="bottom-right" data-i18n="posBotRight">Снизу справа</option>
+                  <option value="bottom-left" data-i18n="posBotLeft">Снизу слева</option>
                 </select>
               </div>
             </div>
 
             <hr class="sep" />
-            <h3 style="margin-bottom:10px;">Умное затемнение и защита глаз (Night Dimmer)</h3>
+            <h3 style="margin-bottom:10px;" data-i18n="dimTitle">Умное затемнение и защита глаз (Night Dimmer)</h3>
             <div class="form-grid">
               <div class="form-group">
-                <label>Затемнение любых обоев: <span class="param-val" id="dimStrengthVal">0%</span></label>
+                <label><span data-i18n="dimStrengthLbl">Затемнение любых обоев</span>: <span class="param-val" id="dimStrengthVal">0%</span></label>
                 <input type="range" id="dimStrength" min="0" max="75" step="5" value="0" />
               </div>
             </div>
             <div style="display:flex; gap:18px; flex-wrap:wrap; margin-top: 8px;">
-              <label class="toggle-label"><input type="checkbox" id="dimAutoNight" /><span>Авто-затемнение ночью (22:00 – 07:00)</span></label>
-              <label class="toggle-label"><input type="checkbox" id="dimWarmFilter" /><span>Тёплый ночной фильтр (Eye Care)</span></label>
+              <label class="toggle-label"><input type="checkbox" id="dimAutoNight" /><span data-i18n="dimAutoNight">Авто-затемнение ночью (22:00 – 07:00)</span></label>
+              <label class="toggle-label"><input type="checkbox" id="dimWarmFilter" /><span data-i18n="dimWarmFilter">Тёплый ночной фильтр (Eye Care)</span></label>
             </div>
 
             <hr class="sep" />
-            <h3 style="margin-bottom:10px;">Сейчас играет (Now Playing + Управление треками)</h3>
+            <h3 style="margin-bottom:10px;" data-i18n="npTitle">Сейчас играет (Now Playing + Управление треками)</h3>
             <div class="stability-banner" style="margin-top:0; margin-bottom:14px;">
               <div style="flex:1; min-width:180px;">
-                <div style="font-family:var(--font-hud);font-size:9.5px;letter-spacing:1.4px;color:var(--neon-cyan);" id="studioNpSrc">МЕДИА-ПЛЕЕР</div>
-                <div style="font-size:13px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="studioNpTrack">Нет активного трека (запустите Spotify / YouTube Music)</div>
+                <div style="font-family:var(--font-hud);font-size:9.5px;letter-spacing:1.4px;color:var(--neon-cyan);" id="studioNpSrc" data-i18n="npSrcDefault">МЕДИА-ПЛЕЕР</div>
+                <div style="font-size:13px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="studioNpTrack" data-i18n="npNoTrack">Нет активного трека (запустите Spotify / YouTube Music)</div>
               </div>
               <div style="display:flex; gap:6px; align-items:center;">
-                <button class="btn btn-icon" id="btnMediaPrev" title="Предыдущий трек">
+                <button class="btn btn-icon" id="btnMediaPrev" title="Previous">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
                 </button>
-                <button class="btn btn-icon" id="btnMediaPlay" title="Пауза / Воспроизведение">
+                <button class="btn btn-icon" id="btnMediaPlay" title="Play / Pause">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="4 5 13 12 4 19 4 5"/><line x1="17" y1="5" x2="17" y2="19"/><line x1="21" y1="5" x2="21" y2="19"/></svg>
                 </button>
-                <button class="btn btn-icon" id="btnMediaNext" title="Следующий трек">
+                <button class="btn btn-icon" id="btnMediaNext" title="Next">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
                 </button>
               </div>
             </div>
             <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom: 10px;">
-              <label class="toggle-label"><input type="checkbox" id="npEnabled" /><span>Показывать виджет «Сейчас играет» на рабочем столе</span></label>
-              <label class="toggle-label"><input type="checkbox" id="npShowEq" checked /><span>Живой мини-эквалайзер</span></label>
-              <label class="toggle-label"><input type="checkbox" id="npShowSource" checked /><span>Показывать источник (Spotify / YT)</span></label>
+              <label class="toggle-label"><input type="checkbox" id="npEnabled" /><span data-i18n="npEnable">Показывать виджет «Сейчас играет» на рабочем столе</span></label>
+              <label class="toggle-label"><input type="checkbox" id="npShowEq" checked /><span data-i18n="npShowEq">Живой мини-эквалайзер</span></label>
+              <label class="toggle-label"><input type="checkbox" id="npShowSource" checked /><span data-i18n="npShowSrc">Показывать источник (Spotify / YT)</span></label>
             </div>
             <div class="form-grid">
               <div class="form-group">
-                <label>Позиция виджета музыки</label>
+                <label data-i18n="npPosLbl">Позиция виджета музыки</label>
                 <select id="npPosition" class="select-pill">
-                  <option value="bottom-left">Снизу слева</option>
-                  <option value="bottom-right">Снизу справа</option>
-                  <option value="bottom-center">Снизу по центру</option>
-                  <option value="top-left">Сверху слева</option>
-                  <option value="top-right">Сверху справа</option>
-                  <option value="top-center">Сверху по центру</option>
+                  <option value="bottom-left" data-i18n="posBotLeft">Снизу слева</option>
+                  <option value="bottom-right" data-i18n="posBotRight">Снизу справа</option>
+                  <option value="bottom-center" data-i18n="posBotCenter">Снизу по центру</option>
+                  <option value="top-left" data-i18n="posTopLeft">Сверху слева</option>
+                  <option value="top-right" data-i18n="posTopRight">Сверху справа</option>
+                  <option value="top-center" data-i18n="posTopCenter">Сверху по центру</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Стиль оформления</label>
+                <label data-i18n="clkStyleLbl">Стиль оформления</label>
                 <select id="npStyle" class="select-pill">
-                  <option value="glass">Стеклянная карточка (Glass)</option>
-                  <option value="neon">Неоновый контур (Neon)</option>
-                  <option value="pill">Компактная капсула (Pill)</option>
-                  <option value="minimal">Минимализм (без рамки)</option>
+                  <option value="glass" data-i18n="npStyleGlass">Стеклянная карточка (Glass)</option>
+                  <option value="neon" data-i18n="npStyleNeon">Неоновый контур (Neon)</option>
+                  <option value="pill" data-i18n="npStylePill">Компактная капсула (Pill)</option>
+                  <option value="minimal" data-i18n="clkStyleMin">Минимализм (без рамки)</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Масштаб: <span class="param-val" id="npScaleVal">100%</span></label>
+                <label><span data-i18n="scaleLbl">Масштаб</span>: <span class="param-val" id="npScaleVal">100%</span></label>
                 <input type="range" id="npScale" min="75" max="150" step="5" value="100" />
               </div>
               <div class="form-group">
-                <label>Прозрачность: <span class="param-val" id="npOpacityVal">92%</span></label>
+                <label><span data-i18n="opacityLbl">Прозрачность</span>: <span class="param-val" id="npOpacityVal">92%</span></label>
                 <input type="range" id="npOpacity" min="30" max="100" step="5" value="92" />
               </div>
               <div class="form-group">
-                <label>Цвет текста</label>
+                <label data-i18n="textColLbl">Цвет текста</label>
                 <input type="color" id="npTextColor" value="#f1f5f9" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
               </div>
               <div class="form-group">
-                <label>Цвет акцента / рамки</label>
+                <label data-i18n="accentColLbl">Цвет акцента / рамки</label>
                 <input type="color" id="npAccentColor" value="#38bdf8" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
               </div>
               <div class="form-group">
-                <label>Свободная позиция X: <span class="param-val" id="npXVal">Авто</span></label>
+                <label><span data-i18n="freeXLbl">Свободная позиция X</span>: <span class="param-val" id="npXVal">Авто</span></label>
                 <input type="range" id="npX" min="-1" max="95" step="1" value="-1" />
               </div>
               <div class="form-group">
-                <label>Свободная позиция Y: <span class="param-val" id="npYVal">Авто</span></label>
+                <label><span data-i18n="freeYLbl">Свободная позиция Y</span>: <span class="param-val" id="npYVal">Авто</span></label>
                 <input type="range" id="npY" min="-1" max="92" step="1" value="-1" />
               </div>
             </div>
-            <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Совет: вы также можете просто зажать виджет мышкой прямо на рабочем столе и перетащить его куда угодно, а кнопки ⏮ ⏯ ⏭ работают прямо на виджете!</div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;" data-i18n="npDragHint">Совет: вы также можете просто зажать виджет мышкой прямо на рабочем столе и перетащить его куда угодно, а кнопки ⏮ ⏯ ⏭ работают прямо на виджете!</div>
 
             <hr class="sep" />
-            <h3 style="margin-bottom:10px;">Живая погода на рабочем столе (Weather HUD)</h3>
+            <h3 style="margin-bottom:10px;" data-i18n="wthTitle">Живая погода на рабочем столе (Weather HUD)</h3>
             <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom: 10px; align-items:center;">
-              <label class="toggle-label"><input type="checkbox" id="wthEnabled" /><span>Показывать живую погоду на рабочем столе</span></label>
-              <label class="toggle-label"><input type="checkbox" id="wthShowDetails" checked /><span>Ветер и влажность (в стиле «Карточка»)</span></label>
-              <button class="btn btn-ghost" id="btnRefreshWeather" style="margin-left:auto; padding:5px 12px; font-size:11.5px;">Обновить погоду</button>
+              <label class="toggle-label"><input type="checkbox" id="wthEnabled" /><span data-i18n="wthEnable">Показывать живую погоду на рабочем столе</span></label>
+              <label class="toggle-label"><input type="checkbox" id="wthShowDetails" checked /><span data-i18n="wthShowDet">Ветер и влажность (в стиле «Карточка»)</span></label>
+              <button class="btn btn-ghost" id="btnRefreshWeather" style="margin-left:auto; padding:5px 12px; font-size:11.5px;" data-i18n="wthRefreshBtn">Обновить погоду</button>
             </div>
             <div class="form-grid">
               <div class="form-group">
-                <label>Город (пусто = автоопределение)</label>
-                <input type="text" id="wthCity" class="input-field" placeholder="Например: Киев, Варшава, Берлин..." />
+                <label data-i18n="wthCityLbl">Город (пусто = автоопределение)</label>
+                <input type="text" id="wthCity" class="input-field" data-i18n-ph="wthCityPh" placeholder="Например: Киев, Варшава, Берлин..." />
               </div>
               <div class="form-group">
-                <label>Позиция виджета погоды</label>
+                <label data-i18n="wthPosLbl">Позиция виджета погоды</label>
                 <select id="wthPosition" class="select-pill">
-                  <option value="top-left">Сверху слева</option>
-                  <option value="top-right">Сверху справа</option>
-                  <option value="top-center">Сверху по центру</option>
-                  <option value="bottom-left">Снизу слева</option>
-                  <option value="bottom-right">Снизу справа</option>
+                  <option value="top-left" data-i18n="posTopLeft">Сверху слева</option>
+                  <option value="top-right" data-i18n="posTopRight">Сверху справа</option>
+                  <option value="top-center" data-i18n="posTopCenter">Сверху по центру</option>
+                  <option value="bottom-left" data-i18n="posBotLeft">Снизу слева</option>
+                  <option value="bottom-right" data-i18n="posBotRight">Снизу справа</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Стиль виджета погоды</label>
+                <label data-i18n="wthStyleLbl">Стиль виджета погоды</label>
                 <select id="wthStyle" class="select-pill">
-                  <option value="pill">Стеклянная капсула (Pill)</option>
-                  <option value="card">Карточка с ветром и влажностью</option>
-                  <option value="minimal">Минимализм (без рамки)</option>
+                  <option value="pill" data-i18n="wthStylePill">Стеклянная капсула (Pill)</option>
+                  <option value="card" data-i18n="wthStyleCard">Карточка с ветром и влажностью</option>
+                  <option value="minimal" data-i18n="clkStyleMin">Минимализм (без рамки)</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Единицы температуры</label>
+                <label data-i18n="wthUnitLbl">Единицы температуры</label>
                 <select id="wthUnit" class="select-pill">
-                  <option value="C">Цельсий (°C)</option>
-                  <option value="F">Фаренгейт (°F)</option>
+                  <option value="C" data-i18n="wthUnitC">Цельсий (°C)</option>
+                  <option value="F" data-i18n="wthUnitF">Фаренгейт (°F)</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Масштаб: <span class="param-val" id="wthScaleVal">100%</span></label>
+                <label><span data-i18n="scaleLbl">Масштаб</span>: <span class="param-val" id="wthScaleVal">100%</span></label>
                 <input type="range" id="wthScale" min="75" max="150" step="5" value="100" />
               </div>
               <div class="form-group">
-                <label>Прозрачность: <span class="param-val" id="wthOpacityVal">92%</span></label>
+                <label><span data-i18n="opacityLbl">Прозрачность</span>: <span class="param-val" id="wthOpacityVal">92%</span></label>
                 <input type="range" id="wthOpacity" min="30" max="100" step="5" value="92" />
               </div>
               <div class="form-group">
-                <label>Цвет текста погоды</label>
+                <label data-i18n="textColLbl">Цвет текста</label>
                 <input type="color" id="wthTextColor" value="#e0f2fe" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
               </div>
               <div class="form-group">
-                <label>Цвет акцента / рамки</label>
+                <label data-i18n="accentColLbl">Цвет акцента / рамки</label>
                 <input type="color" id="wthAccentColor" value="#38bdf8" style="height:36px;width:100%;border-radius:8px;border:var(--border-glass);background:rgba(5,8,17,0.6);" />
               </div>
               <div class="form-group">
-                <label>Свободная позиция X: <span class="param-val" id="wthXVal">Авто</span></label>
+                <label><span data-i18n="freeXLbl">Свободная позиция X</span>: <span class="param-val" id="wthXVal">Авто</span></label>
                 <input type="range" id="wthX" min="-1" max="95" step="1" value="-1" />
               </div>
               <div class="form-group">
-                <label>Свободная позиция Y: <span class="param-val" id="wthYVal">Авто</span></label>
+                <label><span data-i18n="freeYLbl">Свободная позиция Y</span>: <span class="param-val" id="wthYVal">Авто</span></label>
                 <input type="range" id="wthY" min="-1" max="92" step="1" value="-1" />
               </div>
             </div>
@@ -553,22 +553,22 @@
         <!-- TAB: EDITOR -->
         <section id="tab-editor" class="tab-panel">
           <div class="editor-header glass-bar">
-            <input type="text" id="sceneTitle" class="input-field" placeholder="Название сцены..." value="Моя интерактивная сцена" />
+            <input type="text" id="sceneTitle" class="input-field" data-i18n-ph="edTitlePh" placeholder="Название сцены..." value="My Interactive Scene" />
             <select id="sceneTemplateSelect" class="select-pill">
-              <option value="">Новый шаблон (Canvas + Аудио)</option>
+              <option value="" data-i18n="edNewTpl">Новый шаблон (Canvas + Аудио)</option>
             </select>
             <div class="editor-actions">
               <button class="btn btn-ghost" id="btnPreviewScene">
                 <svg class="btn-svg" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                <span>Предпросмотр</span>
+                <span data-i18n="edPreviewBtn">Предпросмотр</span>
               </button>
-              <button class="btn btn-ghost" id="btnToggleCode" title="Свернуть/развернуть код">
+              <button class="btn btn-ghost" id="btnToggleCode" title="Code">
                 <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                <span>Код</span>
+                <span data-i18n="edCodeBtn">Код</span>
               </button>
               <button class="btn btn-primary" id="btnSaveScene">
                 <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                <span>Сохранить и применить</span>
+                <span data-i18n="edSaveBtn">Сохранить и применить</span>
               </button>
             </div>
           </div>
@@ -625,23 +625,23 @@
 
           <div class="card-panel glass-surface" style="margin-top: 14px;">
             <div class="panel-kicker">DAY / NIGHT CYCLE</div>
-            <h2>☀ День / 🌙 Ночь — Автосмена по времени суток</h2>
+            <h2 data-i18n="dnTitle">День / Ночь — Автосмена по времени суток</h2>
             <div class="form-row">
               <label class="toggle-label">
                 <input type="checkbox" id="dnEnabled" />
-                <span>Автоматически менять обои утром и вечером</span>
+                <span data-i18n="dnEnable">Автоматически менять обои утром и вечером</span>
               </label>
             </div>
             <div class="form-grid">
               <div class="form-group">
-                <label>☀ Дневные обои (с часа)</label>
+                <label data-i18n="dnDayLbl">Дневные обои (с часа)</label>
                 <div style="display:flex; gap:8px;">
                   <select id="dnDayWp" class="select-pill" style="flex:1;"></select>
                   <input type="number" id="dnDayHour" class="input-field" min="0" max="23" value="7" style="width:68px;" />
                 </div>
               </div>
               <div class="form-group">
-                <label>🌙 Ночные обои (с часа)</label>
+                <label data-i18n="dnNightLbl">Ночные обои (с часа)</label>
                 <div style="display:flex; gap:8px;">
                   <select id="dnNightWp" class="select-pill" style="flex:1;"></select>
                   <input type="number" id="dnNightHour" class="input-field" min="0" max="23" value="20" style="width:68px;" />
@@ -649,26 +649,26 @@
               </div>
             </div>
             <div style="margin-top: 14px;">
-              <button class="btn btn-primary" id="btnSaveDayNight">Сохранить расписание День/Ночь</button>
+              <button class="btn btn-primary" id="btnSaveDayNight" data-i18n="dnSaveBtn">Сохранить расписание День/Ночь</button>
             </div>
           </div>
 
           <div class="card-panel glass-surface" style="margin-top: 14px;">
             <div class="panel-kicker">PER-APP AUTOMATION</div>
-            <h2>Умные правила под приложения (Per-App Rules)</h2>
-            <p class="insp-desc">Когда вы открываете указанное приложение (например, <code>spotify</code>, <code>code</code>, <code>discord</code>), AuraWall автоматически ставит выбранные обои, а после переключения возвращает прежние.</p>
+            <h2 data-i18n="appRuleTitle">Умные правила под приложения (Per-App Rules)</h2>
+            <p class="insp-desc" data-i18n="appRuleDesc">Когда вы открываете указанное приложение (spotify, code, discord), AuraWall автоматически ставит выбранные обои, а после переключения возвращает прежние.</p>
             <div class="form-grid">
               <div class="form-group">
-                <label>Имя процесса (без .exe)</label>
-                <input type="text" id="ruleProcInput" class="input-field" placeholder="Например: spotify, code, discord" />
+                <label data-i18n="appRuleProcLbl">Имя процесса (без .exe)</label>
+                <input type="text" id="ruleProcInput" class="input-field" data-i18n-ph="appRuleProcPh" placeholder="spotify, code, discord..." />
               </div>
               <div class="form-group">
-                <label>Обои для этого приложения</label>
+                <label data-i18n="appRuleWpLbl">Обои для этого приложения</label>
                 <select id="ruleWpSelect" class="select-pill"></select>
               </div>
             </div>
             <div style="margin-top: 8px; margin-bottom: 14px;">
-              <button class="btn btn-primary" id="btnAddAppRule">+ Добавить правило</button>
+              <button class="btn btn-primary" id="btnAddAppRule" data-i18n="appRuleAddBtn">+ Добавить правило</button>
             </div>
             <div id="appRulesList" class="pl-list" style="max-height:180px;"></div>
           </div>
@@ -678,23 +678,23 @@
         <section id="tab-settings" class="tab-panel">
           <div class="card-panel glass-surface" style="margin-bottom: 14px;">
             <div class="panel-kicker">QUICK PROFILES</div>
-            <h2>Быстрые профили в 1 клик</h2>
+            <h2 data-i18n="profTitle">Быстрые профили в 1 клик</h2>
             <div class="profile-grid">
               <button class="profile-card" data-profile="gaming">
                 <span class="profile-title">Gaming Mode</span>
-                <span class="profile-sub">Автопауза в играх · 30 FPS · 0% нагрузки</span>
+                <span class="profile-sub" data-i18n="profGamingSub">Автопауза в играх · 30 FPS · 0% нагрузки</span>
               </button>
               <button class="profile-card" data-profile="focus">
                 <span class="profile-title">Focus Studio</span>
-                <span class="profile-sub">Стеклянные часы · 30 FPS · Мягкий переход</span>
+                <span class="profile-sub" data-i18n="profFocusSub">Стеклянные часы · 30 FPS · Мягкий переход</span>
               </button>
               <button class="profile-card" data-profile="cinema">
                 <span class="profile-title">Cinema Ultra</span>
-                <span class="profile-sub">60 FPS · Кинематографичный вход · Чистый экран</span>
+                <span class="profile-sub" data-i18n="profCinemaSub">60 FPS · Кинематографичный вход · Чистый экран</span>
               </button>
               <button class="profile-card" data-profile="party">
                 <span class="profile-title">Audio Reactive</span>
-                <span class="profile-sub">60 FPS · WASAPI Визуализатор · Искры курсора</span>
+                <span class="profile-sub" data-i18n="profPartySub">60 FPS · WASAPI Визуализатор · Искры курсора</span>
               </button>
             </div>
           </div>
@@ -759,16 +759,16 @@
             </div>
             <div class="form-grid" style="margin-top: 10px;">
               <div class="form-group">
-                <label>🎧 Фоновый амбиент-звук (WebAudio)</label>
+                <label data-i18n="ambSoundLbl">Фоновый амбиент-звук (WebAudio)</label>
                 <select id="ambientSoundSelect" class="select-pill">
-                  <option value="off">Выключен</option>
-                  <option value="rain">🌧 Мягкий дождь (Rain)</option>
-                  <option value="brown">🌊 Глубокий фокус (Brown Noise)</option>
-                  <option value="space">🌌 Космический дрон (Deep Space)</option>
+                  <option value="off" data-i18n="ambOff">Выключен</option>
+                  <option value="rain" data-i18n="ambRain">Мягкий дождь (Rain)</option>
+                  <option value="brown" data-i18n="ambBrown">Глубокий фокус (Brown Noise)</option>
+                  <option value="space" data-i18n="ambSpace">Космический дрон (Deep Space)</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Громкость амбиента: <span class="param-val" id="ambientVolVal">35%</span></label>
+                <label><span data-i18n="ambVolLbl">Громкость амбиента</span>: <span class="param-val" id="ambientVolVal">35%</span></label>
                 <input type="range" id="ambientSoundVol" min="0" max="100" step="5" value="35" />
               </div>
             </div>
@@ -796,7 +796,7 @@
                 <label data-i18n="lblUiTheme">Единая тема акцента</label>
                 <select id="setUiTheme" class="select-pill">
                   <option value="ice">❄ Glacial Ice</option>
-                  <option value="dynamic">✦ Авто-цвет под обои (Dynamic)</option>
+                  <option value="dynamic" data-i18n="themeDynamic">✦ Авто-цвет под обои (Dynamic)</option>
                   <option value="silver">⚪ Platinum Silver</option>
                   <option value="emerald">🟢 Emerald Obsidian</option>
                   <option value="amber">🟡 Solar Amber</option>
@@ -814,14 +814,14 @@
                 </select>
               </div>
               <div class="form-group">
-                <label>Скринсейвер при простое (Idle Cinema)</label>
+                <label data-i18n="idleTitle">Скринсейвер при простое (Idle Cinema)</label>
                 <select id="setIdleCinema" class="select-pill">
-                  <option value="0">Выключен</option>
-                  <option value="3">Через 3 минуты</option>
-                  <option value="5">Через 5 минут</option>
-                  <option value="10">Через 10 минут</option>
-                  <option value="15">Через 15 минут</option>
-                  <option value="30">Через 30 минут</option>
+                  <option value="0" data-i18n="ambOff">Выключен</option>
+                  <option value="3" data-i18n="idle3">Через 3 минуты</option>
+                  <option value="5" data-i18n="idle5">Через 5 минут</option>
+                  <option value="10" data-i18n="idle10">Через 10 минут</option>
+                  <option value="15" data-i18n="idle15">Через 15 минут</option>
+                  <option value="30" data-i18n="idle30">Через 30 минут</option>
                 </select>
               </div>
             </div>
@@ -845,10 +845,10 @@
             </div>
 
             <div class="stability-banner">
-              <div class="stab-item"><i class="stab-dot"></i><span>UI Гибернация (0 MB в трее)</span></div>
+              <div class="stab-item"><i class="stab-dot"></i><span data-i18n="stabHibernate">UI Гибернация (0 MB в трее)</span></div>
               <div class="stab-item"><i class="stab-dot"></i><span>Explorer.exe Watchdog</span></div>
               <div class="stab-item"><i class="stab-dot"></i><span>Game-Mode Zero-Overhead</span></div>
-              <button class="btn btn-ghost" id="btnTrimMemory" style="margin-left:auto; padding:5px 12px; font-size:11.5px;">Сжать ОЗУ сейчас</button>
+              <button class="btn btn-ghost" id="btnTrimMemory" style="margin-left:auto; padding:5px 12px; font-size:11.5px;" data-i18n="btnTrimRam">Сжать ОЗУ сейчас</button>
             </div>
 
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 16px;">
@@ -898,7 +898,7 @@
       <aside class="inspector glass-surface" id="inspector">
         <div class="inspector-empty" id="inspectorEmpty">
           <div class="empty-orb">◈</div>
-          <div>Выберите обои в каталоге для предпросмотра и тонкой настройки</div>
+          <div data-i18n="inspEmpty">Выберите обои в каталоге для предпросмотра и тонкой настройки</div>
         </div>
         <div id="inspectorBody" class="inspector-body" style="display:none;">
           <div class="insp-top-row">
@@ -907,7 +907,7 @@
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <h2 id="inspTitle" class="insp-title" style="flex:1; margin:12px 0 6px;">Название</h2>
-            <button class="btn btn-icon" id="btnRenameWp" title="Переименовать" style="width:28px;height:28px;">
+            <button class="btn btn-icon" id="btnRenameWp" title="Rename" style="width:28px;height:28px;">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
             </button>
           </div>
@@ -921,21 +921,21 @@
               <span data-i18n="btnApply">Применить обои</span>
             </button>
             <div style="display:flex; gap:8px; margin-top:8px;">
-              <button class="btn btn-ghost" id="btnResetParams" style="flex:1;" title="Сбросить все параметры">
+              <button class="btn btn-ghost" id="btnResetParams" style="flex:1;" title="Reset">
                 <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-                <span>Сброс</span>
+                <span data-i18n="btnReset">Сброс</span>
               </button>
-              <button class="btn btn-ghost" id="btnSnapshot" style="flex:1;" title="Сделать PNG-снимок активных обоев">
+              <button class="btn btn-ghost" id="btnSnapshot" style="flex:1;" title="Snapshot">
                 <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                <span>Снимок</span>
+                <span data-i18n="btnSnapshot">Снимок</span>
               </button>
-              <button class="btn btn-ghost" id="btnExportPkg" style="flex:1;" title="Экспортировать обои одним файлом .aurawall для друзей">
+              <button class="btn btn-ghost" id="btnExportPkg" style="flex:1;" title=".aurawall">
                 <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
                 <span>.aurawall</span>
               </button>
-              <button class="btn btn-ghost" id="btnRevealFile" style="flex:1; display:none;" title="Показать файл в Проводнике">
+              <button class="btn btn-ghost" id="btnRevealFile" style="flex:1; display:none;" title="File">
                 <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                <span>Файл</span>
+                <span data-i18n="btnFile">Файл</span>
               </button>
             </div>
             <button class="btn btn-danger full-w" id="btnDeleteSelected" style="display:none; margin-top:8px;" data-i18n="btnDelete">Удалить из библиотеки</button>
@@ -954,7 +954,7 @@
     <div class="cmd-palette glass-surface" id="cmdPalette">
       <div class="cmd-input-row">
         <svg class="cmd-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" id="cmdInput" class="cmd-input" placeholder="Поиск обоев или команды (пауза, 60 fps, часы, снимок)..." autocomplete="off" />
+        <input type="text" id="cmdInput" class="cmd-input" data-i18n-ph="cmdPh" placeholder="Поиск обоев или команды (пауза, 60 fps, часы, снимок)..." autocomplete="off" />
         <kbd class="cmd-esc">ESC</kbd>
       </div>
       <div class="cmd-list" id="cmdList"></div>
@@ -965,19 +965,16 @@
   <div class="modal-backdrop" id="changelogModal" style="display:none;">
     <div class="modal glass-surface" style="width:min(540px,92vw);">
       <div class="panel-kicker">RELEASE NOTES</div>
-      <h3 id="changelogTitle" style="margin-bottom:12px;">AuraWall Studio — Что нового</h3>
+      <h3 id="changelogTitle" style="margin-bottom:12px;" data-i18n="changelogTitle">AuraWall Studio — Что нового</h3>
       <div class="changelog-list">
-        <div class="cl-item"><b>v11.0 — AuraWall XI</b> — Now Playing HUD (Spotify / YT Music), Живая погода, Per-App правила под приложения, Авто-цвет акцента (Dynamic Accent), экспорт/импорт пакетов <code>.aurawall</code> и Скринсейвер Idle Cinema!</div>
-        <div class="cl-item"><b>v10.0 — AuraWall X</b> — 3 флагманских WebGL-шейдера (Кротовая Нора, Биолюминесценция, AuraWall X Signature — всего 28 встроенных обоев!).</div>
-        <div class="cl-item"><b>v9.8–9.9</b> — Ударные волны клика по рабочему столу (Click Shockwave) и виджет персонального приветствия / подписи под часами.</div>
-        <div class="cl-item"><b>v9.3–9.7</b> — Умное ночное затемнение (Night Dimmer), ярлыки в 1 клик, 7 новых 3D/WebGL пресетов, исправление E_ABORT и тумблеры в трее.</div>
-        <div class="cl-item"><b>v9.1–9.2</b> — Стеклянный Системный HUD (живая загрузка CPU и RAM прямо на рабочем столе).</div>
-        <div class="cl-item"><b>v9.0</b> — Полные автообновления прямо с GitHub Releases без переустановки.</div>
-        <div class="cl-item"><b>v8.8–8.9</b> — Шёлковая 60Hz+ интерполяция мыши, честный delta-time, мультимониторность и HTTPS-хост для скачанных видео.</div>
-        <div class="cl-item"><b>v8.0–8.7</b> — HyperStability Engine (Explorer Watchdog, Game-Mode 0% CPU, Crash Guard), WASAPI-визуализатор, шлейф курсора, Ctrl+K и быстрые профили.</div>
+        <div class="cl-item"><b>v11.3 — AuraWall XI</b> — Interactive ⏮ ⏯ ⏭ track buttons on desktop Now Playing widget, free drag-and-drop positioning, custom text/accent colors & full 10-language localization!</div>
+        <div class="cl-item"><b>v11.0 — AuraWall XI</b> — Now Playing HUD (Spotify / YT Music), Live Weather HUD, Per-App Rules, Dynamic Accent, <code>.aurawall</code> packages & Idle Cinema screensaver.</div>
+        <div class="cl-item"><b>v10.0 — AuraWall X</b> — 3 flagship WebGL shaders (Wormhole, Bioluminescence, AuraWall X Signature — 28 built-in scenes).</div>
+        <div class="cl-item"><b>v9.0–9.9</b> — GitHub Auto-Updates, Click Shockwaves, Night Dimmer, System CPU/RAM HUD, 1-click Shortcuts.</div>
+        <div class="cl-item"><b>v8.0–8.9</b> — HyperStability Engine (Explorer Watchdog, Game-Mode 0% CPU), WASAPI Visualizer, 60Hz Mouse Smoothing & Ctrl+K Command Palette.</div>
       </div>
       <div class="modal-actions">
-        <button class="btn btn-primary" id="btnCloseChangelog">Отлично</button>
+        <button class="btn btn-primary" id="btnCloseChangelog" data-i18n="btnOk">Отлично</button>
       </div>
     </div>
   </div>
@@ -987,20 +984,20 @@
 
   <!-- Glass Card Context Menu -->
   <div class="ctx-menu glass-surface" id="ctxMenu" style="display:none;">
-    <button class="ctx-item" data-act="apply">⚡ Применить обои</button>
-    <button class="ctx-item" data-act="fav">★ Избранное</button>
-    <button class="ctx-item" data-act="rename">✎ Переименовать</button>
-    <button class="ctx-item" data-act="reset">↺ Сбросить параметры</button>
-    <button class="ctx-item" data-act="reveal" id="ctxReveal">📂 Показать в Проводнике</button>
+    <button class="ctx-item" data-act="apply" data-i18n="ctxApply">Применить обои</button>
+    <button class="ctx-item" data-act="fav" data-i18n="ctxFav">Избранное</button>
+    <button class="ctx-item" data-act="rename" data-i18n="ctxRename">Переименовать</button>
+    <button class="ctx-item" data-act="reset" data-i18n="ctxReset">Сбросить параметры</button>
+    <button class="ctx-item" data-act="reveal" id="ctxReveal" data-i18n="ctxReveal">Показать в Проводнике</button>
     <div class="ctx-sep" id="ctxDelSep"></div>
-    <button class="ctx-item ctx-danger" data-act="delete" id="ctxDelete">🗑 Удалить</button>
+    <button class="ctx-item ctx-danger" data-act="delete" id="ctxDelete" data-i18n="ctxDelete">Удалить</button>
   </div>
 
   <!-- Drag & Drop Overlay -->
   <div class="drop-overlay" id="dropOverlay">
     <div class="drop-box glass-surface">
       <div class="drop-icon">⬇</div>
-      <div class="drop-title">Отпустите файлы для импорта</div>
+      <div class="drop-title" data-i18n="dropTitle">Отпустите файлы для импорта</div>
       <div class="drop-sub">MP4 · WEBM · MKV · GIF · PNG · JPG · HTML5</div>
     </div>
   </div>
@@ -1009,18 +1006,18 @@
   <div class="modal-backdrop" id="urlModal" style="display:none;">
     <div class="modal glass-surface">
       <div class="panel-kicker">WEB SOURCE</div>
-      <h3>Добавить веб-страницу как обои</h3>
+      <h3 data-i18n="urlModalTitle">Добавить веб-страницу как обои</h3>
       <div class="form-group">
-        <label>Название</label>
-        <input type="text" id="urlTitle" class="input-field" placeholder="Например: Three.js Shader" />
+        <label data-i18n="urlNameLbl">Название</label>
+        <input type="text" id="urlTitle" class="input-field" placeholder="Three.js Shader" />
       </div>
       <div class="form-group">
-        <label>URL адрес</label>
+        <label data-i18n="urlAddrLbl">URL адрес</label>
         <input type="text" id="urlAddress" class="input-field" placeholder="https://..." />
       </div>
       <div class="modal-actions">
-        <button class="btn btn-ghost" id="btnCancelUrl">Отмена</button>
-        <button class="btn btn-primary" id="btnConfirmUrl">Добавить</button>
+        <button class="btn btn-ghost" id="btnCancelUrl" data-i18n="btnCancel">Отмена</button>
+        <button class="btn btn-primary" id="btnConfirmUrl" data-i18n="btnAdd">Добавить</button>
       </div>
     </div>
   </div>
