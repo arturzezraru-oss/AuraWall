@@ -1553,7 +1553,7 @@ float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
 float noise(vec2 p){
   vec2 i = floor(p); vec2 f = fract(p);
   f = f*f*(3.0-2.0*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
+  return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x), mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x), f.y);
 }
 float fbm(vec2 p){
   float v=0.0, a=0.5;
@@ -2131,7 +2131,7 @@ uniform float audio;
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float noise(vec2 p){
   vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
+  return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x), mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x), f.y);
 }
 void main(){
   vec2 uv = (gl_FragCoord.xy - 0.5*res) / min(res.x, res.y);
@@ -2385,7 +2385,7 @@ uniform float audio;
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
 float noise(vec2 p){
   vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
+  return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x), mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x), f.y);
 }
 float fbm(vec2 p){
   float v=0.0, a=0.5;
@@ -2562,7 +2562,7 @@ uniform float audio;
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
 float noise(vec2 p){
   vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
+  return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x), mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x), f.y);
 }
 float fbm(vec2 p){
   float v=0.0, a=0.5;
@@ -2635,7 +2635,7 @@ var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
 var fs = `precision highp float;
 uniform vec2 res; uniform float time; uniform vec2 mouse; uniform vec3 cSpec; uniform vec3 cRim; uniform float gloss; uniform float audio;
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x), mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x), f.y); }
 float hfield(vec2 p){
   float t = time * 0.42;
   float v = sin(p.x*1.8 + t) * cos(p.y*1.6 - t*0.8) * 0.45;
@@ -2771,7 +2771,7 @@ var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
 var fs = `precision highp float;
 uniform vec2 res; uniform float time; uniform vec2 mouse; uniform vec3 cCor; uniform vec3 cRim; uniform float audio;
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x), mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x), f.y); }
 float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.05; a*=0.5; } return v; }
 void main(){
   vec2 uv = (gl_FragCoord.xy - 0.5*res) / res.y;
@@ -2828,7 +2828,7 @@ var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
 var fs = `precision highp float;
 uniform vec2 res; uniform float time; uniform vec2 mouse; uniform vec3 c1; uniform vec3 c2; uniform float stars; uniform float audio;
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
-float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x), mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x), f.y); }
 float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.04; a*=0.5; } return v; }
 void main(){
   vec2 uv = (gl_FragCoord.xy - 0.5*res) / res.y;
@@ -3374,7 +3374,7 @@ var vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.0,1.0); }';
 var fs = `precision highp float;
 uniform vec2 res; uniform float time; uniform vec2 mouse; uniform vec3 cTun; uniform vec3 cCore; uniform float twist; uniform float audio;
 float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x), mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x), f.y); }
 void main(){
   vec2 uv = (gl_FragCoord.xy - 0.5*res) / res.y;
   uv -= (mouse - 0.5) * 0.28;
@@ -3432,7 +3432,8 @@ void main(){
   vec2 p = (gl_FragCoord.xy - 0.5*res) / res.y;
   vec2 m = (mouse - 0.5) * vec2(res.x/res.y, 1.0);
   float glow = 0.0;
-  for(float i=1.0;i<=6.0;i++){
+  for(int ii=1;ii<=6;ii++){
+    float i = float(ii);
     float w = sin(p.x * (2.5 + i*0.8) + time * (0.6 + i*0.18) + sin(p.y*2.0 + time*0.4)*0.6) * (0.08 + i*0.015);
     float d = abs(p.y + 0.25 - i*0.09 - w);
     glow += 0.008 / (d + 0.012) * (0.45 + 0.55*sin(p.x*3.0 + time + i));
@@ -3485,7 +3486,8 @@ void main(){
   float r = length(uv);
   float ang = atan(uv.y, uv.x);
   float field = 0.0;
-  for(float i=1.0;i<=5.0;i++){
+  for(int ii=1;ii<=5;ii++){
+    float i = float(ii);
     float rad = 0.14 * i + 0.03 * sin(ang * (2.0 + i) + time * (0.9 + i*0.2)) + audio * 0.035;
     field += 0.0055 / (abs(r - rad) + 0.009);
   }
