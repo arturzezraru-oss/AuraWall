@@ -817,23 +817,24 @@ namespace AuraWall
 
         public void MediaPrev()
         {
-            // Double-tap VK_MEDIA_PREV_TRACK with 120ms gap so Spotify / YT Music skips to previous track instead of restarting from 0:00
+            string src = _lastNpSource;
+            // Double-tap Prev with 130ms gap so Spotify / YT Music skips to previous track instead of restarting from 0:00
             System.Threading.Tasks.Task.Run(delegate
             {
-                Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_PREV_TRACK);
-                System.Threading.Thread.Sleep(120);
-                Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_PREV_TRACK);
+                Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_PREVIOUSTRACK, Win32Desktop.VK_MEDIA_PREV_TRACK);
+                System.Threading.Thread.Sleep(130);
+                Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_PREVIOUSTRACK, Win32Desktop.VK_MEDIA_PREV_TRACK);
             });
             _mediaCounter = 2;
         }
         public void MediaPlayPause()
         {
-            Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_PLAY_PAUSE);
+            Win32Desktop.SendMediaCommand(_lastNpSource, Win32Desktop.APPCOMMAND_MEDIA_PLAY_PAUSE, Win32Desktop.VK_MEDIA_PLAY_PAUSE);
             _mediaCounter = 2;
         }
         public void MediaNext()
         {
-            Win32Desktop.SendMediaKey(Win32Desktop.VK_MEDIA_NEXT_TRACK);
+            Win32Desktop.SendMediaCommand(_lastNpSource, Win32Desktop.APPCOMMAND_MEDIA_NEXTTRACK, Win32Desktop.VK_MEDIA_NEXT_TRACK);
             _mediaCounter = 2;
         }
 

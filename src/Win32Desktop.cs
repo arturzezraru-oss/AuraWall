@@ -255,6 +255,73 @@ namespace AuraWall
         public const byte VK_MEDIA_PREV_TRACK = 0xB1;
         public const byte VK_MEDIA_PLAY_PAUSE = 0xB3;
 
+        public const uint WM_APPCOMMAND = 0x0319;
+        public const int APPCOMMAND_MEDIA_NEXTTRACK = 11;
+        public const int APPCOMMAND_MEDIA_PREVIOUSTRACK = 12;
+        public const int APPCOMMAND_MEDIA_PLAY_PAUSE = 14;
+
+        public static IntPtr FindMediaPlayerWindow(string preferredSource)
+        {
+            IntPtr visibleMatch = IntPtr.Zero;
+            IntPtr anyMatch = IntPtr.Zero;
+            try
+            {
+                string pref = (preferredSource ?? "").ToUpperInvariant();
+                string targetProc = "";
+                if (pref == "SPOTIFY") targetProc = "spotify";
+                else if (pref == "YANDEXMUSIC") targetProc = "yandexmusic";
+                else if (pref == "APPLEMUSIC") targetProc = "applemusic";
+                else if (pref == "AIMP") targetProc = "aimp";
+                else if (pref == "FOOBAR2000") targetProc = "foobar2000";
+
+                EnumWindows(delegate(IntPtr hWnd, IntPtr lParam)
+                {
+                    uint pid;
+                    GetWindowThreadProcessId(hWnd, out pid);
+                    if (pid == 0) return true;
+                    string proc = "";
+                    try { proc = Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant(); }
+                    catch { return true; }
+
+                    bool isMatch = !string.IsNullOrEmpty(targetProc)
+                        ? (proc == targetProc)
+                        : (proc == "spotify" || proc == "yandexmusic" || proc == "applemusic" || proc == "aimp" || proc == "foobar2000");
+
+                    if (!isMatch) return true;
+
+                    int len = GetWindowTextLength(hWnd);
+                    if (IsWindowVisible(hWnd) && len > 0)
+                    {
+                        visibleMatch = hWnd;
+                        return false;
+                    }
+                    if (anyMatch == IntPtr.Zero && len > 0)
+                    {
+                        anyMatch = hWnd;
+                    }
+                    return true;
+                }, IntPtr.Zero);
+            }
+            catch { }
+            return visibleMatch != IntPtr.Zero ? visibleMatch : anyMatch;
+        }
+
+        public static void SendMediaCommand(string preferredSource, int appCommand, byte fallbackVk)
+        {
+            try
+            {
+                IntPtr playerHwnd = FindMediaPlayerWindow(preferredSource);
+                if (playerHwnd != IntPtr.Zero)
+                {
+                    // Direct WM_APPCOMMAND wakes up Spotify / desktop players even after being paused/idle for hours!
+                    PostMessage(playerHwnd, WM_APPCOMMAND, IntPtr.Zero, new IntPtr(appCommand << 16));
+                    return;
+                }
+            }
+            catch { }
+            SendMediaKey(fallbackVk);
+        }
+
         public static void SendMediaKey(byte vk)
         {
             try
