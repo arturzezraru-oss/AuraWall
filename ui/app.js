@@ -1622,6 +1622,7 @@
           sh.classList.remove('win-morphing');
           void sh.offsetWidth;
           sh.classList.add('win-morphing');
+          setTimeout(function () { if (sh) sh.classList.remove('win-morphing'); }, 340);
         }
         var maxBtn = document.getElementById('btnWinMax');
         if (maxBtn) {

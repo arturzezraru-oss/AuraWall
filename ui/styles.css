@@ -109,8 +109,9 @@ body {
 
 /* === HOLD-TO-PEEK CINEMA REVEAL === */
 body.peeking #appShell {
-  opacity: 0;
-  transform: scale(0.93);
+  opacity: 0 !important;
+  transform: scale(0.93) !important;
+  animation: none !important;
   pointer-events: none;
 }
 body.peeking #ambientPreview, body.peeking #ambientVideo, body.peeking #ambientImg { opacity: 1; }
