@@ -703,7 +703,12 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Єдиний вбудований магазин шпалер (6 сайтів в одному місці):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K та WallpapersCraft — живі превʼю, пошук, теги та встановлення в 1 клік без переходу в браузер.'],
+        ['Вибір якості на кожній картці та глобальний фільтр:', '4K (3840×2160), Ultrawide (3440×1440), 2K (2560×1440), Full HD (1920×1080), HD (1280×720) та Eco / Lite.'],
+        ['100% локалізація на 10 мов:', 'перекладено всі 28 вбудованих шпалер, усі 110 параметрів сцен, віджети погоди, дати годинника й привітання на робочому столі.']
+      ]},
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Підтримка 3, 4 і більше моніторів + Per-Monitor DPI V2:', 'точна 1:1 привʼязка шпалер при будь-якому розташуванні екранів (зліва, зверху, портретні, 4K + FullHD з різним DPI) та автоадаптація при підключенні монітора.'],
         ['Візуальна панель моніторів у бібліотеці:', 'картки кожного підключеного екрана з орієнтацією, роздільною здатністю та активними шпалерами — перемикання цільового монітора в 1 клік.'],
         ['Нова вкладка «Що нового» на 10 мовах:', 'повна історія оновлень перекладається разом з інтерфейсом; виправлено режим «Перегляд» (Hold-to-Peek) після розгортання вікна.']
@@ -721,7 +726,12 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Единый встроенный магазин обоев (6 сайтов в одном месте):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K и WallpapersCraft — живые превью по наведению, поиск, теги и установка в 1 клик без перехода на сайты.'],
+        ['Выбор качества на каждой карточке и глобальный фильтр:', '4K (3840×2160), Ultrawide (3440×1440), 2K (2560×1440), Full HD (1920×1080), HD (1280×720) и Eco / Lite.'],
+        ['100% локализация на 10 языков:', 'переведены все 28 встроенных обоев, все 110 параметров сцен, погода, дата часов и авто-приветствие прямо на рабочем столе.']
+      ]},
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Поддержка 3, 4 и более мониторов + Per-Monitor DPI V2:', 'точная 1:1 привязка обоев при любом расположении экранов (слева, сверху, вертикальные/портретные, 4K + FullHD с разным DPI) и авто-адаптация при подключении монитора.'],
         ['Визуальная панель мониторов в библиотеке:', 'наглядные карточки каждого подключённого экрана с ориентацией, разрешением и активными обоями — переключение целевого монитора в 1 клик.'],
         ['Новая вкладка «Что нового» на 10 языках:', 'история обновлений переводится вместе с интерфейсом; исправлена кнопка «Просмотр» (Hold-to-Peek) после разворачивания окна.']
@@ -739,7 +749,12 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Unified In-App Wallpaper Store (6 Live Sites):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K & WallpapersCraft — live hover previews, search, tags, and 1-click download & apply without leaving the app.'],
+        ['Per-Card Quality Selector & Global Filter:', 'choose 4K (3840×2160), Ultrawide (3440×1440), 2K (2560×1440), Full HD (1920×1080), HD (1280×720), or Eco / Lite.'],
+        ['100% 10-Language Localization:', 'translated all 28 built-in presets, all 110 scene parameters, desktop weather, clock date, and desktop greeting.']
+      ]},
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitors & Per-Monitor DPI V2:', 'pixel-exact 1:1 desktop attachment for any monitor layout (left, top, portrait, mixed 4K + 1080p DPI) with automatic hotplug adaptation.'],
         ['Visual Multi-Monitor Strip:', 'interactive display cards in the library showing orientation, resolution, and active wallpaper for 1-click monitor targeting.'],
         ['Localized "What\'s New" Tab (10 Languages):', 'full release history translated in all 10 languages, plus fixed Hold-to-Peek after maximizing the window.']
@@ -757,7 +772,11 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Wbudowany sklep z tapetami (6 stron w 1 miejscu):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K i WallpapersCraft — podgląd na żywo i instalacja 1 kliknięciem.'],
+        ['Wybór jakości na kartach i filtr rozdzielczości:', '4K, Ultrawide, 2K, 1080p, 720p i Eco / Lite oraz pełne tłumaczenie 28 scen, 110 parametrów i pogody na pulpicie.']
+      ]},
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Obsługa 3, 4+ monitorów + Per-Monitor DPI V2:', 'precyzyjne dopasowanie 1:1 dla dowolnego układu ekranów (po lewej, u góry, pionowych, 4K + FullHD) i automatyczna adaptacja.'],
         ['Wizualny pasek monitorów w bibliotece:', 'karty podłączonych ekranów z orientacją, rozdzielczością i aktywną tapetą — wybór monitora 1 kliknięciem.'],
         ['Zakładka „Co nowego” w 10 językach:', 'pełna historia zmian tłumaczona wraz z interfejsem oraz poprawka podglądu Hold-to-Peek po maksymalizacji.']
@@ -773,7 +792,11 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Integrierter Wallpaper-Store (6 Live-Seiten):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K & WallpapersCraft — Live-Vorschau und 1-Klick-Download direkt in der App.'],
+        ['Qualitätsauswahl & 100% 10-Sprachen-Lokalisierung:', '4K, Ultrawide, 2K, 1080p, 720p & Eco sowie vollständige Übersetzung aller 28 Szenen, 110 Parameter und Desktop-Widgets.']
+      ]},
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitore & Per-Monitor DPI V2:', 'pixelgenaue 1:1-Anpassung für jedes Monitor-Layout (links, oben, Hochformat, gemischte 4K + FullHD DPI) inkl. Hotplug-Erkennung.'],
         ['Visuelle Monitor-Leiste:', 'interaktive Karten für jeden angeschlossenen Bildschirm mit Auflösung und aktivem Wallpaper — 1-Klick-Auswahl.'],
         ['„Neuigkeiten“-Tab in 10 Sprachen:', 'vollständiger Änderungsverlauf in allen 10 Sprachen sowie Fix für Hold-to-Peek nach dem Maximieren.']
@@ -789,7 +812,11 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Boutique intégrée unifiée (6 sites en direct) :', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K et WallpapersCraft — aperçu vidéo au survol et installation en 1 clic.'],
+        ['Sélecteur de qualité & traduction 100% :', '4K, Ultrawide, 2K, 1080p, 720p et Éco, plus traduction complète des 28 scènes, 110 paramètres et météo sur le bureau.']
+      ]},
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Support 3, 4+ écrans & Per-Monitor DPI V2 :', 'alignement 1:1 parfait pour toute configuration (gauche, haut, portrait, DPI mixte 4K + FullHD) et détection à chaud.'],
         ['Barre visuelle des écrans :', 'cartes interactives pour chaque écran connecté avec orientation, résolution et fond actif en 1 clic.'],
         ['Onglet « Nouveautés » en 10 langues :', 'historique complet traduit dans les 10 langues et correctif du mode Aperçu après maximisation.']
@@ -805,7 +832,11 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Tienda integrada unificada (6 sitios en vivo):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K y WallpapersCraft — vista previa y descarga en 1 clic sin salir de la app.'],
+        ['Selector de calidad y localización 100%:', '4K, Ultrawide, 2K, 1080p, 720p y Eco, más traducción total de las 28 escenas, 110 parámetros y clima del escritorio.']
+      ]},
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Soporte para 3, 4+ monitores y Per-Monitor DPI V2:', 'ajuste 1:1 exacto para cualquier disposición (izquierda, arriba, vertical, 4K + FullHD con distinto DPI) y detección automática.'],
         ['Barra visual de monitores:', 'tarjetas interactivas con orientación, resolución y fondo activo de cada pantalla en 1 clic.'],
         ['Pestaña «Novedades» en 10 idiomas:', 'historial traducido en los 10 idiomas y corrección de Vista previa (Hold-to-Peek) al maximizar.']
@@ -821,7 +852,11 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Store integrato unificato (6 siti live):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K e WallpapersCraft — anteprima al passaggio e installazione in 1 clic.'],
+        ['Selettore qualità e traduzione 100%:', '4K, Ultrawide, 2K, 1080p, 720p ed Eco, più traduzione completa di tutte le 28 scene, 110 parametri e meteo desktop.']
+      ]},
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Supporto 3, 4+ monitor e Per-Monitor DPI V2:', 'adattamento 1:1 preciso per ogni configurazione (sinistra, sopra, verticale, 4K + FullHD con DPI misto) e hotplug automatico.'],
         ['Barra visiva dei monitor:', 'schede interattive con orientamento, risoluzione e sfondo attivo di ogni schermo in 1 clic.'],
         ['Scheda «Novità» in 10 lingue:', 'cronologia tradotta in tutte le 10 lingue e fix di Anteprima (Hold-to-Peek) dopo la massimizzazione.']
@@ -837,7 +872,11 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['統合アプリ内壁紙ストア（6サイト一括対応）:', 'DesktopHut、MotionBGs、Coverr 1080p、Mixkit、Wallhaven 4K、WallpapersCraftから直接検索・プレビュー・1クリック適用。'],
+        ['画質選択＆全10言語100%翻訳:', '4K / Ultrawide / 2K / 1080p / 720p / Eco選択に対応し、28シーン・110項目・デスクトップ天気と時計も完全翻訳。']
+      ]},
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3台・4台以上のマルチモニター＆Per-Monitor DPI V2対応:', '左右・上下・縦置き・4K＋FullHDの混在DPIでも1:1で正確に表示し、モニター着脱時も自動適応します。'],
         ['ビジュアルモニターバー:', '接続中の各画面の向き・解像度・適用中の壁紙をカード表示し、1クリックで切り替え可能。'],
         ['10言語対応「更新情報」タブ:', '変更履歴を全10言語に翻訳し、最大化後のプレビュー（Hold-to-Peek）動作も修正しました。']
@@ -853,7 +892,11 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['통합 인앱 배경화면 스토어 (6개 사이트 지원):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K, WallpapersCraft에서 앱을 나가지 않고 검색·미리보기·원클릭 설치.'],
+        ['화질 선택 및 10개 언어 100% 번역:', '4K / Ultrawide / 2K / 1080p / 720p / Eco 선택과 28개 씬·110개 파라미터·바탕화면 날씨/시계 완전 번역.']
+      ]},
+      { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3~4대 이상 멀티 모니터 및 Per-Monitor DPI V2 지원:', '좌우/상하/세로/4K+FHD 혼합 DPI 환경에서도 1:1 정확히 표시되며 모니터 연결/해제 시 자동 적응합니다.'],
         ['비주얼 모니터 바:', '연결된 각 화면의 방향, 해상도, 활성 배경화면을 카드로 표시해 원클릭으로 선택할 수 있습니다.'],
         ['10개 언어 지원 「새로운 기능」 탭:', '전체 업데이트 내역이 10개 언어로 번역되며 창 최대화 후 미리보기(Hold-to-Peek) 오류도 수정했습니다.']
