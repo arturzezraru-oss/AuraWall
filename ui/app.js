@@ -703,10 +703,10 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Справжні 4K та 1080p відео-шпалери з MotionBGs (виправлено баг зі статичним JPG):', 'тепер MotionBGs завантажує справжні живі MP4-файли (.3840x2160.mp4 / .1920x1080.mp4 / .960x540.mp4), а завантажувач перевіряє Content-Type і ніколи не підмінює відео картинкою.'],
-        ['Чесне сортування за роздільною здатністю:', '4K показує лише реальні 4K-шпалери (MotionBGs 4K MP4, Wallhaven ≥3840×2160, WallpapersCraft 4K), 2K/1080p/720p точно підбирають потрібний формат і одразу обирають його першим у картці.'],
-        ['Окремі розділи «Живі шпалери» та «Звичайні шпалери»:', 'перемикач у магазині та швидкі фільтри «Живі» / «Звичайні» в бібліотеці.']
+      { ver: 'BETA 0.4.8', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Повністю виправлено фільтри тем (Cars, Anime, Cyberpunk, Games, Nature, Space, Rain, Neon, Abstract, Lo-Fi, Pixel Art):', 'DesktopHut та MotionBGs тепер використовують справжні категорії й теги (/category/... та /tag:.../), тож при виборі Cars показуються реальні авто (Porsche, Nissan, Ferrari, JDM), а не головна сторінка.'],
+        ['У 2 рази більше шпалер на кожній сторінці:', 'ліміт збільшено до 24 шпалер з кожного джерела (до 60–80 шпалер на сторінку) + додано пагінацію для Coverr і MotionBGs /4k/.'],
+        ['Справжні 4K/1080p MP4 та окремі розділи «Живі» / «Звичайні»:', 'MotionBGs качає реальні 4K/1080p відео з перевіркою Content-Type, а живі та статичні шпалери зручно розділені.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Підтримка 3, 4 і більше моніторів + Per-Monitor DPI V2:', 'точна 1:1 привʼязка шпалер при будь-якому розташуванні екранів (зліва, зверху, портретні, 4K + FullHD з різним DPI) та автоадаптація при підключенні монітора.'],
@@ -726,10 +726,10 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Настоящие 4K и 1080p видео-обои с MotionBGs (исправлен баг со статичным JPG):', 'теперь MotionBGs скачивает реальные живые MP4 (.3840x2160.mp4 / .1920x1080.mp4 / .960x540.mp4), а загрузчик проверяет Content-Type и никогда не подменяет видео картинкой.'],
-        ['Честная фильтрация по разрешению:', '4K показывает только реальные 4K-обои (MotionBGs 4K MP4, Wallhaven ≥3840×2160, WallpapersCraft 4K), 2K/1080p/720p/Eco точно фильтруют источники и сразу выбирают нужное качество первым на карточке.'],
-        ['Раздельные разделы «Живые обои» и «Обычные обои»:', 'переключатель в магазине и быстрые фильтры «Живые» / «Обычные» в библиотеке.']
+      { ver: 'BETA 0.4.8', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Полностью починены фильтры тем (Cars, Anime, Cyberpunk, Games, Nature, Space, Rain, Neon, Abstract, Lo-Fi, Pixel Art):', 'DesktopHut и MotionBGs теперь открывают реальные категории и теги (/category/... и /tag:.../), поэтому в Cars реально показываются машины (Porsche, Nissan, Ferrari, JDM), а не главная страница.'],
+        ['В 2 раза больше обоев на каждой странице:', 'лимит увеличен до 24 обоев с каждого источника (до 60–80 обоев на страницу) + добавлена пагинация для Coverr и выделенный каталог MotionBGs /4k/.'],
+        ['Настоящие 4K/1080p MP4 и раздельные разделы «Живые» / «Обычные»:', 'MotionBGs скачивает реальные видео с проверкой Content-Type, а живые и статичные обои разделены в магазине и библиотеке.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Поддержка 3, 4 и более мониторов + Per-Monitor DPI V2:', 'точная 1:1 привязка обоев при любом расположении экранов (слева, сверху, вертикальные/портретные, 4K + FullHD с разным DPI) и авто-адаптация при подключении монитора.'],
@@ -749,10 +749,10 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['True 4K & 1080p Live MP4 Downloads from MotionBGs:', 'fixed MotionBGs downloading static .jpg images instead of real .3840x2160.mp4 / .1920x1080.mp4 videos, plus Content-Type verification so live wallpapers never fall back to static images.'],
-        ['Strict Resolution Filtering & Card Quality Preselection:', '4K, Ultrawide 21:9, 2K, 1080p, 720p, and Eco now query exact resolutions on Wallhaven/WallpapersCraft/MotionBGs and always preselect the matching quality first.'],
-        ['Dedicated Live & Static Sections:', 'separate Video / Photo / All switcher in the Store and Live / Static pills in the Library.']
+      { ver: 'BETA 0.4.8', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Fixed Topic Filters Across All Sites (+4 New Topics: Games, Abstract, Lo-Fi, Pixel Art):', 'DesktopHut and MotionBGs now route to real category/tag endpoints (/category/... & /tag:.../) so clicking Cars, Anime, Cyberpunk, or Space returns genuine matching live wallpapers instead of homepage fallbacks.'],
+        ['2× More Wallpapers Per Page (Up to 60–80+):', 'raised per-source fetch caps to 24, added Coverr pagination, and wired MotionBGs dedicated /4k/ feed.'],
+        ['True 4K/1080p Live MP4s & Live/Static Separation:', 'Content-Type verified video downloads plus dedicated Live Video and Static Photo modes.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitors & Per-Monitor DPI V2:', 'pixel-exact 1:1 desktop attachment for any monitor layout (left, top, portrait, mixed 4K + 1080p DPI) with automatic hotplug adaptation.'],
@@ -772,9 +772,9 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Prawdziwe wideo 4K i 1080p z MotionBGs:', 'naprawiono pobieranie statycznego JPG zamiast prawdziwego MP4 oraz weryfikację Content-Type przy pobieraniu.'],
-        ['Ścisłe filtrowanie rozdzielczości i sekcje Żywe / Zwykłe:', '4K, 2K, 1080p, 720p i Eco dokładnie dopasowują źródła i automatycznie wybierają właściwą jakość na kartach.']
+      { ver: 'BETA 0.4.8', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Naprawione filtry tematów i 2× większy wybór tapet:', 'DesktopHut i MotionBGs korzystają z prawdziwych kategorii (/category/... i /tag:.../), do 24 tapet ze źródła + nowe tagi Games, Abstract, Lo-Fi, Pixel Art.'],
+        ['Prawdziwe 4K/1080p MP4 i podział na Żywe / Zwykłe:', 'weryfikacja Content-Type i dokładne filtrowanie rozdzielczości.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Obsługa 3, 4+ monitorów + Per-Monitor DPI V2:', 'precyzyjne dopasowanie 1:1 dla dowolnego układu ekranów (po lewej, u góry, pionowych, 4K + FullHD) i automatyczna adaptacja.'],
@@ -792,9 +792,9 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Echte 4K- & 1080p-MP4-Videos von MotionBGs:', 'behoben, dass statt echtem MP4 ein statisches JPG geladen wurde, inkl. Content-Type-Prüfung.'],
-        ['Strikter Auflösungsfilter & Live-/Statisch-Trennung:', '4K, 2K, 1080p, 720p und Eco filtern exakt nach Auflösung und wählen die richtige Qualität vor.']
+      { ver: 'BETA 0.4.8', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Reparierte Themen-Filter & 2× größere Auswahl:', 'DesktopHut & MotionBGs nutzen nun echte Kategorien/Tags (/category/... & /tag:.../), bis zu 24 Wallpaper pro Quelle + Games, Abstract, Lo-Fi, Pixel Art.'],
+        ['Echte 4K/1080p-MP4s & Live-/Statisch-Trennung:', 'Content-Type-Prüfung und präziser Auflösungsfilter.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3, 4+ Monitore & Per-Monitor DPI V2:', 'pixelgenaue 1:1-Anpassung für jedes Monitor-Layout (links, oben, Hochformat, gemischte 4K + FullHD DPI) inkl. Hotplug-Erkennung.'],
@@ -812,9 +812,9 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Vraies vidéos MP4 4K et 1080p sur MotionBGs :', 'correctif du téléchargement en JPG statique et vérification du Content-Type pour garantir des fonds vraiment animés.'],
-        ['Filtrage strict par résolution & sections Animés / Statiques :', '4K, 2K, 1080p, 720p et Éco filtrent exactement les sources et présélectionnent la bonne qualité.']
+      { ver: 'BETA 0.4.8', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Filtres thématiques corrigés & 2× plus de fonds par page :', 'DesktopHut et MotionBGs utilisent de vraies catégories/tags (/category/... et /tag:.../), jusqu’à 24 fonds par source + Games, Abstract, Lo-Fi, Pixel Art.'],
+        ['Vraies vidéos 4K/1080p MP4 & séparation Animés / Statiques :', 'vérification Content-Type et filtrage strict par résolution.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Support 3, 4+ écrans & Per-Monitor DPI V2 :', 'alignement 1:1 parfait pour toute configuration (gauche, haut, portrait, DPI mixte 4K + FullHD) et détection à chaud.'],
@@ -832,9 +832,9 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Videos MP4 reales en 4K y 1080p desde MotionBGs:', 'corregida la descarga de JPG estático en lugar de video MP4 y añadida verificación de Content-Type.'],
-        ['Filtro estricto de resolución y secciones Animados / Estáticos:', '4K, 2K, 1080p, 720p y Eco filtran con precisión y preseleccionan la calidad exacta en cada tarjeta.']
+      { ver: 'BETA 0.4.8', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Filtros de temas corregidos y el doble de fondos por página:', 'DesktopHut y MotionBGs usan ahora categorías/etiquetas reales (/category/... y /tag:.../), hasta 24 fondos por fuente + Games, Abstract, Lo-Fi y Pixel Art.'],
+        ['Videos 4K/1080p MP4 reales y separación Animados / Estáticos:', 'verificación de Content-Type y filtro estricto de resolución.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Soporte para 3, 4+ monitores y Per-Monitor DPI V2:', 'ajuste 1:1 exacto para cualquier disposición (izquierda, arriba, vertical, 4K + FullHD con distinto DPI) y detección automática.'],
@@ -852,9 +852,9 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['Veri video MP4 4K e 1080p da MotionBGs:', 'risolto il download di JPG statici al posto dei video MP4, con controllo Content-Type integrato.'],
-        ['Filtro risoluzione rigoroso e sezioni Animati / Statici:', '4K, 2K, 1080p, 720p ed Eco filtrano esattamente le fonti e preselezionano la qualità corretta.']
+      { ver: 'BETA 0.4.8', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['Filtri tematici risolti e il doppio di sfondi per pagina:', 'DesktopHut e MotionBGs usano ora categorie/tag reali (/category/... e /tag:.../), fino a 24 sfondi per fonte + Games, Abstract, Lo-Fi, Pixel Art.'],
+        ['Veri video 4K/1080p MP4 e sezioni Animati / Statici:', 'controllo Content-Type e filtro risoluzione rigoroso.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['Supporto 3, 4+ monitor e Per-Monitor DPI V2:', 'adattamento 1:1 preciso per ogni configurazione (sinistra, sopra, verticale, 4K + FullHD con DPI misto) e hotplug automatico.'],
@@ -872,9 +872,9 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['MotionBGsの本物の4K・1080p MP4動画ダウンロード対応:', '静止画JPGが保存される不具合を修正し、Content-Type検証を追加。'],
-        ['厳密な解像度フィルター＆ライブ/静止画の分離:', '4K・2K・1080p・720p・Eco選択時に正確な解像度のみ表示し、カードの画質も自動選択します。']
+      { ver: 'BETA 0.4.8', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['テーマフィルター完全修正＆壁紙表示数を2倍に拡大:', 'DesktopHutとMotionBGsが正規カテゴリ/タグ（/category/...・/tag:.../）を使用、各サイト最大24件表示＋Games・Abstract・Lo-Fi・Pixel Art追加。'],
+        ['本物の4K/1080p MP4ダウンロード＆ライブ/静止画分離:', 'Content-Type検証と厳密な解像度フィルター。']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3台・4台以上のマルチモニター＆Per-Monitor DPI V2対応:', '左右・上下・縦置き・4K＋FullHDの混在DPIでも1:1で正確に表示し、モニター着脱時も自動適応します。'],
@@ -892,9 +892,9 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.4.7', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
-        ['MotionBGs 진짜 4K·1080p MP4 라이브 다운로드 수정:', '정적 JPG가 받아지던 버그를 해결하고 Content-Type 검증을 추가했습니다.'],
-        ['정확한 해상도 필터 및 라이브/일반 분리:', '4K, 2K, 1080p, 720p, Eco 선택 시 정확한 해상도만 표시하고 카드 화질도 자동 선택됩니다.']
+      { ver: 'BETA 0.4.8', latest: true, tags: [['FIX', 'tag-fix'], ['STORE', 'tag-engine']], items: [
+        ['주제 필터 완전 수정 및 페이지당 배경화면 2배 확대:', 'DesktopHut과 MotionBGs가 실제 카테고리/태그(/category/... · /tag:.../)를 사용해 Cars·Anime 등이 정확히 표시되며 소스당 최대 24개 + Games·Abstract·Lo-Fi·Pixel Art 추가.'],
+        ['진짜 4K/1080p MP4 다운로드 및 라이브/일반 분리:', 'Content-Type 검증 및 정확한 해상도 필터.']
       ]},
       { ver: 'BETA 0.2.2', tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
         ['3~4대 이상 멀티 모니터 및 Per-Monitor DPI V2 지원:', '좌우/상하/세로/4K+FHD 혼합 DPI 환경에서도 1:1 정확히 표시되며 모니터 연결/해제 시 자동 적응합니다.'],

@@ -63,7 +63,7 @@ namespace AuraWall
 
                 if (allowDH) tasks.Add(Task.Run(delegate { return FetchDesktopHut(q, page, mq); }));
                 if (allowMB) tasks.Add(Task.Run(delegate { return FetchMotionBgs(q, page, mq); }));
-                if (allowCV) tasks.Add(Task.Run(delegate { return FetchCoverr(q, mq); }));
+                if (allowCV) tasks.Add(Task.Run(delegate { return FetchCoverr(q, page, mq); }));
                 if (allowMK) tasks.Add(Task.Run(delegate { return FetchMixkit(q, mq); }));
                 if (allowWH) tasks.Add(Task.Run(delegate { return FetchWallhaven(q, page, mq); }));
                 if (allowWC) tasks.Add(Task.Run(delegate { return FetchWallpapersCraft(q, page, mq); }));
@@ -126,12 +126,42 @@ namespace AuraWall
             return char.ToUpper(s[0]) + (s.Length > 1 ? s.Substring(1) : "");
         }
 
+        private static string MapDesktopHutCategory(string query)
+        {
+            string q = (query ?? "").Trim().ToLowerInvariant();
+            if (q == "cars" || q == "car" || q == "vehicles" || q == "jdm") return "cars-motorcycles-live-wallpapers";
+            if (q == "anime") return "anime-live-wallpapers";
+            if (q == "cyberpunk" || q == "tech") return "tech-live-wallpapers";
+            if (q == "space" || q == "sci-fi" || q == "scifi" || q == "fantasy") return "sci-fi-fantasy-live-wallpapers";
+            if (q == "dark" || q == "black") return "black-live-wallpapers";
+            if (q == "nature") return "nature-live-wallpapers";
+            if (q == "rain" || q == "landscape") return "landscape-live-wallpapers";
+            if (q == "neon" || q == "rgb") return "rgb-live-wallpapers";
+            if (q == "games" || q == "gaming") return "games-live-wallpapers";
+            if (q == "abstract") return "abstract-live-wallpapers";
+            if (q == "lofi" || q == "lo-fi") return "Lofi";
+            if (q == "pixel" || q == "pixel art" || q == "pixel-art") return "pixel-art-live-wallpapers";
+            return null;
+        }
+
         private static List<WorkshopItem> FetchDesktopHut(string query, int page, string minQuality)
         {
             List<WorkshopItem> list = new List<WorkshopItem>();
-            string url = string.IsNullOrEmpty(query)
-                ? ("https://www.desktophut.com/?page=" + page)
-                : ("https://www.desktophut.com/search?q=" + Uri.EscapeDataString(query) + "&page=" + page);
+            string cat = MapDesktopHutCategory(query);
+            string url;
+            if (string.IsNullOrEmpty(query))
+            {
+                url = "https://www.desktophut.com/?page=" + page;
+            }
+            else if (cat != null)
+            {
+                url = "https://www.desktophut.com/category/" + cat + "?page=" + page;
+            }
+            else
+            {
+                string slugQ = Regex.Replace(query.Trim().ToLowerInvariant(), @"[^a-z0-9]+", "-").Trim('-');
+                url = "https://www.desktophut.com/tags/" + Uri.EscapeDataString(slugQ) + "?page=" + page;
+            }
             string html = HttpGet(url, 7500);
             if (string.IsNullOrEmpty(html)) return list;
 
@@ -168,23 +198,56 @@ namespace AuraWall
                     Resolution = preferLite ? "Lite MP4" : "Full HD MP4",
                     Qualities = quals
                 });
-                if (list.Count >= 14) break;
+                if (list.Count >= 24) break;
             }
             return list;
+        }
+
+        private static string MapMotionBgsTag(string query)
+        {
+            string q = (query ?? "").Trim().ToLowerInvariant();
+            if (q == "cars" || q == "car" || q == "vehicles") return "car";
+            if (q == "gaming") return "games";
+            if (q == "lo-fi") return "lofi";
+            if (q == "pixel art" || q == "pixel-art") return "pixel-art";
+            return Regex.Replace(q, @"[^a-z0-9]+", "-").Trim('-');
         }
 
         private static List<WorkshopItem> FetchMotionBgs(string query, int page, string minQuality)
         {
             List<WorkshopItem> list = new List<WorkshopItem>();
-            string url = string.IsNullOrEmpty(query)
-                ? (page > 1 ? "https://motionbgs.com/page/" + page : "https://motionbgs.com/")
-                : ("https://motionbgs.com/?s=" + Uri.EscapeDataString(query));
-            string html = HttpGet(url, 7500);
-            if (string.IsNullOrEmpty(html)) return list;
-
             bool want4k = (minQuality == "4k" || minQuality == "2k" || minQuality == "ultrawide");
             bool want1080 = (minQuality == "1080p");
             bool wantEco = (minQuality == "eco" || minQuality == "720p");
+
+            string html = "";
+            if (string.IsNullOrEmpty(query))
+            {
+                string basePath = want4k ? "https://motionbgs.com/4k/" : "https://motionbgs.com/";
+                string url = page > 1 ? (basePath + page) : basePath;
+                html = HttpGet(url, 7500);
+            }
+            else
+            {
+                string tag = MapMotionBgsTag(query);
+                if (!string.IsNullOrEmpty(tag))
+                {
+                    string url = page > 1
+                        ? ("https://motionbgs.com/tag:" + Uri.EscapeDataString(tag) + "/" + page)
+                        : ("https://motionbgs.com/tag:" + Uri.EscapeDataString(tag) + "/");
+                    html = HttpGet(url, 7500);
+                    if (string.IsNullOrEmpty(html) && tag.EndsWith("s") && tag.Length > 3)
+                    {
+                        string sing = tag.Substring(0, tag.Length - 1);
+                        string url2 = page > 1
+                            ? ("https://motionbgs.com/tag:" + Uri.EscapeDataString(sing) + "/" + page)
+                            : ("https://motionbgs.com/tag:" + Uri.EscapeDataString(sing) + "/");
+                        html = HttpGet(url2, 7500);
+                    }
+                }
+            }
+            if (string.IsNullOrEmpty(html)) return list;
+
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             MatchCollection matches = Regex.Matches(html, @"/media/(\d+)/([a-z0-9-]+)\.(\d+x\d+)\.jpg");
             foreach (Match m in matches)
@@ -239,12 +302,12 @@ namespace AuraWall
                     Resolution = badge,
                     Qualities = quals
                 });
-                if (list.Count >= 14) break;
+                if (list.Count >= 24) break;
             }
             return list;
         }
 
-        private static List<WorkshopItem> FetchCoverr(string query, string minQuality)
+        private static List<WorkshopItem> FetchCoverr(string query, int page, string minQuality)
         {
             List<WorkshopItem> list = new List<WorkshopItem>();
             string q = string.IsNullOrEmpty(query) ? "space" : query;
@@ -254,13 +317,20 @@ namespace AuraWall
 
             bool preferEco = (minQuality == "eco");
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            List<string> allIds = new List<string>();
             MatchCollection matches = Regex.Matches(html, @"https://cdn\.coverr\.co/videos/([A-Za-z0-9_-]+)/360p\.mp4");
             foreach (Match m in matches)
             {
                 string vidId = m.Groups[1].Value;
-                if (!seen.Add(vidId)) continue;
+                if (seen.Add(vidId)) allIds.Add(vidId);
+            }
+
+            int skip = (page - 1) * 20;
+            for (int i = skip; i < allIds.Count && list.Count < 20; i++)
+            {
+                string vidId = allIds[i];
                 string mp41080 = "https://cdn.coverr.co/videos/" + vidId + "/1080p.mp4";
-                string mp4360 = m.Value;
+                string mp4360 = "https://cdn.coverr.co/videos/" + vidId + "/360p.mp4";
                 List<WorkshopQuality> quals = preferEco
                     ? new List<WorkshopQuality>
                     {
@@ -285,7 +355,6 @@ namespace AuraWall
                     Resolution = preferEco ? "360p MP4" : "1080p MP4",
                     Qualities = quals
                 });
-                if (list.Count >= 12) break;
             }
             return list;
         }
@@ -338,7 +407,7 @@ namespace AuraWall
                     Resolution = resTag.Replace("x", "×"),
                     Qualities = quals
                 });
-                if (list.Count >= 12) break;
+                if (list.Count >= 24) break;
             }
             return list;
         }
@@ -456,7 +525,7 @@ namespace AuraWall
                         Resolution = res.Replace("x", "×"),
                         Qualities = quals
                     });
-                    if (list.Count >= 14) break;
+                    if (list.Count >= 24) break;
                 }
             }
             catch { }
