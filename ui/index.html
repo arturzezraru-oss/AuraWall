@@ -15,16 +15,15 @@
     <div class="boot-core">
       <div class="boot-brand-top">
         <div class="boot-monogram">
-          <svg class="boot-logo-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M32 10L52 52H43L38.2 41.5H25.8L21 52H12L32 10Z" stroke="url(#awGrad)" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M28.4 34.5H35.6L32 25.5L28.4 34.5Z" fill="url(#awGrad)"/>
+          <svg class="boot-logo-svg" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <linearGradient id="awGrad" x1="12" y1="10" x2="52" y2="52" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#e0f2fe"/>
-                <stop offset="0.55" stop-color="#38bdf8"/>
-                <stop offset="1" stop-color="#0284c7"/>
-              </linearGradient>
+              <linearGradient id="awLeft" x1="230" y1="785" x2="530" y2="215" gradientUnits="userSpaceOnUse"><stop stop-color="#0369a1"/><stop offset="0.5" stop-color="#0ea5e9"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
+              <linearGradient id="awRight" x1="480" y1="205" x2="770" y2="785" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="0.3" stop-color="#e0f2fe"/><stop offset="0.7" stop-color="#38bdf8"/><stop offset="1" stop-color="#0284c7"/></linearGradient>
+              <linearGradient id="awWave" x1="340" y1="612" x2="684" y2="612" gradientUnits="userSpaceOnUse"><stop stop-color="#0ea5e9"/><stop offset="0.5" stop-color="#ffffff"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
             </defs>
+            <path d="M 454 226 C 476 182 548 182 570 226 L 376 742 C 362 778 328 796 290 796 L 246 796 C 214 796 196 764 210 734 Z" fill="url(#awLeft)"/>
+            <path d="M 352 606 C 446 566 578 566 672 606 C 692 616 694 646 674 656 C 580 622 444 622 350 656 C 330 646 332 616 352 606 Z" fill="url(#awWave)"/>
+            <path d="M 454 226 C 476 182 548 182 570 226 L 814 734 C 828 764 810 796 778 796 L 732 796 C 694 796 660 778 646 742 L 456 322 C 442 292 440 254 454 226 Z" fill="url(#awRight)"/>
           </svg>
           <div class="boot-shimmer"></div>
         </div>
@@ -64,7 +63,11 @@
     <header class="topbar glass-surface">
       <div class="brand">
         <div class="brand-logo">
-          <span>A</span>
+          <svg viewBox="0 0 1024 1024" width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;position:relative;z-index:1;">
+            <path d="M 454 226 C 476 182 548 182 570 226 L 376 742 C 362 778 328 796 290 796 L 246 796 C 214 796 196 764 210 734 Z" fill="#0ea5e9"/>
+            <path d="M 352 606 C 446 566 578 566 672 606 C 692 616 694 646 674 656 C 580 622 444 622 350 656 C 330 646 332 616 352 606 Z" fill="#e0f2fe"/>
+            <path d="M 454 226 C 476 182 548 182 570 226 L 814 734 C 828 764 810 796 778 796 L 732 796 C 694 796 660 778 646 742 L 456 322 C 442 292 440 254 454 226 Z" fill="#ffffff"/>
+          </svg>
           <div class="logo-ring"></div>
         </div>
         <div>
