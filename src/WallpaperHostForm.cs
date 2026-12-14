@@ -291,13 +291,12 @@ namespace AuraWall
             {
                 if (_transitionStyle != "none")
                 {
-                    try { await _webView.CoreWebView2.ExecuteScriptAsync("if(window.__auraExitTransition) window.__auraExitTransition();"); } catch { }
-                    await System.Threading.Tasks.Task.Delay(175);
+                    try { var _t1 = _webView.CoreWebView2.ExecuteScriptAsync("if(window.__auraExitTransition) window.__auraExitTransition();"); } catch { }
+                    await System.Threading.Tasks.Task.Delay(150);
                     if (seq != _loadSeq || !IsWebViewUsable) return;
                 }
 
-                try { await _webView.CoreWebView2.ExecuteScriptAsync("if(window.__auraDispose) window.__auraDispose();"); } catch { }
-                if (seq != _loadSeq || !IsWebViewUsable) return;
+                try { var _t2 = _webView.CoreWebView2.ExecuteScriptAsync("if(window.__auraDispose) window.__auraDispose();"); } catch { }
 
                 if (item.Type == "url")
                 {
@@ -312,7 +311,6 @@ namespace AuraWall
                         string mediaUri;
                         if (!string.IsNullOrEmpty(mediaDir) && Directory.Exists(mediaDir))
                         {
-                            // Serve local video/image via WebView2 Virtual Host HTTPS (bypasses Chromium file:/// restrictions & Cyrillic/space bugs!)
                             _webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
                                 "aurawall.media",
                                 mediaDir,
@@ -334,7 +332,25 @@ namespace AuraWall
                 }
                 else if (!string.IsNullOrEmpty(item.EntryPath) && File.Exists(item.EntryPath))
                 {
-                    _webView.CoreWebView2.Navigate(new Uri(item.EntryPath).AbsoluteUri + "?t=" + DateTime.UtcNow.Ticks);
+                    // Serve built-in presets & scenes via Virtual Host HTTPS (avoids WebView2 NavigateToString -> file:/// navigation blocks!)
+                    string sceneDir = Path.GetDirectoryName(item.EntryPath);
+                    string sceneFile = Path.GetFileName(item.EntryPath);
+                    if (!string.IsNullOrEmpty(sceneDir) && Directory.Exists(sceneDir))
+                    {
+                        _webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                            "aurawall.scene",
+                            sceneDir,
+                            CoreWebView2HostResourceAccessKind.Allow);
+                        _webView.CoreWebView2.Navigate("https://aurawall.scene/" + Uri.EscapeDataString(sceneFile) + "?t=" + DateTime.UtcNow.Ticks);
+                    }
+                    else
+                    {
+                        _webView.CoreWebView2.NavigateToString(File.ReadAllText(item.EntryPath, Encoding.UTF8));
+                    }
+                }
+                else
+                {
+                    Program.LogError("LoadWallpaper: EntryPath missing for " + item.Id + " (" + item.EntryPath + ")");
                 }
             }
             catch (Exception ex)
