@@ -50,10 +50,12 @@ namespace AuraWall
                 if (page < 1) page = 1;
 
                 List<Task<List<WorkshopItem>>> tasks = new List<Task<List<WorkshopItem>>>();
-                if (sf == "all" || sf == "desktophut") tasks.Add(Task.Run(delegate { return FetchDesktopHut(q, page); }));
-                if (sf == "all" || sf == "motionbgs")  tasks.Add(Task.Run(delegate { return FetchMotionBgs(q, page); }));
-                if (sf == "all" || sf == "mixkit")     tasks.Add(Task.Run(delegate { return FetchMixkit(q); }));
-                if (sf == "all" || sf == "wallhaven")  tasks.Add(Task.Run(delegate { return FetchWallhaven(q, page, mq); }));
+                if (sf == "all" || sf == "desktophut")      tasks.Add(Task.Run(delegate { return FetchDesktopHut(q, page); }));
+                if (sf == "all" || sf == "motionbgs")       tasks.Add(Task.Run(delegate { return FetchMotionBgs(q, page); }));
+                if (sf == "all" || sf == "coverr")          tasks.Add(Task.Run(delegate { return FetchCoverr(q); }));
+                if (sf == "all" || sf == "mixkit")          tasks.Add(Task.Run(delegate { return FetchMixkit(q); }));
+                if (sf == "all" || sf == "wallhaven")       tasks.Add(Task.Run(delegate { return FetchWallhaven(q, page, mq); }));
+                if (sf == "all" || sf == "wallpaperscraft") tasks.Add(Task.Run(delegate { return FetchWallpapersCraft(q, page, mq); }));
 
                 try { Task.WaitAll(tasks.ToArray(), 9500); } catch { }
 
@@ -192,6 +194,90 @@ namespace AuraWall
                     }
                 });
                 if (list.Count >= 14) break;
+            }
+            return list;
+        }
+
+        private static List<WorkshopItem> FetchCoverr(string query)
+        {
+            List<WorkshopItem> list = new List<WorkshopItem>();
+            string q = string.IsNullOrEmpty(query) ? "space" : query;
+            string url = "https://coverr.co/s?q=" + Uri.EscapeDataString(q);
+            string html = HttpGet(url, 7500);
+            if (string.IsNullOrEmpty(html)) return list;
+
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            MatchCollection matches = Regex.Matches(html, @"https://cdn\.coverr\.co/videos/([A-Za-z0-9_-]+)/360p\.mp4");
+            foreach (Match m in matches)
+            {
+                string vidId = m.Groups[1].Value;
+                if (!seen.Add(vidId)) continue;
+                string mp41080 = "https://cdn.coverr.co/videos/" + vidId + "/1080p.mp4";
+                string mp4360 = m.Value;
+                list.Add(new WorkshopItem
+                {
+                    Id = "cv_" + vidId.GetHashCode().ToString("x"),
+                    Title = CleanTitle(vidId),
+                    Source = "Coverr",
+                    MediaType = "video",
+                    ThumbUrl = "",
+                    PreviewUrl = mp4360,
+                    DownloadUrl = mp41080,
+                    FallbackUrl = mp4360,
+                    Resolution = "1080p MP4",
+                    Qualities = new List<WorkshopQuality>
+                    {
+                        new WorkshopQuality { Label = "1080p Full HD (MP4)", Url = mp41080, MediaType = "video" },
+                        new WorkshopQuality { Label = "360p Eco (MP4)", Url = mp4360, MediaType = "video" }
+                    }
+                });
+                if (list.Count >= 12) break;
+            }
+            return list;
+        }
+
+        private static List<WorkshopItem> FetchWallpapersCraft(string query, int page, string minQuality)
+        {
+            List<WorkshopItem> list = new List<WorkshopItem>();
+            string resTag = minQuality == "4k" ? "3840x2160" : (minQuality == "2k" ? "2560x1440" : (minQuality == "720p" ? "1280x720" : "1920x1080"));
+            string url = string.IsNullOrEmpty(query)
+                ? ("https://wallpaperscraft.com/all/" + resTag + "/page" + page)
+                : ("https://wallpaperscraft.com/search/?query=" + Uri.EscapeDataString(query) + "&page=" + page);
+            string html = HttpGet(url, 7500);
+            if (string.IsNullOrEmpty(html)) return list;
+
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            MatchCollection matches = Regex.Matches(html, @"https://images\.wallpaperscraft\.com/image/single/([a-z0-9_]+)_300x168\.jpg");
+            foreach (Match m in matches)
+            {
+                string slug = m.Groups[1].Value;
+                if (!seen.Add(slug)) continue;
+                string baseUrl = "https://images.wallpaperscraft.com/image/single/" + slug;
+                string url1080 = baseUrl + "_1920x1080.jpg";
+                string url2k = baseUrl + "_2560x1440.jpg";
+                string url4k = baseUrl + "_3840x2160.jpg";
+                string url720 = baseUrl + "_1280x720.jpg";
+                string primary = minQuality == "4k" ? url4k : (minQuality == "2k" ? url2k : (minQuality == "720p" ? url720 : url1080));
+                list.Add(new WorkshopItem
+                {
+                    Id = "wc_" + slug.GetHashCode().ToString("x"),
+                    Title = CleanTitle(Regex.Replace(slug, @"_\d+$", "")),
+                    Source = "WallpapersCraft",
+                    MediaType = "image",
+                    ThumbUrl = m.Value,
+                    PreviewUrl = "",
+                    DownloadUrl = primary,
+                    FallbackUrl = url1080,
+                    Resolution = resTag.Replace("x", "×"),
+                    Qualities = new List<WorkshopQuality>
+                    {
+                        new WorkshopQuality { Label = "Full HD (1920×1080)", Url = url1080, MediaType = "image" },
+                        new WorkshopQuality { Label = "2K (2560×1440)", Url = url2k, MediaType = "image" },
+                        new WorkshopQuality { Label = "4K (3840×2160)", Url = url4k, MediaType = "image" },
+                        new WorkshopQuality { Label = "HD (1280×720)", Url = url720, MediaType = "image" }
+                    }
+                });
+                if (list.Count >= 12) break;
             }
             return list;
         }
