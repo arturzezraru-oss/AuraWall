@@ -679,6 +679,192 @@
     root.setProperty('--grad-prism-soft', 'linear-gradient(135deg, ' + t.soft + ', ' + t.soft2 + ')');
   }
 
+  var CHANGELOG_I18N = {
+    uk: [
+      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+        ['Підтримка 3, 4 і більше моніторів + Per-Monitor DPI V2:', 'точна 1:1 привʼязка шпалер при будь-якому розташуванні екранів (зліва, зверху, портретні, 4K + FullHD з різним DPI) та автоадаптація при підключенні монітора.'],
+        ['Візуальна панель моніторів у бібліотеці:', 'картки кожного підключеного екрана з орієнтацією, роздільною здатністю та активними шпалерами — перемикання цільового монітора в 1 клік.'],
+        ['Нова вкладка «Що нового» на 10 мовах:', 'повна історія оновлень перекладається разом з інтерфейсом; виправлено режим «Перегляд» (Hold-to-Peek) після розгортання вікна.']
+      ]},
+      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Безрамкове скляне вікно Windows 11:', 'прибрано стандартний заголовок Windows, додано скляні кнопки (— □ ✕), зміну розміру за всі 8 сторін/кутів та плавну GPU-анімацію DWM.'],
+        ['Флагманська 3D-іконка:', 'новий логотип у стилі Apple Squircle (256→16px) на робочому столі, у треї, в Пуску та в шапці програми.'],
+        ['Інтерактивний віджет Now Playing:', 'кнопки ⏮ ⏯ ⏭ прямо на робочому столі, вільне перетягування мишею, налаштування кольорів, пряме пробудження Spotify (WM_APPCOMMAND) та збереження віджета на паузі.'],
+        ['Повна локалізація на 10 мов:', '223 ключі (Українська, Русский, English, Polski, Deutsch, Français, Español, Italiano, 日本語, 한국어) без пропусків.'],
+        ['Ефекти курсора поверх будь-яких шпалер:', 'крижані іскри, комета, водна брижа та ударні хвилі кліку тепер працюють і поверх відео/фото шпалер.']
+      ]},
+      { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
+        ['28 вбудованих WebGL / Canvas сцен:', 'флагманські шейдери (Кротова Нора, Біолюмінесценція, AuraWall X Signature) з 60+ FPS delta-time та WASAPI аудіо-реактивністю.'],
+        ['Глобальний HUD-комбайн:', 'годинник, жива погода (Open-Meteo), системний монітор CPU/RAM, нічне затемнення, Per-App правила, скрінсейвер Idle Cinema та автооновлення з GitHub.']
+      ]}
+    ],
+    ru: [
+      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+        ['Поддержка 3, 4 и более мониторов + Per-Monitor DPI V2:', 'точная 1:1 привязка обоев при любом расположении экранов (слева, сверху, вертикальные/портретные, 4K + FullHD с разным DPI) и авто-адаптация при подключении монитора.'],
+        ['Визуальная панель мониторов в библиотеке:', 'наглядные карточки каждого подключённого экрана с ориентацией, разрешением и активными обоями — переключение целевого монитора в 1 клик.'],
+        ['Новая вкладка «Что нового» на 10 языках:', 'история обновлений переводится вместе с интерфейсом; исправлена кнопка «Просмотр» (Hold-to-Peek) после разворачивания окна.']
+      ]},
+      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Безрамочное стеклянное окно Windows 11:', 'полностью убрана стандартная полоска заголовка Windows, добавлены встроенные стеклянные кнопки (— □ ✕), изменение размера за все 8 сторон/углов и нативная плавная GPU-анимация DWM.'],
+        ['Флагманская 3D-иконка:', 'новый логотип в стиле macOS/Apple Squircle (256→16px) на рабочем столе, в трее, в Пуске и в шапке приложения.'],
+        ['Интерактивный виджет Now Playing:', 'кнопки переключения треков ⏮ ⏯ ⏭ прямо на рабочем столе, свободное перетаскивание мышью, настройка цветов, прямое пробуждение Spotify (WM_APPCOMMAND) и сохранение виджета на паузе.'],
+        ['Полная локализация на 10 языков:', '223 ключа (Українська, Русский, English, Polski, Deutsch, Français, Español, Italiano, 日本語, 한국어) без пропусков.'],
+        ['Эффекты курсора поверх любых обоев:', 'ледяные искры, комета, водная рябь и ударные волны клика теперь работают и поверх видео/фото обоев.']
+      ]},
+      { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
+        ['28 встроенных WebGL / Canvas сцен:', 'флагманские шейдеры (Кротовая Нора, Биолюминесценция, AuraWall X Signature) с честным 60+ FPS delta-time и WASAPI аудио-реактивностью.'],
+        ['Глобальный HUD-комбайн:', 'настраиваемые часы, живая погода (Open-Meteo), системный монитор CPU/RAM, ночное затемнение, Per-App правила, скринсейвер Idle Cinema и автообновления с GitHub.']
+      ]}
+    ],
+    en: [
+      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+        ['3, 4+ Monitors & Per-Monitor DPI V2:', 'pixel-exact 1:1 desktop attachment for any monitor layout (left, top, portrait, mixed 4K + 1080p DPI) with automatic hotplug adaptation.'],
+        ['Visual Multi-Monitor Strip:', 'interactive display cards in the library showing orientation, resolution, and active wallpaper for 1-click monitor targeting.'],
+        ['Localized "What\'s New" Tab (10 Languages):', 'full release history translated in all 10 languages, plus fixed Hold-to-Peek after maximizing the window.']
+      ]},
+      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Frameless Windows 11 Glass Window:', 'removed standard titlebar, added glass window controls (— □ ✕), 8-direction native edge/corner resizing, and buttery DWM GPU maximize/restore animations.'],
+        ['Flagship 3D App Icon:', 'Apple-style obsidian glass squircle icon (256→16px) across desktop, taskbar, tray, Start menu, and header.'],
+        ['Interactive Desktop Now Playing Widget:', 'on-widget ⏮ ⏯ ⏭ track buttons, direct mouse drag-and-drop, custom colors, WM_APPCOMMAND player wake, and persistent PAUSED state.'],
+        ['Complete 10-Language Localization:', '223 keys across UK, RU, EN, PL, DE, FR, ES, IT, JA, KO with zero missing strings.'],
+        ['Cursor Effects Over Video/Image Wallpapers:', 'Ice Sparks, Comet Trail, Water Ripples, and Click Shockwaves now work reliably over every wallpaper type.']
+      ]},
+      { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
+        ['28 Built-in WebGL / Canvas Scenes:', 'flagship shaders (Wormhole, Bioluminescence, AuraWall X Signature) with true 60+ FPS delta-time and WASAPI audio reactivity.'],
+        ['Global HUD Suite:', 'customizable clock, live Open-Meteo weather, CPU/RAM monitor, Night Dimmer, Per-App Rules, Idle Cinema screensaver, and GitHub auto-updates.']
+      ]}
+    ],
+    pl: [
+      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+        ['Obsługa 3, 4+ monitorów + Per-Monitor DPI V2:', 'precyzyjne dopasowanie 1:1 dla dowolnego układu ekranów (po lewej, u góry, pionowych, 4K + FullHD) i automatyczna adaptacja.'],
+        ['Wizualny pasek monitorów w bibliotece:', 'karty podłączonych ekranów z orientacją, rozdzielczością i aktywną tapetą — wybór monitora 1 kliknięciem.'],
+        ['Zakładka „Co nowego” w 10 językach:', 'pełna historia zmian tłumaczona wraz z interfejsem oraz poprawka podglądu Hold-to-Peek po maksymalizacji.']
+      ]},
+      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Bezramkowe szklane okno Windows 11:', 'usunięto standardowy pasek tytułu, dodano szklane przyciski (— □ ✕), zmianę rozmiaru z 8 stron i płynną animację GPU DWM.'],
+        ['Nowa ikona 3D:', 'flagowa ikona w stylu Apple Squircle (256→16px) na pulpicie, w zasobniku i nagłówku aplikacji.'],
+        ['Interaktywny widżet Now Playing:', 'przyciski ⏮ ⏯ ⏭ na pulpicie, swobodne przeciąganie myszką, własne kolory, budzenie Spotify (WM_APPCOMMAND) i stan PAUSED.'],
+        ['Pełna lokalizacja w 10 językach:', '223 klucze bez brakujących tłumaczeń oraz działające efekty kursora na tapetach wideo i obrazach.']
+      ]},
+      { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
+        ['28 wbudowanych scen WebGL / Canvas:', 'shadery 60+ FPS z obsługą dźwięku WASAPI, zegarem HUD, pogodą na żywo, CPU/RAM HUD, regułami Per-App i autoaktualizacją z GitHub.']
+      ]}
+    ],
+    de: [
+      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+        ['3, 4+ Monitore & Per-Monitor DPI V2:', 'pixelgenaue 1:1-Anpassung für jedes Monitor-Layout (links, oben, Hochformat, gemischte 4K + FullHD DPI) inkl. Hotplug-Erkennung.'],
+        ['Visuelle Monitor-Leiste:', 'interaktive Karten für jeden angeschlossenen Bildschirm mit Auflösung und aktivem Wallpaper — 1-Klick-Auswahl.'],
+        ['„Neuigkeiten“-Tab in 10 Sprachen:', 'vollständiger Änderungsverlauf in allen 10 Sprachen sowie Fix für Hold-to-Peek nach dem Maximieren.']
+      ]},
+      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Rahmenloses Windows-11-Glasfenster:', 'Standard-Titelleiste entfernt, Glas-Steuerung (— □ ✕), 8-seitiges Resizing und flüssige native DWM-GPU-Animationen.'],
+        ['Flaggschiff-3D-Icon:', 'Apple-Squircle-Design (256→16px) auf Desktop, Taskleiste, Tray und App-Header.'],
+        ['Interaktives Now-Playing-Widget:', '⏮ ⏯ ⏭ direkt auf dem Desktop, freies Drag-and-Drop, eigene Farben, WM_APPCOMMAND-Wakeup und PAUSED-Anzeige.'],
+        ['Vollständige 10-Sprachen-Lokalisierung & Cursor-Effekte:', '223 übersetzte Schlüssel sowie Funken, Komet und Klick-Schockwellen auch über Video-/Bild-Wallpapern.']
+      ]},
+      { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
+        ['28 integrierte WebGL-/Canvas-Szenen:', '60+ FPS Shader mit WASAPI-Audio, Uhr-HUD, Live-Wetter, CPU/RAM-HUD, Per-App-Regeln, Idle Cinema und GitHub Auto-Updates.']
+      ]}
+    ],
+    fr: [
+      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+        ['Support 3, 4+ écrans & Per-Monitor DPI V2 :', 'alignement 1:1 parfait pour toute configuration (gauche, haut, portrait, DPI mixte 4K + FullHD) et détection à chaud.'],
+        ['Barre visuelle des écrans :', 'cartes interactives pour chaque écran connecté avec orientation, résolution et fond actif en 1 clic.'],
+        ['Onglet « Nouveautés » en 10 langues :', 'historique complet traduit dans les 10 langues et correctif du mode Aperçu après maximisation.']
+      ]},
+      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Fenêtre verre sans bordure Windows 11 :', 'barre de titre supprimée, contrôles verre (— □ ✕), redimensionnement sur 8 bords et animations GPU DWM fluides.'],
+        ['Icône 3D phare :', 'style Apple Squircle (256→16px) sur le bureau, la barre des tâches, le tray et l’en-tête.'],
+        ['Widget Now Playing interactif :', 'boutons ⏮ ⏯ ⏭ sur le bureau, glisser-déposer libre, couleurs personnalisées, réveil Spotify (WM_APPCOMMAND) et état PAUSED.'],
+        ['Localisation complète 10 langues & effets curseur :', '223 clés traduites et effets curseur fonctionnels sur tous les fonds vidéo et image.']
+      ]},
+      { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
+        ['28 scènes WebGL / Canvas intégrées :', 'shaders 60+ FPS avec audio WASAPI, horloge HUD, météo en direct, CPU/RAM HUD, règles Per-App et mises à jour GitHub.']
+      ]}
+    ],
+    es: [
+      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+        ['Soporte para 3, 4+ monitores y Per-Monitor DPI V2:', 'ajuste 1:1 exacto para cualquier disposición (izquierda, arriba, vertical, 4K + FullHD con distinto DPI) y detección automática.'],
+        ['Barra visual de monitores:', 'tarjetas interactivas con orientación, resolución y fondo activo de cada pantalla en 1 clic.'],
+        ['Pestaña «Novedades» en 10 idiomas:', 'historial traducido en los 10 idiomas y corrección de Vista previa (Hold-to-Peek) al maximizar.']
+      ]},
+      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Ventana de cristal sin bordes Windows 11:', 'barra de título estándar eliminada, controles de cristal (— □ ✕), redimensionado en 8 bordes y animaciones GPU DWM.'],
+        ['Icono 3D insignia:', 'diseño Apple Squircle (256→16px) en escritorio, barra de tareas, bandeja y cabecera.'],
+        ['Widget Now Playing interactivo:', 'botones ⏮ ⏯ ⏭ en el escritorio, arrastrar y soltar libre, colores personalizados, activación directa de Spotify (WM_APPCOMMAND) y estado PAUSED.'],
+        ['Traducción completa a 10 idiomas y efectos de cursor:', '223 claves traducidas y chispas/ondas funcionales sobre fondos de video e imagen.']
+      ]},
+      { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
+        ['28 escenas WebGL / Canvas integradas:', 'shaders 60+ FPS con audio WASAPI, reloj HUD, clima en vivo, CPU/RAM HUD, reglas Per-App y actualizaciones desde GitHub.']
+      ]}
+    ],
+    it: [
+      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+        ['Supporto 3, 4+ monitor e Per-Monitor DPI V2:', 'adattamento 1:1 preciso per ogni configurazione (sinistra, sopra, verticale, 4K + FullHD con DPI misto) e hotplug automatico.'],
+        ['Barra visiva dei monitor:', 'schede interattive con orientamento, risoluzione e sfondo attivo di ogni schermo in 1 clic.'],
+        ['Scheda «Novità» in 10 lingue:', 'cronologia tradotta in tutte le 10 lingue e fix di Anteprima (Hold-to-Peek) dopo la massimizzazione.']
+      ]},
+      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Finestra vetro senza bordi Windows 11:', 'rimossa la barra del titolo standard, aggiunti controlli vetro (— □ ✕), ridimensionamento su 8 lati e animazioni GPU DWM.'],
+        ['Icona 3D flagship:', 'stile Apple Squircle (256→16px) su desktop, barra delle applicazioni, tray e intestazione.'],
+        ['Widget Now Playing interattivo:', 'pulsanti ⏮ ⏯ ⏭ sul desktop, trascinamento libero, colori personalizzati, risveglio Spotify (WM_APPCOMMAND) e stato PAUSED.'],
+        ['Localizzazione completa in 10 lingue ed effetti cursore:', '223 chiavi tradotte ed effetti cursore attivi anche su sfondi video e immagini.']
+      ]},
+      { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
+        ['28 scene WebGL / Canvas integrate:', 'shader 60+ FPS con audio WASAPI, orologio HUD, meteo live, CPU/RAM HUD, regole Per-App e aggiornamenti GitHub.']
+      ]}
+    ],
+    ja: [
+      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+        ['3台・4台以上のマルチモニター＆Per-Monitor DPI V2対応:', '左右・上下・縦置き・4K＋FullHDの混在DPIでも1:1で正確に表示し、モニター着脱時も自動適応します。'],
+        ['ビジュアルモニターバー:', '接続中の各画面の向き・解像度・適用中の壁紙をカード表示し、1クリックで切り替え可能。'],
+        ['10言語対応「更新情報」タブ:', '変更履歴を全10言語に翻訳し、最大化後のプレビュー（Hold-to-Peek）動作も修正しました。']
+      ]},
+      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Windows 11 フレームレスガラスウィンドウ:', '標準タイトルバーを撤廃し、ガラス風操作ボタン（— □ ✕）、8方向リサイズ、滑らかなDWM GPU最大化アニメーションを実装。'],
+        ['新3Dアプリアイコン:', 'Apple Squircle風の立体アイコン（256→16px）をデスクトップ・トレイ・ヘッダーに統一。'],
+        ['インタラクティブ Now Playing ウィジェット:', 'デスクトップ上で ⏮ ⏯ ⏭ 操作、自由ドラッグ移動、色変更、Spotify直接起動（WM_APPCOMMAND）、一時停止中も表示維持。'],
+        ['10言語完全対応＆カーソルエフェクト修正:', '223項目を翻訳し、動画・画像壁紙上でもスパークや衝撃波が動作します。']
+      ]},
+      { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
+        ['28種類の内蔵WebGL/Canvasシーン:', '60+ FPSシェーダー、WASAPIオーディオ連動、時計HUD、天気HUD、CPU/RAMモニター、アプリ別ルール、GitHub自動更新。']
+      ]}
+    ],
+    ko: [
+      { ver: 'BETA 0.2.2', latest: true, tags: [['NEW', 'tag-new'], ['MULTI-MONITOR', 'tag-engine']], items: [
+        ['3~4대 이상 멀티 모니터 및 Per-Monitor DPI V2 지원:', '좌우/상하/세로/4K+FHD 혼합 DPI 환경에서도 1:1 정확히 표시되며 모니터 연결/해제 시 자동 적응합니다.'],
+        ['비주얼 모니터 바:', '연결된 각 화면의 방향, 해상도, 활성 배경화면을 카드로 표시해 원클릭으로 선택할 수 있습니다.'],
+        ['10개 언어 지원 「새로운 기능」 탭:', '전체 업데이트 내역이 10개 언어로 번역되며 창 최대화 후 미리보기(Hold-to-Peek) 오류도 수정했습니다.']
+      ]},
+      { ver: 'BETA 0.1.0', tags: [['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Windows 11 프레임리스 글래스 창:', '기본 제목 표시줄 제거, 글래스 버튼(— □ ✕), 8방향 크기 조절 및 부드러운 DWM GPU 최대화 애니메이션 적용.'],
+        ['플래그십 3D 아이콘:', 'Apple Squircle 스타일 3D 아이콘(256→16px)을 바탕화면, 트레이, 헤더 전체에 적용.'],
+        ['인터랙티브 Now Playing 위젯:', '바탕화면에서 ⏮ ⏯ ⏭ 제어, 자유 드래그 이동, 색상 변경, Spotify 직접 깨우기(WM_APPCOMMAND) 및 일시정지 상태 유지.'],
+        ['10개 언어 완벽 지원 및 커서 효과 수정:', '223개 항목 번역 완료, 비디오/이미지 배경화면 위에서도 스파크·충격파가 정상 작동합니다.']
+      ]},
+      { ver: 'EARLY ALPHA', tags: [['CORE', 'tag-engine']], items: [
+        ['28개 내장 WebGL/Canvas 씬:', '60+ FPS 셰이더, WASAPI 오디오 연동, 시계 HUD, 실시간 날씨, CPU/RAM 모니터, 앱별 규칙 및 GitHub 자동 업데이트.']
+      ]}
+    ]
+  };
+
+  function renderUpdatesTimeline(code) {
+    var box = document.getElementById('updatesTimeline');
+    if (!box) return;
+    var list = CHANGELOG_I18N[code] || CHANGELOG_I18N.en;
+    box.innerHTML = list.map(function (rel) {
+      var tagsHtml = (rel.tags || []).map(function (t) {
+        return '<span class="upd-tag ' + t[1] + '">' + escapeHtml(t[0]) + '</span>';
+      }).join('');
+      var itemsHtml = (rel.items || []).map(function (it) {
+        return '<li><b>' + escapeHtml(it[0]) + '</b> ' + escapeHtml(it[1]) + '</li>';
+      }).join('');
+      return '<div class="upd-release-card' + (rel.latest ? ' is-latest' : '') + '">' +
+        '<div class="upd-rel-head"><span class="upd-rel-ver">' + escapeHtml(rel.ver) + '</span>' + tagsHtml + '</div>' +
+        '<ul class="upd-rel-list">' + itemsHtml + '</ul></div>';
+    }).join('');
+  }
+
   function applyLanguage(code) {
     var lang = I18N[code] ? code : 'ru';
     var dict = I18N[lang];
@@ -699,6 +885,7 @@
       var stEl = document.getElementById('statusText');
       if (stEl) stEl.textContent = appState.Settings.GlobalPause ? dict.statusPaused : dict.statusActive;
     }
+    renderUpdatesTimeline(lang);
   }
 
   // === 3-PHASE GPU LAUNCH CHOREOGRAPHY ===
