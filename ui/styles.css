@@ -632,6 +632,14 @@ body.peeking .peek-indicator {
   border-color: rgba(52, 211, 153, 0.5) !important;
   color: #6ee7b7 !important;
 }
+.workshop-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 8px 14px;
+}
 #btnQuickUpdate:hover svg {
   transform: rotate(180deg) scale(1.08);
 }

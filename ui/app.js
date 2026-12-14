@@ -703,8 +703,8 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Єдиний вбудований магазин шпалер (6 сайтів в одному місці):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K та WallpapersCraft — живі превʼю, пошук, теги та встановлення в 1 клік без переходу в браузер.'],
+      { ver: 'BETA 0.4.4', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Єдиний вбудований магазин шпалер (6 сайтів в одному місці):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K та WallpapersCraft — живі превʼю, пошук, теги, нижня і верхня листалка сторінок із плавним прокручуванням угору та встановлення в 1 клік.'],
         ['Вибір якості на кожній картці та глобальний фільтр:', '4K (3840×2160), Ultrawide (3440×1440), 2K (2560×1440), Full HD (1920×1080), HD (1280×720) та Eco / Lite.'],
         ['100% локалізація на 10 мов:', 'перекладено всі 28 вбудованих шпалер, усі 110 параметрів сцен, віджети погоди, дати годинника й привітання на робочому столі.']
       ]},
@@ -726,8 +726,8 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Единый встроенный магазин обоев (6 сайтов в одном месте):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K и WallpapersCraft — живые превью по наведению, поиск, теги и установка в 1 клик без перехода на сайты.'],
+      { ver: 'BETA 0.4.4', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Единый встроенный магазин обоев (6 сайтов в одном месте):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K и WallpapersCraft — живые превью по наведению, поиск, теги, верхняя и нижняя листалка страниц с плавным скроллом наверх и установка в 1 клик.'],
         ['Выбор качества на каждой карточке и глобальный фильтр:', '4K (3840×2160), Ultrawide (3440×1440), 2K (2560×1440), Full HD (1920×1080), HD (1280×720) и Eco / Lite.'],
         ['100% локализация на 10 языков:', 'переведены все 28 встроенных обоев, все 110 параметров сцен, погода, дата часов и авто-приветствие прямо на рабочем столе.']
       ]},
@@ -749,8 +749,8 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.4.3', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
-        ['Unified In-App Wallpaper Store (6 Live Sites):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K & WallpapersCraft — live hover previews, search, tags, and 1-click download & apply without leaving the app.'],
+      { ver: 'BETA 0.4.4', latest: true, tags: [['NEW', 'tag-new'], ['STORE', 'tag-engine']], items: [
+        ['Unified In-App Wallpaper Store (6 Live Sites):', 'DesktopHut, MotionBGs, Coverr 1080p, Mixkit, Wallhaven 4K & WallpapersCraft — live hover previews, search, tags, top & bottom pagination with smooth scroll-to-top, and 1-click download & apply.'],
         ['Per-Card Quality Selector & Global Filter:', 'choose 4K (3840×2160), Ultrawide (3440×1440), 2K (2560×1440), Full HD (1920×1080), HD (1280×720), or Eco / Lite.'],
         ['100% 10-Language Localization:', 'translated all 28 built-in presets, all 110 scene parameters, desktop weather, clock date, and desktop greeting.']
       ]},
@@ -1230,11 +1230,17 @@
   var wsItemsCache = [];
   var wsInstalledSet = {};
 
-  function triggerWorkshopSearch() {
+  function triggerWorkshopSearch(scrollTop) {
     wsLoadedOnce = true;
     var grid = document.getElementById('workshopGrid');
     var pageLbl = document.getElementById('wsPageLabel');
+    var pageLblBot = document.getElementById('wsPageLabelBot');
     if (pageLbl) pageLbl.textContent = String(wsPage);
+    if (pageLblBot) pageLblBot.textContent = String(wsPage);
+    if (scrollTop) {
+      var catTab = document.getElementById('tab-catalog');
+      if (catTab) catTab.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     if (grid) {
       grid.innerHTML = '<div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>';
     }
@@ -1379,9 +1385,13 @@
     triggerWorkshopSearch();
   });
   var btnWsPrev = document.getElementById('btnWsPrevPage');
-  if (btnWsPrev) btnWsPrev.addEventListener('click', function () { if (wsPage > 1) { wsPage--; triggerWorkshopSearch(); } });
+  if (btnWsPrev) btnWsPrev.addEventListener('click', function () { if (wsPage > 1) { wsPage--; triggerWorkshopSearch(true); } });
   var btnWsNext = document.getElementById('btnWsNextPage');
-  if (btnWsNext) btnWsNext.addEventListener('click', function () { wsPage++; triggerWorkshopSearch(); });
+  if (btnWsNext) btnWsNext.addEventListener('click', function () { wsPage++; triggerWorkshopSearch(true); });
+  var btnWsPrevBot = document.getElementById('btnWsPrevPageBot');
+  if (btnWsPrevBot) btnWsPrevBot.addEventListener('click', function () { if (wsPage > 1) { wsPage--; triggerWorkshopSearch(true); } });
+  var btnWsNextBot = document.getElementById('btnWsNextPageBot');
+  if (btnWsNextBot) btnWsNextBot.addEventListener('click', function () { wsPage++; triggerWorkshopSearch(true); });
 
   document.getElementById('btnOpenCustomCatalog').addEventListener('click', function () {
     var url = document.getElementById('catalogCustomUrl').value.trim() || 'https://moewalls.com/';
