@@ -1191,6 +1191,47 @@ namespace AuraWall
         }
     }
 
+    internal class GlassSlider : Control
+    {
+        private int _val = 50;
+        private bool _drag;
+        public Color AccentColor = Color.FromArgb(56, 189, 248);
+        public event Action<int> ValueChanged;
+        public int Value { get { return _val; } set { _val = Math.Max(0, Math.Min(100, value)); Invalidate(); } }
+        public GlassSlider()
+        {
+            DoubleBuffered = true;
+            Height = 26;
+            Cursor = Cursors.Hand;
+            SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+        }
+        private void UpdateFromX(int x)
+        {
+            int pad = 8;
+            int w = Math.Max(1, Width - pad * 2);
+            int nv = (int)Math.Round(Math.Max(0.0, Math.Min(1.0, (x - pad) / (double)w)) * 100.0);
+            if (nv != _val) { _val = nv; Invalidate(); if (ValueChanged != null) ValueChanged(_val); }
+        }
+        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _drag = true; UpdateFromX(e.X); } }
+        protected override void OnMouseMove(MouseEventArgs e) { if (_drag) UpdateFromX(e.X); }
+        protected override void OnMouseUp(MouseEventArgs e) { _drag = false; }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float pad = 8f, cy = Height * 0.5f, th = 5f, tw = Width - pad * 2f;
+            using (SolidBrush bg = new SolidBrush(Color.FromArgb(45, 255, 255, 255)))
+                g.FillRectangle(bg, pad, cy - th * 0.5f, tw, th);
+            float fw = tw * (_val / 100f);
+            using (SolidBrush fg = new SolidBrush(AccentColor))
+                g.FillRectangle(fg, pad, cy - th * 0.5f, fw, th);
+            float tx = pad + fw;
+            using (SolidBrush glow = new SolidBrush(Color.FromArgb(75, AccentColor))) g.FillEllipse(glow, tx - 9f, cy - 9f, 18f, 18f);
+            using (SolidBrush thumb = new SolidBrush(Color.White)) g.FillEllipse(thumb, tx - 6f, cy - 6f, 12f, 12f);
+        }
+    }
+
     internal class TopBarPopupForm : Form
     {
         private string _mode = "calendar";
@@ -1404,17 +1445,17 @@ namespace AuraWall
             cardMedia.Controls.Add(mTrk); cardMedia.Controls.Add(mHdr); cardMedia.Controls.Add(mBtns);
 
             Panel cardVol = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(18, 28, 52), Margin = new Padding(3), Padding = new Padding(10) };
-            Label vHdr = new Label { Text = "🔊 Master Volume & Net", Dock = DockStyle.Top, Height = 20, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
-            TrackBar vBar = new TrackBar { Dock = DockStyle.Top, Minimum = 0, Maximum = 100, TickStyle = TickStyle.None, Value = 50, Height = 30 };
+            Label vHdr = new Label { Text = "Master Volume & Net", Dock = DockStyle.Top, Height = 20, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            GlassSlider vBar = new GlassSlider { Dock = DockStyle.Top, Value = 50, Height = 28 };
             uint curVol;
             if (ShellNative.waveOutGetVolume(IntPtr.Zero, out curVol) == 0)
             {
                 int pct = (int)Math.Round(((curVol & 0xFFFF) / 65535.0) * 100.0);
                 if (pct >= 0 && pct <= 100) vBar.Value = pct;
             }
-            vBar.Scroll += delegate
+            vBar.ValueChanged += delegate(int nv)
             {
-                uint v = (uint)((vBar.Value / 100.0) * 65535.0);
+                uint v = (uint)((nv / 100.0) * 65535.0);
                 ShellNative.waveOutSetVolume(IntPtr.Zero, (v & 0xFFFF) | (v << 16));
             };
             FlowLayoutPanel vToggles = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 30 };
@@ -1901,42 +1942,43 @@ namespace AuraWall
         {
             if (!_isTopBar) return Width;
             using (Graphics g = CreateGraphics())
-            using (Font fBold = new Font("Segoe UI", 8.5f, FontStyle.Bold))
-            using (Font fReg = new Font("Segoe UI", 8.5f, FontStyle.Regular))
             {
                 if (_topIsland == "left")
                 {
-                    float w = 16f;
-                    w += Math.Max(46f, g.MeasureString("@" + Environment.UserName, fBold).Width + 16f) + 6f;
-                    w += 28f + 6f; // search
-                    if (_topCfg == null || _topCfg.ShowActiveWindow) w += Math.Max(48f, g.MeasureString(string.IsNullOrEmpty(_fg) ? "DESKTOP" : _fg, fReg).Width + 16f) + 6f;
-                    w += Math.Max(48f, g.MeasureString("⊞ Tile", fBold).Width + 16f) + 6f;
+                    float w = 28f;
+                    w += Math.Max(26f, g.MeasureString("@" + Environment.UserName, _fontBold).Width + 14f) + 6f;
+                    w += 26f + 2f; // search
+                    if (_topCfg == null || _topCfg.ShowActiveWindow) w += Math.Max(26f, g.MeasureString(string.IsNullOrEmpty(_fg) ? "DESKTOP" : _fg, _fontReg).Width + 14f) + 8f;
+                    w += Math.Max(26f, g.MeasureString("Tile", _fontBold).Width + 28f) + 6f;
                     return (int)Math.Ceiling(w);
                 }
                 if (_topIsland == "center")
                 {
-                    float cw = Math.Max(92f, g.MeasureString(_time, fBold).Width + 20f);
-                    return (int)Math.Ceiling(20f + 54f + 6f + cw);
+                    float cw = Math.Max(26f, g.MeasureString(_time, _fontBold).Width + 14f);
+                    return (int)Math.Ceiling(28f + 58f + 7f + cw);
                 }
                 if (_topIsland == "right")
                 {
-                    float w = 20f;
+                    float w = 32f;
                     if (_topCfg == null || _topCfg.ShowMedia)
                     {
                         string trkTxt = string.IsNullOrEmpty(_track) ? "Idle" : (_track.Length > 20 ? _track.Substring(0, 19) + "…" : _track);
-                        if (!string.IsNullOrEmpty(_track) && _track != "Idle") w += 18f;
-                        w += Math.Min(160f, g.MeasureString(trkTxt, fReg).Width + 16f) + 6f;
-                        w += 28f + 4f + 28f + 4f + 28f + 6f;
+                        if (!string.IsNullOrEmpty(_track) && _track != "Idle") w += 16f;
+                        w += Math.Min(155f, g.MeasureString(trkTxt, _fontReg).Width + 14f) + 4f;
+                        w += 22f + 2f + 22f + 2f + 22f + 8f;
                     }
-                    if ((_topCfg == null || _topCfg.ShowWeather) && !string.IsNullOrEmpty(_weather)) w += g.MeasureString(_weather, fReg).Width + 16f + 6f;
-                    if (_topCfg == null || _topCfg.ShowSysStats) w += g.MeasureString("CPU " + _cpu + "% · RAM " + _ram + "%", fReg).Width + 16f + 6f;
+                    if ((_topCfg == null || _topCfg.ShowWeather) && !string.IsNullOrEmpty(_weather))
+                    {
+                        string cleanW = _weather.Replace("☁", "").Replace("☀", "").Replace("🌧", "").Replace("❄", "").Replace("🌫", "").Replace("🌦", "").Replace("⚡", "").Trim();
+                        w += g.MeasureString(cleanW, _fontReg).Width + 14f + 8f;
+                    }
+                    if (_topCfg == null || _topCfg.ShowSysStats) w += g.MeasureString("CPU " + _cpu + "% · RAM " + _ram + "%", _fontReg).Width + 14f + 8f;
                     if (_topCfg == null || _topCfg.ShowTrayStatus)
                     {
-                        w += g.MeasureString(_kbd, fBold).Width + 16f + 6f;
-                        w += g.MeasureString(_net, fReg).Width + 16f + 6f;
-                        w += 28f + 6f; // vol
-                        w += g.MeasureString("🔋 " + _bat + "%", fReg).Width + 16f + 6f;
-                        w += 28f + 6f + 28f; // ⌃ + ⚙
+                        w += g.MeasureString(_kbd, _fontBold).Width + 14f + 8f;
+                        w += 26f + 2f + 26f + 2f; // wifi + vol
+                        w += g.MeasureString(_bat + "%", _fontReg).Width + 28f + 4f;
+                        w += 26f; // cc
                     }
                     return (int)Math.Ceiling(w);
                 }
@@ -2328,106 +2370,113 @@ namespace AuraWall
             }
         }
 
-        private void PaintTopBar(Graphics g)
+        private void DrawVectorGlyph(Graphics g, string kind, RectangleF r, Color col, int batPct)
         {
-            Color ac = GetAccent();
-            using (Font fBold = new Font("Segoe UI", 8.5f, FontStyle.Bold))
-            using (Font fReg = new Font("Segoe UI", 8.5f, FontStyle.Regular))
+            float cx = r.X + r.Width * 0.5f;
+            float cy = r.Y + r.Height * 0.5f;
+            using (Pen p = new Pen(col, 1.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (SolidBrush br = new SolidBrush(col))
             {
-                float cy = Height * 0.5f;
-                float ph = Math.Max(20f, Height - 8f);
-                float py = cy - ph * 0.5f;
-
-                if (_topIsland == "left" || _topIsland == "all")
+                if (kind == "search")
                 {
-                    float lx = 10f;
-                    lx = DrawPill(g, "@" + Environment.UserName, fBold, ac, lx, py, ph, "popupControlCenter", true) + 6f;
-                    lx = DrawPill(g, "🔍", fReg, Color.FromArgb(224, 242, 254), lx, py, ph, "search", false) + 6f;
-                    if (_topCfg == null || _topCfg.ShowActiveWindow)
-                        lx = DrawPill(g, string.IsNullOrEmpty(_fg) ? "DESKTOP" : _fg, fReg, Color.FromArgb(226, 232, 240), lx, py, ph, "popupWindows", false) + 6f;
-                    DrawPill(g, "⊞ Tile", fBold, Color.FromArgb(224, 242, 254), lx, py, ph, "tileNow", true);
-                    if (_topIsland == "left") return;
+                    g.DrawEllipse(p, cx - 5.5f, cy - 5.5f, 8.5f, 8.5f);
+                    g.DrawLine(p, cx + 1.5f, cy + 1.5f, cx + 5.5f, cy + 5.5f);
                 }
-
-                if (_topIsland == "center" || _topIsland == "all")
+                else if (kind == "tile")
                 {
-                    float wsX = _topIsland == "center" ? 10f : (Width * 0.5f - 84f);
-                    float wsEnd = DrawPill(g, "● • •", fBold, ac, wsX, py, ph, "taskView", false);
-                    DrawPill(g, _time, fBold, Color.FromArgb(248, 250, 252), wsEnd + 6f, py, ph, "popupCalendar", false);
-                    if (_topIsland == "center") return;
+                    g.FillRectangle(br, cx - 5.5f, cy - 5.5f, 4.5f, 4.5f);
+                    g.FillRectangle(br, cx + 1f, cy - 5.5f, 4.5f, 4.5f);
+                    g.FillRectangle(br, cx - 5.5f, cy + 1f, 4.5f, 4.5f);
+                    g.FillRectangle(br, cx + 1f, cy + 1f, 4.5f, 4.5f);
                 }
-
-                float rx = Width - 10f;
-                if (_topCfg == null || _topCfg.ShowTrayStatus)
+                else if (kind == "wifi")
                 {
-                    float wCc = 28f; rx -= wCc; DrawPill(g, "⚙", fBold, ac, rx, py, ph, "popupControlCenter", true); rx -= 6f;
-                    float wQs = 28f; rx -= wQs; DrawPill(g, "⌃", fBold, Color.FromArgb(186, 230, 253), rx, py, ph, "quickSettings", false); rx -= 6f;
-                    string batTxt = "🔋 " + _bat + "%";
-                    float wBat = g.MeasureString(batTxt, fReg).Width + 16f; rx -= wBat;
-                    DrawPill(g, batTxt, fReg, Color.FromArgb(226, 232, 240), rx, py, ph, null, false); rx -= 6f;
-                    float wVol = 28f; rx -= wVol; DrawPill(g, "🔊", fReg, Color.FromArgb(226, 232, 240), rx, py, ph, "popupVolume", false); rx -= 6f;
-                    float wNet = g.MeasureString(_net, fReg).Width + 16f; rx -= wNet;
-                    DrawPill(g, _net, fReg, Color.FromArgb(186, 230, 253), rx, py, ph, "quickSettings", false); rx -= 6f;
-                    float wKbd = g.MeasureString(_kbd, fBold).Width + 16f; rx -= wKbd;
-                    DrawPill(g, _kbd, fBold, Color.FromArgb(241, 245, 249), rx, py, ph, "switchLayout", false); rx -= 6f;
+                    g.DrawArc(p, cx - 7f, cy - 4f, 14f, 14f, 225, 90);
+                    g.DrawArc(p, cx - 4.5f, cy - 1.5f, 9f, 9f, 225, 90);
+                    g.FillEllipse(br, cx - 1.4f, cy + 3.2f, 2.8f, 2.8f);
                 }
-                if (_topCfg == null || _topCfg.ShowSysStats)
+                else if (kind == "vol")
                 {
-                    string sysTxt = "CPU " + _cpu + "% · RAM " + _ram + "%";
-                    Color sysCol = (_cpu > 85 || _ram > 88) ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240);
-                    float wSys = g.MeasureString(sysTxt, fReg).Width + 16f; rx -= wSys;
-                    DrawPill(g, sysTxt, fReg, sysCol, rx, py, ph, "popupSysmon", false); rx -= 6f;
+                    PointF[] spk = new PointF[] { new PointF(cx - 5.5f, cy - 2f), new PointF(cx - 2.5f, cy - 2f), new PointF(cx + 0.8f, cy - 5f), new PointF(cx + 0.8f, cy + 5f), new PointF(cx - 2.5f, cy + 2f), new PointF(cx - 5.5f, cy + 2f) };
+                    g.FillPolygon(br, spk);
+                    g.DrawArc(p, cx + 0.5f, cy - 3.5f, 4.5f, 7f, -55, 110);
+                    g.DrawArc(p, cx + 1.5f, cy - 5.5f, 6.5f, 11f, -55, 110);
                 }
-                if ((_topCfg == null || _topCfg.ShowWeather) && !string.IsNullOrEmpty(_weather))
+                else if (kind == "bat")
                 {
-                    float wWth = g.MeasureString(_weather, fReg).Width + 16f; rx -= wWth;
-                    DrawPill(g, _weather, fReg, Color.FromArgb(186, 230, 253), rx, py, ph, null, false); rx -= 6f;
+                    RectangleF body = new RectangleF(cx - 8f, cy - 4.5f, 14f, 9f);
+                    g.DrawRectangle(p, body.X, body.Y, body.Width, body.Height);
+                    g.FillRectangle(br, body.Right + 1f, cy - 2f, 2f, 4f);
+                    float fillW = Math.Max(1.5f, (body.Width - 3.5f) * (Math.Max(0, Math.Min(100, batPct)) / 100f));
+                    using (SolidBrush fb = new SolidBrush(batPct < 20 ? Color.FromArgb(248, 113, 113) : col))
+                        g.FillRectangle(fb, body.X + 1.8f, body.Y + 1.8f, fillW, body.Height - 3.6f);
                 }
-                if (_topCfg == null || _topCfg.ShowMedia)
+                else if (kind == "cc")
                 {
-                    float wNxt = 28f; rx -= wNxt; DrawPill(g, "⏭", fReg, Color.FromArgb(226, 232, 240), rx, py, ph, "mediaNext", false); rx -= 4f;
-                    float wPly = 28f; rx -= wPly; DrawPill(g, "⏯", fReg, ac, rx, py, ph, "mediaPlayPause", false); rx -= 4f;
-                    float wPrv = 28f; rx -= wPrv; DrawPill(g, "⏮", fReg, Color.FromArgb(226, 232, 240), rx, py, ph, "mediaPrev", false); rx -= 6f;
-                    string trkTxt = string.IsNullOrEmpty(_track) ? "Idle" : (_track.Length > 20 ? _track.Substring(0, 19) + "…" : _track);
-                    float wTrk = Math.Min(160f, g.MeasureString(trkTxt, fReg).Width + 16f); rx -= wTrk;
-                    DrawPill(g, trkTxt, fReg, Color.FromArgb(148, 163, 184), rx, py, ph, "mediaPlayPause", false);
-                    if (!string.IsNullOrEmpty(_track) && _track != "Idle")
+                    g.DrawLine(p, cx - 6f, cy - 3f, cx + 6f, cy - 3f);
+                    g.DrawLine(p, cx - 6f, cy + 3f, cx + 6f, cy + 3f);
+                    g.FillEllipse(br, cx + 0.5f, cy - 5.2f, 4.4f, 4.4f);
+                    g.FillEllipse(br, cx - 4.5f, cy + 0.8f, 4.4f, 4.4f);
+                }
+                else if (kind == "prev")
+                {
+                    g.FillRectangle(br, cx - 4.5f, cy - 4f, 1.8f, 8f);
+                    g.FillPolygon(br, new PointF[] { new PointF(cx + 4.5f, cy - 4.2f), new PointF(cx - 2f, cy), new PointF(cx + 4.5f, cy + 4.2f) });
+                }
+                else if (kind == "play")
+                {
+                    g.FillPolygon(br, new PointF[] { new PointF(cx - 3.5f, cy - 4.5f), new PointF(cx + 4.5f, cy), new PointF(cx - 3.5f, cy + 4.5f) });
+                }
+                else if (kind == "next")
+                {
+                    g.FillPolygon(br, new PointF[] { new PointF(cx - 4.5f, cy - 4.2f), new PointF(cx + 2f, cy), new PointF(cx - 4.5f, cy + 4.2f) });
+                    g.FillRectangle(br, cx + 2.8f, cy - 4f, 1.8f, 8f);
+                }
+                else if (kind == "workspaces")
+                {
+                    using (GraphicsPath wp = RoundedRect(new RectangleF(r.X + 4f, cy - 2.5f, 14f, 5f), 2.5f))
+                        g.FillPath(br, wp);
+                    using (SolidBrush dotBr = new SolidBrush(Color.FromArgb(145, 226, 232, 240)))
                     {
-                        rx -= 18f;
-                        double tSec = Environment.TickCount / 180.0;
-                        for (int bi = 0; bi < 3; bi++)
-                        {
-                            float bh = 5f + (float)(Math.Abs(Math.Sin(tSec + bi * 1.1)) * (ph - 9f));
-                            using (SolidBrush eqBr = new SolidBrush(ac)) g.FillRectangle(eqBr, rx + bi * 4.5f, py + (ph - bh) * 0.5f, 3f, bh);
-                        }
+                        for (int di = 0; di < 4; di++) g.FillEllipse(dotBr, r.X + 23f + di * 8f, cy - 2f, 4f, 4f);
                     }
                 }
             }
         }
 
-        private float DrawPill(Graphics g, string text, Font f, Color fgCol, float x, float y, float h, string action, bool accentBg)
+        private void DrawSep(Graphics g, float x, float cy)
         {
-            float w = Math.Max(26f, g.MeasureString(text, f).Width + 16f);
-            if (text == "⏮" || text == "⏯" || text == "⏭" || text == "🔊") w = 28f;
+            using (Pen sp = new Pen(Color.FromArgb(36, 255, 255, 255), 1f))
+                g.DrawLine(sp, x, cy - 6f, x, cy + 6f);
+        }
+
+        private float DrawBarItem(Graphics g, string text, string iconKind, Font f, Color fgCol, float x, float y, float h, string action, float fixedW = 0f)
+        {
+            float w = fixedW > 0 ? fixedW : Math.Max(26f, g.MeasureString(text ?? "", f).Width + (string.IsNullOrEmpty(iconKind) ? 14f : 28f));
             RectangleF r = new RectangleF(x, y, w, h);
             int idx = _hitRects.Count;
             float anim = (!string.IsNullOrEmpty(action) && idx < _pillAnim.Length) ? _pillAnim[idx] : 0f;
-            int alpha = accentBg ? (int)(42 + 44 * anim) : (int)(20 + 28 * anim);
-            int bdAlpha = accentBg ? (int)(95 + 80 * anim) : (int)(35 + 65 * anim);
-            Color bg = accentBg
-                ? Color.FromArgb(alpha, 56, 189, 248)
-                : Color.FromArgb(alpha, 255, 255, 255);
-            Color bd = accentBg ? Color.FromArgb(bdAlpha, 56, 189, 248) : Color.FromArgb(bdAlpha, 255, 255, 255);
-
-            using (GraphicsPath p = RoundedRect(r, h * 0.5f))
-            using (SolidBrush sb = new SolidBrush(bg))
-            using (Pen pen = new Pen(bd, 1f))
-            using (SolidBrush tb = new SolidBrush(fgCol))
-            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            if (anim > 0.02f)
             {
-                g.FillPath(sb, p);
-                g.DrawPath(pen, p);
-                g.DrawString(text, f, tb, r, sf);
+                Color ac = GetAccent();
+                using (GraphicsPath hp = RoundedRect(r, h * 0.45f))
+                using (SolidBrush hb = new SolidBrush(Color.FromArgb((int)(42 * anim), ac.R, ac.G, ac.B)))
+                    g.FillPath(hb, hp);
+            }
+            if (!string.IsNullOrEmpty(iconKind))
+            {
+                RectangleF ir = string.IsNullOrEmpty(text) ? r : new RectangleF(r.X + 4f, r.Y, 18f, r.Height);
+                DrawVectorGlyph(g, iconKind, ir, fgCol, _bat);
+                if (!string.IsNullOrEmpty(text))
+                {
+                    using (SolidBrush tb = new SolidBrush(fgCol))
+                        g.DrawString(text, f, tb, new RectangleF(r.X + 21f, r.Y, r.Width - 23f, r.Height), _sfCenter);
+                }
+            }
+            else if (!string.IsNullOrEmpty(text))
+            {
+                using (SolidBrush tb = new SolidBrush(fgCol))
+                    g.DrawString(text, f, tb, r, _sfCenter);
             }
             if (!string.IsNullOrEmpty(action))
             {
@@ -2436,6 +2485,88 @@ namespace AuraWall
                 _hitDockRefs.Add(null);
             }
             return x + w;
+        }
+
+        private void PaintTopBar(Graphics g)
+        {
+            Color ac = GetAccent();
+            float cy = Height * 0.5f;
+            float ph = Math.Max(20f, Height - 12f);
+            float py = cy - ph * 0.5f;
+
+            if (_topIsland == "left" || _topIsland == "all")
+            {
+                float lx = 14f;
+                lx = DrawBarItem(g, "@" + Environment.UserName, null, _fontBold, ac, lx, py, ph, "popupControlCenter");
+                DrawSep(g, lx + 2f, cy); lx += 6f;
+                lx = DrawBarItem(g, null, "search", _fontReg, Color.FromArgb(224, 242, 254), lx, py, ph, "search", 26f) + 2f;
+                if (_topCfg == null || _topCfg.ShowActiveWindow)
+                {
+                    DrawSep(g, lx + 2f, cy); lx += 6f;
+                    lx = DrawBarItem(g, string.IsNullOrEmpty(_fg) ? "DESKTOP" : _fg, null, _fontReg, Color.FromArgb(226, 232, 240), lx, py, ph, "popupWindows") + 2f;
+                }
+                DrawSep(g, lx + 2f, cy); lx += 6f;
+                DrawBarItem(g, "Tile", "tile", _fontBold, Color.FromArgb(224, 242, 254), lx, py, ph, "tileNow");
+                if (_topIsland == "left") return;
+            }
+
+            if (_topIsland == "center" || _topIsland == "all")
+            {
+                float wsX = _topIsland == "center" ? 14f : (Width * 0.5f - 84f);
+                float wsEnd = DrawBarItem(g, null, "workspaces", _fontBold, ac, wsX, py, ph, "taskView", 58f);
+                DrawSep(g, wsEnd + 3f, cy);
+                DrawBarItem(g, _time, null, _fontBold, Color.FromArgb(245, 248, 252), wsEnd + 7f, py, ph, "popupCalendar");
+                if (_topIsland == "center") return;
+            }
+
+            float rx = Width - 14f;
+            if (_topCfg == null || _topCfg.ShowTrayStatus)
+            {
+                rx -= 26f; DrawBarItem(g, null, "cc", _fontBold, ac, rx, py, ph, "popupControlCenter", 26f); rx -= 4f;
+                string batTxt = _bat + "%";
+                float wBat = g.MeasureString(batTxt, _fontReg).Width + 28f; rx -= wBat;
+                DrawBarItem(g, batTxt, "bat", _fontReg, Color.FromArgb(226, 232, 240), rx, py, ph, "popupControlCenter", wBat); rx -= 2f;
+                rx -= 26f; DrawBarItem(g, null, "vol", _fontReg, Color.FromArgb(226, 232, 240), rx, py, ph, "popupControlCenter", 26f); rx -= 2f;
+                rx -= 26f; DrawBarItem(g, null, "wifi", _fontReg, Color.FromArgb(186, 230, 253), rx, py, ph, "popupControlCenter", 26f); rx -= 4f;
+                DrawSep(g, rx, cy); rx -= 4f;
+                float wKbd = g.MeasureString(_kbd, _fontBold).Width + 14f; rx -= wKbd;
+                DrawBarItem(g, _kbd, null, _fontBold, Color.FromArgb(241, 245, 249), rx, py, ph, "switchLayout", wKbd); rx -= 4f;
+            }
+            if (_topCfg == null || _topCfg.ShowSysStats)
+            {
+                DrawSep(g, rx, cy); rx -= 4f;
+                string sysTxt = "CPU " + _cpu + "% · RAM " + _ram + "%";
+                Color sysCol = (_cpu > 85 || _ram > 88) ? Color.FromArgb(248, 113, 113) : Color.FromArgb(215, 224, 236);
+                float wSys = g.MeasureString(sysTxt, _fontReg).Width + 14f; rx -= wSys;
+                DrawBarItem(g, sysTxt, null, _fontReg, sysCol, rx, py, ph, "popupSysmon", wSys); rx -= 4f;
+            }
+            if ((_topCfg == null || _topCfg.ShowWeather) && !string.IsNullOrEmpty(_weather))
+            {
+                DrawSep(g, rx, cy); rx -= 4f;
+                string cleanW = _weather.Replace("☁", "").Replace("☀", "").Replace("🌧", "").Replace("❄", "").Replace("🌫", "").Replace("🌦", "").Replace("⚡", "").Trim();
+                float wWth = g.MeasureString(cleanW, _fontReg).Width + 14f; rx -= wWth;
+                DrawBarItem(g, cleanW, null, _fontReg, Color.FromArgb(186, 230, 253), rx, py, ph, null, wWth); rx -= 4f;
+            }
+            if (_topCfg == null || _topCfg.ShowMedia)
+            {
+                DrawSep(g, rx, cy); rx -= 4f;
+                rx -= 22f; DrawBarItem(g, null, "next", _fontReg, Color.FromArgb(226, 232, 240), rx, py, ph, "mediaNext", 22f); rx -= 2f;
+                rx -= 22f; DrawBarItem(g, null, "play", _fontReg, ac, rx, py, ph, "mediaPlayPause", 22f); rx -= 2f;
+                rx -= 22f; DrawBarItem(g, null, "prev", _fontReg, Color.FromArgb(226, 232, 240), rx, py, ph, "mediaPrev", 22f); rx -= 4f;
+                string trkTxt = string.IsNullOrEmpty(_track) ? "Idle" : (_track.Length > 20 ? _track.Substring(0, 19) + "…" : _track);
+                float wTrk = Math.Min(155f, g.MeasureString(trkTxt, _fontReg).Width + 14f); rx -= wTrk;
+                DrawBarItem(g, trkTxt, null, _fontReg, Color.FromArgb(180, 195, 215), rx, py, ph, "mediaPlayPause", wTrk);
+                if (!string.IsNullOrEmpty(_track) && _track != "Idle")
+                {
+                    rx -= 16f;
+                    double tSec = Environment.TickCount / 180.0;
+                    for (int bi = 0; bi < 3; bi++)
+                    {
+                        float bh = 4f + (float)(Math.Abs(Math.Sin(tSec + bi * 1.1)) * (ph - 10f));
+                        using (SolidBrush eqBr = new SolidBrush(ac)) g.FillRectangle(eqBr, rx + bi * 4f, py + (ph - bh) * 0.5f, 2.6f, bh);
+                    }
+                }
+            }
         }
 
         protected override void Dispose(bool disposing)
