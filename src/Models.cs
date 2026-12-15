@@ -250,6 +250,9 @@ namespace AuraWall
         public double Magnification { get; set; } // 1.0..2.0
         public int MagnifyRadius { get; set; } // 90..220
         public string AccentColor { get; set; }
+        public int Opacity { get; set; } // 40..100
+        public int CornerRadius { get; set; } // 8..28
+        public int GlowIntensity { get; set; } // 0..100
         public bool HideWindowsTaskbar { get; set; }
         public bool ShowRunningApps { get; set; }
         public List<DockItemConfig> Items { get; set; }
@@ -263,6 +266,9 @@ namespace AuraWall
             Magnification = 1.55;
             MagnifyRadius = 145;
             AccentColor = "#38bdf8";
+            Opacity = 85;
+            CornerRadius = 20;
+            GlowIntensity = 65;
             HideWindowsTaskbar = true;
             ShowRunningApps = true;
             Items = new List<DockItemConfig>();
