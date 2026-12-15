@@ -87,6 +87,9 @@ namespace AuraWall
         {
             if (string.IsNullOrEmpty(s)) return false;
             return s.IndexOf("Р ", StringComparison.Ordinal) >= 0 ||
+                   s.IndexOf("Р\u00A0", StringComparison.Ordinal) >= 0 ||
+                   s.IndexOf("РЎ", StringComparison.Ordinal) >= 0 ||
+                   s.IndexOf("вЂ", StringComparison.Ordinal) >= 0 ||
                    s.IndexOf("СЃ", StringComparison.Ordinal) >= 0 ||
                    s.IndexOf("Рµ", StringComparison.Ordinal) >= 0 ||
                    s.IndexOf("Р°", StringComparison.Ordinal) >= 0 ||
