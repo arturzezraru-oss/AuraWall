@@ -301,6 +301,14 @@ namespace AuraWall
 
         private static readonly object _comLock = new object();
 
+        private static readonly Guid ClsidMMDeviceEnumerator = new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E");
+        private static readonly Guid ClsidPolicyConfig = new Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9");
+
+        private static IMMDeviceEnumerator CreateEnumerator()
+        {
+            return (IMMDeviceEnumerator)Activator.CreateInstance(Type.GetTypeFromCLSID(ClsidMMDeviceEnumerator));
+        }
+
         public static bool SetDefaultAudioDevice(string deviceId)
         {
             if (string.IsNullOrEmpty(deviceId)) return false;
@@ -308,7 +316,7 @@ namespace AuraWall
             {
                 try
                 {
-                    IPolicyConfig cfg = (IPolicyConfig)(new PolicyConfigClientCom());
+                    IPolicyConfig cfg = (IPolicyConfig)Activator.CreateInstance(Type.GetTypeFromCLSID(ClsidPolicyConfig));
                     cfg.SetDefaultEndpoint(deviceId, 0); // eConsole
                     cfg.SetDefaultEndpoint(deviceId, 1); // eMultimedia
                     cfg.SetDefaultEndpoint(deviceId, 2); // eCommunications
@@ -324,7 +332,7 @@ namespace AuraWall
             {
                 try
                 {
-                    IMMDeviceEnumerator en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
+                    IMMDeviceEnumerator en = CreateEnumerator();
                     IMMDevice dev;
                     int hr1 = en.GetDefaultAudioEndpoint(dataFlow, role, out dev);
                     if (hr1 == 0 && dev != null)
@@ -375,7 +383,7 @@ namespace AuraWall
                 try
                 {
                     int flow = capture ? 1 : 0;
-                    IMMDeviceEnumerator en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
+                    IMMDeviceEnumerator en = CreateEnumerator();
                     string defId = "";
                     try
                     {
