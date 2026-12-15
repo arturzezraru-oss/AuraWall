@@ -773,7 +773,11 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+        ['Скляний Dock і 3 острови Top Bar (Per-Pixel Alpha):', 'плавна 60 FPS фізика розсування й відскоку іконок, чіткі 256×256 системні іконки, власне меню «Пуск», Bento Control Center із живим повзунком гучності, календарем та перемикачем вікон.'],
+        ['Гнучке налаштування скла та оптимізація:', 'регулювання прозорості, заокруглення, сили світіння (Glow), акцентного кольору оболонки та автоматичне приховування панелі завдань Windows 11.']
+      ]},
+      { ver: 'BETA 0.6.0', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Модуль «Робочий стіл OS» (Fences + Seelen UI + TWM):', 'розумні контейнери й портали папок на робочому столі з автосортуванням, згортанням та Quick Hide (Ctrl+Alt+H), Fancy Dock із фізичним збільшенням, верхня статус-панель, тайлінг вікон (Ctrl+Alt+T) та експорт/імпорт .auradesk.'],
         ['Вибірковий блюр обоїв (Selective Focus & Blur):', 'режими Tilt-Shift, лінійний градієнт, розумний фокус, Боке та інтерактивний пензель маски прямо у правій панелі.'],
         ['Калькулятор і конвертер у Ctrl+K:', 'миттєві обчислення та переведення одиниць (px→rem, °C→°F, GB→MB) у палітрі команд.']
@@ -831,7 +835,11 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+        ['Стеклянный Dock и 3 острова Top Bar (Per-Pixel Alpha):', 'плавная 60 FPS физика раздвигания и отскока иконок, чёткие 256×256 системные иконки, собственное меню «Пуск», Bento Control Center с ползунком громкости, календарём и переключателем окон.'],
+        ['Гибкая настройка стекла и оптимизация:', 'регулировка прозрачности, скругления, силы свечения (Glow), акцентного цвета оболочки и автоматическое скрытие панели задач Windows 11.']
+      ]},
+      { ver: 'BETA 0.6.0', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Модуль «Рабочий стол OS» (Fences + Seelen UI + TWM):', 'умные контейнеры и порталы папок на рабочем столе с автосортировкой, сворачиванием и Quick Hide (Ctrl+Alt+H), Fancy Dock с физическим увеличением, верхняя статус-панель, тайлинг окон (Ctrl+Alt+T) и экспорт/импорт .auradesk.'],
         ['Выборочный блюр обоев (Selective Focus & Blur):', 'режимы Tilt-Shift, линейный градиент, умный фокус, Боке и интерактивная кисть маски прямо в правой панели.'],
         ['Калькулятор и конвертер в Ctrl+K:', 'мгновенные вычисления и перевод единиц (px→rem, °C→°F, GB→MB) в палитре команд.']
@@ -889,7 +897,11 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+        ['Per-Pixel Alpha Glass Dock & 3-Island Top Bar:', 'silky 60 FPS neighbor-pushing & click-bounce physics, crisp 256×256 system icons, custom glass Start Menu, and Bento Control Center with volume slider, calendar, and window switcher.'],
+        ['Flexible Glass Styling & Optimization:', 'live sliders for opacity, corner radius, outer glow, shell accent color, and automatic Windows 11 taskbar replacement.']
+      ]},
+      { ver: 'BETA 0.6.0', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Desktop OS Module (Fences + Seelen UI + TWM):', 'smart desktop containers & live folder portals with auto-sorting, roll-up, and Quick Hide (Ctrl+Alt+H), Mac-style Fancy Dock, Top Status Bar, Tiling Window Manager (Ctrl+Alt+T), and .auradesk workspace export/import.'],
         ['Selective Focus & Blur:', 'Radial Tilt-Shift, Linear Gradient, Smart Center Focus, Bokeh highlights, and interactive Brush Mask editor right in the Inspector.'],
         ['Built-in Calculator & Converter (Ctrl+K):', 'instant math and unit conversions (px→rem, °C→°F, GB→MB) inside the Command Palette.']
@@ -947,7 +959,11 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+        ['Szklany Dock i 3-wyspowy Top Bar:', 'płynna fizyka 60 FPS, ostre ikony 256×256, własne menu Start oraz Bento Control Center z suwakiem głośności, kalendarzem i przełącznikiem okien.'],
+        ['Elastyczne ustawienia szkła:', 'suwaki przezroczystości, zaokrąglenia, poświaty (Glow), koloru akcentu oraz automatyczne ukrywanie paska zadań Windows 11.']
+      ]},
+      { ver: 'BETA 0.6.0', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Moduł Pulpit OS (Fences + Fancy Dock + Top Bar + TWM):', 'inteligentne kontenery, portale folderów, autosortowanie, ukrywanie (Ctrl+Alt+H), powiększany dok, kafelkowanie okien (Ctrl+Alt+T) i eksport .auradesk.'],
         ['Selektywne rozmycie (Tilt-Shift / Bokeh / Pędzel) i kalkulator w Ctrl+K:', 'ręczne malowanie stref ostrości oraz szybkie obliczenia w palecie poleceń.']
       ]},
@@ -995,7 +1011,11 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+        ['Per-Pixel-Alpha Glas-Dock & 3-Insel-TopBar:', 'flüssige 60-FPS-Physik, scharfe 256×256-Icons, eigenes Startmenü sowie Bento Control Center mit Lautstärkeregler, Kalender und Fensterwechsel.'],
+        ['Flexible Glas-Optik & Optimierung:', 'Regler für Deckkraft, Eckenradius, Glow-Intensität, Akzentfarbe und automatisches Ausblenden der Windows-11-Taskleiste.']
+      ]},
+      { ver: 'BETA 0.6.0', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Desktop-OS-Modul (Fences + Fancy Dock + Top Bar + TWM):', 'smarte Container, Ordner-Portale, Autosortierung, Quick Hide (Ctrl+Alt+H), Mac-Dock, Tiling-Manager (Ctrl+Alt+T) und .auradesk-Export.'],
         ['Selektiver Fokus & Unschärfe + Rechner (Ctrl+K):', 'Tilt-Shift, Bokeh, interaktive Pinsel-Maske und Einheitenrechner in der Befehlspalette.']
       ]},
@@ -1043,7 +1063,11 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+        ['Dock verre & Top Bar à 3 îlots:', 'physique fluide 60 FPS, icônes 256×256 nettes, menu Démarrer personnalisé et Bento Control Center avec volume, calendrier et sélecteur de fenêtres.'],
+        ['Personnalisation du verre:', 'curseurs d’opacité, rayon des coins, lueur (Glow), couleur d’accentuation et masquage automatique de la barre des tâches Windows 11.']
+      ]},
+      { ver: 'BETA 0.6.0', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Module Bureau OS (Fences + Fancy Dock + Top Bar + TWM) :', 'conteneurs, portails de dossiers, tri auto, Quick Hide (Ctrl+Alt+H), dock animé, pavage des fenêtres (Ctrl+Alt+T) et export .auradesk.'],
         ['Flou sélectif (Tilt-Shift / Bokeh / Pinceau) & calculatrice Ctrl+K :', 'masque de netteté interactif et convertisseur d’unités dans la palette.']
       ]},
@@ -1091,7 +1115,11 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+        ['Dock de cristal y Top Bar de 3 islas:', 'física fluida a 60 FPS, iconos nítidos 256×256, menú Inicio propio y Bento Control Center con volumen, calendario y selector de ventanas.'],
+        ['Ajustes flexibles de cristal:', 'controles de opacidad, radio de esquinas, brillo (Glow), color de acento y ocultación automática de la barra de tareas de Windows 11.']
+      ]},
+      { ver: 'BETA 0.6.0', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Módulo Escritorio OS (Fences + Fancy Dock + Top Bar + TWM):', 'contenedores, portales de carpetas, auto-orden, Quick Hide (Ctrl+Alt+H), dock con ampliación, mosaico de ventanas (Ctrl+Alt+T) y exportación .auradesk.'],
         ['Desenfoque selectivo (Tilt-Shift / Bokeh / Pincel) y calculadora Ctrl+K:', 'editor de máscara con pincel y conversor de unidades integrado.']
       ]},
@@ -1139,7 +1167,11 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+        ['Dock vetro e Top Bar a 3 isole:', 'fisica fluida a 60 FPS, icone nitide 256×256, menu Start personalizzato e Bento Control Center con volume, calendario e selettore finestre.'],
+        ['Personalizzazione del vetro:', 'cursori per opacità, raggio angoli, bagliore (Glow), colore accento e nascondimento automatico della barra delle applicazioni di Windows 11.']
+      ]},
+      { ver: 'BETA 0.6.0', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Modulo Desktop OS (Fences + Fancy Dock + Top Bar + TWM):', 'contenitori, portali cartelle, auto-ordine, Quick Hide (Ctrl+Alt+H), dock animato, tiling finestre (Ctrl+Alt+T) ed export .auradesk.'],
         ['Sfocatura selettiva (Tilt-Shift / Bokeh / Pennello) e calcolatrice Ctrl+K:', 'maschera interattiva a pennello e convertitore di unità integrato.']
       ]},
@@ -1187,7 +1219,11 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+        ['透過ガラスDock ＆ 3アイランドTop Bar:', '滑らかな60FPS物理アニメーション、高解像度256×256アイコン、専用スタートメニュー、音量・カレンダー・ウィンドウ切替対応のBento Control Centerを搭載。'],
+        ['柔軟なガラス設定と最適化:', '透明度・角丸・発光強度(Glow)・アクセントカラー調整とWindows 11タスクバーの自動非表示に対応。']
+      ]},
+      { ver: 'BETA 0.6.0', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['デスクトップ OS（Fences・Fancy Dock・Top Bar・TWM）:', 'コンテナ＆フォルダポータル、自動整理、Quick Hide (Ctrl+Alt+H)、拡大ドック、ウィンドウ整列 (Ctrl+Alt+T)、.auradesk書出に対応。'],
         ['選択的ぼかし（チルトシフト・ボケ・ブラシ）＆ Ctrl+K電卓:', 'ブラシマスク描画とコマンドパレットの計算・単位変換機能を追加。']
       ]},
@@ -1235,7 +1271,11 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+        ['투명 글래스 Dock 및 3아일랜드 Top Bar:', '부드러운 60FPS 물리 애니메이션, 선명한 256×256 아이콘, 자체 시작 메뉴, 볼륨·달력·창 전환 기능이 있는 Bento Control Center를 추가했습니다.'],
+        ['유연한 글래스 설정 및 최적화:', '투명도, 모서리 둥글기, 발광 강도(Glow), 강조 색상 조절 및 Windows 11 작업 표시줄 자동 숨기기를 지원합니다.']
+      ]},
+      { ver: 'BETA 0.6.0', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['데스크톱 OS 모듈 (Fences + Fancy Dock + Top Bar + TWM):', '스마트 컨테이너, 폴더 포털, 자동 정리, 빠른 숨기기(Ctrl+Alt+H), 확대 독, 창 타일링(Ctrl+Alt+T), .auradesk 내보내기 지원.'],
         ['선택적 블러 (틸트 시프트 / 보케 / 브러시) 및 Ctrl+K 계산기:', '브러시 포커스 마스크 편집기와 명령 팔레트 단위 변환기를 추가했습니다.']
       ]},

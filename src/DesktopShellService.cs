@@ -963,6 +963,8 @@ namespace AuraWall
             Config.ActiveTabId = activeTab.Id;
             _tabBar.Visible = !Config.RolledUp && Config.Tabs.Count > 1;
 
+            Color fenceAcc = Color.FromArgb(56, 189, 248);
+            try { if (!string.IsNullOrEmpty(Config.AccentColor)) fenceAcc = ColorTranslator.FromHtml(Config.AccentColor); } catch { }
             foreach (ContainerTab t in Config.Tabs)
             {
                 ContainerTab tabRef = t;
@@ -972,7 +974,7 @@ namespace AuraWall
                     AutoSize = true,
                     FlatStyle = FlatStyle.Flat,
                     Font = new Font("Segoe UI", 8f, t.Id == activeTab.Id ? FontStyle.Bold : FontStyle.Regular),
-                    ForeColor = t.Id == activeTab.Id ? Color.FromArgb(56, 189, 248) : Color.FromArgb(148, 163, 184),
+                    ForeColor = t.Id == activeTab.Id ? fenceAcc : Color.FromArgb(148, 163, 184),
                     BackColor = t.Id == activeTab.Id ? Color.FromArgb(24, 38, 68) : Color.Transparent,
                     Margin = new Padding(2, 0, 2, 0),
                     Padding = new Padding(6, 1, 6, 1),
@@ -1019,11 +1021,10 @@ namespace AuraWall
                     Text = TruncateName(Path.GetFileName(targetPath), 13)
                 };
                 tile.FlatAppearance.BorderSize = 0;
-                tile.FlatAppearance.MouseOverBackColor = Color.FromArgb(30, 56, 189, 248);
-                tile.FlatAppearance.MouseDownBackColor = Color.FromArgb(50, 56, 189, 248);
+                tile.FlatAppearance.MouseOverBackColor = Color.FromArgb(35, fenceAcc.R, fenceAcc.G, fenceAcc.B);
+                tile.FlatAppearance.MouseDownBackColor = Color.FromArgb(55, fenceAcc.R, fenceAcc.G, fenceAcc.B);
                 Bitmap bmp = ShellIconCache.GetIconBitmap(targetPath, icoSz - 6);
-                if (bmp != null) tile.Image = bmp;
-                else if (Directory.Exists(targetPath)) tile.Text = "📁 " + tile.Text;
+                if (bmp != null) tile.Image = new Bitmap(bmp, new Size(icoSz - 6, icoSz - 6));
 
                 tile.Click += delegate
                 {
@@ -1354,7 +1355,7 @@ namespace AuraWall
             Button next = new Button { Text = "›", Dock = DockStyle.Right, Width = 30, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(186, 230, 253) };
             next.FlatAppearance.BorderSize = 0;
             next.Click += delegate { _calMonth = _calMonth.AddMonths(1); BuildCalendar(); };
-            Label title = new Label { Text = _calMonth.ToString("MMMM yyyy"), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            Label title = new Label { Text = _calMonth.ToString("MMMM yyyy"), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = AccentColor };
             hdr.Controls.Add(title);
             hdr.Controls.Add(prev);
             hdr.Controls.Add(next);
@@ -1384,13 +1385,13 @@ namespace AuraWall
                     Dock = DockStyle.Fill,
                     TextAlign = ContentAlignment.MiddleCenter,
                     Font = new Font("Segoe UI", 8.5f, isToday ? FontStyle.Bold : FontStyle.Regular),
-                    BackColor = isToday ? Color.FromArgb(56, 189, 248) : Color.Transparent,
+                    BackColor = isToday ? AccentColor : Color.Transparent,
                     ForeColor = isToday ? Color.FromArgb(10, 15, 28) : Color.FromArgb(226, 232, 240)
                 };
                 grid.Controls.Add(dl, col, row);
             }
 
-            Button notifBtn = new Button { Text = "🔔 Windows Notifications", Dock = DockStyle.Bottom, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(186, 230, 253), Font = new Font("Segoe UI", 8f, FontStyle.Bold), Cursor = Cursors.Hand };
+            Button notifBtn = new Button { Text = "Windows Notifications", Dock = DockStyle.Bottom, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(224, 242, 254), Font = new Font("Segoe UI", 8f, FontStyle.Bold), Cursor = Cursors.Hand };
             notifBtn.FlatAppearance.BorderSize = 0;
             notifBtn.Click += delegate { Hide(); ShellNative.TriggerNotificationCenter(); };
 
@@ -1402,32 +1403,38 @@ namespace AuraWall
         private void BuildVolume()
         {
             _body.Controls.Clear();
-            Label hdr = new Label { Text = "🔊 Audio & Volume", Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
-            FlowLayoutPanel row = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(0, 6, 0, 0) };
-            Button bDown = new Button { Text = "🔉 -", Width = 68, Height = 32, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(241, 245, 249), Cursor = Cursors.Hand };
-            Button bMute = new Button { Text = "🔇 Mute", Width = 86, Height = 32, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(30, 56, 189, 248), ForeColor = Color.FromArgb(224, 242, 254), Cursor = Cursors.Hand };
-            Button bUp = new Button { Text = "🔊 +", Width = 68, Height = 32, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(241, 245, 249), Cursor = Cursors.Hand };
-            bDown.FlatAppearance.BorderSize = 0; bMute.FlatAppearance.BorderSize = 0; bUp.FlatAppearance.BorderSize = 0;
-            bDown.Click += delegate { ShellNative.AdjustVolume(this.Handle, false); };
+            Color ac = AccentColor;
+            GlassSlider vBar = new GlassSlider { Dock = DockStyle.Top, Value = 50, Height = 30, AccentColor = ac };
+            uint curVol;
+            if (ShellNative.waveOutGetVolume(IntPtr.Zero, out curVol) == 0)
+            {
+                int pct = (int)Math.Round(((curVol & 0xFFFF) / 65535.0) * 100.0);
+                if (pct >= 0 && pct <= 100) vBar.Value = pct;
+            }
+            Label hdr = new Label { Text = "AUDIO & VOLUME · " + vBar.Value + "%", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ac };
+            vBar.ValueChanged += delegate(int nv)
+            {
+                hdr.Text = "AUDIO & VOLUME · " + nv + "%";
+                uint v = (uint)((nv / 100.0) * 65535.0);
+                ShellNative.waveOutSetVolume(IntPtr.Zero, (v & 0xFFFF) | (v << 16));
+            };
+            FlowLayoutPanel row = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, Padding = new Padding(0, 4, 0, 0) };
+            Button bMute = new Button { Text = "Mute", Width = 72, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(26, 36, 58), ForeColor = Color.FromArgb(224, 242, 254), Cursor = Cursors.Hand };
+            Button bWifi = new Button { Text = "Wi-Fi", Width = 72, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(26, 36, 58), ForeColor = Color.FromArgb(226, 232, 240), Cursor = Cursors.Hand };
+            Button bBt = new Button { Text = "Bluetooth", Width = 80, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(26, 36, 58), ForeColor = Color.FromArgb(226, 232, 240), Cursor = Cursors.Hand };
+            bMute.FlatAppearance.BorderSize = 0; bWifi.FlatAppearance.BorderSize = 0; bBt.FlatAppearance.BorderSize = 0;
             bMute.Click += delegate { ShellNative.ToggleMuteVolume(this.Handle); };
-            bUp.Click += delegate { ShellNative.AdjustVolume(this.Handle, true); };
-            row.Controls.Add(bDown); row.Controls.Add(bMute); row.Controls.Add(bUp);
+            bWifi.Click += delegate { Hide(); try { Process.Start("ms-settings:network-wifi"); } catch { } };
+            bBt.Click += delegate { Hide(); try { Process.Start("ms-settings:bluetooth"); } catch { } };
+            row.Controls.Add(bMute); row.Controls.Add(bWifi); row.Controls.Add(bBt);
 
-            Button mix = new Button { Text = "🎚 Volume Mixer", Dock = DockStyle.Bottom, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(186, 230, 253), Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), Cursor = Cursors.Hand };
+            Button mix = new Button { Text = "Open Volume Mixer", Dock = DockStyle.Bottom, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(24, 34, 58), ForeColor = Color.FromArgb(224, 242, 254), Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), Cursor = Cursors.Hand };
             mix.FlatAppearance.BorderSize = 0;
             mix.Click += delegate { Hide(); try { Process.Start("sndvol.exe"); } catch { } };
 
-            FlowLayoutPanel netRow = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 30 };
-            Button bWifi = new Button { Text = "📶 Wi-Fi", Width = 114, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(226, 232, 240), Cursor = Cursors.Hand };
-            Button bBt = new Button { Text = "🔵 Bluetooth", Width = 114, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(226, 232, 240), Cursor = Cursors.Hand };
-            bWifi.FlatAppearance.BorderSize = 0; bBt.FlatAppearance.BorderSize = 0;
-            bWifi.Click += delegate { Hide(); try { Process.Start("ms-settings:network-wifi"); } catch { } };
-            bBt.Click += delegate { Hide(); try { Process.Start("ms-settings:bluetooth"); } catch { } };
-            netRow.Controls.Add(bWifi); netRow.Controls.Add(bBt);
-
             _body.Controls.Add(row);
+            _body.Controls.Add(vBar);
             _body.Controls.Add(hdr);
-            _body.Controls.Add(netRow);
             _body.Controls.Add(mix);
         }
 
@@ -1560,25 +1567,31 @@ namespace AuraWall
         private void BuildWindows(List<RunningWindowInfo> wins)
         {
             _body.Controls.Clear();
-            Label hdr = new Label { Text = "🪟 Open Windows (" + wins.Count + ")", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            Color ac = AccentColor;
+            Label hdr = new Label { Text = "OPEN WINDOWS (" + wins.Count + ")", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ac };
             FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
             foreach (RunningWindowInfo rw in wins)
             {
                 RunningWindowInfo wRef = rw;
-                Panel row = new Panel { Width = 284, Height = 28, BackColor = wRef.IsForeground ? Color.FromArgb(30, 56, 189, 248) : Color.FromArgb(18, 28, 52), Margin = new Padding(0, 2, 0, 2) };
+                RoundedCardPanel row = new RoundedCardPanel { Width = 286, Height = 32, Radius = 8, CardColor = wRef.IsForeground ? Color.FromArgb(42, ac.R, ac.G, ac.B) : Color.FromArgb(20, 28, 46), Margin = new Padding(0, 2, 0, 2), Padding = new Padding(6, 3, 4, 3) };
+                PictureBox pic = new PictureBox { Dock = DockStyle.Left, Width = 22, SizeMode = PictureBoxSizeMode.CenterImage, BackColor = Color.Transparent };
+                Bitmap ico = ShellIconCache.GetIconBitmap(string.IsNullOrEmpty(wRef.ExePath) ? (wRef.ProcessName + ".exe") : wRef.ExePath, 24);
+                if (ico != null) pic.Image = new Bitmap(ico, new Size(18, 18));
                 string txt = string.IsNullOrEmpty(wRef.Title) ? wRef.ProcessName : wRef.Title;
-                if (txt.Length > 34) txt = txt.Substring(0, 33) + "…";
-                Label name = new Label { Text = txt, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 0, 0), Font = new Font("Segoe UI", 8.2f, wRef.IsForeground ? FontStyle.Bold : FontStyle.Regular), ForeColor = Color.FromArgb(226, 232, 240), Cursor = Cursors.Hand };
-                name.Click += delegate
+                if (txt.Length > 30) txt = txt.Substring(0, 29) + "…";
+                Label name = new Label { Text = txt, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(6, 0, 0, 0), Font = new Font("Segoe UI", 8.2f, wRef.IsForeground ? FontStyle.Bold : FontStyle.Regular), ForeColor = Color.FromArgb(226, 232, 240), BackColor = Color.Transparent, Cursor = Cursors.Hand };
+                EventHandler focusAct = delegate
                 {
                     Hide();
                     if (ShellNative.IsIconic(wRef.Hwnd)) ShellNative.ShowWindow(wRef.Hwnd, 9);
                     ShellNative.SetForegroundWindow(wRef.Hwnd);
                 };
-                Button cls = new Button { Text = "✕", Dock = DockStyle.Right, Width = 28, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(248, 113, 113), Cursor = Cursors.Hand };
+                name.Click += focusAct;
+                pic.Click += focusAct;
+                Button cls = new Button { Text = "✕", Dock = DockStyle.Right, Width = 26, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(248, 113, 113), BackColor = Color.Transparent, Cursor = Cursors.Hand };
                 cls.FlatAppearance.BorderSize = 0;
                 cls.Click += delegate { ShellNative.SendMessage(wRef.Hwnd, 0x0010, 0, 0); Hide(); };
-                row.Controls.Add(name); row.Controls.Add(cls);
+                row.Controls.Add(name); row.Controls.Add(pic); row.Controls.Add(cls);
                 list.Controls.Add(row);
             }
             _body.Controls.Add(list);
@@ -1588,8 +1601,9 @@ namespace AuraWall
         private void BuildSysmon()
         {
             _body.Controls.Clear();
-            Label hdr = new Label { Text = "⚡ Top Processes (RAM)", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
-            Label netLbl = new Label { Text = "🌐 " + ShellNative.GetNetworkSpeedShort(), Dock = DockStyle.Bottom, Height = 24, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) };
+            Color ac = AccentColor;
+            Label hdr = new Label { Text = "TOP PROCESSES (RAM)", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ac };
+            Label netLbl = new Label { Text = "Network: " + ShellNative.GetNetworkSpeedShort(), Dock = DockStyle.Bottom, Height = 24, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) };
             FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
 
             try
@@ -1601,9 +1615,9 @@ namespace AuraWall
                     Process pRef = pr;
                     long mb = 0;
                     try { mb = pRef.WorkingSet64 / (1024 * 1024); } catch { }
-                    Panel row = new Panel { Width = 274, Height = 28, BackColor = Color.FromArgb(18, 28, 52), Margin = new Padding(0, 2, 0, 2) };
-                    Label name = new Label { Text = pRef.ProcessName + " (" + mb + " MB)", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 0, 0), Font = new Font("Segoe UI", 8.2f), ForeColor = Color.FromArgb(226, 232, 240) };
-                    Button kill = new Button { Text = "✕", Dock = DockStyle.Right, Width = 28, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(248, 113, 113), Cursor = Cursors.Hand };
+                    RoundedCardPanel row = new RoundedCardPanel { Width = 276, Height = 30, Radius = 8, CardColor = Color.FromArgb(20, 28, 46), Margin = new Padding(0, 2, 0, 2), Padding = new Padding(6, 2, 4, 2) };
+                    Label name = new Label { Text = pRef.ProcessName + " — " + mb + " MB", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(4, 0, 0, 0), Font = new Font("Segoe UI", 8.2f), ForeColor = Color.FromArgb(226, 232, 240), BackColor = Color.Transparent };
+                    Button kill = new Button { Text = "✕", Dock = DockStyle.Right, Width = 26, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(248, 113, 113), BackColor = Color.Transparent, Cursor = Cursors.Hand };
                     kill.FlatAppearance.BorderSize = 0;
                     kill.Click += delegate { try { pRef.Kill(); BuildSysmon(); } catch { } };
                     row.Controls.Add(name);
@@ -3159,6 +3173,17 @@ namespace AuraWall
             }
         }
 
+        private Color GetShellAccent()
+        {
+            try
+            {
+                string hex = _engine.State.Settings.DesktopShell.Dock != null ? _engine.State.Settings.DesktopShell.Dock.AccentColor : "#38bdf8";
+                if (!string.IsNullOrEmpty(hex)) return ColorTranslator.FromHtml(hex);
+            }
+            catch { }
+            return Color.FromArgb(56, 189, 248);
+        }
+
         private void HandleTopBarMessage(string msg)
         {
             if (msg == "mediaPrev") _engine.MediaPrev();
@@ -3171,32 +3196,31 @@ namespace AuraWall
             else if (msg == "popupCalendar" && _topCenterForm != null)
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
+                _popupForm.AccentColor = GetShellAccent();
                 _popupForm.ShowPopup("calendar", new Point(_topCenterForm.Left + _topCenterForm.Width / 2, _topCenterForm.Bottom + 6));
             }
             else if (msg == "popupSysmon" && _topRightForm != null)
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
+                _popupForm.AccentColor = GetShellAccent();
                 _popupForm.ShowPopup("sysmon", new Point(Cursor.Position.X, _topRightForm.Bottom + 6));
             }
             else if (msg == "popupVolume" && _topRightForm != null)
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
+                _popupForm.AccentColor = GetShellAccent();
                 _popupForm.ShowPopup("volume", new Point(Cursor.Position.X, _topRightForm.Bottom + 6));
             }
             else if (msg == "popupWindows" && _topLeftForm != null)
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
+                _popupForm.AccentColor = GetShellAccent();
                 _popupForm.ShowPopup("windows", new Point(Cursor.Position.X, _topLeftForm.Bottom + 6), EnumRunningWindows());
             }
             else if (msg == "popupControlCenter" && _topRightForm != null)
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
-                try
-                {
-                    string hex = _engine.State.Settings.DesktopShell.Dock != null ? _engine.State.Settings.DesktopShell.Dock.AccentColor : "#38bdf8";
-                    if (!string.IsNullOrEmpty(hex)) _popupForm.AccentColor = ColorTranslator.FromHtml(hex);
-                }
-                catch { }
+                _popupForm.AccentColor = GetShellAccent();
                 int cpu, ram; double uGb, tGb;
                 Win32Desktop.GetSystemTelemetry(out cpu, out ram, out uGb, out tGb);
                 _popupForm.ShowPopup("controlCenter", new Point(_topRightForm.Right - 240, _topRightForm.Bottom + 6), null, _engine.CurrentTrack, _engine.CurrentWeatherShort, cpu, ram, _engine.MediaPrev, _engine.MediaPlayPause, _engine.MediaNext, delegate { _engine.RequestShowMainWindow(); });
