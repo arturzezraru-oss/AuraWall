@@ -249,7 +249,6 @@ namespace AuraWall
         private bool _audioSuspendedByPause;
         private int _watchdogCounter;
         private int _sysHudCounter;
-        private int _mediaCounter;
         private string _cachedWeatherText = "";
         private string _cachedWeatherCity = "";
         private string _weatherCityResolved = "";

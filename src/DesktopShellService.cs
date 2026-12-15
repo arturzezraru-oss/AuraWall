@@ -214,6 +214,28 @@ namespace AuraWall
             return false;
         }
 
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        public static extern int SHQueryRecycleBin(string pszRootPath, ref SHQUERYRBINFO pSHQueryRBInfo);
+
+        [StructLayout(LayoutKind.Sequential, Pack = 4)]
+        public struct SHQUERYRBINFO
+        {
+            public int cbSize;
+            public long i64Size;
+            public long i64NumItems;
+        }
+
+        public static bool IsRecycleBinEmpty()
+        {
+            try
+            {
+                SHQUERYRBINFO info = new SHQUERYRBINFO { cbSize = Marshal.SizeOf(typeof(SHQUERYRBINFO)) };
+                if (SHQueryRecycleBin(null, ref info) == 0) return info.i64NumItems == 0;
+            }
+            catch { }
+            return true;
+        }
+
         [DllImport("shell32.dll")]
         public static extern int SHGetStockIconInfo(uint siid, uint uFlags, ref SHSTOCKICONINFO psii);
 
@@ -334,6 +356,8 @@ namespace AuraWall
         {
             if (string.IsNullOrWhiteSpace(target)) return null;
             string key = target + "|" + size;
+            bool isRecycle = target.Equals("shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase);
+            if (isRecycle) key += "|" + (ShellNative.IsRecycleBinEmpty() ? "empty" : "full");
             Bitmap cached;
             if (_cache.TryGetValue(key, out cached)) return cached;
 
@@ -363,8 +387,9 @@ namespace AuraWall
                 string resolved = ResolveExecutablePath(target);
                 if (resolved.Equals("shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase))
                 {
+                    uint siid = ShellNative.IsRecycleBinEmpty() ? 31u : 32u;
                     ShellNative.SHSTOCKICONINFO sii = new ShellNative.SHSTOCKICONINFO { cbSize = (uint)Marshal.SizeOf(typeof(ShellNative.SHSTOCKICONINFO)) };
-                    if (ShellNative.SHGetStockIconInfo(31u, 0x000000100u, ref sii) == 0 && sii.hIcon != IntPtr.Zero)
+                    if (ShellNative.SHGetStockIconInfo(siid, 0x000000100u, ref sii) == 0 && sii.hIcon != IntPtr.Zero)
                     {
                         try
                         {
@@ -537,8 +562,11 @@ namespace AuraWall
                 {
                     ShellNative.ReleaseCapture();
                     ShellNative.SendMessage(this.Handle, 0xA1, 2, 0);
-                    Config.X = this.Left;
-                    Config.Y = this.Top;
+                    int sx = ((this.Left + 8) / 16) * 16;
+                    int sy = ((this.Top + 8) / 16) * 16;
+                    this.Location = new Point(sx, sy);
+                    Config.X = sx;
+                    Config.Y = sy;
                     if (_onChanged != null) _onChanged();
                 }
             };
@@ -547,6 +575,19 @@ namespace AuraWall
             _titleLbl.DoubleClick += dblHandler;
             _header.MouseDown += dragHandler;
             _header.DoubleClick += dblHandler;
+            ContextMenuStrip hdrMenu = new ContextMenuStrip { BackColor = Color.FromArgb(15, 23, 42), ForeColor = Color.FromArgb(241, 245, 249), ShowImageMargin = false };
+            hdrMenu.Items.Add("Roll Up / Expand", null, delegate { ToggleRollUp(); });
+            hdrMenu.Items.Add("+ New Tab", null, delegate
+            {
+                if (Config.Tabs == null) Config.Tabs = new List<ContainerTab>();
+                ContainerTab nt = new ContainerTab { Title = "Tab " + (Config.Tabs.Count + 1), Mode = "manual" };
+                Config.Tabs.Add(nt);
+                Config.ActiveTabId = nt.Id;
+                RefreshItems();
+                if (_onChanged != null) _onChanged();
+            });
+            _header.ContextMenuStrip = hdrMenu;
+            _titleLbl.ContextMenuStrip = hdrMenu;
 
             Button addBtn = new Button
             {
@@ -842,6 +883,7 @@ namespace AuraWall
         public bool IsRunning;
         public bool IsForeground;
         public bool IsMinimized;
+        public int WindowCount;
         public IntPtr Hwnd;
     }
 
@@ -904,6 +946,149 @@ namespace AuraWall
         }
     }
 
+    internal class TopBarPopupForm : Form
+    {
+        private string _mode = "calendar";
+        private DateTime _calMonth = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+        private Panel _body;
+
+        public TopBarPopupForm()
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            StartPosition = FormStartPosition.Manual;
+            BackColor = Color.FromArgb(12, 18, 34);
+            ForeColor = Color.FromArgb(241, 245, 249);
+            Size = new Size(276, 268);
+            Deactivate += delegate { Hide(); };
+            _body = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(12, 18, 34), Padding = new Padding(12) };
+            Controls.Add(_body);
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ExStyle |= 0x00000080; // WS_EX_TOOLWINDOW
+                return cp;
+            }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            ShellNative.ApplyWin11Glass(this.Handle, true);
+        }
+
+        public void ShowPopup(string mode, Point screenPt)
+        {
+            _mode = mode;
+            if (mode == "calendar")
+            {
+                Size = new Size(276, 272);
+                BuildCalendar();
+            }
+            else
+            {
+                Size = new Size(310, 260);
+                BuildSysmon();
+            }
+            Screen scr = Screen.FromPoint(screenPt);
+            int x = Math.Max(scr.Bounds.Left + 10, Math.Min(scr.Bounds.Right - Width - 10, screenPt.X - Width / 2));
+            Location = new Point(x, screenPt.Y);
+            Show();
+            Activate();
+        }
+
+        private void BuildCalendar()
+        {
+            _body.Controls.Clear();
+            Panel hdr = new Panel { Dock = DockStyle.Top, Height = 30 };
+            Button prev = new Button { Text = "‹", Dock = DockStyle.Left, Width = 30, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(186, 230, 253) };
+            prev.FlatAppearance.BorderSize = 0;
+            prev.Click += delegate { _calMonth = _calMonth.AddMonths(-1); BuildCalendar(); };
+            Button next = new Button { Text = "›", Dock = DockStyle.Right, Width = 30, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(186, 230, 253) };
+            next.FlatAppearance.BorderSize = 0;
+            next.Click += delegate { _calMonth = _calMonth.AddMonths(1); BuildCalendar(); };
+            Label title = new Label { Text = _calMonth.ToString("MMMM yyyy"), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            hdr.Controls.Add(title);
+            hdr.Controls.Add(prev);
+            hdr.Controls.Add(next);
+
+            TableLayoutPanel grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 7, RowCount = 7, Padding = new Padding(0, 6, 0, 0) };
+            for (int c = 0; c < 7; c++) grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / 7f));
+            for (int r = 0; r < 7; r++) grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / 7f));
+
+            string[] days = new string[] { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" };
+            for (int c = 0; c < 7; c++)
+            {
+                grid.Controls.Add(new Label { Text = days[c], Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 8f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) }, c, 0);
+            }
+            int firstDow = ((int)_calMonth.DayOfWeek + 6) % 7;
+            int dim = DateTime.DaysInMonth(_calMonth.Year, _calMonth.Month);
+            DateTime today = DateTime.Today;
+            for (int d = 1; d <= dim; d++)
+            {
+                int slot = firstDow + d - 1;
+                int col = slot % 7;
+                int row = 1 + slot / 7;
+                if (row >= 7) break;
+                bool isToday = (_calMonth.Year == today.Year && _calMonth.Month == today.Month && d == today.Day);
+                Label dl = new Label
+                {
+                    Text = d.ToString(),
+                    Dock = DockStyle.Fill,
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    Font = new Font("Segoe UI", 8.5f, isToday ? FontStyle.Bold : FontStyle.Regular),
+                    BackColor = isToday ? Color.FromArgb(56, 189, 248) : Color.Transparent,
+                    ForeColor = isToday ? Color.FromArgb(10, 15, 28) : Color.FromArgb(226, 232, 240)
+                };
+                grid.Controls.Add(dl, col, row);
+            }
+
+            Button notifBtn = new Button { Text = "🔔 Windows Notifications", Dock = DockStyle.Bottom, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(186, 230, 253), Font = new Font("Segoe UI", 8f, FontStyle.Bold), Cursor = Cursors.Hand };
+            notifBtn.FlatAppearance.BorderSize = 0;
+            notifBtn.Click += delegate { Hide(); ShellNative.TriggerNotificationCenter(); };
+
+            _body.Controls.Add(grid);
+            _body.Controls.Add(hdr);
+            _body.Controls.Add(notifBtn);
+        }
+
+        private void BuildSysmon()
+        {
+            _body.Controls.Clear();
+            Label hdr = new Label { Text = "⚡ Top Processes (RAM)", Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
+
+            try
+            {
+                Process[] procs = Process.GetProcesses();
+                List<Process> top = procs.OrderByDescending(p => { try { return p.WorkingSet64; } catch { return 0L; } }).Take(6).ToList();
+                foreach (Process pr in top)
+                {
+                    Process pRef = pr;
+                    long mb = 0;
+                    try { mb = pRef.WorkingSet64 / (1024 * 1024); } catch { }
+                    Panel row = new Panel { Width = 274, Height = 28, BackColor = Color.FromArgb(18, 28, 52), Margin = new Padding(0, 2, 0, 2) };
+                    Label name = new Label { Text = pRef.ProcessName + " (" + mb + " MB)", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 0, 0), Font = new Font("Segoe UI", 8.2f), ForeColor = Color.FromArgb(226, 232, 240) };
+                    Button kill = new Button { Text = "✕", Dock = DockStyle.Right, Width = 28, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(248, 113, 113), Cursor = Cursors.Hand };
+                    kill.FlatAppearance.BorderSize = 0;
+                    kill.Click += delegate { try { pRef.Kill(); BuildSysmon(); } catch { } };
+                    row.Controls.Add(name);
+                    row.Controls.Add(kill);
+                    list.Controls.Add(row);
+                }
+            }
+            catch { }
+
+            _body.Controls.Add(list);
+            _body.Controls.Add(hdr);
+        }
+    }
+
     public class ShellBarForm : Form
     {
         private bool _isTopBar;
@@ -935,6 +1120,7 @@ namespace AuraWall
         public event Action<string> OnShellMessage;
         public event Action<DockRenderItem> OnDockItemClick;
         public event Action<DockRenderItem, Point> OnDockItemRightClick;
+        public event Action<string[]> OnDockFilesDropped;
 
         public ShellBarForm(bool isTopBar)
         {
@@ -947,7 +1133,20 @@ namespace AuraWall
             DoubleBuffered = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
 
-            if (!isTopBar) _tipForm = new DockTooltipForm();
+            if (!isTopBar)
+            {
+                _tipForm = new DockTooltipForm();
+                AllowDrop = true;
+                DragEnter += delegate(object s, DragEventArgs e)
+                {
+                    if (e.Data.GetDataPresent(DataFormats.FileDrop)) e.Effect = DragDropEffects.Copy;
+                };
+                DragDrop += delegate(object s, DragEventArgs e)
+                {
+                    string[] files = e.Data.GetData(DataFormats.FileDrop) as string[];
+                    if (files != null && files.Length > 0 && OnDockFilesDropped != null) OnDockFilesDropped(files);
+                };
+            }
             _animTimer = new Timer { Interval = 16 };
             _animTimer.Tick += AnimTimer_Tick;
         }
@@ -1301,15 +1500,30 @@ namespace AuraWall
 
                     if (it.IsRunning)
                     {
-                        float dotW = it.IsForeground ? 14f : 5f;
-                        float dotH = 3.5f;
-                        RectangleF dot = vert
-                            ? new RectangleF(_dockCfg.Position == "left" ? 3f : Width - 6.5f, y + (sz - dotW) * 0.5f, dotH, dotW)
-                            : new RectangleF(x + (sz - dotW) * 0.5f, Height - 6.5f, dotW, dotH);
-                        using (GraphicsPath dp = RoundedRect(dot, 2f))
-                        using (SolidBrush db = new SolidBrush(it.IsForeground ? accent : Color.FromArgb(180, 226, 232, 240)))
+                        int wc = Math.Max(1, Math.Min(3, it.WindowCount));
+                        if (wc == 1 || it.IsForeground)
                         {
-                            g.FillPath(db, dp);
+                            float dotW = it.IsForeground ? 14f : 5f;
+                            float dotH = 3.5f;
+                            RectangleF dot = vert
+                                ? new RectangleF(_dockCfg.Position == "left" ? 3f : Width - 6.5f, y + (sz - dotW) * 0.5f, dotH, dotW)
+                                : new RectangleF(x + (sz - dotW) * 0.5f, Height - 6.5f, dotW, dotH);
+                            using (GraphicsPath dp = RoundedRect(dot, 2f))
+                            using (SolidBrush db = new SolidBrush(it.IsForeground ? accent : Color.FromArgb(180, 226, 232, 240)))
+                            {
+                                g.FillPath(db, dp);
+                            }
+                        }
+                        else
+                        {
+                            for (int wi = 0; wi < wc; wi++)
+                            {
+                                float off = (wi - (wc - 1) * 0.5f) * 6f;
+                                RectangleF dot = vert
+                                    ? new RectangleF(_dockCfg.Position == "left" ? 3f : Width - 6.5f, y + sz * 0.5f + off - 1.75f, 3.5f, 3.5f)
+                                    : new RectangleF(x + sz * 0.5f + off - 1.75f, Height - 6.5f, 3.5f, 3.5f);
+                                using (SolidBrush db = new SolidBrush(Color.FromArgb(200, 226, 232, 240))) g.FillEllipse(db, dot);
+                            }
                         }
                     }
 
@@ -1342,7 +1556,7 @@ namespace AuraWall
                 if (_topCfg == null || _topCfg.ShowClock)
                 {
                     float cw = Math.Max(92f, g.MeasureString(_time, fBold).Width + 22f);
-                    DrawPill(g, _time, fBold, Color.FromArgb(248, 250, 252), (Width - cw) * 0.5f, py, ph, "notificationCenter", false);
+                    DrawPill(g, _time, fBold, Color.FromArgb(248, 250, 252), (Width - cw) * 0.5f, py, ph, "popupCalendar", false);
                 }
 
                 float rx = Width - 12f;
@@ -1376,7 +1590,7 @@ namespace AuraWall
                     Color sysCol = (_cpu > 85 || _ram > 88) ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240);
                     float wSys = g.MeasureString(sysTxt, fReg).Width + 18f;
                     rx -= wSys;
-                    DrawPill(g, sysTxt, fReg, sysCol, rx, py, ph, null, false);
+                    DrawPill(g, sysTxt, fReg, sysCol, rx, py, ph, "popupSysmon", false);
                     rx -= 6f;
                 }
                 if ((_topCfg == null || _topCfg.ShowWeather) && !string.IsNullOrEmpty(_weather))
@@ -1542,6 +1756,7 @@ namespace AuraWall
         private readonly List<FenceForm> _fences = new List<FenceForm>();
         private ShellBarForm _dockForm;
         private ShellBarForm _topBarForm;
+        private TopBarPopupForm _popupForm;
         private Timer _shellTimer;
         private Rectangle _dockNormalBounds;
         private bool _dockAutoHidden;
@@ -1684,6 +1899,7 @@ namespace AuraWall
                             if (!string.IsNullOrEmpty(tgtBase) && (pn == tgtBase || (tgtBase == "wt" && pn == "windowsterminal")))
                             {
                                 di.IsRunning = true;
+                                di.WindowCount++;
                                 if (!string.IsNullOrEmpty(rw.ExePath) && File.Exists(rw.ExePath)) di.Target = rw.ExePath;
                                 if (di.Hwnd == IntPtr.Zero || rw.IsForeground)
                                 {
@@ -1784,6 +2000,7 @@ namespace AuraWall
                 _dockForm.OnShellMessage += HandleDockMessage;
                 _dockForm.OnDockItemClick += HandleDockItemClick;
                 _dockForm.OnDockItemRightClick += HandleDockItemRightClick;
+                _dockForm.OnDockFilesDropped += HandleDockFilesDropped;
                 _dockForm.SetDockRenderData(dc, items);
                 _dockForm.Show();
             }
@@ -1878,6 +2095,25 @@ namespace AuraWall
             cms.Show(screenPt);
         }
 
+        private void HandleDockFilesDropped(string[] files)
+        {
+            if (files == null || files.Length == 0) return;
+            DockConfig dc = _engine.State.Settings.DesktopShell.Dock;
+            foreach (string fn in files)
+            {
+                if (string.IsNullOrWhiteSpace(fn)) continue;
+                dc.Items.Add(new DockItemConfig
+                {
+                    Id = "d_" + Guid.NewGuid().ToString("N").Substring(0, 6),
+                    Title = Path.GetFileNameWithoutExtension(fn),
+                    Target = fn,
+                    IconGlyph = "◈"
+                });
+            }
+            ConfigStore.SaveDebounced(_engine.State);
+            SyncDock(dc);
+        }
+
         private void HandleDockMessage(string msg)
         {
             if (msg == "dockReveal")
@@ -1896,6 +2132,16 @@ namespace AuraWall
             else if (msg == "search") ShellNative.TriggerSearch();
             else if (msg == "quickSettings") ShellNative.TriggerQuickSettings();
             else if (msg == "notificationCenter") ShellNative.TriggerNotificationCenter();
+            else if (msg == "popupCalendar" && _topBarForm != null)
+            {
+                if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
+                _popupForm.ShowPopup("calendar", new Point(_topBarForm.Left + _topBarForm.Width / 2, _topBarForm.Bottom + 6));
+            }
+            else if (msg == "popupSysmon" && _topBarForm != null)
+            {
+                if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
+                _popupForm.ShowPopup("sysmon", new Point(Cursor.Position.X, _topBarForm.Bottom + 6));
+            }
             else if (msg == "switchLayout") ShellNative.TriggerSwitchLayout();
             else if (msg == "volMute" && _topBarForm != null) ShellNative.ToggleMuteVolume(_topBarForm.Handle);
             else if (msg == "volUp" && _topBarForm != null) ShellNative.AdjustVolume(_topBarForm.Handle, true);
@@ -2028,6 +2274,7 @@ namespace AuraWall
             _fences.Clear();
             if (_dockForm != null && !_dockForm.IsDisposed) { try { _dockForm.Close(); _dockForm.Dispose(); } catch { } }
             if (_topBarForm != null && !_topBarForm.IsDisposed) { try { _topBarForm.Close(); _topBarForm.Dispose(); } catch { } }
+            if (_popupForm != null && !_popupForm.IsDisposed) { try { _popupForm.Close(); _popupForm.Dispose(); } catch { } }
         }
     }
 }
