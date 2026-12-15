@@ -132,6 +132,9 @@ namespace AuraWall
             add("snapMax", "Maximize", "На весь экран", "На весь екран", "Maksymalizuj", "Maximieren", "Agrandir", "Maximizar", "Ingrandisci", "最大化", "최대화");
             add("snapCenter", "Center Window", "По центру", "По центру", "Wyśrodkuj", "Zentrieren", "Centrer", "Centrar", "Centra", "中央配置", "가운데 맞춤");
             add("snapTwo", "Side by Side (2 Apps)", "Два окна рядом", "Два вікна поруч", "Dwa okna obok siebie", "Zwei Fenster nebeneinander", "Côte à côte (2 apps)", "Lado a lado (2 apps)", "Affianca (2 app)", "2つを並べて表示", "2개 앱 나란히");
+            add("playing", "Playing", "Играет", "Відтворюється", "Odtwarzanie", "Wiedergabe", "Lecture", "Reproduciendo", "In riproduzione", "再生中", "재생 중");
+            add("paused", "Paused", "Пауза", "Пауза", "Wstrzymano", "Pausiert", "En pause", "En pausa", "In pausa", "一時停止", "일시정지");
+            add("auto", "Auto", "Авто", "Авто", "Auto", "Auto", "Auto", "Auto", "Auto", "自動", "자동");
             return m;
         }
 
@@ -3439,6 +3442,12 @@ namespace AuraWall
         private DateTime _calMonth = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
         private Panel _body;
         private Timer _volSyncTimer;
+        private Timer _popAnimTimer;
+        private bool _popClosing;
+        private static bool _cachedWifiOn = true;
+        private static bool _cachedBtOn = false;
+        private static bool _cachedHotspotOn = false;
+        private static bool _radioRefreshBusy = false;
         public Color AccentColor = Color.FromArgb(56, 189, 248);
         public List<AudioDeviceInfo> _cachedAudioOuts;
         public List<AudioDeviceInfo> _cachedAudioIns;
@@ -3584,6 +3593,83 @@ namespace AuraWall
             });
         }
 
+        public static void RefreshRadioStatesAsync()
+        {
+            if (_radioRefreshBusy) return;
+            _radioRefreshBusy = true;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    string ps = WinRtAwaitHelper +
+                                "[Windows.Devices.Radios.Radio,Windows.System.Devices,ContentType=WindowsRuntime] | Out-Null; " +
+                                "$rs = Await ([Windows.Devices.Radios.Radio]::GetRadiosAsync()) ([System.Collections.Generic.IReadOnlyList[Windows.Devices.Radios.Radio]]); " +
+                                "foreach ($r in $rs) { Write-Output ($r.Kind.ToString() + '=' + $r.State.ToString()) }; " +
+                                "[Windows.Networking.Connectivity.NetworkInformation,Windows.Networking.Connectivity,ContentType=WindowsRuntime] | Out-Null; " +
+                                "[Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager,Windows.Networking.NetworkOperators,ContentType=WindowsRuntime] | Out-Null; " +
+                                "$p = [Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile(); " +
+                                "if ($p) { $m = [Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager]::CreateFromConnectionProfile($p); Write-Output ('Hotspot=' + $m.TetheringOperationalState.ToString()) }";
+                    string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(ps));
+                    ProcessStartInfo psi = new ProcessStartInfo("powershell.exe", "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand " + encoded)
+                    {
+                        CreateNoWindow = true,
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true
+                    };
+                    using (Process p = Process.Start(psi))
+                    {
+                        if (p != null)
+                        {
+                            string outTxt = p.StandardOutput.ReadToEnd();
+                            p.WaitForExit(6000);
+                            if (!string.IsNullOrEmpty(outTxt))
+                            {
+                                foreach (string line in outTxt.Split(new char[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                                {
+                                    if (line.StartsWith("WiFi=", StringComparison.OrdinalIgnoreCase)) _cachedWifiOn = line.EndsWith("On", StringComparison.OrdinalIgnoreCase);
+                                    else if (line.StartsWith("Bluetooth=", StringComparison.OrdinalIgnoreCase)) _cachedBtOn = line.EndsWith("On", StringComparison.OrdinalIgnoreCase);
+                                    else if (line.StartsWith("Hotspot=", StringComparison.OrdinalIgnoreCase)) _cachedHotspotOn = line.EndsWith("On", StringComparison.OrdinalIgnoreCase);
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+                finally { _radioRefreshBusy = false; }
+            });
+        }
+
+        private void StopPopAnim()
+        {
+            if (_popAnimTimer != null) { try { _popAnimTimer.Stop(); _popAnimTimer.Dispose(); } catch { } _popAnimTimer = null; }
+        }
+
+        private void AnimateClosePopup()
+        {
+            if (!Visible || _popClosing) return;
+            StopPopAnim();
+            _popClosing = true;
+            double prog = 0.0;
+            int fromY = Top;
+            _popAnimTimer = new Timer { Interval = 8 };
+            _popAnimTimer.Tick += delegate
+            {
+                if (IsDisposed) { StopPopAnim(); return; }
+                prog = Math.Min(1.0, prog + 0.16); // exit-faster-than-enter (~100ms)
+                double easeIn = prog * prog;
+                Opacity = Math.Max(0.0, 0.97 * (1.0 - easeIn));
+                Top = fromY - (int)Math.Round(10.0 * easeIn);
+                if (prog >= 1.0)
+                {
+                    StopPopAnim();
+                    _popClosing = false;
+                    Hide();
+                    ClearBody();
+                }
+            };
+            _popAnimTimer.Start();
+        }
+
         public TopBarPopupForm()
         {
             FormBorderStyle = FormBorderStyle.None;
@@ -3593,7 +3679,7 @@ namespace AuraWall
             BackColor = Color.FromArgb(19, 21, 28);
             ForeColor = Color.FromArgb(241, 245, 249);
             Size = new Size(276, 268);
-            Deactivate += delegate { Hide(); ClearBody(); };
+            Deactivate += delegate { AnimateClosePopup(); };
             _body = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(19, 21, 28), Padding = new Padding(14) };
             _body.Paint += delegate(object s, PaintEventArgs pe)
             {
@@ -3621,6 +3707,8 @@ namespace AuraWall
 
         public void ShowPopup(string mode, Point screenPt, List<RunningWindowInfo> wins = null, string track = "", string weather = "", int cpu = 0, int ram = 0, Action onPrev = null, Action onPlayPause = null, Action onNext = null, Action onOpenApp = null, Action<string> onDockPos = null, List<DeviceBatteryInfo> devices = null, int activeWs = 0, int totalWs = 4, Action<int> onWsSelect = null, Action onWsPrev = null, Action onWsNext = null, Action onWsNew = null, Action onWsClose = null, List<ShellNative.KeyboardLayoutInfo> layouts = null, Action<IntPtr> onKbdSelect = null)
         {
+            StopPopAnim();
+            _popClosing = false;
             _mode = mode;
             if (mode == "calendar")
             {
@@ -3679,17 +3767,23 @@ namespace AuraWall
             Show();
             Activate();
             double prog = 0.0;
-            Timer ft = new Timer { Interval = 8 };
-            ft.Tick += delegate
+            _popAnimTimer = new Timer { Interval = 8 };
+            _popAnimTimer.Tick += delegate
             {
-                if (IsDisposed || !Visible) { ft.Stop(); ft.Dispose(); return; }
-                prog = Math.Min(1.0, prog + 0.18);
+                if (IsDisposed || !Visible) { StopPopAnim(); return; }
+                prog = Math.Min(1.0, prog + 0.14);
                 double ease = 1.0 - Math.Pow(1.0 - prog, 3.0);
-                Opacity = 0.12 + 0.85 * ease;
+                Opacity = 0.10 + 0.87 * ease;
                 Top = startY + (int)Math.Round((targetY - startY) * ease);
-                if (prog >= 1.0) { Opacity = 0.97; Top = targetY; ft.Stop(); ft.Dispose(); }
+                if (prog >= 1.0) { Opacity = 0.97; Top = targetY; StopPopAnim(); }
             };
-            ft.Start();
+            _popAnimTimer.Start();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) { StopPopAnim(); StopVolSync(); }
+            base.Dispose(disposing);
         }
 
         private void BuildCalendar()
@@ -3931,7 +4025,7 @@ namespace AuraWall
             RoundedCardPanel npCard = new RoundedCardPanel { Dock = DockStyle.Fill, Radius = 14, CardColor = Color.FromArgb(26, 30, 42), BorderColor = Color.FromArgb(38, 255, 255, 255), Padding = new Padding(0), Cursor = Cursors.Hand };
             int npHovBtn = -1; // 0=prev, 1=play, 2=next
             string dispTrack = string.IsNullOrEmpty(track) ? ShellL10n.T("idle") : track;
-            string dispSrc = string.IsNullOrEmpty(SelectedMediaSource) ? "Auto" : SelectedMediaSource;
+            string dispSrc = string.IsNullOrEmpty(SelectedMediaSource) ? ShellL10n.T("auto") : SelectedMediaSource;
             Func<int, RectangleF> getMediaBtnRect = delegate(int idx)
             {
                 float cy = npCard.Height - 24f;
@@ -3970,8 +4064,8 @@ namespace AuraWall
                 {
                     using (SolidBrush tb = new SolidBrush(Color.White))
                         g.DrawString(dispTrack, ft, tb, new RectangleF(56f, 9f, npCard.Width - 68f, 20f), sf);
-                    using (SolidBrush sb = new SolidBrush(Color.FromArgb(156, 170, 192)))
-                        g.DrawString(dispSrc + (IsMediaPlaying ? "  ·  Playing" : "  ·  Paused"), fs, sb, new RectangleF(56f, 28f, npCard.Width - 68f, 16f), sf);
+                    using (SolidBrush sb = new SolidBrush(Color.FromArgb(168, 182, 204)))
+                        g.DrawString(dispSrc + "  ·  " + (IsMediaPlaying ? ShellL10n.T("playing") : ShellL10n.T("paused")), fs, sb, new RectangleF(56f, 28f, npCard.Width - 68f, 16f), sf);
                 }
                 // Thin progress accent line
                 float py = npCard.Height - 46f;
@@ -4128,7 +4222,7 @@ namespace AuraWall
             {
                 int pClamped = Math.Max(0, Math.Min(100, pct));
                 Color barCol = pClamped < 20 ? Color.FromArgb(248, 113, 113) : (pClamped < 45 ? Color.FromArgb(251, 191, 36) : ac);
-                RoundedCardPanel card = new RoundedCardPanel { Width = 282, Height = 48, Radius = 12, CardColor = Color.FromArgb(20, 28, 46), Margin = new Padding(0, 0, 0, 6), Padding = new Padding(10, 6, 10, 6) };
+                RoundedCardPanel card = new RoundedCardPanel { Width = 282, Height = 48, Radius = 12, CardColor = Color.FromArgb(26, 30, 42), Margin = new Padding(0, 0, 0, 6), Padding = new Padding(10, 6, 10, 6) };
                 card.Paint += delegate(object s, PaintEventArgs pe)
                 {
                     Graphics g = pe.Graphics;
@@ -4179,7 +4273,7 @@ namespace AuraWall
             }
             else
             {
-                Label empty = new Label { Text = ShellL10n.T("noWirelessBat"), Width = 280, Height = 36, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 8.2f), ForeColor = Color.FromArgb(148, 163, 184) };
+                Label empty = new Label { Text = ShellL10n.T("noWirelessBat"), Width = 280, Height = 36, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 8.2f), ForeColor = Color.FromArgb(168, 182, 204) };
                 stack.Controls.Add(empty);
             }
 
@@ -4280,7 +4374,8 @@ namespace AuraWall
                 if (v is int && (int)v == 1) isDarkWin = false;
             }
             catch { }
-            bool wifiUp = ShellNative.GetNetworkStatusShort().IndexOf("Wi-Fi", StringComparison.OrdinalIgnoreCase) >= 0;
+            RefreshRadioStatesAsync();
+            bool wifiUp = _cachedWifiOn || ShellNative.GetNetworkStatusShort().IndexOf("Wi-Fi", StringComparison.OrdinalIgnoreCase) >= 0;
             bool nightOn = IsNightLightActive();
 
             // 2x3 Quick Toggle Tiles — Left-click = direct OS toggle (Optimistic UI), Right-click = Windows Settings
@@ -4300,10 +4395,11 @@ namespace AuraWall
                 return t;
             };
 
-            grid.Controls.Add(makeTile("Bluetooth", "bt", devices != null && devices.Count > 0, delegate(QuickToggleTile t)
+            grid.Controls.Add(makeTile("Bluetooth", "bt", _cachedBtOn || (devices != null && devices.Count > 0), delegate(QuickToggleTile t)
             {
                 bool next = !t.IsActive;
                 t.IsActive = next;
+                _cachedBtOn = next;
                 ToggleRadioAsync("Bluetooth", next);
             }, "ms-settings:bluetooth"), 0, 0);
 
@@ -4311,13 +4407,15 @@ namespace AuraWall
             {
                 bool next = !t.IsActive;
                 t.IsActive = next;
+                _cachedWifiOn = next;
                 ToggleRadioAsync("WiFi", next);
             }, "ms-settings:network-wifi"), 1, 0);
 
-            grid.Controls.Add(makeTile(ShellL10n.T("hotspot"), "hotspot", false, delegate(QuickToggleTile t)
+            grid.Controls.Add(makeTile(ShellL10n.T("hotspot"), "hotspot", _cachedHotspotOn, delegate(QuickToggleTile t)
             {
                 bool next = !t.IsActive;
                 t.IsActive = next;
+                _cachedHotspotOn = next;
                 ToggleHotspotAsync(next);
             }, "ms-settings:network-mobilehotspot"), 0, 1);
 
@@ -5778,9 +5876,52 @@ namespace AuraWall
             }
         }
 
+        private Timer _popAnimTimer;
+        private bool _popClosing;
+
+        private void StopPopAnim()
+        {
+            if (_popAnimTimer != null) { try { _popAnimTimer.Stop(); _popAnimTimer.Dispose(); } catch { } _popAnimTimer = null; }
+        }
+
+        private void AnimateClose()
+        {
+            if (!Visible || _popClosing) return;
+            StopPopAnim();
+            _popClosing = true;
+            double prog = 0.0;
+            int fromY = Top;
+            _popAnimTimer = new Timer { Interval = 8 };
+            _popAnimTimer.Tick += delegate
+            {
+                if (IsDisposed) { StopPopAnim(); return; }
+                prog = Math.Min(1.0, prog + 0.16);
+                double easeIn = prog * prog;
+                Opacity = Math.Max(0.0, 0.97 * (1.0 - easeIn));
+                Top = fromY - (int)Math.Round(10.0 * easeIn);
+                if (prog >= 1.0) { StopPopAnim(); _popClosing = false; Hide(); }
+            };
+            _popAnimTimer.Start();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                StopPopAnim();
+                _fHdr.Dispose();
+                _fTitle.Dispose();
+                _fSub.Dispose();
+                _sfLeft.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
         public void Toggle(Color accent)
         {
-            if (Visible) { Hide(); return; }
+            if (Visible && !_popClosing) { AnimateClose(); return; }
+            StopPopAnim();
+            _popClosing = false;
             AccentColor = accent;
             _input.Text = "";
             RebuildRows();
@@ -5794,17 +5935,17 @@ namespace AuraWall
             Activate();
             _input.Focus();
             double prog = 0.0;
-            Timer ft = new Timer { Interval = 8 };
-            ft.Tick += delegate
+            _popAnimTimer = new Timer { Interval = 8 };
+            _popAnimTimer.Tick += delegate
             {
-                if (IsDisposed || !Visible) { ft.Stop(); ft.Dispose(); return; }
-                prog = Math.Min(1.0, prog + 0.18);
+                if (IsDisposed || !Visible) { StopPopAnim(); return; }
+                prog = Math.Min(1.0, prog + 0.14);
                 double ease = 1.0 - Math.Pow(1.0 - prog, 3.0);
-                Opacity = 0.12 + 0.85 * ease;
+                Opacity = 0.10 + 0.87 * ease;
                 Top = startY + (int)Math.Round((targetY - startY) * ease);
-                if (prog >= 1.0) { Opacity = 0.97; Top = targetY; ft.Stop(); ft.Dispose(); }
+                if (prog >= 1.0) { Opacity = 0.97; Top = targetY; StopPopAnim(); }
             };
-            ft.Start();
+            _popAnimTimer.Start();
         }
     }
 
@@ -8000,6 +8141,7 @@ namespace AuraWall
         public void Initialize()
         {
             AppDomain.CurrentDomain.ProcessExit += delegate { RestoreWorkArea(); };
+            TopBarPopupForm.RefreshRadioStatesAsync();
             _engine.MediaStateChanged += delegate
             {
                 try
