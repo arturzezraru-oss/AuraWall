@@ -5680,6 +5680,8 @@ namespace AuraWall
         private DockPreviewForm _previewForm;
         private int _lastTipIdx = -1;
         private bool _autoHidden;
+        private float _hideAnim;
+        private Rectangle _hideNormalBounds;
         private Bitmap _layerBmp;
         private readonly Font _fontBold = new Font("Segoe UI", 8.5f, FontStyle.Bold);
         private readonly Font _fontReg = new Font("Segoe UI", 8.5f, FontStyle.Regular);
@@ -5801,7 +5803,8 @@ namespace AuraWall
                     ShellNative.SIZE sz = new ShellNative.SIZE { cx = Width, cy = Height };
                     ShellNative.POINT ptSrc = new ShellNative.POINT { x = 0, y = 0 };
                     ShellNative.POINT topPos = new ShellNative.POINT { x = Left, y = Top };
-                    ShellNative.BLENDFUNCTION blend = new ShellNative.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = 255, AlphaFormat = 1 };
+                    byte alpha = (!_isTopBar && _hideAnim > 0.005f) ? (byte)Math.Max(12, Math.Min(255, (int)(255f * (1f - _hideAnim * 0.92f)))) : (byte)255;
+                    ShellNative.BLENDFUNCTION blend = new ShellNative.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = alpha, AlphaFormat = 1 };
                     ShellNative.UpdateLayeredWindow(this.Handle, screenDc, ref topPos, ref sz, memDc, ref ptSrc, 0, ref blend, 2);
                 }
                 finally
@@ -5860,19 +5863,36 @@ namespace AuraWall
 
         public void SetAutoHidden(bool hidden, Rectangle normalBounds)
         {
-            _autoHidden = hidden;
-            if (_dockCfg == null) return;
-            if (!hidden)
+            _hideNormalBounds = normalBounds;
+            if (_autoHidden == hidden && _dockCfg != null)
             {
-                if (this.Bounds != normalBounds) this.Bounds = normalBounds;
+                if (!hidden && _hideAnim <= 0.01f && this.Bounds != normalBounds) this.Bounds = normalBounds;
                 return;
             }
-            Screen scr = Screen.PrimaryScreen;
-            if (_dockCfg.Position == "top") this.Bounds = new Rectangle(normalBounds.X, scr.Bounds.Top, normalBounds.Width, 5);
-            else if (_dockCfg.Position == "left") this.Bounds = new Rectangle(scr.Bounds.Left, normalBounds.Y, 5, normalBounds.Height);
-            else if (_dockCfg.Position == "right") this.Bounds = new Rectangle(scr.Bounds.Right - 5, normalBounds.Y, 5, normalBounds.Height);
-            else this.Bounds = new Rectangle(normalBounds.X, scr.Bounds.Bottom - 5, normalBounds.Width, 5);
-            if (_tipForm != null && _tipForm.Visible) _tipForm.Hide();
+            _autoHidden = hidden;
+            if (_dockCfg == null) return;
+            if (hidden) HideAllHoverPopups();
+            else
+            {
+                // Restore full window size off-screen at current _hideAnim before sliding smoothly in
+                if (this.Size != normalBounds.Size) this.Size = normalBounds.Size;
+                ApplyHideSlidePosition();
+            }
+            if (!_animTimer.Enabled) { _lastAnimTicks = _animSw.ElapsedTicks; _animTimer.Start(); }
+        }
+
+        private void ApplyHideSlidePosition()
+        {
+            if (_dockCfg == null || _hideNormalBounds.Width <= 0) return;
+            int slideDist = Math.Max(68, _dockCfg.IconSize + 36);
+            int off = (int)Math.Round(slideDist * _hideAnim);
+            int x = _hideNormalBounds.X;
+            int y = _hideNormalBounds.Y;
+            if (_dockCfg.Position == "top") y -= off;
+            else if (_dockCfg.Position == "left") x -= off;
+            else if (_dockCfg.Position == "right") x += off;
+            else y += off;
+            if (this.Left != x || this.Top != y) this.Location = new Point(x, y);
         }
 
         public void SetTopBarConfig(TopBarConfig tb, string island = "all")
@@ -6249,6 +6269,31 @@ namespace AuraWall
                 more = true;
             }
             else _bounceIdx = -1;
+
+            float tgtHide = _autoHidden ? 1f : 0f;
+            if (Math.Abs(tgtHide - _hideAnim) > 0.004f)
+            {
+                float hSmooth = 1f - (float)Math.Exp(-dt * 15.0);
+                _hideAnim += (tgtHide - _hideAnim) * hSmooth;
+                if (Math.Abs(tgtHide - _hideAnim) <= 0.006f) _hideAnim = tgtHide;
+                if (_hideNormalBounds.Width > 0)
+                {
+                    if (_autoHidden && _hideAnim >= 0.995f)
+                    {
+                        Screen scr = Screen.PrimaryScreen;
+                        if (_dockCfg.Position == "top") this.Bounds = new Rectangle(_hideNormalBounds.X, scr.Bounds.Top, _hideNormalBounds.Width, 5);
+                        else if (_dockCfg.Position == "left") this.Bounds = new Rectangle(scr.Bounds.Left, _hideNormalBounds.Y, 5, _hideNormalBounds.Height);
+                        else if (_dockCfg.Position == "right") this.Bounds = new Rectangle(scr.Bounds.Right - 5, _hideNormalBounds.Y, 5, _hideNormalBounds.Height);
+                        else this.Bounds = new Rectangle(_hideNormalBounds.X, scr.Bounds.Bottom - 5, _hideNormalBounds.Width, 5);
+                    }
+                    else
+                    {
+                        if (this.Size != _hideNormalBounds.Size) this.Size = _hideNormalBounds.Size;
+                        ApplyHideSlidePosition();
+                    }
+                }
+                more = true;
+            }
             RedrawLayered();
             if (!more && !_ptrCoord.HasValue) _animTimer.Stop();
         }
