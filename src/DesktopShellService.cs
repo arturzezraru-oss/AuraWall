@@ -2744,6 +2744,7 @@ namespace AuraWall
         private double _openProg;
         private int _startY;
         private int _targetY;
+        private int _shownTick;
         private Action _onClosed;
         private readonly Font _font = new Font("Segoe UI", 9.0f, FontStyle.Regular);
         private readonly Font _fontBold = new Font("Segoe UI", 9.0f, FontStyle.Bold);
@@ -2758,7 +2759,11 @@ namespace AuraWall
             BackColor = Color.FromArgb(22, 24, 32);
             DoubleBuffered = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            Deactivate += delegate { CloseMenu(); };
+            Deactivate += delegate
+            {
+                if (Math.Abs(Environment.TickCount - _shownTick) < 260) return;
+                CloseMenu();
+            };
             _anim = new Timer { Interval = 8 };
             _anim.Tick += delegate
             {
@@ -2839,11 +2844,14 @@ namespace AuraWall
             int px = Math.Max(scr.Bounds.Left + 8, Math.Min(scr.Bounds.Right - w - 8, screenPt.X));
             bool openUp = (screenPt.Y + h > scr.Bounds.Bottom - 8);
             _targetY = openUp ? Math.Max(scr.Bounds.Top + 8, screenPt.Y - h - 6) : Math.Min(scr.Bounds.Bottom - h - 8, screenPt.Y + 4);
-            _startY = openUp ? (_targetY + 10) : (_targetY - 10);
+            _startY = openUp ? (_targetY + 8) : (_targetY - 8);
             Location = new Point(px, _startY);
+            _shownTick = Environment.TickCount;
             _openProg = 0.0;
-            Opacity = 0.05;
+            Opacity = 0.96;
             Show();
+            ShellNative.SetWindowPos(this.Handle, new IntPtr(-1), px, _startY, w, h, 0x0040);
+            ShellNative.SetForegroundWindow(this.Handle);
             Activate();
             _anim.Start();
         }
@@ -5055,12 +5063,14 @@ namespace AuraWall
             if (Capture) Capture = false;
             if (!_isTopBar && e.Button == MouseButtons.Right && OnDockItemRightClick != null)
             {
+                if (_tipForm != null && _tipForm.Visible) _tipForm.Hide();
+                if (_previewForm != null) _previewForm.HidePreview();
                 DockRenderItem hitItem = null;
                 for (int i = 0; i < _hitRects.Count && i < _hitDockRefs.Count; i++)
                 {
                     if (_hitRects[i].Contains(e.Location) && _hitDockRefs[i] != null) { hitItem = _hitDockRefs[i]; break; }
                 }
-                OnDockItemRightClick(hitItem, PointToScreen(e.Location));
+                OnDockItemRightClick(hitItem, Cursor.Position);
                 return;
             }
             if (!_isTopBar && _isDraggingDock)
