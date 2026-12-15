@@ -103,6 +103,10 @@ namespace AuraWall
             add("appVolume", "Output & Apps", "Устройства и микшер", "Пристрої та мікшер", "Urządzenia i aplikacje", "Geräte & Apps", "Sortie et apps", "Dispositivos y apps", "Dispositivi e app", "出力とアプリ", "출력 및 앱");
             add("sortAZ", "A→Z", "А→Я", "А→Я", "A→Z", "A→Z", "A→Z", "A→Z", "A→Z", "A→Z", "A→Z");
             add("sortZA", "Z→A", "Я→А", "Я→А", "Z→A", "Z→A", "Z→A", "Z→A", "Z→A", "Z→A", "Z→A");
+            add("taskManager", "Task Manager", "Диспетчер задач", "Диспетчер завдань", "Menedżer zadań", "Task-Manager", "Gestionnaire des tâches", "Administrador de tareas", "Gestione attività", "タスク マネージャー", "작업 관리자");
+            add("showDesktop", "Show Desktop", "Показать рабочий стол", "Показати робочий стіл", "Pokaż pulpit", "Desktop anzeigen", "Afficher le bureau", "Mostrar escritorio", "Mostra desktop", "デスクトップを表示", "바탕 화면 보기");
+            add("runAsAdmin", "Run as Administrator", "Запуск от администратора", "Запуск від адміністратора", "Uruchom jako administrator", "Als Administrator ausführen", "Exécuter en tant qu'admin", "Ejecutar como admin", "Esegui come admin", "管理者として実行", "관리자 권한으로 실행");
+            add("dockSettings", "Dock Settings", "Настройки дока", "Налаштування дока", "Ustawienia doku", "Dock-Einstellungen", "Paramètres du dock", "Ajustes del dock", "Impostazioni dock", "ドック設定", "독 설정");
             return m;
         }
 
@@ -786,6 +790,18 @@ namespace AuraWall
                 keybd_event(0x5B, 0, 0, UIntPtr.Zero); // VK_LWIN down
                 keybd_event(0x53, 0, 0, UIntPtr.Zero); // 'S' down
                 keybd_event(0x53, 0, 2, UIntPtr.Zero); // 'S' up
+                keybd_event(0x5B, 0, 2, UIntPtr.Zero); // VK_LWIN up
+            }
+            catch { }
+        }
+
+        public static void TriggerShowDesktop()
+        {
+            try
+            {
+                keybd_event(0x5B, 0, 0, UIntPtr.Zero); // VK_LWIN down
+                keybd_event(0x44, 0, 0, UIntPtr.Zero); // 'D' down
+                keybd_event(0x44, 0, 2, UIntPtr.Zero); // 'D' up
                 keybd_event(0x5B, 0, 2, UIntPtr.Zero); // VK_LWIN up
             }
             catch { }
@@ -2196,6 +2212,237 @@ namespace AuraWall
         }
     }
 
+    internal class GlassMenuItem
+    {
+        public string Text;
+        public Action Click;
+        public bool IsSeparator;
+        public bool IsDanger;
+    }
+
+    internal class GlassContextMenuForm : Form
+    {
+        private readonly List<GlassMenuItem> _items = new List<GlassMenuItem>();
+        private readonly List<RectangleF> _rects = new List<RectangleF>();
+        private float[] _hovAnim = new float[0];
+        private int _hovIdx = -1;
+        private Color _accent = Color.FromArgb(56, 189, 248);
+        private Timer _anim;
+        private double _openProg;
+        private int _startY;
+        private int _targetY;
+        private Action _onClosed;
+        private readonly Font _font = new Font("Segoe UI", 9.0f, FontStyle.Regular);
+        private readonly Font _fontBold = new Font("Segoe UI", 9.0f, FontStyle.Bold);
+        private readonly StringFormat _sf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+
+        public GlassContextMenuForm()
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            StartPosition = FormStartPosition.Manual;
+            BackColor = Color.FromArgb(22, 24, 32);
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            Deactivate += delegate { CloseMenu(); };
+            _anim = new Timer { Interval = 10 };
+            _anim.Tick += delegate
+            {
+                bool more = false;
+                if (_openProg < 1.0)
+                {
+                    _openProg = Math.Min(1.0, _openProg + 0.11);
+                    double ease = 1.0 - Math.Pow(1.0 - _openProg, 3.0);
+                    Opacity = 0.05 + 0.92 * ease;
+                    Top = _startY + (int)Math.Round((_targetY - _startY) * ease);
+                    more = true;
+                }
+                for (int i = 0; i < _hovAnim.Length; i++)
+                {
+                    float tgt = (i == _hovIdx) ? 1f : 0f;
+                    if (Math.Abs(tgt - _hovAnim[i]) > 0.01f) { _hovAnim[i] += (tgt - _hovAnim[i]) * 0.25f; more = true; }
+                    else _hovAnim[i] = tgt;
+                }
+                Invalidate();
+                if (!more) _anim.Stop();
+            };
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ExStyle |= 0x00000080; // WS_EX_TOOLWINDOW
+                return cp;
+            }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            ShellNative.ApplyWin11Glass(this.Handle, true);
+        }
+
+        public void ShowAt(Point screenPt, Color accent, List<GlassMenuItem> items, Action onClosed = null)
+        {
+            _accent = accent;
+            _onClosed = onClosed;
+            _items.Clear();
+            _rects.Clear();
+            if (items != null) _items.AddRange(items);
+            _hovAnim = new float[_items.Count];
+            _hovIdx = -1;
+
+            int w = 216;
+            using (Graphics g = CreateGraphics())
+            {
+                foreach (GlassMenuItem it in _items)
+                {
+                    if (it.IsSeparator) continue;
+                    int tw = (int)Math.Ceiling(g.MeasureString(it.Text ?? "", _fontBold).Width) + 38;
+                    if (tw > w) w = Math.Min(290, tw);
+                }
+            }
+            float y = 8f;
+            for (int i = 0; i < _items.Count; i++)
+            {
+                if (_items[i].IsSeparator)
+                {
+                    _rects.Add(new RectangleF(12f, y + 4f, w - 24f, 1f));
+                    y += 9f;
+                }
+                else
+                {
+                    _rects.Add(new RectangleF(6f, y, w - 12f, 32f));
+                    y += 34f;
+                }
+            }
+            int h = (int)Math.Ceiling(y + 6f);
+            Size = new Size(w, h);
+
+            Screen scr = Screen.FromPoint(screenPt);
+            int px = Math.Max(scr.Bounds.Left + 8, Math.Min(scr.Bounds.Right - w - 8, screenPt.X));
+            bool openUp = (screenPt.Y + h > scr.Bounds.Bottom - 8);
+            _targetY = openUp ? Math.Max(scr.Bounds.Top + 8, screenPt.Y - h - 6) : Math.Min(scr.Bounds.Bottom - h - 8, screenPt.Y + 4);
+            _startY = openUp ? (_targetY + 10) : (_targetY - 10);
+            Location = new Point(px, _startY);
+            _openProg = 0.0;
+            Opacity = 0.05;
+            Show();
+            Activate();
+            _anim.Start();
+        }
+
+        private void CloseMenu()
+        {
+            if (Visible) Hide();
+            Action cb = _onClosed;
+            _onClosed = null;
+            if (cb != null) cb();
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            int hit = -1;
+            for (int i = 0; i < _rects.Count; i++)
+            {
+                if (!_items[i].IsSeparator && _rects[i].Contains(e.Location)) { hit = i; break; }
+            }
+            if (hit != _hovIdx)
+            {
+                _hovIdx = hit;
+                Cursor = hit >= 0 ? Cursors.Hand : Cursors.Default;
+                if (!_anim.Enabled) _anim.Start();
+            }
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            _hovIdx = -1;
+            if (!_anim.Enabled) _anim.Start();
+        }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            base.OnMouseClick(e);
+            if (e.Button != MouseButtons.Left) return;
+            for (int i = 0; i < _rects.Count; i++)
+            {
+                if (!_items[i].IsSeparator && _rects[i].Contains(e.Location))
+                {
+                    Action act = _items[i].Click;
+                    CloseMenu();
+                    if (act != null) act();
+                    return;
+                }
+            }
+        }
+
+        private static GraphicsPath RRect(RectangleF r, float rad)
+        {
+            GraphicsPath p = new GraphicsPath();
+            float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            using (Pen bd = new Pen(Color.FromArgb(40, 255, 255, 255), 1f))
+                g.DrawRectangle(bd, 0, 0, Width - 1, Height - 1);
+
+            Color red = Color.FromArgb(248, 113, 113);
+            for (int i = 0; i < _items.Count; i++)
+            {
+                GlassMenuItem it = _items[i];
+                RectangleF r = _rects[i];
+                if (it.IsSeparator)
+                {
+                    using (SolidBrush sb = new SolidBrush(Color.FromArgb(30, 255, 255, 255)))
+                        g.FillRectangle(sb, r);
+                    continue;
+                }
+                float ha = i < _hovAnim.Length ? _hovAnim[i] : 0f;
+                Color hc = it.IsDanger ? red : _accent;
+                if (ha > 0.01f)
+                {
+                    using (GraphicsPath rp = RRect(r, 9f))
+                    using (SolidBrush hb = new SolidBrush(Color.FromArgb((int)(46 * ha), hc.R, hc.G, hc.B)))
+                    using (Pen hp = new Pen(Color.FromArgb((int)(110 * ha), hc.R, hc.G, hc.B), 1f))
+                    {
+                        g.FillPath(hb, rp);
+                        g.DrawPath(hp, rp);
+                    }
+                }
+                Color fg = it.IsDanger ? Color.FromArgb(252, 165, 165) : (ha > 0.25f ? Color.White : Color.FromArgb(226, 232, 240));
+                using (SolidBrush tb = new SolidBrush(fg))
+                    g.DrawString(it.Text, ha > 0.25f ? _fontBold : _font, tb, new RectangleF(r.X + 12f, r.Y, r.Width - 20f, r.Height), _sf);
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                if (_anim != null) { _anim.Stop(); _anim.Dispose(); }
+                if (_font != null) _font.Dispose();
+                if (_fontBold != null) _fontBold.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+    }
+
     internal class TopBarPopupForm : Form
     {
         private string _mode = "calendar";
@@ -3353,48 +3600,57 @@ namespace AuraWall
             try { Process.Start(new ProcessStartInfo { FileName = entry.Target, UseShellExecute = true }); } catch { }
         }
 
+        private GlassContextMenuForm _ctxMenu;
+
         private void HandleEntryRightClick(StartAppGrid.AppEntry entry, Point screenPt)
         {
             if (entry == null) return;
             _suppressDeactivate = true;
-            ContextMenuStrip cms = new ContextMenuStrip { BackColor = Color.FromArgb(24, 27, 36), ForeColor = Color.FromArgb(241, 245, 249), ShowImageMargin = false };
-            cms.Closed += delegate { _suppressDeactivate = false; };
+            List<GlassMenuItem> items = new List<GlassMenuItem>();
             if (entry.IsFolder)
             {
                 string fid = entry.FolderId;
-                cms.Items.Add(ShellL10n.T("renameFolder"), null, delegate { _openFolderId = fid; RenameCurrentFolder(); });
-                cms.Items.Add(ShellL10n.T("deleteFolder"), null, delegate { _openFolderId = fid; DeleteCurrentFolder(); });
+                items.Add(new GlassMenuItem { Text = ShellL10n.T("renameFolder"), Click = delegate { _openFolderId = fid; RenameCurrentFolder(); } });
+                items.Add(new GlassMenuItem { Text = ShellL10n.T("deleteFolder"), IsDanger = true, Click = delegate { _openFolderId = fid; DeleteCurrentFolder(); } });
             }
             else
             {
                 string target = entry.Target;
                 string name = entry.Name;
-                ToolStripMenuItem addSub = new ToolStripMenuItem(ShellL10n.T("addToFolder")) { BackColor = Color.FromArgb(24, 27, 36), ForeColor = Color.FromArgb(241, 245, 249) };
                 foreach (StartAppFolder fl in Folders())
                 {
                     StartAppFolder fRef = fl;
-                    addSub.DropDownItems.Add(fRef.Name, null, delegate
+                    items.Add(new GlassMenuItem
                     {
-                        if (!fRef.AppPaths.Contains(target)) fRef.AppPaths.Add(target);
-                        if (_saveFolders != null) _saveFolders();
-                        RenderView();
+                        Text = ShellL10n.T("addToFolder") + " → " + fRef.Name,
+                        Click = delegate
+                        {
+                            if (!fRef.AppPaths.Contains(target)) fRef.AppPaths.Add(target);
+                            if (_saveFolders != null) _saveFolders();
+                            RenderView();
+                        }
                     });
                 }
-                addSub.DropDownItems.Add(ShellL10n.T("newFolder"), null, delegate { CreateFolderInteractive(target); });
-                cms.Items.Add(addSub);
-
+                items.Add(new GlassMenuItem { Text = ShellL10n.T("newFolder"), Click = delegate { CreateFolderInteractive(target); } });
                 if (_openFolderId != null)
                 {
-                    cms.Items.Add(ShellL10n.T("removeFromFolder"), null, delegate
+                    items.Add(new GlassMenuItem
                     {
-                        StartAppFolder fl = Folders().FirstOrDefault(x => x.Id == _openFolderId);
-                        if (fl != null) { fl.AppPaths.Remove(target); if (_saveFolders != null) _saveFolders(); RenderView(); }
+                        Text = ShellL10n.T("removeFromFolder"),
+                        IsDanger = true,
+                        Click = delegate
+                        {
+                            StartAppFolder fl = Folders().FirstOrDefault(x => x.Id == _openFolderId);
+                            if (fl != null) { fl.AppPaths.Remove(target); if (_saveFolders != null) _saveFolders(); RenderView(); }
+                        }
                     });
                 }
-                cms.Items.Add(ShellL10n.T("pinDock"), null, delegate { if (_pinToDock != null) _pinToDock(name, target); });
-                cms.Items.Add(ShellL10n.T("openLocation"), null, delegate { Hide(); try { Process.Start("explorer.exe", "/select,\"" + target + "\""); } catch { } });
+                items.Add(new GlassMenuItem { IsSeparator = true });
+                items.Add(new GlassMenuItem { Text = ShellL10n.T("pinDock"), Click = delegate { if (_pinToDock != null) _pinToDock(name, target); } });
+                items.Add(new GlassMenuItem { Text = ShellL10n.T("openLocation"), Click = delegate { Hide(); try { Process.Start("explorer.exe", "/select,\"" + target + "\""); } catch { } } });
             }
-            cms.Show(screenPt);
+            if (_ctxMenu == null || _ctxMenu.IsDisposed) _ctxMenu = new GlassContextMenuForm();
+            _ctxMenu.ShowAt(screenPt, AccentColor, items, delegate { _suppressDeactivate = false; });
         }
 
         private void IndexApps()
@@ -3574,6 +3830,12 @@ namespace AuraWall
         private int _bounceIdx = -1;
         private float _bouncePhase;
         private float? _ptrCoord;
+        private int _dragDownIdx = -1;
+        private Point _dragStartPt;
+        private bool _isDraggingDock;
+        private bool _suppressNextClick;
+        private Point _dragCurPt;
+        private int _dragDropIdx = -1;
         private Timer _animTimer;
         private Stopwatch _animSw = Stopwatch.StartNew();
         private long _lastAnimTicks;
@@ -3591,6 +3853,7 @@ namespace AuraWall
         public event Action<string> OnShellMessage;
         public event Action<DockRenderItem> OnDockItemClick;
         public event Action<DockRenderItem, Point> OnDockItemRightClick;
+        public event Action<DockRenderItem, DockRenderItem> OnDockItemReordered;
         public event Action<string[]> OnDockFilesDropped;
 
         public ShellBarForm(bool isTopBar)
@@ -3828,10 +4091,84 @@ namespace AuraWall
             RedrawLayered();
         }
 
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (!_isTopBar && e.Button == MouseButtons.Left)
+            {
+                _dragDownIdx = -1;
+                _isDraggingDock = false;
+                _suppressNextClick = false;
+                for (int i = 0; i < _hitRects.Count; i++)
+                {
+                    if (_hitRects[i].Contains(e.Location) && i < _hitDockRefs.Count && _hitDockRefs[i] != null && _hitDockRefs[i].IsPinned && !_hitDockRefs[i].IsSeparator && _hitDockRefs[i].Target != "aura:start")
+                    {
+                        _dragDownIdx = i;
+                        _dragStartPt = e.Location;
+                        _dragCurPt = e.Location;
+                        break;
+                    }
+                }
+            }
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (!_isTopBar && _isDraggingDock)
+            {
+                int src = _dragDownIdx;
+                int dst = _dragDropIdx;
+                _isDraggingDock = false;
+                _dragDownIdx = -1;
+                _dragDropIdx = -1;
+                _suppressNextClick = true;
+                Cursor = Cursors.Default;
+                if (src >= 0 && dst >= 0 && src != dst && src < _hitDockRefs.Count && dst < _hitDockRefs.Count && _hitDockRefs[src] != null && _hitDockRefs[dst] != null)
+                {
+                    if (OnDockItemReordered != null) OnDockItemReordered(_hitDockRefs[src], _hitDockRefs[dst]);
+                }
+                RedrawLayered();
+            }
+            else
+            {
+                _dragDownIdx = -1;
+            }
+        }
+
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
             if (_autoHidden && OnShellMessage != null) OnShellMessage("dockReveal");
+            if (!_isTopBar && _dragDownIdx >= 0 && (e.Button & MouseButtons.Left) != 0)
+            {
+                _dragCurPt = e.Location;
+                if (!_isDraggingDock && (Math.Abs(e.X - _dragStartPt.X) > 8 || Math.Abs(e.Y - _dragStartPt.Y) > 8))
+                {
+                    _isDraggingDock = true;
+                    if (_tipForm != null && _tipForm.Visible) _tipForm.Hide();
+                    if (_previewForm != null) _previewForm.HidePreview();
+                    Cursor = Cursors.SizeAll;
+                }
+                if (_isDraggingDock)
+                {
+                    bool vertD = _dockCfg != null && (_dockCfg.Position == "left" || _dockCfg.Position == "right");
+                    float coord = vertD ? e.Y : e.X;
+                    int best = _dragDownIdx;
+                    float bestDist = float.MaxValue;
+                    for (int i = 0; i < _hitRects.Count && i < _hitDockRefs.Count; i++)
+                    {
+                        if (_hitDockRefs[i] == null || !_hitDockRefs[i].IsPinned || _hitDockRefs[i].IsSeparator || _hitDockRefs[i].Target == "aura:start") continue;
+                        RectangleF r = _hitRects[i];
+                        float c = vertD ? (r.Top + r.Height * 0.5f) : (r.Left + r.Width * 0.5f);
+                        float dist = Math.Abs(coord - c);
+                        if (dist < bestDist) { bestDist = dist; best = i; }
+                    }
+                    _dragDropIdx = best;
+                    RedrawLayered();
+                    return;
+                }
+            }
             if (!_isTopBar && _dockCfg != null && !_autoHidden)
             {
                 bool vert = _dockCfg.Position == "left" || _dockCfg.Position == "right";
@@ -3901,6 +4238,8 @@ namespace AuraWall
         protected override void OnMouseClick(MouseEventArgs e)
         {
             base.OnMouseClick(e);
+            if (_suppressNextClick) { _suppressNextClick = false; return; }
+            bool handled = false;
             for (int i = 0; i < _hitRects.Count; i++)
             {
                 if (!_hitRects[i].Contains(e.Location)) continue;
@@ -3922,13 +4261,19 @@ namespace AuraWall
                         }
                     }
                     else if (e.Button == MouseButtons.Right && OnDockItemRightClick != null) OnDockItemRightClick(_hitDockRefs[i], PointToScreen(e.Location));
+                    handled = true;
                     break;
                 }
                 if (e.Button == MouseButtons.Left && i < _hitActions.Count && !string.IsNullOrEmpty(_hitActions[i]))
                 {
                     if (OnShellMessage != null) OnShellMessage(_hitActions[i]);
+                    handled = true;
                     break;
                 }
+            }
+            if (!handled && !_isTopBar && e.Button == MouseButtons.Right && OnDockItemRightClick != null)
+            {
+                OnDockItemRightClick(null, PointToScreen(e.Location));
             }
         }
 
@@ -4224,6 +4569,35 @@ namespace AuraWall
                     _hitActions.Add("dockItem");
                     _hitDockRefs.Add(it);
                     cur += sz + gap;
+                }
+
+                // Draw drag-to-reorder insertion indicator & floating icon preview
+                if (_isDraggingDock && _dragDownIdx >= 0 && _dragDownIdx < _dockItems.Count)
+                {
+                    if (_dragDropIdx >= 0 && _dragDropIdx < _hitRects.Count && _dragDropIdx != _dragDownIdx)
+                    {
+                        RectangleF dr = _hitRects[_dragDropIdx];
+                        RectangleF ins = vert
+                            ? new RectangleF(pillRect.Left + 8f, (_dragDropIdx > _dragDownIdx ? dr.Bottom : dr.Top) - 2f, pillThick - 16f, 3.5f)
+                            : new RectangleF((_dragDropIdx > _dragDownIdx ? dr.Right : dr.Left) - 2f, pillRect.Top + 8f, 3.5f, pillThick - 16f);
+                        using (GraphicsPath ip = RoundedRect(ins, 2f))
+                        using (SolidBrush ib = new SolidBrush(accent))
+                            g.FillPath(ib, ip);
+                    }
+                    Bitmap dragIco = ShellIconCache.GetIconBitmap(_dockItems[_dragDownIdx].Target, 96);
+                    if (dragIco != null)
+                    {
+                        float dsz = baseSz * 1.12f;
+                        RectangleF fr = new RectangleF(_dragCurPt.X - dsz * 0.5f, _dragCurPt.Y - dsz * 0.5f - 6f, dsz, dsz);
+                        using (GraphicsPath fp = RoundedRect(new RectangleF(fr.X - 4f, fr.Y - 4f, fr.Width + 8f, fr.Height + 8f), 14f))
+                        using (SolidBrush fb = new SolidBrush(Color.FromArgb(65, accent.R, accent.G, accent.B)))
+                        using (Pen fpen = new Pen(Color.FromArgb(190, accent), 1.5f))
+                        {
+                            g.FillPath(fb, fp);
+                            g.DrawPath(fpen, fp);
+                        }
+                        g.DrawImage(dragIco, fr);
+                    }
                 }
             }
         }
@@ -5380,6 +5754,7 @@ namespace AuraWall
         private TopBarPopupForm _popupForm;
         private AuraStartMenuForm _startMenuForm;
         private WorkspaceOverviewForm _wsOverviewForm;
+        private GlassContextMenuForm _dockCtxMenu;
         private IntPtr _lastUserFgHwnd = IntPtr.Zero;
         private DesktopWidgetForm _wgtCal;
         private DesktopWidgetForm _wgtWth;
@@ -5718,6 +6093,7 @@ namespace AuraWall
                 _dockForm.OnShellMessage += HandleDockMessage;
                 _dockForm.OnDockItemClick += HandleDockItemClick;
                 _dockForm.OnDockItemRightClick += HandleDockItemRightClick;
+                _dockForm.OnDockItemReordered += HandleDockItemReordered;
                 _dockForm.OnDockFilesDropped += HandleDockFilesDropped;
                 _dockForm.SetDockRenderData(dc, items);
                 _dockForm.Show();
@@ -5824,42 +6200,80 @@ namespace AuraWall
             }
         }
 
+        private void HandleDockItemReordered(DockRenderItem dragged, DockRenderItem target)
+        {
+            if (dragged == null || target == null) return;
+            DockConfig dc = _engine.State.Settings.DesktopShell.Dock;
+            if (dc == null || dc.Items == null) return;
+            int srcIdx = dc.Items.FindIndex(x => x.Id == dragged.Id);
+            int dstIdx = dc.Items.FindIndex(x => x.Id == target.Id);
+            if (srcIdx < 0 || dstIdx < 0 || srcIdx == dstIdx) return;
+            DockItemConfig moved = dc.Items[srcIdx];
+            dc.Items.RemoveAt(srcIdx);
+            dc.Items.Insert(dstIdx, moved);
+            ConfigStore.SaveDebounced(_engine.State);
+            SyncDock(dc);
+        }
+
         private void HandleDockItemRightClick(DockRenderItem item, Point screenPt)
         {
-            if (item == null || item.IsSeparator) return;
-            ContextMenuStrip cms = new ContextMenuStrip { BackColor = Color.FromArgb(15, 23, 42), ForeColor = Color.FromArgb(241, 245, 249), ShowImageMargin = false };
-            if (item.IsRunning && item.Hwnd != IntPtr.Zero)
-            {
-                cms.Items.Add(ShellL10n.T("focusWin"), null, delegate { HandleDockItemClick(item); });
-            }
-            if (!string.IsNullOrEmpty(item.Target))
-            {
-                cms.Items.Add(ShellL10n.T("newWin"), null, delegate { try { Process.Start(new ProcessStartInfo { FileName = item.Target, UseShellExecute = true }); } catch { } });
-            }
+            List<GlassMenuItem> items = new List<GlassMenuItem>();
             DockConfig dc = _engine.State.Settings.DesktopShell.Dock;
-            if (item.IsPinned)
+
+            if (item != null && !item.IsSeparator && item.Target != "aura:start")
             {
-                cms.Items.Add(ShellL10n.T("unpinDock"), null, delegate
+                if (item.IsRunning && item.Hwnd != IntPtr.Zero)
+                    items.Add(new GlassMenuItem { Text = ShellL10n.T("focusWin"), Click = delegate { HandleDockItemClick(item); } });
+                if (!string.IsNullOrEmpty(item.Target))
                 {
-                    dc.Items.RemoveAll(x => x.Id == item.Id);
-                    ConfigStore.SaveDebounced(_engine.State);
-                    SyncDock(dc);
-                });
-            }
-            else if (!string.IsNullOrEmpty(item.Target))
-            {
-                cms.Items.Add(ShellL10n.T("pinDock"), null, delegate
+                    string tgt = item.Target;
+                    items.Add(new GlassMenuItem { Text = ShellL10n.T("newWin"), Click = delegate { try { Process.Start(new ProcessStartInfo { FileName = tgt, UseShellExecute = true }); } catch { } } });
+                    if (!tgt.EndsWith(":", StringComparison.OrdinalIgnoreCase) && !tgt.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
+                        items.Add(new GlassMenuItem { Text = ShellL10n.T("runAsAdmin"), Click = delegate { try { Process.Start(new ProcessStartInfo { FileName = tgt, UseShellExecute = true, Verb = "runas" }); } catch { } } });
+                }
+                if (item.IsPinned)
                 {
-                    dc.Items.Add(new DockItemConfig { Id = "d_" + Guid.NewGuid().ToString("N").Substring(0, 6), Title = item.Title, Target = item.Target, IconGlyph = "◈" });
-                    ConfigStore.SaveDebounced(_engine.State);
-                    SyncDock(dc);
-                });
+                    string iid = item.Id;
+                    items.Add(new GlassMenuItem
+                    {
+                        Text = ShellL10n.T("unpinDock"),
+                        Click = delegate
+                        {
+                            dc.Items.RemoveAll(x => x.Id == iid);
+                            ConfigStore.SaveDebounced(_engine.State);
+                            SyncDock(dc);
+                        }
+                    });
+                }
+                else if (!string.IsNullOrEmpty(item.Target))
+                {
+                    string ttl = item.Title;
+                    string tgt = item.Target;
+                    items.Add(new GlassMenuItem
+                    {
+                        Text = ShellL10n.T("pinDock"),
+                        Click = delegate
+                        {
+                            dc.Items.Add(new DockItemConfig { Id = "d_" + Guid.NewGuid().ToString("N").Substring(0, 6), Title = ttl, Target = tgt, IconGlyph = "◈" });
+                            ConfigStore.SaveDebounced(_engine.State);
+                            SyncDock(dc);
+                        }
+                    });
+                }
+                if (item.IsRunning && item.Hwnd != IntPtr.Zero)
+                {
+                    IntPtr hw = item.Hwnd;
+                    items.Add(new GlassMenuItem { Text = ShellL10n.T("closeWin"), IsDanger = true, Click = delegate { ShellNative.SendMessage(hw, 0x0010, 0, 0); } });
+                }
+                items.Add(new GlassMenuItem { IsSeparator = true });
             }
-            if (item.IsRunning && item.Hwnd != IntPtr.Zero)
-            {
-                cms.Items.Add(ShellL10n.T("closeWin"), null, delegate { ShellNative.SendMessage(item.Hwnd, 0x0010, 0, 0); }); // WM_CLOSE
-            }
-            cms.Show(screenPt);
+
+            items.Add(new GlassMenuItem { Text = ShellL10n.T("taskManager"), Click = delegate { try { Process.Start("taskmgr.exe"); } catch { } } });
+            items.Add(new GlassMenuItem { Text = ShellL10n.T("showDesktop"), Click = delegate { ShellNative.TriggerShowDesktop(); } });
+            items.Add(new GlassMenuItem { Text = ShellL10n.T("dockSettings"), Click = delegate { _engine.RequestShowMainWindow(); } });
+
+            if (_dockCtxMenu == null || _dockCtxMenu.IsDisposed) _dockCtxMenu = new GlassContextMenuForm();
+            _dockCtxMenu.ShowAt(screenPt, GetShellAccent(), items);
         }
 
         private void HandleDockFilesDropped(string[] files)
@@ -6181,6 +6595,7 @@ namespace AuraWall
             if (_popupForm != null && !_popupForm.IsDisposed) { try { _popupForm.Close(); _popupForm.Dispose(); } catch { } }
             if (_startMenuForm != null && !_startMenuForm.IsDisposed) { try { _startMenuForm.Close(); _startMenuForm.Dispose(); } catch { } }
             if (_wsOverviewForm != null && !_wsOverviewForm.IsDisposed) { try { _wsOverviewForm.Close(); _wsOverviewForm.Dispose(); } catch { } }
+            if (_dockCtxMenu != null && !_dockCtxMenu.IsDisposed) { try { _dockCtxMenu.Close(); _dockCtxMenu.Dispose(); } catch { } }
             if (_wgtCal != null && !_wgtCal.IsDisposed) { try { _wgtCal.Close(); _wgtCal.Dispose(); } catch { } }
             if (_wgtWth != null && !_wgtWth.IsDisposed) { try { _wgtWth.Close(); _wgtWth.Dispose(); } catch { } }
             if (_wgtMed != null && !_wgtMed.IsDisposed) { try { _wgtMed.Close(); _wgtMed.Dispose(); } catch { } }
