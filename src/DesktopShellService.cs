@@ -975,6 +975,7 @@ namespace AuraWall
 
         public void RefreshItems()
         {
+            foreach (Control c in _bodyPanel.Controls) { Button b = c as Button; if (b != null && b.Image != null) { Image old = b.Image; b.Image = null; old.Dispose(); } }
             _tabBar.Controls.Clear();
             _bodyPanel.Controls.Clear();
             if (Config.Tabs == null || Config.Tabs.Count == 0)
@@ -1899,6 +1900,7 @@ namespace AuraWall
         private void RenderApps(string filter)
         {
             _grid.SuspendLayout();
+            foreach (Control c in _grid.Controls) { Button b = c as Button; if (b != null && b.Image != null) { Image old = b.Image; b.Image = null; old.Dispose(); } }
             _grid.Controls.Clear();
             string q = (filter ?? "").Trim().ToLowerInvariant();
             int shown = 0;
@@ -2317,6 +2319,14 @@ namespace AuraWall
                         _bouncePhase = 1f;
                         if (!_animTimer.Enabled) { _lastAnimTicks = _animSw.ElapsedTicks; _animTimer.Start(); }
                         if (OnDockItemClick != null) OnDockItemClick(_hitDockRefs[i]);
+                    }
+                    else if (e.Button == MouseButtons.Middle)
+                    {
+                        DockRenderItem itm = _hitDockRefs[i];
+                        if (itm != null && !string.IsNullOrEmpty(itm.Target) && itm.Target != "aura:start")
+                        {
+                            try { Process.Start(new ProcessStartInfo { FileName = itm.Target, UseShellExecute = true }); } catch { }
+                        }
                     }
                     else if (e.Button == MouseButtons.Right && OnDockItemRightClick != null) OnDockItemRightClick(_hitDockRefs[i], PointToScreen(e.Location));
                     break;
