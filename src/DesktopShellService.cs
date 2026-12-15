@@ -1351,6 +1351,7 @@ namespace AuraWall
     public class ShellBarForm : Form
     {
         private bool _isTopBar;
+        private string _topIsland = "all";
         private DockConfig _dockCfg;
         private TopBarConfig _topCfg;
         private readonly List<DockRenderItem> _dockItems = new List<DockRenderItem>();
@@ -1479,10 +1480,72 @@ namespace AuraWall
             if (_tipForm != null && _tipForm.Visible) _tipForm.Hide();
         }
 
-        public void SetTopBarConfig(TopBarConfig tb)
+        public void SetTopBarConfig(TopBarConfig tb, string island = "all")
         {
             _topCfg = tb;
+            _topIsland = island;
             Invalidate();
+        }
+
+        private Color GetAccent()
+        {
+            Color accent = Color.FromArgb(56, 189, 248);
+            try
+            {
+                string hex = (_isTopBar && _topCfg != null && !string.IsNullOrEmpty(_topCfg.AccentColor))
+                    ? _topCfg.AccentColor
+                    : (_dockCfg != null && !string.IsNullOrEmpty(_dockCfg.AccentColor) ? _dockCfg.AccentColor : "");
+                if (!string.IsNullOrEmpty(hex)) accent = ColorTranslator.FromHtml(hex);
+            }
+            catch { }
+            return accent;
+        }
+
+        public int MeasureIslandWidth()
+        {
+            if (!_isTopBar) return Width;
+            using (Graphics g = CreateGraphics())
+            using (Font fBold = new Font("Segoe UI", 8.5f, FontStyle.Bold))
+            using (Font fReg = new Font("Segoe UI", 8.5f, FontStyle.Regular))
+            {
+                if (_topIsland == "left")
+                {
+                    float w = 16f;
+                    w += Math.Max(46f, g.MeasureString("@" + Environment.UserName, fBold).Width + 16f) + 6f;
+                    w += 28f + 6f; // search
+                    if (_topCfg == null || _topCfg.ShowActiveWindow) w += Math.Max(48f, g.MeasureString(string.IsNullOrEmpty(_fg) ? "DESKTOP" : _fg, fReg).Width + 16f) + 6f;
+                    w += Math.Max(48f, g.MeasureString("⊞ Tile", fBold).Width + 16f) + 6f;
+                    return (int)Math.Ceiling(w);
+                }
+                if (_topIsland == "center")
+                {
+                    float cw = Math.Max(92f, g.MeasureString(_time, fBold).Width + 20f);
+                    return (int)Math.Ceiling(20f + 54f + 6f + cw);
+                }
+                if (_topIsland == "right")
+                {
+                    float w = 20f;
+                    if (_topCfg == null || _topCfg.ShowMedia)
+                    {
+                        string trkTxt = string.IsNullOrEmpty(_track) ? "Idle" : (_track.Length > 20 ? _track.Substring(0, 19) + "…" : _track);
+                        if (!string.IsNullOrEmpty(_track) && _track != "Idle") w += 18f;
+                        w += Math.Min(160f, g.MeasureString(trkTxt, fReg).Width + 16f) + 6f;
+                        w += 28f + 4f + 28f + 4f + 28f + 6f;
+                    }
+                    if ((_topCfg == null || _topCfg.ShowWeather) && !string.IsNullOrEmpty(_weather)) w += g.MeasureString(_weather, fReg).Width + 16f + 6f;
+                    if (_topCfg == null || _topCfg.ShowSysStats) w += g.MeasureString("CPU " + _cpu + "% · RAM " + _ram + "%", fReg).Width + 16f + 6f;
+                    if (_topCfg == null || _topCfg.ShowTrayStatus)
+                    {
+                        w += g.MeasureString(_kbd, fBold).Width + 16f + 6f;
+                        w += g.MeasureString(_net, fReg).Width + 16f + 6f;
+                        w += 28f + 6f; // vol
+                        w += g.MeasureString("🔋 " + _bat + "%", fReg).Width + 16f + 6f;
+                        w += 28f + 6f + 28f; // ⌃ + ⚙
+                    }
+                    return (int)Math.Ceiling(w);
+                }
+            }
+            return Width;
         }
 
         public void UpdateTelemetry(string fg, string time, string track, string weather, string net, string kbd, int cpu, int ram, int bat)
@@ -1659,15 +1722,16 @@ namespace AuraWall
             }
 
             RectangleF full = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
-            float rad = _isTopBar ? 12f : 18f;
+            float rad = _isTopBar ? 14f : 20f;
+            Color ac = GetAccent();
             using (GraphicsPath bgPath = RoundedRect(full, rad))
-            using (LinearGradientBrush bgBr = new LinearGradientBrush(full, Color.FromArgb(240, 14, 22, 42), Color.FromArgb(240, 8, 13, 25), 90f))
-            using (Pen borderPen = new Pen(Color.FromArgb(62, 255, 255, 255), 1f))
-            using (Pen topRim = new Pen(Color.FromArgb(45, 186, 230, 253), 1f))
+            using (LinearGradientBrush bgBr = new LinearGradientBrush(full, Color.FromArgb(242, 16, 22, 36), Color.FromArgb(242, 10, 14, 24), 90f))
+            using (Pen borderPen = new Pen(Color.FromArgb(85, ac.R, ac.G, ac.B), 1.2f))
+            using (Pen topRim = new Pen(Color.FromArgb(42, 255, 255, 255), 1f))
             {
                 g.FillPath(bgBr, bgPath);
                 g.DrawPath(borderPen, bgPath);
-                g.DrawLine(topRim, rad, 1.5f, Width - rad, 1.5f);
+                if (Width > rad * 2f) g.DrawLine(topRim, rad, 1.5f, Width - rad, 1.5f);
             }
 
             _hitRects.Clear();
@@ -1727,15 +1791,12 @@ namespace AuraWall
                     RectangleF ir = new RectangleF(x, y, sz, sz);
                     bool hov = (_hoverIdx == i);
 
-                    if (hov || it.IsForeground)
+                    using (GraphicsPath ip = RoundedRect(ir, 12f))
+                    using (SolidBrush ib = new SolidBrush(hov ? Color.FromArgb(65, accent.R, accent.G, accent.B) : (it.IsForeground ? Color.FromArgb(32, 255, 255, 255) : Color.FromArgb(14, 255, 255, 255))))
+                    using (Pen ipen = new Pen(hov ? Color.FromArgb(190, accent.R, accent.G, accent.B) : (it.IsForeground ? Color.FromArgb(80, accent.R, accent.G, accent.B) : Color.FromArgb(20, 255, 255, 255)), hov ? 1.5f : 1f))
                     {
-                        using (GraphicsPath ip = RoundedRect(ir, 12f))
-                        using (SolidBrush ib = new SolidBrush(hov ? Color.FromArgb(65, accent.R, accent.G, accent.B) : Color.FromArgb(28, 255, 255, 255)))
-                        using (Pen ipen = new Pen(hov ? Color.FromArgb(180, accent.R, accent.G, accent.B) : Color.FromArgb(70, accent.R, accent.G, accent.B), hov ? 1.5f : 1f))
-                        {
-                            g.FillPath(ib, ip);
-                            g.DrawPath(ipen, ip);
-                        }
+                        g.FillPath(ib, ip);
+                        g.DrawPath(ipen, ip);
                     }
 
                     Bitmap ico = ShellIconCache.GetIconBitmap(it.Target, (int)Math.Max(28, sz * 0.84f));
@@ -1796,83 +1857,66 @@ namespace AuraWall
 
         private void PaintTopBar(Graphics g)
         {
+            Color ac = GetAccent();
             using (Font fBold = new Font("Segoe UI", 8.5f, FontStyle.Bold))
             using (Font fReg = new Font("Segoe UI", 8.5f, FontStyle.Regular))
             {
                 float cy = Height * 0.5f;
-                float ph = Math.Max(20f, Height - 10f);
+                float ph = Math.Max(20f, Height - 8f);
                 float py = cy - ph * 0.5f;
 
-                float lx = 12f;
-                lx = DrawPill(g, "◈ AuraWall", fBold, Color.FromArgb(56, 189, 248), lx, py, ph, "tileNow", true) + 6f;
-                lx = DrawPill(g, "🔍", fReg, Color.FromArgb(224, 242, 254), lx, py, ph, "search", false) + 6f;
-                if (_topCfg == null || _topCfg.ShowWorkspaces)
-                    lx = DrawPill(g, "⊞ View", fReg, Color.FromArgb(224, 242, 254), lx, py, ph, "taskView", false) + 6f;
-                if (_topCfg == null || _topCfg.ShowActiveWindow)
-                    lx = DrawPill(g, string.IsNullOrEmpty(_fg) ? "DESKTOP" : _fg, fReg, Color.FromArgb(226, 232, 240), lx, py, ph, "popupWindows", false) + 6f;
-                DrawPill(g, "⊞ Tile", fBold, Color.FromArgb(224, 242, 254), lx, py, ph, "tileNow", true);
-
-                if (_topCfg == null || _topCfg.ShowClock)
+                if (_topIsland == "left" || _topIsland == "all")
                 {
-                    float cw = Math.Max(92f, g.MeasureString(_time, fBold).Width + 22f);
-                    float cx = (Width - cw) * 0.5f;
-                    DrawPill(g, "● • •", fBold, Color.FromArgb(56, 189, 248), cx - 58f, py, ph, "taskView", false);
-                    DrawPill(g, _time, fBold, Color.FromArgb(248, 250, 252), cx, py, ph, "popupCalendar", false);
+                    float lx = 10f;
+                    lx = DrawPill(g, "@" + Environment.UserName, fBold, ac, lx, py, ph, "popupControlCenter", true) + 6f;
+                    lx = DrawPill(g, "🔍", fReg, Color.FromArgb(224, 242, 254), lx, py, ph, "search", false) + 6f;
+                    if (_topCfg == null || _topCfg.ShowActiveWindow)
+                        lx = DrawPill(g, string.IsNullOrEmpty(_fg) ? "DESKTOP" : _fg, fReg, Color.FromArgb(226, 232, 240), lx, py, ph, "popupWindows", false) + 6f;
+                    DrawPill(g, "⊞ Tile", fBold, Color.FromArgb(224, 242, 254), lx, py, ph, "tileNow", true);
+                    if (_topIsland == "left") return;
                 }
 
-                float rx = Width - 12f;
+                if (_topIsland == "center" || _topIsland == "all")
+                {
+                    float wsX = _topIsland == "center" ? 10f : (Width * 0.5f - 84f);
+                    float wsEnd = DrawPill(g, "● • •", fBold, ac, wsX, py, ph, "taskView", false);
+                    DrawPill(g, _time, fBold, Color.FromArgb(248, 250, 252), wsEnd + 6f, py, ph, "popupCalendar", false);
+                    if (_topIsland == "center") return;
+                }
+
+                float rx = Width - 10f;
                 if (_topCfg == null || _topCfg.ShowTrayStatus)
                 {
-                    float wCc = 28f;
-                    rx -= wCc;
-                    DrawPill(g, "⚙", fBold, Color.FromArgb(56, 189, 248), rx, py, ph, "popupControlCenter", true);
-                    rx -= 6f;
-                    float wQs = 28f;
-                    rx -= wQs;
-                    DrawPill(g, "⌃", fBold, Color.FromArgb(186, 230, 253), rx, py, ph, "quickSettings", false);
-                    rx -= 6f;
+                    float wCc = 28f; rx -= wCc; DrawPill(g, "⚙", fBold, ac, rx, py, ph, "popupControlCenter", true); rx -= 6f;
+                    float wQs = 28f; rx -= wQs; DrawPill(g, "⌃", fBold, Color.FromArgb(186, 230, 253), rx, py, ph, "quickSettings", false); rx -= 6f;
                     string batTxt = "🔋 " + _bat + "%";
-                    float wBat = g.MeasureString(batTxt, fReg).Width + 18f;
-                    rx -= wBat;
-                    DrawPill(g, batTxt, fReg, Color.FromArgb(226, 232, 240), rx, py, ph, null, false);
-                    rx -= 6f;
-                    float wVol = 30f;
-                    rx -= wVol;
-                    DrawPill(g, "🔊", fReg, Color.FromArgb(226, 232, 240), rx, py, ph, "popupVolume", false);
-                    rx -= 6f;
-                    float wNet = g.MeasureString(_net, fReg).Width + 18f;
-                    rx -= wNet;
-                    DrawPill(g, _net, fReg, Color.FromArgb(186, 230, 253), rx, py, ph, "quickSettings", false);
-                    rx -= 6f;
-                    float wKbd = g.MeasureString(_kbd, fBold).Width + 18f;
-                    rx -= wKbd;
-                    DrawPill(g, _kbd, fBold, Color.FromArgb(241, 245, 249), rx, py, ph, "switchLayout", false);
-                    rx -= 6f;
+                    float wBat = g.MeasureString(batTxt, fReg).Width + 16f; rx -= wBat;
+                    DrawPill(g, batTxt, fReg, Color.FromArgb(226, 232, 240), rx, py, ph, null, false); rx -= 6f;
+                    float wVol = 28f; rx -= wVol; DrawPill(g, "🔊", fReg, Color.FromArgb(226, 232, 240), rx, py, ph, "popupVolume", false); rx -= 6f;
+                    float wNet = g.MeasureString(_net, fReg).Width + 16f; rx -= wNet;
+                    DrawPill(g, _net, fReg, Color.FromArgb(186, 230, 253), rx, py, ph, "quickSettings", false); rx -= 6f;
+                    float wKbd = g.MeasureString(_kbd, fBold).Width + 16f; rx -= wKbd;
+                    DrawPill(g, _kbd, fBold, Color.FromArgb(241, 245, 249), rx, py, ph, "switchLayout", false); rx -= 6f;
                 }
                 if (_topCfg == null || _topCfg.ShowSysStats)
                 {
                     string sysTxt = "CPU " + _cpu + "% · RAM " + _ram + "%";
                     Color sysCol = (_cpu > 85 || _ram > 88) ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240);
-                    float wSys = g.MeasureString(sysTxt, fReg).Width + 18f;
-                    rx -= wSys;
-                    DrawPill(g, sysTxt, fReg, sysCol, rx, py, ph, "popupSysmon", false);
-                    rx -= 6f;
+                    float wSys = g.MeasureString(sysTxt, fReg).Width + 16f; rx -= wSys;
+                    DrawPill(g, sysTxt, fReg, sysCol, rx, py, ph, "popupSysmon", false); rx -= 6f;
                 }
                 if ((_topCfg == null || _topCfg.ShowWeather) && !string.IsNullOrEmpty(_weather))
                 {
-                    float wWth = g.MeasureString(_weather, fReg).Width + 18f;
-                    rx -= wWth;
-                    DrawPill(g, _weather, fReg, Color.FromArgb(186, 230, 253), rx, py, ph, null, false);
-                    rx -= 6f;
+                    float wWth = g.MeasureString(_weather, fReg).Width + 16f; rx -= wWth;
+                    DrawPill(g, _weather, fReg, Color.FromArgb(186, 230, 253), rx, py, ph, null, false); rx -= 6f;
                 }
                 if (_topCfg == null || _topCfg.ShowMedia)
                 {
                     float wNxt = 28f; rx -= wNxt; DrawPill(g, "⏭", fReg, Color.FromArgb(226, 232, 240), rx, py, ph, "mediaNext", false); rx -= 4f;
-                    float wPly = 28f; rx -= wPly; DrawPill(g, "⏯", fReg, Color.FromArgb(56, 189, 248), rx, py, ph, "mediaPlayPause", false); rx -= 4f;
+                    float wPly = 28f; rx -= wPly; DrawPill(g, "⏯", fReg, ac, rx, py, ph, "mediaPlayPause", false); rx -= 4f;
                     float wPrv = 28f; rx -= wPrv; DrawPill(g, "⏮", fReg, Color.FromArgb(226, 232, 240), rx, py, ph, "mediaPrev", false); rx -= 6f;
-                    string trkTxt = string.IsNullOrEmpty(_track) ? "Idle" : (_track.Length > 24 ? _track.Substring(0, 23) + "…" : _track);
-                    float wTrk = Math.Min(190f, g.MeasureString(trkTxt, fReg).Width + 18f);
-                    rx -= wTrk;
+                    string trkTxt = string.IsNullOrEmpty(_track) ? "Idle" : (_track.Length > 20 ? _track.Substring(0, 19) + "…" : _track);
+                    float wTrk = Math.Min(160f, g.MeasureString(trkTxt, fReg).Width + 16f); rx -= wTrk;
                     DrawPill(g, trkTxt, fReg, Color.FromArgb(148, 163, 184), rx, py, ph, "mediaPlayPause", false);
                     if (!string.IsNullOrEmpty(_track) && _track != "Idle")
                     {
@@ -1881,10 +1925,7 @@ namespace AuraWall
                         for (int bi = 0; bi < 3; bi++)
                         {
                             float bh = 5f + (float)(Math.Abs(Math.Sin(tSec + bi * 1.1)) * (ph - 9f));
-                            using (SolidBrush eqBr = new SolidBrush(Color.FromArgb(56, 189, 248)))
-                            {
-                                g.FillRectangle(eqBr, rx + bi * 4.5f, py + (ph - bh) * 0.5f, 3f, bh);
-                            }
+                            using (SolidBrush eqBr = new SolidBrush(ac)) g.FillRectangle(eqBr, rx + bi * 4.5f, py + (ph - bh) * 0.5f, 3f, bh);
                         }
                     }
                 }
@@ -2055,7 +2096,9 @@ namespace AuraWall
         private readonly WallpaperEngine _engine;
         private readonly List<FenceForm> _fences = new List<FenceForm>();
         private ShellBarForm _dockForm;
-        private ShellBarForm _topBarForm;
+        private ShellBarForm _topLeftForm;
+        private ShellBarForm _topCenterForm;
+        private ShellBarForm _topRightForm;
         private TopBarPopupForm _popupForm;
         private Timer _shellTimer;
         private Rectangle _dockNormalBounds;
@@ -2316,25 +2359,40 @@ namespace AuraWall
         {
             if (tb == null || !tb.Enabled)
             {
-                if (_topBarForm != null && !_topBarForm.IsDisposed) _topBarForm.Hide();
+                if (_topLeftForm != null && !_topLeftForm.IsDisposed) _topLeftForm.Hide();
+                if (_topCenterForm != null && !_topCenterForm.IsDisposed) _topCenterForm.Hide();
+                if (_topRightForm != null && !_topRightForm.IsDisposed) _topRightForm.Hide();
                 return;
             }
+            if (string.IsNullOrEmpty(tb.AccentColor) && _engine.State.Settings.DesktopShell.Dock != null)
+                tb.AccentColor = _engine.State.Settings.DesktopShell.Dock.AccentColor;
+
             Screen scr = Screen.PrimaryScreen;
-            Rectangle b = new Rectangle(scr.Bounds.Left + 10, scr.Bounds.Top + 6, scr.Bounds.Width - 20, Math.Max(28, tb.HeightPx));
-            if (_topBarForm == null || _topBarForm.IsDisposed)
+            int h = Math.Max(28, tb.HeightPx);
+            int y = scr.Bounds.Top + 6;
+            if (_topLeftForm == null || _topLeftForm.IsDisposed)
             {
-                _topBarForm = new ShellBarForm(true) { Bounds = b };
-                _topBarForm.OnShellMessage += HandleTopBarMessage;
-                _topBarForm.SetTopBarConfig(tb);
-                _topBarForm.Show();
-                ShellTimer_Tick(null, EventArgs.Empty);
+                _topLeftForm = new ShellBarForm(true) { Bounds = new Rectangle(scr.Bounds.Left + 12, y, 280, h) };
+                _topLeftForm.OnShellMessage += HandleTopBarMessage;
             }
-            else
+            if (_topCenterForm == null || _topCenterForm.IsDisposed)
             {
-                _topBarForm.Bounds = b;
-                _topBarForm.SetTopBarConfig(tb);
-                if (!_topBarForm.Visible) _topBarForm.Show();
+                _topCenterForm = new ShellBarForm(true) { Bounds = new Rectangle(scr.Bounds.Left + (scr.Bounds.Width - 200) / 2, y, 200, h) };
+                _topCenterForm.OnShellMessage += HandleTopBarMessage;
             }
+            if (_topRightForm == null || _topRightForm.IsDisposed)
+            {
+                _topRightForm = new ShellBarForm(true) { Bounds = new Rectangle(scr.Bounds.Right - 460 - 12, y, 460, h) };
+                _topRightForm.OnShellMessage += HandleTopBarMessage;
+            }
+
+            _topLeftForm.SetTopBarConfig(tb, "left");
+            _topCenterForm.SetTopBarConfig(tb, "center");
+            _topRightForm.SetTopBarConfig(tb, "right");
+            if (!_topLeftForm.Visible) _topLeftForm.Show();
+            if (!_topCenterForm.Visible) _topCenterForm.Show();
+            if (!_topRightForm.Visible) _topRightForm.Show();
+            ShellTimer_Tick(null, EventArgs.Empty);
         }
 
         private void HandleDockItemClick(DockRenderItem item)
@@ -2432,37 +2490,37 @@ namespace AuraWall
             else if (msg == "search") ShellNative.TriggerSearch();
             else if (msg == "quickSettings") ShellNative.TriggerQuickSettings();
             else if (msg == "notificationCenter") ShellNative.TriggerNotificationCenter();
-            else if (msg == "popupCalendar" && _topBarForm != null)
+            else if (msg == "popupCalendar" && _topCenterForm != null)
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
-                _popupForm.ShowPopup("calendar", new Point(_topBarForm.Left + _topBarForm.Width / 2, _topBarForm.Bottom + 6));
+                _popupForm.ShowPopup("calendar", new Point(_topCenterForm.Left + _topCenterForm.Width / 2, _topCenterForm.Bottom + 6));
             }
-            else if (msg == "popupSysmon" && _topBarForm != null)
+            else if (msg == "popupSysmon" && _topRightForm != null)
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
-                _popupForm.ShowPopup("sysmon", new Point(Cursor.Position.X, _topBarForm.Bottom + 6));
+                _popupForm.ShowPopup("sysmon", new Point(Cursor.Position.X, _topRightForm.Bottom + 6));
             }
-            else if (msg == "popupVolume" && _topBarForm != null)
+            else if (msg == "popupVolume" && _topRightForm != null)
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
-                _popupForm.ShowPopup("volume", new Point(Cursor.Position.X, _topBarForm.Bottom + 6));
+                _popupForm.ShowPopup("volume", new Point(Cursor.Position.X, _topRightForm.Bottom + 6));
             }
-            else if (msg == "popupWindows" && _topBarForm != null)
+            else if (msg == "popupWindows" && _topLeftForm != null)
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
-                _popupForm.ShowPopup("windows", new Point(Cursor.Position.X, _topBarForm.Bottom + 6), EnumRunningWindows());
+                _popupForm.ShowPopup("windows", new Point(Cursor.Position.X, _topLeftForm.Bottom + 6), EnumRunningWindows());
             }
-            else if (msg == "popupControlCenter" && _topBarForm != null)
+            else if (msg == "popupControlCenter" && _topRightForm != null)
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
                 int cpu, ram; double uGb, tGb;
                 Win32Desktop.GetSystemTelemetry(out cpu, out ram, out uGb, out tGb);
-                _popupForm.ShowPopup("controlCenter", new Point(_topBarForm.Right - 240, _topBarForm.Bottom + 6), null, _engine.CurrentTrack, _engine.CurrentWeatherShort, cpu, ram, _engine.MediaPrev, _engine.MediaPlayPause, _engine.MediaNext, delegate { _engine.RequestShowMainWindow(); });
+                _popupForm.ShowPopup("controlCenter", new Point(_topRightForm.Right - 240, _topRightForm.Bottom + 6), null, _engine.CurrentTrack, _engine.CurrentWeatherShort, cpu, ram, _engine.MediaPrev, _engine.MediaPlayPause, _engine.MediaNext, delegate { _engine.RequestShowMainWindow(); });
             }
             else if (msg == "switchLayout") ShellNative.TriggerSwitchLayout();
-            else if (msg == "volMute" && _topBarForm != null) ShellNative.ToggleMuteVolume(_topBarForm.Handle);
-            else if (msg == "volUp" && _topBarForm != null) ShellNative.AdjustVolume(_topBarForm.Handle, true);
-            else if (msg == "volDown" && _topBarForm != null) ShellNative.AdjustVolume(_topBarForm.Handle, false);
+            else if (msg == "volMute" && _topRightForm != null) ShellNative.ToggleMuteVolume(_topRightForm.Handle);
+            else if (msg == "volUp" && _topRightForm != null) ShellNative.AdjustVolume(_topRightForm.Handle, true);
+            else if (msg == "volDown" && _topRightForm != null) ShellNative.AdjustVolume(_topRightForm.Handle, false);
             else if (msg == "tileNow")
             {
                 DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
@@ -2475,26 +2533,37 @@ namespace AuraWall
             try
             {
                 DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
-                if (_topBarForm != null && !_topBarForm.IsDisposed && _topBarForm.Visible)
+                if (sh.TopBar != null && sh.TopBar.Enabled && _topLeftForm != null && !_topLeftForm.IsDisposed)
                 {
                     int cpu, ram; double usedGb, totalGb;
                     Win32Desktop.GetSystemTelemetry(out cpu, out ram, out usedGb, out totalGb);
                     string fg = Win32Desktop.GetForegroundProcessName();
+                    string fgTxt = string.IsNullOrEmpty(fg) ? "DESKTOP" : fg.ToUpperInvariant();
                     string np = string.IsNullOrEmpty(_engine.CurrentTrack) ? "Idle" : _engine.CurrentTrack;
+                    string timeTxt = DateTime.Now.ToString("ddd dd MMM, HH:mm");
+                    string netTxt = ShellNative.GetNetworkStatusShort();
+                    string kbdTxt = ShellNative.GetForegroundKeyboardLayoutCode();
                     int bat = SystemInformation.PowerStatus.BatteryLifePercent <= 1.0f
                         ? (int)Math.Round(SystemInformation.PowerStatus.BatteryLifePercent * 100)
                         : 100;
-                    _topBarForm.UpdateTelemetry(
-                        string.IsNullOrEmpty(fg) ? "DESKTOP" : fg.ToUpperInvariant(),
-                        DateTime.Now.ToString("HH:mm · ddd dd MMM"),
-                        np,
-                        _engine.CurrentWeatherShort,
-                        ShellNative.GetNetworkStatusShort(),
-                        ShellNative.GetForegroundKeyboardLayoutCode(),
-                        cpu,
-                        ram,
-                        bat
-                    );
+
+                    Screen scr = Screen.PrimaryScreen;
+                    int h = Math.Max(28, sh.TopBar.HeightPx);
+                    int y = scr.Bounds.Top + 6;
+                    ShellBarForm[] islands = new ShellBarForm[] { _topLeftForm, _topCenterForm, _topRightForm };
+                    foreach (ShellBarForm isl in islands)
+                    {
+                        if (isl == null || isl.IsDisposed) continue;
+                        isl.UpdateTelemetry(fgTxt, timeTxt, np, _engine.CurrentWeatherShort, netTxt, kbdTxt, cpu, ram, bat);
+                    }
+                    int lw = Math.Min(480, _topLeftForm.MeasureIslandWidth());
+                    int cw = Math.Min(320, _topCenterForm.MeasureIslandWidth());
+                    int rw = Math.Min(scr.Bounds.Width - lw - cw - 48, _topRightForm.MeasureIslandWidth());
+                    if (_topLeftForm.Width != lw || _topLeftForm.Height != h) _topLeftForm.Bounds = new Rectangle(scr.Bounds.Left + 12, y, lw, h);
+                    Rectangle cb = new Rectangle(scr.Bounds.Left + (scr.Bounds.Width - cw) / 2, y, cw, h);
+                    if (_topCenterForm.Bounds != cb) _topCenterForm.Bounds = cb;
+                    Rectangle rb = new Rectangle(scr.Bounds.Right - rw - 12, y, rw, h);
+                    if (_topRightForm.Bounds != rb) _topRightForm.Bounds = rb;
                 }
 
                 if (_dockForm != null && !_dockForm.IsDisposed && sh.Dock != null && sh.Dock.Enabled)
@@ -2590,7 +2659,9 @@ namespace AuraWall
             foreach (FenceForm f in _fences) { try { f.Close(); f.Dispose(); } catch { } }
             _fences.Clear();
             if (_dockForm != null && !_dockForm.IsDisposed) { try { _dockForm.Close(); _dockForm.Dispose(); } catch { } }
-            if (_topBarForm != null && !_topBarForm.IsDisposed) { try { _topBarForm.Close(); _topBarForm.Dispose(); } catch { } }
+            if (_topLeftForm != null && !_topLeftForm.IsDisposed) { try { _topLeftForm.Close(); _topLeftForm.Dispose(); } catch { } }
+            if (_topCenterForm != null && !_topCenterForm.IsDisposed) { try { _topCenterForm.Close(); _topCenterForm.Dispose(); } catch { } }
+            if (_topRightForm != null && !_topRightForm.IsDisposed) { try { _topRightForm.Close(); _topRightForm.Dispose(); } catch { } }
             if (_popupForm != null && !_popupForm.IsDisposed) { try { _popupForm.Close(); _popupForm.Dispose(); } catch { } }
         }
     }

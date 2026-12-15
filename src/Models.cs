@@ -280,6 +280,7 @@ namespace AuraWall
         public bool ShowClock { get; set; }
         public bool ShowWeather { get; set; }
         public bool ShowTrayStatus { get; set; }
+        public string AccentColor { get; set; }
 
         public TopBarConfig()
         {
@@ -292,6 +293,7 @@ namespace AuraWall
             ShowClock = true;
             ShowWeather = true;
             ShowTrayStatus = true;
+            AccentColor = "#38bdf8";
         }
     }
 
