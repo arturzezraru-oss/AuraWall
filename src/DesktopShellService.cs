@@ -107,6 +107,17 @@ namespace AuraWall
             add("showDesktop", "Show Desktop", "Показать рабочий стол", "Показати робочий стіл", "Pokaż pulpit", "Desktop anzeigen", "Afficher le bureau", "Mostrar escritorio", "Mostra desktop", "デスクトップを表示", "바탕 화면 보기");
             add("runAsAdmin", "Run as Administrator", "Запуск от администратора", "Запуск від адміністратора", "Uruchom jako administrator", "Als Administrator ausführen", "Exécuter en tant qu'admin", "Ejecutar como admin", "Esegui come admin", "管理者として実行", "관리자 권한으로 실행");
             add("dockSettings", "Dock Settings", "Настройки дока", "Налаштування дока", "Ustawienia doku", "Dock-Einstellungen", "Paramètres du dock", "Ajustes del dock", "Impostazioni dock", "ドック設定", "독 설정");
+            add("mediaVolume", "MEDIA VOLUME", "ГРОМКОСТЬ МУЛЬТИМЕДИА", "ОБСЯГ МУЛЬТИМЕДІА", "GŁOŚNOŚĆ MULTIMEDIÓW", "MEDIENLAUTSTÄRKE", "VOLUME MULTIMÉDIA", "VOLUMEN MULTIMEDIA", "VOLUME MULTIMEDIALE", "メディア音量", "미디어 볼륨");
+            add("outputDevices", "OUTPUT DEVICES", "УСТРОЙСТВА ВЫВОДА", "ПРИСТРОЇ ВИВЕДЕННЯ", "URZĄDZENIA WYJŚCIOWE", "AUSGABEGERÄTE", "PÉRIPHÉRIQUES DE SORTIE", "DISPOSITIVOS DE SALIDA", "DISPOSITIVI DI USCITA", "出力デバイス", "출력 장치");
+            add("inputDevices", "INPUT DEVICES", "УСТРОЙСТВА ВВОДА", "ПРИСТРОЇ ВВЕДЕННЯ", "URZĄDZENIA WEJŚCIOWE", "EINGABEGERÄTE", "PÉRIPHÉRIQUES D'ENTRÉE", "DISPOSITIVOS DE ENTRADA", "DISPOSITIVI DI INGRESSO", "入力デバイス", "입력 장치");
+            add("mediaPlayers", "MEDIA PLAYERS", "МЕДИАПЛЕЕРЫ", "МЕДІАПЛЕЄРИ", "ODTWARZACZE", "MEDIENPLAYER", "LECTEURS MÉDIA", "REPRODUCTORES", "LETTORI MULTIMEDIALI", "メディアプレーヤー", "미디어 플레이어");
+            add("hotspot", "Hotspot", "Точка доступа", "Точка доступу", "Hotspot", "Hotspot", "Point d'accès", "Zona Wi-Fi", "Hotspot", "ホットスポット", "핫스팟");
+            add("hdr", "HDR Display", "Высокий динам. диапазон", "Високий динамічний діапазон", "HDR", "HDR", "HDR", "HDR", "HDR", "HDR", "HDR");
+            add("darkMode", "Dark Mode", "Тёмный режим", "Темний режим", "Tryb ciemny", "Dunkelmodus", "Mode sombre", "Modo oscuro", "Modalità scura", "ダークモード", "다크 모드");
+            add("eyeCare", "Night Light", "Защита глаз", "Догляд за очима", "Ochrona oczu", "Nachtmodus", "Éclairage nocturne", "Luz nocturna", "Luce notturna", "夜間モード", "야간 모드");
+            add("defaultMediaVol", "Default multimedia volume", "Громкость мультимедиа", "Гучність мультимедіа за замовчуванням", "Domyślna głośność", "Standardlautstärke", "Volume multimédia par défaut", "Volumen multimedia", "Volume predefinito", "既定のメディア音量", "기본 멀티미디어 볼륨");
+            add("brightness", "Display Brightness", "Яркость экрана", "Яскравість екрана", "Jasność ekranu", "Helligkeit", "Luminosité", "Brillo", "Luminosità", "画面の明るさ", "화면 밝기");
+            add("trayApps", "RUNNING APPS", "АКТИВНЫЕ ПРИЛОЖЕНИЯ", "АКТИВНІ ПРОГРАМИ", "URUCHOMIONE APLIKACJE", "LAUFENDE APPS", "APPLICATIONS ACTIVES", "APPS ACTIVAS", "APP ATTIVE", "実行中のアプリ", "실행 중인 앱");
             return m;
         }
 
@@ -144,6 +155,14 @@ namespace AuraWall
         public string Kind; // "bt", "gamepad"
     }
 
+    internal class AudioDeviceInfo
+    {
+        public string Id;
+        public string Name;
+        public bool IsDefault;
+        public bool IsCapture;
+    }
+
     internal static class CoreAudioVolume
     {
         [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
@@ -152,15 +171,47 @@ namespace AuraWall
         [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IMMDeviceEnumerator
         {
-            int EnumAudioEndpoints(int dataFlow, int dwStateMask, out IntPtr ppDevices);
+            int EnumAudioEndpoints(int dataFlow, int dwStateMask, out IMMDeviceCollection ppDevices);
             int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppDevice);
+        }
+
+        [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IMMDeviceCollection
+        {
+            int GetCount(out uint pcDevices);
+            int Item(uint nDevice, out IMMDevice ppDevice);
         }
 
         [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IMMDevice
         {
             int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface);
+            int OpenPropertyStore(int stgmAccess, out IPropertyStore ppProperties);
+            int GetId([MarshalAs(UnmanagedType.LPWStr)] out string ppstrId);
         }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct PROPERTYKEY { public Guid fmtid; public uint pid; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct PROPVARIANT
+        {
+            public ushort vt;
+            public ushort r1, r2, r3;
+            public IntPtr p1;
+            public IntPtr p2;
+        }
+
+        [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IPropertyStore
+        {
+            int GetCount(out uint cProps);
+            int GetAt(uint iProp, out PROPERTYKEY pkey);
+            int GetValue(ref PROPERTYKEY key, out PROPVARIANT pv);
+        }
+
+        [DllImport("ole32.dll")]
+        private static extern int PropVariantClear(ref PROPVARIANT pvar);
 
         [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IAudioEndpointVolume
@@ -180,13 +231,13 @@ namespace AuraWall
             int GetMute([MarshalAs(UnmanagedType.Bool)] out bool pbMute);
         }
 
-        private static IAudioEndpointVolume GetEndpoint()
+        private static IAudioEndpointVolume GetEndpoint(int dataFlow)
         {
             try
             {
                 IMMDeviceEnumerator en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
                 IMMDevice dev;
-                if (en.GetDefaultAudioEndpoint(0, 1, out dev) == 0 && dev != null)
+                if (en.GetDefaultAudioEndpoint(dataFlow, 1, out dev) == 0 && dev != null)
                 {
                     Guid iid = typeof(IAudioEndpointVolume).GUID;
                     object obj;
@@ -198,13 +249,82 @@ namespace AuraWall
             return null;
         }
 
+        public static List<AudioDeviceInfo> GetAudioDevices(bool capture)
+        {
+            List<AudioDeviceInfo> list = new List<AudioDeviceInfo>();
+            try
+            {
+                int flow = capture ? 1 : 0;
+                IMMDeviceEnumerator en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
+                string defId = "";
+                try
+                {
+                    IMMDevice defDev;
+                    if (en.GetDefaultAudioEndpoint(flow, 1, out defDev) == 0 && defDev != null)
+                        defDev.GetId(out defId);
+                }
+                catch { }
+
+                IMMDeviceCollection col;
+                if (en.EnumAudioEndpoints(flow, 1 /* DEVICE_STATE_ACTIVE */, out col) == 0 && col != null)
+                {
+                    uint cnt;
+                    col.GetCount(out cnt);
+                    PROPERTYKEY pkName = new PROPERTYKEY { fmtid = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), pid = 14 };
+                    for (uint i = 0; i < cnt && i < 8; i++)
+                    {
+                        try
+                        {
+                            IMMDevice d;
+                            if (col.Item(i, out d) != 0 || d == null) continue;
+                            string id;
+                            d.GetId(out id);
+                            string name = capture ? "Microphone" : "Speakers";
+                            IPropertyStore ps;
+                            if (d.OpenPropertyStore(0 /* STGM_READ */, out ps) == 0 && ps != null)
+                            {
+                                PROPVARIANT pv;
+                                if (ps.GetValue(ref pkName, out pv) == 0)
+                                {
+                                    if (pv.vt == 31 && pv.p1 != IntPtr.Zero) // VT_LPWSTR
+                                        name = Marshal.PtrToStringUni(pv.p1) ?? name;
+                                    PropVariantClear(ref pv);
+                                }
+                            }
+                            list.Add(new AudioDeviceInfo
+                            {
+                                Id = id ?? "",
+                                Name = name,
+                                IsDefault = (!string.IsNullOrEmpty(defId) && string.Equals(id, defId, StringComparison.OrdinalIgnoreCase)),
+                                IsCapture = capture
+                            });
+                        }
+                        catch { }
+                    }
+                }
+                list.Sort(delegate(AudioDeviceInfo a, AudioDeviceInfo b) { return b.IsDefault.CompareTo(a.IsDefault); });
+            }
+            catch { }
+            return list;
+        }
+
         public static void GetMasterVolumeAndMute(out int pct, out bool muted)
+        {
+            GetEndpointVol(0, out pct, out muted);
+        }
+
+        public static void GetMicVolumeAndMute(out int pct, out bool muted)
+        {
+            GetEndpointVol(1, out pct, out muted);
+        }
+
+        private static void GetEndpointVol(int flow, out int pct, out bool muted)
         {
             pct = 50;
             muted = false;
             try
             {
-                IAudioEndpointVolume ep = GetEndpoint();
+                IAudioEndpointVolume ep = GetEndpoint(flow);
                 if (ep != null)
                 {
                     float scalar;
@@ -216,21 +336,27 @@ namespace AuraWall
                 }
             }
             catch { }
-            try
+            if (flow == 0)
             {
-                uint curVol;
-                if (ShellNative.waveOutGetVolume(IntPtr.Zero, out curVol) == 0)
-                    pct = Math.Max(0, Math.Min(100, (int)Math.Round(((curVol & 0xFFFF) / 65535.0) * 100.0)));
+                try
+                {
+                    uint curVol;
+                    if (ShellNative.waveOutGetVolume(IntPtr.Zero, out curVol) == 0)
+                        pct = Math.Max(0, Math.Min(100, (int)Math.Round(((curVol & 0xFFFF) / 65535.0) * 100.0)));
+                }
+                catch { }
             }
-            catch { }
         }
 
-        public static void SetMasterVolume(int pct)
+        public static void SetMasterVolume(int pct) { SetEndpointVol(0, pct); }
+        public static void SetMicVolume(int pct) { SetEndpointVol(1, pct); }
+
+        private static void SetEndpointVol(int flow, int pct)
         {
             int clamped = Math.Max(0, Math.Min(100, pct));
             try
             {
-                IAudioEndpointVolume ep = GetEndpoint();
+                IAudioEndpointVolume ep = GetEndpoint(flow);
                 if (ep != null)
                 {
                     Guid g = Guid.Empty;
@@ -240,19 +366,25 @@ namespace AuraWall
                 }
             }
             catch { }
-            try
+            if (flow == 0)
             {
-                uint v = (uint)((clamped / 100.0) * 65535.0);
-                ShellNative.waveOutSetVolume(IntPtr.Zero, (v & 0xFFFF) | (v << 16));
+                try
+                {
+                    uint v = (uint)((clamped / 100.0) * 65535.0);
+                    ShellNative.waveOutSetVolume(IntPtr.Zero, (v & 0xFFFF) | (v << 16));
+                }
+                catch { }
             }
-            catch { }
         }
 
-        public static bool ToggleMasterMute()
+        public static bool ToggleMasterMute() { return ToggleEndpointMute(0); }
+        public static bool ToggleMicMute() { return ToggleEndpointMute(1); }
+
+        private static bool ToggleEndpointMute(int flow)
         {
             try
             {
-                IAudioEndpointVolume ep = GetEndpoint();
+                IAudioEndpointVolume ep = GetEndpoint(flow);
                 if (ep != null)
                 {
                     bool m;
@@ -1982,6 +2114,8 @@ namespace AuraWall
     internal class AnimatedMuteButton : Control
     {
         public Color AccentColor = Color.FromArgb(56, 189, 248);
+        public bool IsMic;
+        public bool Compact;
         private bool _muted;
         private float _muteAnim; // 0 = sound on, 1 = muted
         private float _hov;
@@ -2033,65 +2167,83 @@ namespace AuraWall
             RectangleF r = new RectangleF(1f, 1f, Width - 2f, Height - 2f);
             float rad = 13f;
             Color red = Color.FromArgb(248, 113, 113);
-            Color baseC = Color.FromArgb(34, 38, 49);
-            Color tgtC = _muted ? red : AccentColor;
-            float mix = _muted ? (0.28f + 0.14f * _hov) : (0.14f + 0.22f * _hov);
-            int rr = (int)(baseC.R + (tgtC.R - baseC.R) * mix);
-            int gg = (int)(baseC.G + (tgtC.G - baseC.G) * mix);
-            int bb = (int)(baseC.B + (tgtC.B - baseC.B) * mix);
-            using (GraphicsPath p = new GraphicsPath())
+            if (!Compact)
             {
-                float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
-                p.AddArc(r.X, r.Y, d, d, 180, 90);
-                p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-                p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-                p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-                p.CloseFigure();
-                using (SolidBrush br = new SolidBrush(Color.FromArgb(238, rr, gg, bb))) g.FillPath(br, p);
-                using (Pen bd = new Pen(Color.FromArgb((int)(55 + 145 * Math.Max(_muteAnim, _hov)), tgtC), 1.2f)) g.DrawPath(bd, p);
+                Color baseC = Color.FromArgb(34, 38, 49);
+                Color tgtC = _muted ? red : AccentColor;
+                float mix = _muted ? (0.28f + 0.14f * _hov) : (0.14f + 0.22f * _hov);
+                int rr = (int)(baseC.R + (tgtC.R - baseC.R) * mix);
+                int gg = (int)(baseC.G + (tgtC.G - baseC.G) * mix);
+                int bb = (int)(baseC.B + (tgtC.B - baseC.B) * mix);
+                using (GraphicsPath p = new GraphicsPath())
+                {
+                    float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
+                    p.AddArc(r.X, r.Y, d, d, 180, 90);
+                    p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+                    p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+                    p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+                    p.CloseFigure();
+                    using (SolidBrush br = new SolidBrush(Color.FromArgb(238, rr, gg, bb))) g.FillPath(br, p);
+                    using (Pen bd = new Pen(Color.FromArgb((int)(55 + 145 * Math.Max(_muteAnim, _hov)), tgtC), 1.2f)) g.DrawPath(bd, p);
+                }
+            }
+            else if (_hov > 0.05f)
+            {
+                using (SolidBrush hb = new SolidBrush(Color.FromArgb((int)(36 * _hov), 255, 255, 255)))
+                    g.FillEllipse(hb, 2f, 2f, Width - 4f, Height - 4f);
             }
 
             float cx = Width * 0.5f;
             float cy = Height * 0.5f;
-            // Subtle shake/scale kick during transition
             float icoColMix = _muteAnim;
             Color spkCol = Color.FromArgb(
-                (int)(240 + (red.R - 240) * icoColMix),
-                (int)(244 + (red.G - 244) * icoColMix),
-                (int)(250 + (red.B - 250) * icoColMix));
-            using (SolidBrush sb = new SolidBrush(spkCol))
+                (int)(228 + (red.R - 228) * icoColMix),
+                (int)(234 + (red.G - 234) * icoColMix),
+                (int)(242 + (red.B - 242) * icoColMix));
+            if (IsMic)
             {
-                PointF[] spk = new PointF[]
+                using (Pen mp = new Pen(spkCol, 1.7f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 {
-                    new PointF(cx - 9f, cy - 3.2f),
-                    new PointF(cx - 4.2f, cy - 3.2f),
-                    new PointF(cx + 1.2f, cy - 8f),
-                    new PointF(cx + 1.2f, cy + 8f),
-                    new PointF(cx - 4.2f, cy + 3.2f),
-                    new PointF(cx - 9f, cy + 3.2f)
-                };
-                g.FillPolygon(sb, spk);
-            }
-            // Sound waves fade out & shrink smoothly as _muteAnim -> 1
-            float waveAlpha = Math.Max(0f, 1f - _muteAnim * 1.4f);
-            if (waveAlpha > 0.02f)
-            {
-                using (Pen wp = new Pen(Color.FromArgb((int)(230 * waveAlpha), AccentColor), 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                {
-                    float s1 = 1f - _muteAnim * 0.3f;
-                    g.DrawArc(wp, cx + 1f, cy - 5f * s1, 6f * s1, 10f * s1, -55, 110);
-                    g.DrawArc(wp, cx + 2.5f, cy - 8.5f * s1, 9.5f * s1, 17f * s1, -55, 110);
+                    g.DrawRectangle(mp, cx - 2.8f, cy - 7.5f, 5.6f, 8.5f);
+                    g.DrawArc(mp, cx - 5.5f, cy - 3.5f, 11f, 8.5f, 0, 180);
+                    g.DrawLine(mp, cx, cy + 5f, cx, cy + 8f);
+                    g.DrawLine(mp, cx - 3f, cy + 8f, cx + 3f, cy + 8f);
                 }
             }
-            // Animated diagonal crimson mute slash draws smoothly from top-left to bottom-right
+            else
+            {
+                using (SolidBrush sb = new SolidBrush(spkCol))
+                {
+                    PointF[] spk = new PointF[]
+                    {
+                        new PointF(cx - 8f, cy - 2.8f),
+                        new PointF(cx - 3.8f, cy - 2.8f),
+                        new PointF(cx + 1.0f, cy - 7f),
+                        new PointF(cx + 1.0f, cy + 7f),
+                        new PointF(cx - 3.8f, cy + 2.8f),
+                        new PointF(cx - 8f, cy + 2.8f)
+                    };
+                    g.FillPolygon(sb, spk);
+                }
+                float waveAlpha = Math.Max(0f, 1f - _muteAnim * 1.4f);
+                if (waveAlpha > 0.02f)
+                {
+                    using (Pen wp = new Pen(Color.FromArgb((int)(230 * waveAlpha), Compact ? spkCol : AccentColor), 1.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    {
+                        float s1 = 1f - _muteAnim * 0.3f;
+                        g.DrawArc(wp, cx + 0.8f, cy - 4.5f * s1, 5.5f * s1, 9f * s1, -55, 110);
+                        g.DrawArc(wp, cx + 2.2f, cy - 7.5f * s1, 8.5f * s1, 15f * s1, -55, 110);
+                    }
+                }
+            }
             if (_muteAnim > 0.02f)
             {
-                float x1 = cx - 9.5f, y1 = cy - 9.5f;
-                float x2 = x1 + 19f * _muteAnim;
-                float y2 = y1 + 19f * _muteAnim;
-                using (Pen bgSlash = new Pen(Color.FromArgb(220, 22, 24, 32), 4.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                float x1 = cx - 8.5f, y1 = cy - 8.5f;
+                float x2 = x1 + 17f * _muteAnim;
+                float y2 = y1 + 17f * _muteAnim;
+                using (Pen bgSlash = new Pen(Color.FromArgb(220, 19, 21, 28), 3.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                     g.DrawLine(bgSlash, x1, y1, x2, y2);
-                using (Pen slash = new Pen(red, 2.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                using (Pen slash = new Pen(red, 2.0f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                     g.DrawLine(slash, x1, y1, x2, y2);
             }
         }
@@ -2151,6 +2303,203 @@ namespace AuraWall
                     g.FillRectangle(br, x, y, bw, h);
                 }
             }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && _t != null) { _t.Stop(); _t.Dispose(); }
+            base.Dispose(disposing);
+        }
+    }
+
+    internal class ChunkyPillSlider : Control
+    {
+        private int _val = 50;
+        private bool _drag;
+        public Color AccentColor = Color.FromArgb(0, 148, 255);
+        public bool IsMuted;
+        public event Action<int> ValueChanged;
+        public int Value { get { return _val; } set { _val = Math.Max(0, Math.Min(100, value)); Invalidate(); } }
+
+        public ChunkyPillSlider()
+        {
+            DoubleBuffered = true;
+            Height = 24;
+            Cursor = Cursors.Hand;
+            SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+        }
+
+        private void UpdateFromX(int x)
+        {
+            int w = Math.Max(1, Width - 4);
+            int nv = (int)Math.Round(Math.Max(0.0, Math.Min(1.0, (x - 2) / (double)w)) * 100.0);
+            if (nv != _val) { _val = nv; Invalidate(); if (ValueChanged != null) ValueChanged(_val); }
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _drag = true; UpdateFromX(e.X); } }
+        protected override void OnMouseMove(MouseEventArgs e) { if (_drag) UpdateFromX(e.X); }
+        protected override void OnMouseUp(MouseEventArgs e) { _drag = false; }
+
+        private static GraphicsPath PillPath(RectangleF r, float rad)
+        {
+            GraphicsPath p = new GraphicsPath();
+            float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
+            if (d <= 0.5f) { p.AddRectangle(r); return p; }
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            RectangleF r = new RectangleF(1f, 2f, Width - 2f, Height - 4f);
+            float rad = 7f;
+            using (GraphicsPath bgp = PillPath(r, rad))
+            {
+                using (SolidBrush bg = new SolidBrush(Color.FromArgb(22, 34, 48))) g.FillPath(bg, bgp);
+                float fw = r.Width * (_val / 100f);
+                if (fw > 1f)
+                {
+                    g.SetClip(bgp);
+                    Color fillC = IsMuted ? Color.FromArgb(145, 248, 113, 113) : AccentColor;
+                    using (SolidBrush fg = new SolidBrush(fillC))
+                        g.FillRectangle(fg, r.X, r.Y, fw, r.Height);
+                    g.ResetClip();
+                }
+                using (Pen bd = new Pen(Color.FromArgb(24, 255, 255, 255), 1f)) g.DrawPath(bd, bgp);
+            }
+        }
+    }
+
+    internal class QuickToggleTile : Control
+    {
+        public string IconKind = "wifi"; // bt, wifi, hotspot, hdr, moon, eye
+        public Color AccentColor = Color.FromArgb(0, 148, 255);
+        private bool _active;
+        private float _actAnim;
+        private float _hov;
+        private bool _isOver;
+        private Timer _t;
+        public event Action Clicked;
+
+        public bool IsActive
+        {
+            get { return _active; }
+            set { _active = value; if (!_t.Enabled) _t.Start(); }
+        }
+
+        public QuickToggleTile(bool initialActive)
+        {
+            _active = initialActive;
+            _actAnim = initialActive ? 1f : 0f;
+            DoubleBuffered = true;
+            Cursor = Cursors.Hand;
+            SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = Color.Transparent;
+            Font = new Font("Segoe UI", 8.8f, FontStyle.Bold);
+            _t = new Timer { Interval = 10 };
+            _t.Tick += delegate
+            {
+                bool more = false;
+                float ta = _active ? 1f : 0f;
+                if (Math.Abs(ta - _actAnim) > 0.01f) { _actAnim += (ta - _actAnim) * 0.22f; more = true; } else _actAnim = ta;
+                float th = _isOver ? 1f : 0f;
+                if (Math.Abs(th - _hov) > 0.01f) { _hov += (th - _hov) * 0.22f; more = true; } else _hov = th;
+                Invalidate();
+                if (!more) _t.Stop();
+            };
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _isOver = true; if (!_t.Enabled) _t.Start(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _isOver = false; if (!_t.Enabled) _t.Start(); base.OnMouseLeave(e); }
+        protected override void OnMouseClick(MouseEventArgs e) { if (e.Button == MouseButtons.Left && Clicked != null) Clicked(); base.OnMouseClick(e); }
+
+        private static GraphicsPath RRect(RectangleF r, float rad)
+        {
+            GraphicsPath p = new GraphicsPath();
+            float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            RectangleF r = new RectangleF(1f, 1f, Width - 2f, Height - 2f);
+            Color offBg = Color.FromArgb(28, 30, 38);
+            int rr = (int)(offBg.R + (AccentColor.R - offBg.R) * _actAnim + _hov * 10f);
+            int gg = (int)(offBg.G + (AccentColor.G - offBg.G) * _actAnim + _hov * 10f);
+            int bb = (int)(offBg.B + (AccentColor.B - offBg.B) * _actAnim + _hov * 10f);
+            Color bgC = Color.FromArgb(245, Math.Min(255, rr), Math.Min(255, gg), Math.Min(255, bb));
+            using (GraphicsPath gp = RRect(r, 14f))
+            using (SolidBrush br = new SolidBrush(bgC))
+            using (Pen bd = new Pen(Color.FromArgb(_active ? 40 : (int)(26 + 45 * _hov), 255, 255, 255), 1f))
+            {
+                g.FillPath(br, gp);
+                g.DrawPath(bd, gp);
+            }
+
+            Color fg = _actAnim > 0.5f ? Color.FromArgb(14, 18, 26) : Color.FromArgb(236, 240, 248);
+            float cx = Width * 0.5f;
+            float cy = 28f;
+            using (Pen p = new Pen(fg, 2.0f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (SolidBrush sb = new SolidBrush(fg))
+            {
+                if (IconKind == "wifi")
+                {
+                    g.DrawArc(p, cx - 12f, cy - 6f, 24f, 24f, 225, 90);
+                    g.DrawArc(p, cx - 8f, cy - 2f, 16f, 16f, 225, 90);
+                    g.DrawArc(p, cx - 4f, cy + 2f, 8f, 8f, 225, 90);
+                    g.FillEllipse(sb, cx - 2f, cy + 7.5f, 4f, 4f);
+                }
+                else if (IconKind == "bt")
+                {
+                    g.DrawLine(p, cx, cy - 10f, cx, cy + 10f);
+                    g.DrawLine(p, cx, cy - 10f, cx + 6f, cy - 4.5f);
+                    g.DrawLine(p, cx + 6f, cy - 4.5f, cx - 5f, cy + 5f);
+                    g.DrawLine(p, cx, cy + 10f, cx + 6f, cy + 4.5f);
+                    g.DrawLine(p, cx + 6f, cy + 4.5f, cx - 5f, cy - 5f);
+                }
+                else if (IconKind == "hotspot")
+                {
+                    g.FillEllipse(sb, cx - 2.5f, cy - 2.5f, 5f, 5f);
+                    g.DrawArc(p, cx - 7f, cy - 7f, 14f, 14f, 140, 260);
+                    g.DrawArc(p, cx - 11.5f, cy - 11.5f, 23f, 23f, 140, 260);
+                }
+                else if (IconKind == "hdr")
+                {
+                    using (Font hf = new Font("Segoe UI", 10.5f, FontStyle.Bold))
+                    using (StringFormat hsf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                        g.DrawString("HDR", hf, sb, new RectangleF(cx - 24f, cy - 12f, 48f, 24f), hsf);
+                }
+                else if (IconKind == "moon")
+                {
+                    g.FillEllipse(sb, cx - 10f, cy - 10f, 20f, 20f);
+                    using (SolidBrush cut = new SolidBrush(bgC)) g.FillEllipse(cut, cx - 4f, cy - 12f, 18f, 18f);
+                }
+                else if (IconKind == "eye")
+                {
+                    g.DrawArc(p, cx - 12f, cy - 7f, 24f, 16f, 200, 140);
+                    g.DrawArc(p, cx - 12f, cy - 9f, 24f, 16f, 20, 140);
+                    g.FillEllipse(sb, cx - 3.5f, cy - 3.5f, 7f, 7f);
+                }
+            }
+
+            using (SolidBrush tb = new SolidBrush(fg))
+            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                g.DrawString(Text, Font, tb, new RectangleF(6f, 44f, Width - 12f, Height - 48f), sf);
         }
 
         protected override void Dispose(bool disposing)
@@ -2490,8 +2839,14 @@ namespace AuraWall
             }
             else if (mode == "volume")
             {
-                Size = new Size(340, 314);
+                Size = new Size(356, 512);
                 BuildVolume(track, onPrev, onPlayPause, onNext);
+            }
+            else if (mode == "tray")
+            {
+                int wc = wins != null ? wins.Count : 0;
+                Size = new Size(318, Math.Min(460, 74 + Math.Max(2, wc) * 38));
+                BuildTray(wins ?? new List<RunningWindowInfo>(), onDockPos);
             }
             else if (mode == "keyboard")
             {
@@ -2517,7 +2872,7 @@ namespace AuraWall
             }
             else if (mode == "controlCenter")
             {
-                Size = new Size(460, 424);
+                Size = new Size(344, 488);
                 BuildControlCenter(track, weather, cpu, ram, onPrev, onPlayPause, onNext, onOpenApp, onDockPos, devices);
             }
             else
@@ -2607,126 +2962,190 @@ namespace AuraWall
         {
             _body.Controls.Clear();
             Color ac = AccentColor;
-            int curPct; bool isMuted;
-            CoreAudioVolume.GetMasterVolumeAndMute(out curPct, out isMuted);
+            int spkPct, micPct; bool spkMuted, micMuted;
+            CoreAudioVolume.GetMasterVolumeAndMute(out spkPct, out spkMuted);
+            CoreAudioVolume.GetMicVolumeAndMute(out micPct, out micMuted);
 
-            RoundedCardPanel mainCard = new RoundedCardPanel { Dock = DockStyle.Top, Height = 136, Radius = 14, Padding = new Padding(12, 10, 12, 10) };
-            Panel topRow = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = Color.Transparent };
-            AnimatedMuteButton muteBtn = new AnimatedMuteButton(isMuted) { Dock = DockStyle.Left, Width = 46, AccentColor = ac };
-            Label pctLbl = new Label
-            {
-                Text = isMuted ? ShellL10n.T("muted") : (curPct + "%"),
-                Dock = DockStyle.Right,
-                Width = 96,
-                TextAlign = ContentAlignment.MiddleRight,
-                Font = new Font("Segoe UI", isMuted ? 9.5f : 15f, FontStyle.Bold),
-                ForeColor = isMuted ? Color.FromArgb(248, 113, 113) : ac,
-                BackColor = Color.Transparent
-            };
-            Label hdr = new Label
-            {
-                Text = ShellL10n.T("audioVolume"),
-                UseMnemonic = false,
-                Dock = DockStyle.Fill,
-                Padding = new Padding(10, 0, 0, 0),
-                TextAlign = ContentAlignment.MiddleLeft,
-                Font = new Font("Segoe UI", 8.6f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(226, 232, 240),
-                BackColor = Color.Transparent
-            };
-            topRow.Controls.Add(hdr);
-            topRow.Controls.Add(muteBtn);
-            topRow.Controls.Add(pctLbl);
+            // Section 1: MEDIA VOLUME (Speaker + Mic chunky pill sliders)
+            Label lblVol = new Label { Text = ShellL10n.T("mediaVolume"), Dock = DockStyle.Top, Height = 20, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), ForeColor = Color.FromArgb(165, 175, 192) };
 
-            GlassSlider vBar = new GlassSlider { Dock = DockStyle.Top, Value = curPct, Height = 30, AccentColor = isMuted ? Color.FromArgb(248, 113, 113) : ac };
-            AnimatedAudioEqStrip eqStrip = new AnimatedAudioEqStrip { Dock = DockStyle.Bottom, Height = 22, AccentColor = ac, VolumePct = curPct, IsMuted = isMuted };
+            Panel spkRow = new Panel { Dock = DockStyle.Top, Height = 32, Padding = new Padding(0, 3, 0, 3) };
+            AnimatedMuteButton spkMuteBtn = new AnimatedMuteButton(spkMuted) { Dock = DockStyle.Left, Width = 30, AccentColor = ac, Compact = true };
+            GlassPillButton spkMixBtn = new GlassPillButton { Text = "≡", Dock = DockStyle.Right, Width = 30, AccentColor = ac, BaseBg = Color.FromArgb(24, 26, 34), Radius = 8 };
+            spkMixBtn.Clicked += delegate { Hide(); try { Process.Start("sndvol.exe"); } catch { } };
+            Panel spkSlWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(6, 0, 6, 0) };
+            ChunkyPillSlider spkSlider = new ChunkyPillSlider { Dock = DockStyle.Fill, Value = spkPct, AccentColor = ac, IsMuted = spkMuted };
+            spkSlWrap.Controls.Add(spkSlider);
+            spkRow.Controls.Add(spkSlWrap); spkRow.Controls.Add(spkMuteBtn); spkRow.Controls.Add(spkMixBtn);
 
-            Action<int, bool> syncVolUi = delegate(int np, bool nm)
+            spkMuteBtn.Toggled += delegate
             {
-                muteBtn.IsMuted = nm;
-                eqStrip.VolumePct = np;
-                eqStrip.IsMuted = nm;
-                vBar.AccentColor = nm ? Color.FromArgb(248, 113, 113) : ac;
-                vBar.Invalidate();
-                pctLbl.Font = new Font("Segoe UI", nm ? 9.5f : 15f, FontStyle.Bold);
-                pctLbl.ForeColor = nm ? Color.FromArgb(248, 113, 113) : ac;
-                pctLbl.Text = nm ? ShellL10n.T("muted") : (np + "%");
+                bool nm = CoreAudioVolume.ToggleMasterMute();
+                spkMuteBtn.IsMuted = nm;
+                spkSlider.IsMuted = nm;
+                spkSlider.Invalidate();
             };
-
-            muteBtn.Toggled += delegate
-            {
-                bool nowMuted = CoreAudioVolume.ToggleMasterMute();
-                syncVolUi(vBar.Value, nowMuted);
-            };
-            vBar.ValueChanged += delegate(int nv)
+            spkSlider.ValueChanged += delegate(int nv)
             {
                 CoreAudioVolume.SetMasterVolume(nv);
-                syncVolUi(nv, nv == 0);
+                bool nm = (nv == 0);
+                spkMuteBtn.IsMuted = nm;
+                spkSlider.IsMuted = nm;
             };
 
-            mainCard.Controls.Add(eqStrip);
-            mainCard.Controls.Add(vBar);
-            mainCard.Controls.Add(topRow);
+            Panel micRow = new Panel { Dock = DockStyle.Top, Height = 32, Padding = new Padding(0, 3, 0, 3) };
+            AnimatedMuteButton micMuteBtn = new AnimatedMuteButton(micMuted) { Dock = DockStyle.Left, Width = 30, AccentColor = ac, Compact = true, IsMic = true };
+            GlassPillButton micSetBtn = new GlassPillButton { Text = "≡", Dock = DockStyle.Right, Width = 30, AccentColor = ac, BaseBg = Color.FromArgb(24, 26, 34), Radius = 8 };
+            micSetBtn.Clicked += delegate { Hide(); try { Process.Start("ms-settings:sound"); } catch { } };
+            Panel micSlWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(6, 0, 6, 0) };
+            ChunkyPillSlider micSlider = new ChunkyPillSlider { Dock = DockStyle.Fill, Value = micPct, AccentColor = ac, IsMuted = micMuted };
+            micSlWrap.Controls.Add(micSlider);
+            micRow.Controls.Add(micSlWrap); micRow.Controls.Add(micMuteBtn); micRow.Controls.Add(micSetBtn);
 
-            // Quick presets 0% / 25% / 50% / 75% / 100%
-            Panel preRow = new Panel { Dock = DockStyle.Top, Height = 40, Padding = new Padding(0, 8, 0, 4) };
-            FlowLayoutPanel preFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
-            int[] presets = new int[] { 0, 25, 50, 75, 100 };
-            foreach (int pv in presets)
+            micMuteBtn.Toggled += delegate
             {
-                int val = pv;
-                GlassPillButton pb = new GlassPillButton { Text = val + "%", Width = 58, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(0, 0, 5, 0) };
-                pb.Clicked += delegate
+                bool nm = CoreAudioVolume.ToggleMicMute();
+                micMuteBtn.IsMuted = nm;
+                micSlider.IsMuted = nm;
+                micSlider.Invalidate();
+            };
+            micSlider.ValueChanged += delegate(int nv)
+            {
+                CoreAudioVolume.SetMicVolume(nv);
+                bool nm = (nv == 0);
+                micMuteBtn.IsMuted = nm;
+                micSlider.IsMuted = nm;
+            };
+
+            // Section 2 & 3: OUTPUT & INPUT DEVICES
+            List<AudioDeviceInfo> outs = CoreAudioVolume.GetAudioDevices(false);
+            List<AudioDeviceInfo> ins = CoreAudioVolume.GetAudioDevices(true);
+
+            FlowLayoutPanel devList = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(0, 6, 0, 4) };
+            Action<string, List<AudioDeviceInfo>, int> addDevSection = delegate(string title, List<AudioDeviceInfo> devs, int maxItems)
+            {
+                devList.Controls.Add(new Label { Text = title, Width = 320, Height = 22, TextAlign = ContentAlignment.BottomLeft, Font = new Font("Segoe UI", 8.0f, FontStyle.Bold), ForeColor = Color.FromArgb(165, 175, 192), Margin = new Padding(0, 4, 0, 3) });
+                int shown = 0;
+                foreach (AudioDeviceInfo d in devs)
                 {
-                    vBar.Value = val;
-                    if (val == 0) { CoreAudioVolume.SetMasterVolume(0); if (!muteBtn.IsMuted) CoreAudioVolume.ToggleMasterMute(); syncVolUi(0, true); }
-                    else { CoreAudioVolume.SetMasterVolume(val); syncVolUi(val, false); }
-                };
-                preFlow.Controls.Add(pb);
-            }
-            preRow.Controls.Add(preFlow);
+                    if (++shown > maxItems) break;
+                    AudioDeviceInfo dRef = d;
+                    Panel row = new Panel { Width = 324, Height = 28, Margin = new Padding(0, 1, 0, 2), Cursor = Cursors.Hand };
+                    RoundedCardPanel badge = new RoundedCardPanel
+                    {
+                        Dock = DockStyle.Left,
+                        Width = 42,
+                        Radius = 7,
+                        CardColor = dRef.IsDefault ? ac : Color.FromArgb(30, 32, 42),
+                        BorderColor = Color.Transparent
+                    };
+                    Label bIco = new Label
+                    {
+                        Text = dRef.IsCapture ? "●" : "♫",
+                        Dock = DockStyle.Fill,
+                        TextAlign = ContentAlignment.MiddleCenter,
+                        Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                        ForeColor = dRef.IsDefault ? Color.FromArgb(14, 18, 26) : Color.FromArgb(190, 200, 215),
+                        BackColor = Color.Transparent
+                    };
+                    badge.Controls.Add(bIco);
+                    Label name = new Label
+                    {
+                        Text = dRef.Name,
+                        Dock = DockStyle.Fill,
+                        Padding = new Padding(8, 0, 4, 0),
+                        TextAlign = ContentAlignment.MiddleLeft,
+                        Font = new Font("Segoe UI", 8.6f, dRef.IsDefault ? FontStyle.Bold : FontStyle.Regular),
+                        ForeColor = dRef.IsDefault ? Color.White : Color.FromArgb(210, 218, 230),
+                        AutoEllipsis = true
+                    };
+                    EventHandler openSnd = delegate { Hide(); try { Process.Start("ms-settings:sound"); } catch { } };
+                    row.Click += openSnd; name.Click += openSnd; bIco.Click += openSnd;
+                    row.Controls.Add(name);
+                    row.Controls.Add(badge);
+                    devList.Controls.Add(row);
+                }
+            };
+            addDevSection(ShellL10n.T("outputDevices"), outs, 4);
+            addDevSection(ShellL10n.T("inputDevices"), ins, 3);
 
-            // Quick audio tools
-            Panel toolRow = new Panel { Dock = DockStyle.Top, Height = 38, Padding = new Padding(0, 2, 0, 6) };
-            FlowLayoutPanel toolFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
-            GlassPillButton bSound = new GlassPillButton { Text = ShellL10n.T("soundSettings"), Width = 102, Height = 28, AccentColor = ac, Radius = 10, Margin = new Padding(0, 0, 5, 0) };
-            GlassPillButton bApps = new GlassPillButton { Text = ShellL10n.T("appVolume"), Width = 102, Height = 28, AccentColor = ac, Radius = 10, Margin = new Padding(0, 0, 5, 0) };
-            GlassPillButton bMix = new GlassPillButton { Text = "Mixer", Width = 96, Height = 28, AccentColor = ac, Radius = 10, Margin = new Padding(0) };
-            bSound.Clicked += delegate { Hide(); try { Process.Start("ms-settings:sound"); } catch { } };
-            bApps.Clicked += delegate { Hide(); try { Process.Start("ms-settings:apps-volume"); } catch { } };
-            bMix.Clicked += delegate { Hide(); try { Process.Start("sndvol.exe"); } catch { } };
-            toolFlow.Controls.Add(bSound); toolFlow.Controls.Add(bApps); toolFlow.Controls.Add(bMix);
-            toolRow.Controls.Add(toolFlow);
-
-            // Mini Now Playing card
-            RoundedCardPanel npCard = new RoundedCardPanel { Dock = DockStyle.Fill, Radius = 14, Padding = new Padding(10, 8, 10, 8) };
+            // Section 4: MEDIA PLAYERS card (Reference 1 bottom card)
+            Panel mediaWrap = new Panel { Dock = DockStyle.Bottom, Height = 126, Padding = new Padding(0, 6, 0, 0) };
+            Label lblMed = new Label { Text = ShellL10n.T("mediaPlayers"), Dock = DockStyle.Top, Height = 20, Font = new Font("Segoe UI", 8.0f, FontStyle.Bold), ForeColor = Color.FromArgb(165, 175, 192) };
+            RoundedCardPanel npCard = new RoundedCardPanel { Dock = DockStyle.Fill, Radius = 14, CardColor = Color.FromArgb(34, 38, 48), BorderColor = Color.FromArgb(38, 255, 255, 255), Padding = new Padding(12, 10, 12, 8) };
+            npCard.Paint += delegate(object s, PaintEventArgs pe)
+            {
+                Graphics g = pe.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                float py = npCard.Height - 40f;
+                using (SolidBrush bg = new SolidBrush(Color.FromArgb(50, 255, 255, 255))) g.FillRectangle(bg, 14f, py, npCard.Width - 28f, 3f);
+                using (SolidBrush fg = new SolidBrush(ac)) g.FillRectangle(fg, 14f, py, (npCard.Width - 28f) * 0.32f, 3f);
+            };
             Label npTitle = new Label
             {
                 Text = string.IsNullOrEmpty(track) ? ShellL10n.T("idle") : track,
                 Dock = DockStyle.Top,
-                Height = 20,
-                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(238, 242, 248),
+                Height = 28,
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                ForeColor = Color.White,
                 BackColor = Color.Transparent,
                 AutoEllipsis = true
             };
-            FlowLayoutPanel npBtns = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 28, BackColor = Color.Transparent };
+            FlowLayoutPanel npBtns = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 30, Padding = new Padding(68, 0, 0, 0), BackColor = Color.Transparent };
             Action<string, Action> addNp = delegate(string txt, Action act)
             {
-                GlassPillButton b = new GlassPillButton { Text = txt, Width = 92, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(0, 0, 6, 0) };
+                GlassPillButton b = new GlassPillButton { Text = txt, Width = 50, Height = 26, AccentColor = ac, BaseBg = Color.FromArgb(44, 48, 60), Radius = 9, Margin = new Padding(0, 0, 8, 0) };
                 b.Clicked += delegate { if (act != null) act(); };
                 npBtns.Controls.Add(b);
             };
-            addNp("‹ " + ShellL10n.T("prev"), onPrev);
-            addNp(ShellL10n.T("play"), onPlayPause);
-            addNp(ShellL10n.T("next") + " ›", onNext);
+            addNp("‹‹", onPrev);
+            addNp("❚❚", onPlayPause);
+            addNp("››", onNext);
             npCard.Controls.Add(npTitle);
             npCard.Controls.Add(npBtns);
+            mediaWrap.Controls.Add(npCard);
+            mediaWrap.Controls.Add(lblMed);
 
-            _body.Controls.Add(npCard);
-            _body.Controls.Add(toolRow);
-            _body.Controls.Add(preRow);
-            _body.Controls.Add(mainCard);
+            _body.Controls.Add(devList);
+            _body.Controls.Add(micRow);
+            _body.Controls.Add(spkRow);
+            _body.Controls.Add(lblVol);
+            _body.Controls.Add(mediaWrap);
+        }
+
+        private void BuildTray(List<RunningWindowInfo> wins, Action<string> onPinApp)
+        {
+            _body.Controls.Clear();
+            Color ac = AccentColor;
+            Label hdr = new Label { Text = "◈ " + ShellL10n.T("trayApps"), Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ac };
+            FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(0, 4, 0, 0) };
+            int shown = 0;
+            foreach (RunningWindowInfo rw in wins)
+            {
+                if (++shown > 10) break;
+                RunningWindowInfo wRef = rw;
+                RoundedCardPanel row = new RoundedCardPanel { Width = 286, Height = 34, Radius = 10, CardColor = Color.FromArgb(24, 26, 34), BorderColor = Color.FromArgb(20, 255, 255, 255), Margin = new Padding(0, 0, 0, 4), Padding = new Padding(8, 3, 6, 3) };
+                PictureBox pic = new PictureBox { Dock = DockStyle.Left, Width = 24, SizeMode = PictureBoxSizeMode.CenterImage, BackColor = Color.Transparent, Cursor = Cursors.Hand };
+                string exe = string.IsNullOrEmpty(wRef.ExePath) ? (wRef.ProcessName + ".exe") : wRef.ExePath;
+                Bitmap ico = ShellIconCache.GetIconBitmap(exe, 24);
+                if (ico != null) pic.Image = new Bitmap(ico, new Size(18, 18));
+                string title = string.IsNullOrEmpty(wRef.Title) ? wRef.ProcessName : wRef.Title;
+                if (title.Length > 28) title = title.Substring(0, 27) + "…";
+                Label nm = new Label { Text = title, Dock = DockStyle.Fill, Padding = new Padding(6, 0, 0, 0), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold), ForeColor = Color.FromArgb(232, 238, 246), BackColor = Color.Transparent, Cursor = Cursors.Hand };
+                EventHandler focusAct = delegate
+                {
+                    Hide();
+                    if (ShellNative.IsIconic(wRef.Hwnd)) ShellNative.ShowWindow(wRef.Hwnd, 9);
+                    ShellNative.SetForegroundWindow(wRef.Hwnd);
+                };
+                pic.Click += focusAct; nm.Click += focusAct;
+                GlassPillButton pinBtn = new GlassPillButton { Text = "+", Dock = DockStyle.Right, Width = 26, AccentColor = ac, BaseBg = Color.FromArgb(34, 38, 49), Radius = 8 };
+                pinBtn.Clicked += delegate { if (onPinApp != null) onPinApp(wRef.ProcessName + "|" + exe); Hide(); };
+                row.Controls.Add(nm); row.Controls.Add(pic); row.Controls.Add(pinBtn);
+                list.Controls.Add(row);
+            }
+            _body.Controls.Add(list);
+            _body.Controls.Add(hdr);
         }
 
         private void BuildKeyboard(List<ShellNative.KeyboardLayoutInfo> layouts, Action<IntPtr> onPick)
@@ -2916,145 +3335,115 @@ namespace AuraWall
         {
             _body.Controls.Clear();
             Color ac = AccentColor;
-            Panel hdr = new Panel { Dock = DockStyle.Top, Height = 30 };
-            Label ttl = new Label { Text = "◈ " + ShellL10n.T("ccTitle"), Dock = DockStyle.Left, Width = 300, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = ac };
-            GlassPillButton openApp = new GlassPillButton { Text = ShellL10n.T("settings"), Dock = DockStyle.Right, Width = 106, AccentColor = ac, Radius = 10 };
-            openApp.Clicked += delegate { Hide(); if (onOpenApp != null) onOpenApp(); };
-            hdr.Controls.Add(ttl); hdr.Controls.Add(openApp);
 
-            Panel dockRow = new Panel { Dock = DockStyle.Bottom, Height = 36, Padding = new Padding(0, 4, 0, 2) };
-            FlowLayoutPanel dockFlow = new FlowLayoutPanel { Dock = DockStyle.Fill };
-            Label dockLbl = new Label { Text = ShellL10n.T("dock"), Width = 44, Height = 26, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) };
-            dockFlow.Controls.Add(dockLbl);
-            string[] positions = new string[] { "bottom", "left", "right", "top" };
-            string[] posLabels = new string[] { ShellL10n.T("bottom"), ShellL10n.T("left"), ShellL10n.T("right"), ShellL10n.T("top") };
-            for (int pi = 0; pi < positions.Length; pi++)
-            {
-                string pVal = positions[pi];
-                GlassPillButton pb = new GlassPillButton { Text = posLabels[pi], Width = 84, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(3, 0, 3, 0) };
-                pb.Clicked += delegate { if (onDockPos != null) onDockPos(pVal); };
-                dockFlow.Controls.Add(pb);
-            }
-            dockRow.Controls.Add(dockFlow);
-
-            RoundedCardPanel pwrBar = new RoundedCardPanel { Dock = DockStyle.Bottom, Height = 44, CardColor = Color.FromArgb(24, 27, 36), Padding = new Padding(6) };
-            FlowLayoutPanel pwrFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
-            Action<string, Action> addPwr = delegate(string label, Action act)
-            {
-                GlassPillButton b = new GlassPillButton { Text = label, Width = 98, Height = 28, AccentColor = ac, Radius = 10, Margin = new Padding(3, 1, 3, 1) };
-                b.Clicked += delegate { Hide(); act(); };
-                pwrFlow.Controls.Add(b);
-            };
-            addPwr(ShellL10n.T("lock"), delegate { ShellNative.LockWorkStation(); });
-            addPwr(ShellL10n.T("sleep"), delegate { ShellNative.SetSuspendState(false, false, false); });
-            addPwr(ShellL10n.T("restart"), delegate { if (MessageBox.Show(ShellL10n.T("confirmRestart"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/r /t 0"); });
-            addPwr(ShellL10n.T("shutdown"), delegate { if (MessageBox.Show(ShellL10n.T("confirmShutdown"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/s /t 0"); });
-            pwrBar.Controls.Add(pwrFlow);
-
-            TableLayoutPanel bento = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Padding = new Padding(0, 6, 0, 6), BackColor = Color.Transparent };
-            bento.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
-            bento.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
-            bento.RowStyles.Add(new RowStyle(SizeType.Percent, 48f));
-            bento.RowStyles.Add(new RowStyle(SizeType.Percent, 52f));
-
-            RoundedCardPanel cardMedia = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(4), Padding = new Padding(10), Radius = 14 };
-            Label mHdr = new Label { Text = ShellL10n.T("nowPlaying"), Dock = DockStyle.Top, Height = 18, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = ac, BackColor = Color.Transparent };
-            Label mTrk = new Label { Text = string.IsNullOrEmpty(track) ? ShellL10n.T("idle") : track, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.6f), ForeColor = Color.FromArgb(241, 245, 249), BackColor = Color.Transparent };
-            FlowLayoutPanel mBtns = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 30, BackColor = Color.Transparent };
-            Action<string, Action> addM = delegate(string txt, Action act)
-            {
-                GlassPillButton b = new GlassPillButton { Text = txt, Width = 56, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(2, 0, 4, 0) };
-                b.Clicked += delegate { if (act != null) act(); };
-                mBtns.Controls.Add(b);
-            };
-            addM(ShellL10n.T("prev"), onPrev); addM(ShellL10n.T("play"), onPlayPause); addM(ShellL10n.T("next"), onNext);
-            cardMedia.Controls.Add(mTrk); cardMedia.Controls.Add(mHdr); cardMedia.Controls.Add(mBtns);
-
-            RoundedCardPanel cardVol = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(4), Padding = new Padding(10), Radius = 14 };
-            int ccVol; bool ccMuted;
-            CoreAudioVolume.GetMasterVolumeAndMute(out ccVol, out ccMuted);
-            GlassSlider vBar = new GlassSlider { Dock = DockStyle.Top, Value = ccVol, Height = 28, AccentColor = ccMuted ? Color.FromArgb(248, 113, 113) : ac };
-            Label vHdr = new Label { Text = ccMuted ? ShellL10n.T("muted") : (ShellL10n.T("volume") + " · " + vBar.Value + "%"), Dock = DockStyle.Top, Height = 18, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = ccMuted ? Color.FromArgb(248, 113, 113) : ac, BackColor = Color.Transparent };
-            vBar.ValueChanged += delegate(int nv)
-            {
-                vHdr.ForeColor = ac;
-                vBar.AccentColor = ac;
-                vHdr.Text = ShellL10n.T("volume") + " · " + nv + "%";
-                CoreAudioVolume.SetMasterVolume(nv);
-            };
-            FlowLayoutPanel vToggles = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 30, BackColor = Color.Transparent };
-            GlassPillButton bMute = new GlassPillButton { Text = ShellL10n.T("mute"), Width = 58, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(2, 0, 4, 0) };
-            GlassPillButton bWifi = new GlassPillButton { Text = "Wi-Fi", Width = 56, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(0, 0, 4, 0) };
-            GlassPillButton bBt = new GlassPillButton { Text = "BT", Width = 44, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(0) };
-            bMute.Clicked += delegate
-            {
-                bool nm = CoreAudioVolume.ToggleMasterMute();
-                vHdr.ForeColor = nm ? Color.FromArgb(248, 113, 113) : ac;
-                vBar.AccentColor = nm ? Color.FromArgb(248, 113, 113) : ac;
-                vHdr.Text = nm ? ShellL10n.T("muted") : (ShellL10n.T("volume") + " · " + vBar.Value + "%");
-                vBar.Invalidate();
-            };
-            bWifi.Clicked += delegate { Hide(); try { Process.Start("ms-settings:network-wifi"); } catch { } };
-            bBt.Clicked += delegate { Hide(); try { Process.Start("ms-settings:bluetooth"); } catch { } };
-            vToggles.Controls.Add(bMute); vToggles.Controls.Add(bWifi); vToggles.Controls.Add(bBt);
-            cardVol.Controls.Add(vToggles); cardVol.Controls.Add(vBar); cardVol.Controls.Add(vHdr);
-
-            RoundedCardPanel cardSys = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(4), Padding = new Padding(10), Radius = 14 };
-            Label sHdr = new Label { Text = ShellL10n.T("sysWeather"), UseMnemonic = false, Dock = DockStyle.Top, Height = 18, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = ac, BackColor = Color.Transparent };
-            Panel bars = new Panel { Dock = DockStyle.Bottom, Height = 34, BackColor = Color.Transparent };
-            bars.Paint += delegate(object s, PaintEventArgs pe)
-            {
-                Graphics g = pe.Graphics;
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                float bw = bars.Width - 4f;
-                Action<float, float, Color> drawBar = delegate(float y, float pct, Color col)
-                {
-                    using (GraphicsPath bp = new GraphicsPath())
-                    {
-                        bp.AddArc(2f, y, 6f, 6f, 90, 180); bp.AddArc(2f + bw - 6f, y, 6f, 6f, 270, 180); bp.CloseFigure();
-                        using (SolidBrush bg = new SolidBrush(Color.FromArgb(35, 255, 255, 255))) g.FillPath(bg, bp);
-                    }
-                    float fw = Math.Max(6f, bw * (Math.Min(100f, pct) / 100f));
-                    using (GraphicsPath fp = new GraphicsPath())
-                    {
-                        fp.AddArc(2f, y, 6f, 6f, 90, 180); fp.AddArc(2f + fw - 6f, y, 6f, 6f, 270, 180); fp.CloseFigure();
-                        using (SolidBrush fg = new SolidBrush(col)) g.FillPath(fg, fp);
-                    }
-                };
-                drawBar(4f, cpu, ac);
-                drawBar(18f, ram, Color.FromArgb(167, 139, 250));
-            };
-            string cleanW = (weather ?? "").Replace("☁", "").Replace("☀", "").Replace("🌧", "").Replace("❄", "").Replace("🌫", "").Replace("🌦", "").Replace("⚡", "").Trim();
-            string devLine = (devices != null && devices.Count > 0) ? ("\n" + devices[0].Name + ": " + devices[0].Percent + "%") : "";
-            Label sInfo = new Label
-            {
-                Text = "CPU " + cpu + "%  ·  RAM " + ram + "%\n" + (string.IsNullOrEmpty(cleanW) ? ShellL10n.T("weatherAuto") : (ShellL10n.T("temp") + ": " + cleanW)) + "\n" + ShellNative.GetNetworkSpeedShort() + devLine,
-                Dock = DockStyle.Fill, Font = new Font("Segoe UI", 8.0f), ForeColor = Color.FromArgb(226, 232, 240), BackColor = Color.Transparent
-            };
-            cardSys.Controls.Add(sInfo); cardSys.Controls.Add(sHdr); cardSys.Controls.Add(bars);
-
-            RoundedCardPanel cardMem = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(4), Padding = new Padding(10), Radius = 14 };
-            Label pHdr = new Label { Text = ShellL10n.T("topMem"), Dock = DockStyle.Top, Height = 18, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = ac, BackColor = Color.Transparent };
-            Label pList = new Label { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 8f), ForeColor = Color.FromArgb(203, 213, 225), BackColor = Color.Transparent };
+            // Check real Windows Dark Mode & Wi-Fi state
+            bool isDarkWin = true;
             try
             {
-                List<Process> top = Process.GetProcesses().OrderByDescending(p => { try { return p.WorkingSet64; } catch { return 0L; } }).Take(4).ToList();
-                StringBuilder psb = new StringBuilder();
-                foreach (Process pr in top) { try { psb.AppendLine("• " + pr.ProcessName + " — " + (pr.WorkingSet64 / (1024 * 1024)) + " MB"); } catch { } }
-                pList.Text = psb.ToString();
+                object v = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 0);
+                if (v is int && (int)v == 1) isDarkWin = false;
             }
             catch { }
-            cardMem.Controls.Add(pList); cardMem.Controls.Add(pHdr);
+            bool wifiUp = ShellNative.GetNetworkStatusShort().IndexOf("Wi-Fi", StringComparison.OrdinalIgnoreCase) >= 0;
 
-            bento.Controls.Add(cardMedia, 0, 0);
-            bento.Controls.Add(cardVol, 1, 0);
-            bento.Controls.Add(cardSys, 0, 1);
-            bento.Controls.Add(cardMem, 1, 1);
+            // 2x3 Big Quick Toggle Tiles (exact match to Reference 2)
+            TableLayoutPanel grid = new TableLayoutPanel { Dock = DockStyle.Top, Height = 252, ColumnCount = 2, RowCount = 3, BackColor = Color.Transparent };
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+            grid.RowStyles.Add(new RowStyle(SizeType.Percent, 33.33f));
+            grid.RowStyles.Add(new RowStyle(SizeType.Percent, 33.33f));
+            grid.RowStyles.Add(new RowStyle(SizeType.Percent, 33.33f));
 
-            _body.Controls.Add(bento);
-            _body.Controls.Add(hdr);
-            _body.Controls.Add(dockRow);
-            _body.Controls.Add(pwrBar);
+            Func<string, string, bool, Action<QuickToggleTile>, QuickToggleTile> makeTile = delegate(string txt, string ico, bool act, Action<QuickToggleTile> onClick)
+            {
+                QuickToggleTile t = new QuickToggleTile(act) { Text = txt, IconKind = ico, AccentColor = ac, Dock = DockStyle.Fill, Margin = new Padding(4) };
+                t.Clicked += delegate { onClick(t); };
+                return t;
+            };
+
+            grid.Controls.Add(makeTile("Bluetooth", "bt", devices != null && devices.Count > 0, delegate { Hide(); try { Process.Start("ms-settings:bluetooth"); } catch { } }), 0, 0);
+            grid.Controls.Add(makeTile("Wi-Fi", "wifi", wifiUp, delegate { Hide(); try { Process.Start("ms-settings:network-wifi"); } catch { } }), 1, 0);
+            grid.Controls.Add(makeTile(ShellL10n.T("hotspot"), "hotspot", false, delegate { Hide(); try { Process.Start("ms-settings:network-mobilehotspot"); } catch { } }), 0, 1);
+            grid.Controls.Add(makeTile(ShellL10n.T("hdr"), "hdr", false, delegate { Hide(); try { Process.Start("ms-settings:display"); } catch { } }), 1, 1);
+            grid.Controls.Add(makeTile(ShellL10n.T("darkMode"), "moon", isDarkWin, delegate(QuickToggleTile t)
+            {
+                bool nextDark = !t.IsActive;
+                t.IsActive = nextDark;
+                try
+                {
+                    int val = nextDark ? 0 : 1;
+                    Registry.SetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", val, RegistryValueKind.DWord);
+                    Registry.SetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", val, RegistryValueKind.DWord);
+                }
+                catch { }
+            }), 0, 2);
+            grid.Controls.Add(makeTile(ShellL10n.T("eyeCare"), "eye", false, delegate { Hide(); try { Process.Start("ms-settings:nightlight"); } catch { } }), 1, 2);
+
+            // Sliders section (Speaker + Mic chunky pill sliders with % readouts)
+            int spkPct, micPct; bool spkMuted, micMuted;
+            CoreAudioVolume.GetMasterVolumeAndMute(out spkPct, out spkMuted);
+            CoreAudioVolume.GetMicVolumeAndMute(out micPct, out micMuted);
+
+            Panel slidersPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(4, 10, 4, 4) };
+            Label volLbl = new Label { Text = ShellL10n.T("defaultMediaVol"), Dock = DockStyle.Top, Height = 22, Font = new Font("Segoe UI", 8.6f, FontStyle.Regular), ForeColor = Color.FromArgb(205, 214, 228) };
+
+            Panel spkRow = new Panel { Dock = DockStyle.Top, Height = 34, Padding = new Padding(0, 4, 0, 4) };
+            AnimatedMuteButton spkMute = new AnimatedMuteButton(spkMuted) { Dock = DockStyle.Left, Width = 28, AccentColor = ac, Compact = true };
+            Label spkVal = new Label { Text = spkPct + "%", Dock = DockStyle.Right, Width = 44, TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold), ForeColor = spkMuted ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240) };
+            Panel spkWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(6, 0, 6, 0) };
+            ChunkyPillSlider spkSl = new ChunkyPillSlider { Dock = DockStyle.Fill, Value = spkPct, AccentColor = ac, IsMuted = spkMuted };
+            spkWrap.Controls.Add(spkSl);
+            spkRow.Controls.Add(spkWrap); spkRow.Controls.Add(spkMute); spkRow.Controls.Add(spkVal);
+
+            spkMute.Toggled += delegate { bool nm = CoreAudioVolume.ToggleMasterMute(); spkMute.IsMuted = nm; spkSl.IsMuted = nm; spkSl.Invalidate(); spkVal.ForeColor = nm ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240); };
+            spkSl.ValueChanged += delegate(int nv) { CoreAudioVolume.SetMasterVolume(nv); spkVal.Text = nv + "%"; spkMute.IsMuted = (nv == 0); spkSl.IsMuted = (nv == 0); spkVal.ForeColor = (nv == 0) ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240); };
+
+            Panel micRow = new Panel { Dock = DockStyle.Top, Height = 34, Padding = new Padding(0, 4, 0, 4) };
+            AnimatedMuteButton micMute = new AnimatedMuteButton(micMuted) { Dock = DockStyle.Left, Width = 28, AccentColor = ac, Compact = true, IsMic = true };
+            Label micVal = new Label { Text = micPct + "%", Dock = DockStyle.Right, Width = 44, TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold), ForeColor = micMuted ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240) };
+            Panel micWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(6, 0, 6, 0) };
+            ChunkyPillSlider micSl = new ChunkyPillSlider { Dock = DockStyle.Fill, Value = micPct, AccentColor = ac, IsMuted = micMuted };
+            micWrap.Controls.Add(micSl);
+            micRow.Controls.Add(micWrap); micRow.Controls.Add(micMute); micRow.Controls.Add(micVal);
+
+            micMute.Toggled += delegate { bool nm = CoreAudioVolume.ToggleMicMute(); micMute.IsMuted = nm; micSl.IsMuted = nm; micSl.Invalidate(); micVal.ForeColor = nm ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240); };
+            micSl.ValueChanged += delegate(int nv) { CoreAudioVolume.SetMicVolume(nv); micVal.Text = nv + "%"; micMute.IsMuted = (nv == 0); micSl.IsMuted = (nv == 0); micVal.ForeColor = (nv == 0) ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240); };
+
+            // Telemetry line (CPU / RAM / Weather)
+            string cleanW = (weather ?? "").Replace("☁", "").Replace("☀", "").Replace("🌧", "").Replace("❄", "").Replace("🌫", "").Replace("🌦", "").Replace("⚡", "").Trim();
+            Label statLbl = new Label
+            {
+                Text = "CPU " + cpu + "%  ·  RAM " + ram + "%" + (string.IsNullOrEmpty(cleanW) ? "" : ("  ·  " + cleanW)),
+                Dock = DockStyle.Top,
+                Height = 24,
+                TextAlign = ContentAlignment.BottomLeft,
+                Font = new Font("Segoe UI", 8.2f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(148, 163, 184)
+            };
+
+            slidersPanel.Controls.Add(statLbl);
+            slidersPanel.Controls.Add(micRow);
+            slidersPanel.Controls.Add(spkRow);
+            slidersPanel.Controls.Add(volLbl);
+
+            // Bottom Footer: Dock quick buttons + Settings & Power icons (Reference 2 bottom bar)
+            Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 36, Padding = new Padding(4, 4, 4, 0) };
+            GlassPillButton bPwr = new GlassPillButton { Text = ShellL10n.T("power"), Dock = DockStyle.Right, Width = 78, AccentColor = Color.FromArgb(248, 113, 113), Radius = 10 };
+            bPwr.Clicked += delegate { Hide(); if (MessageBox.Show(ShellL10n.T("confirmShutdown"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/s /t 0"); };
+            Panel fSp1 = new Panel { Dock = DockStyle.Right, Width = 6 };
+            GlassPillButton bSet = new GlassPillButton { Text = ShellL10n.T("settings"), Dock = DockStyle.Right, Width = 104, AccentColor = ac, Radius = 10 };
+            bSet.Clicked += delegate { Hide(); if (onOpenApp != null) onOpenApp(); };
+            GlassPillButton bLock = new GlassPillButton { Text = ShellL10n.T("lock"), Dock = DockStyle.Left, Width = 64, AccentColor = ac, Radius = 10 };
+            bLock.Clicked += delegate { Hide(); ShellNative.LockWorkStation(); };
+            Panel fSp2 = new Panel { Dock = DockStyle.Left, Width = 6 };
+            GlassPillButton bSleep = new GlassPillButton { Text = ShellL10n.T("sleep"), Dock = DockStyle.Left, Width = 54, AccentColor = ac, Radius = 10 };
+            bSleep.Clicked += delegate { Hide(); ShellNative.SetSuspendState(false, false, false); };
+            footer.Controls.Add(bSet); footer.Controls.Add(fSp1); footer.Controls.Add(bPwr);
+            footer.Controls.Add(bSleep); footer.Controls.Add(fSp2); footer.Controls.Add(bLock);
+
+            _body.Controls.Add(slidersPanel);
+            _body.Controls.Add(grid);
+            _body.Controls.Add(footer);
         }
 
         private void BuildWindows(List<RunningWindowInfo> wins)
@@ -4049,6 +4438,7 @@ namespace AuraWall
                     if (_topCfg == null || _topCfg.ShowSysStats) w += g.MeasureString("CPU " + _cpu + "% · RAM " + _ram + "%", _fontReg).Width + 14f + 8f;
                     if (_topCfg == null || _topCfg.ShowTrayStatus)
                     {
+                        w += 24f + 4f; // tray chevron
                         w += g.MeasureString(_kbd, _fontBold).Width + 14f + 8f;
                         w += 26f + 2f + 26f + 2f; // wifi + vol
                         w += g.MeasureString(_batText, _fontReg).Width + 28f + 4f;
@@ -4651,6 +5041,12 @@ namespace AuraWall
                     using (SolidBrush fb = new SolidBrush(batPct < 20 ? Color.FromArgb(248, 113, 113) : col))
                         g.FillRectangle(fb, body.X + 1.8f, body.Y + 1.8f, fillW, body.Height - 3.6f);
                 }
+                else if (kind == "tray")
+                {
+                    g.DrawEllipse(p, cx - 6f, cy - 6f, 12f, 12f);
+                    g.DrawLine(p, cx - 3f, cy - 1.2f, cx, cy + 2f);
+                    g.DrawLine(p, cx, cy + 2f, cx + 3f, cy - 1.2f);
+                }
                 else if (kind == "cc")
                 {
                     g.DrawLine(p, cx - 6f, cy - 3f, cx + 6f, cy - 3f);
@@ -4785,6 +5181,7 @@ namespace AuraWall
                 DrawSep(g, rx, cy); rx -= 4f;
                 float wKbd = g.MeasureString(_kbd, _fontBold).Width + 14f; rx -= wKbd;
                 DrawBarItem(g, _kbd, null, _fontBold, Color.FromArgb(241, 245, 249), rx, py, ph, "popupKeyboard", wKbd); rx -= 4f;
+                rx -= 24f; DrawBarItem(g, null, "tray", _fontReg, Color.FromArgb(205, 215, 230), rx, py, ph, "popupTray", 24f); rx -= 4f;
             }
             if (_topCfg == null || _topCfg.ShowSysStats)
             {
@@ -6393,6 +6790,26 @@ namespace AuraWall
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
                 _popupForm.AccentColor = GetShellAccent();
                 _popupForm.ShowPopup("battery", new Point(Cursor.Position.X, _topRightForm.Bottom + 6), null, "", "", 0, 0, null, null, null, null, null, _cachedDevBats);
+            }
+            else if (msg == "popupTray" && _topRightForm != null)
+            {
+                if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
+                _popupForm.AccentColor = GetShellAccent();
+                _popupForm.ShowPopup("tray", new Point(Cursor.Position.X, _topRightForm.Bottom + 6), EnumRunningWindows(), "", "", 0, 0, null, null, null, null, delegate(string packed)
+                {
+                    if (string.IsNullOrEmpty(packed)) return;
+                    string[] parts = packed.Split('|');
+                    if (parts.Length >= 2)
+                    {
+                        DockConfig dc = _engine.State.Settings.DesktopShell.Dock;
+                        if (dc != null)
+                        {
+                            dc.Items.Add(new DockItemConfig { Id = "d_" + Guid.NewGuid().ToString("N").Substring(0, 6), Title = parts[0], Target = parts[1], IconGlyph = "◈" });
+                            ConfigStore.SaveDebounced(_engine.State);
+                            SyncDock(dc);
+                        }
+                    }
+                });
             }
             else if (msg == "popupControlCenter" && _topRightForm != null)
             {
