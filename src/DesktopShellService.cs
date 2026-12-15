@@ -240,6 +240,18 @@ namespace AuraWall
             catch { }
         }
 
+        public static void TriggerSearch()
+        {
+            try
+            {
+                keybd_event(0x5B, 0, 0, UIntPtr.Zero); // VK_LWIN down
+                keybd_event(0x53, 0, 0, UIntPtr.Zero); // 'S' down
+                keybd_event(0x53, 0, 2, UIntPtr.Zero); // 'S' up
+                keybd_event(0x5B, 0, 2, UIntPtr.Zero); // VK_LWIN up
+            }
+            catch { }
+        }
+
         public static void ApplyWin11Glass(IntPtr hwnd, bool rounded)
         {
             try
@@ -465,6 +477,33 @@ namespace AuraWall
         {
             base.OnHandleCreated(e);
             ShellNative.ApplyWin11Glass(this.Handle, true);
+            ApplyFenceRegion();
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            ApplyFenceRegion();
+        }
+
+        private void ApplyFenceRegion()
+        {
+            try
+            {
+                if (Width <= 8 || Height <= 8) return;
+                float r = Math.Max(8f, Math.Min(24f, Config != null ? Config.BorderRadius : 16f));
+                using (GraphicsPath p = new GraphicsPath())
+                {
+                    float d = Math.Min(r * 2f, Math.Min(Width, Height));
+                    p.AddArc(0, 0, d, d, 180, 90);
+                    p.AddArc(Width - d, 0, d, d, 270, 90);
+                    p.AddArc(Width - d, Height - d, d, d, 0, 90);
+                    p.AddArc(0, Height - d, d, d, 90, 90);
+                    p.CloseFigure();
+                    this.Region = new Region(p);
+                }
+            }
+            catch { }
         }
 
         private void BuildUi()
@@ -1162,12 +1201,15 @@ namespace AuraWall
             }
 
             RectangleF full = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
-            using (GraphicsPath bgPath = RoundedRect(full, _isTopBar ? 12f : 18f))
-            using (LinearGradientBrush bgBr = new LinearGradientBrush(full, Color.FromArgb(236, 13, 20, 38), Color.FromArgb(236, 8, 13, 25), 90f))
-            using (Pen borderPen = new Pen(Color.FromArgb(56, 255, 255, 255), 1f))
+            float rad = _isTopBar ? 12f : 18f;
+            using (GraphicsPath bgPath = RoundedRect(full, rad))
+            using (LinearGradientBrush bgBr = new LinearGradientBrush(full, Color.FromArgb(240, 14, 22, 42), Color.FromArgb(240, 8, 13, 25), 90f))
+            using (Pen borderPen = new Pen(Color.FromArgb(62, 255, 255, 255), 1f))
+            using (Pen topRim = new Pen(Color.FromArgb(45, 186, 230, 253), 1f))
             {
                 g.FillPath(bgBr, bgPath);
                 g.DrawPath(borderPen, bgPath);
+                g.DrawLine(topRim, rad, 1.5f, Width - rad, 1.5f);
             }
 
             _hitRects.Clear();
@@ -1290,6 +1332,7 @@ namespace AuraWall
 
                 float lx = 12f;
                 lx = DrawPill(g, "◈ AuraWall", fBold, Color.FromArgb(56, 189, 248), lx, py, ph, "tileNow", true) + 6f;
+                lx = DrawPill(g, "🔍", fReg, Color.FromArgb(224, 242, 254), lx, py, ph, "search", false) + 6f;
                 if (_topCfg == null || _topCfg.ShowWorkspaces)
                     lx = DrawPill(g, "⊞ View", fReg, Color.FromArgb(224, 242, 254), lx, py, ph, "taskView", false) + 6f;
                 if (_topCfg == null || _topCfg.ShowActiveWindow)
@@ -1850,6 +1893,7 @@ namespace AuraWall
             else if (msg == "mediaPlayPause") _engine.MediaPlayPause();
             else if (msg == "mediaNext") _engine.MediaNext();
             else if (msg == "taskView") ShellNative.TriggerTaskView();
+            else if (msg == "search") ShellNative.TriggerSearch();
             else if (msg == "quickSettings") ShellNative.TriggerQuickSettings();
             else if (msg == "notificationCenter") ShellNative.TriggerNotificationCenter();
             else if (msg == "switchLayout") ShellNative.TriggerSwitchLayout();
