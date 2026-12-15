@@ -572,8 +572,15 @@ namespace AuraWall
                 abd.rc = new RECT { Left = rect.Left, Top = rect.Top, Right = rect.Right, Bottom = rect.Bottom };
                 SHAppBarMessage(0 /* ABM_NEW */, ref abd);
                 SHAppBarMessage(2 /* ABM_QUERYPOS */, ref abd);
-                abd.rc = new RECT { Left = rect.Left, Top = rect.Top, Right = rect.Right, Bottom = rect.Bottom };
+                if (edge == 0) abd.rc.Right = abd.rc.Left + rect.Width;
+                else if (edge == 1) abd.rc.Bottom = abd.rc.Top + rect.Height;
+                else if (edge == 2) abd.rc.Left = abd.rc.Right - rect.Width;
+                else if (edge == 3) abd.rc.Top = abd.rc.Bottom - rect.Height;
                 SHAppBarMessage(3 /* ABM_SETPOS */, ref abd);
+                SetWindowPos(hwnd, IntPtr.Zero, abd.rc.Left, abd.rc.Top,
+                    Math.Max(1, abd.rc.Right - abd.rc.Left),
+                    Math.Max(1, abd.rc.Bottom - abd.rc.Top),
+                    0x0010 | 0x0004 /* SWP_NOACTIVATE | SWP_NOZORDER */);
             }
             catch { }
         }
