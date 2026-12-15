@@ -118,6 +118,20 @@ namespace AuraWall
             add("defaultMediaVol", "Default multimedia volume", "Громкость мультимедиа", "Гучність мультимедіа за замовчуванням", "Domyślna głośność", "Standardlautstärke", "Volume multimédia par défaut", "Volumen multimedia", "Volume predefinito", "既定のメディア音量", "기본 멀티미디어 볼륨");
             add("brightness", "Display Brightness", "Яркость экрана", "Яскравість екрана", "Jasność ekranu", "Helligkeit", "Luminosité", "Brillo", "Luminosità", "画面の明るさ", "화면 밝기");
             add("trayApps", "RUNNING APPS", "АКТИВНЫЕ ПРИЛОЖЕНИЯ", "АКТИВНІ ПРОГРАМИ", "URUCHOMIONE APLIKACJE", "LAUFENDE APPS", "APPLICATIONS ACTIVES", "APPS ACTIVAS", "APP ATTIVE", "実行中のアプリ", "실행 중인 앱");
+            add("recentSearch", "Recent & Apps", "Поиск и приложения", "Останні та програми", "Ostatnie i aplikacje", "Letzte & Apps", "Récents et apps", "Recientes y apps", "Recenti e app", "最近とアプリ", "최근 및 앱");
+            add("program", "Application", "Программа", "Програма", "Aplikacja", "Anwendung", "Application", "Aplicación", "Applicazione", "アプリ", "응용 프로그램");
+            add("webSearch", "Search the web", "Поиск в Интернете", "Пошук в Інтернеті", "Szukaj w sieci", "Im Web suchen", "Rechercher sur le web", "Buscar en la web", "Cerca sul web", "ウェブ検索", "웹 검색");
+            add("aboutPc", "About This PC", "О системе", "Про систему", "O tym komputerze", "Über diesen PC", "À propos de ce PC", "Acerca de este PC", "Info sul PC", "このPCについて", "이 PC 정보");
+            add("sysSettings", "Windows Settings", "Параметры Windows", "Параметри Windows", "Ustawienia Windows", "Windows-Einstellungen", "Paramètres Windows", "Configuración de Windows", "Impostazioni Windows", "Windows 設定", "Windows 설정");
+            add("documents", "Documents", "Документы", "Документи", "Dokumenty", "Dokumente", "Documents", "Documentos", "Documenti", "ドキュメント", "문서");
+            add("terminal", "Terminal", "Терминал", "Термінал", "Terminal", "Terminal", "Terminal", "Terminal", "Terminale", "ターミナル", "터미널");
+            add("screenshot", "Screenshot", "Скриншот", "Знімок екрана", "Zrzut ekranu", "Bildschirmfoto", "Capture d'écran", "Captura de pantalla", "Cattura schermo", "スクリーンショット", "스크린샷");
+            add("snap", "Snap", "Окна", "Вікна", "Układ", "Anordnen", "Fenêtres", "Ajustar", "Disponi", "スナップ", "스냅");
+            add("snapLeft", "Left Half", "Левая половина", "Ліва половина", "Lewa połowa", "Linke Hälfte", "Moitié gauche", "Mitad izquierda", "Metà sinistra", "左半分", "왼쪽 절반");
+            add("snapRight", "Right Half", "Правая половина", "Права половина", "Prawa połowa", "Rechte Hälfte", "Moitié droite", "Mitad derecha", "Metà destra", "右半分", "오른쪽 절반");
+            add("snapMax", "Maximize", "На весь экран", "На весь екран", "Maksymalizuj", "Maximieren", "Agrandir", "Maximizar", "Ingrandisci", "最大化", "최대화");
+            add("snapCenter", "Center Window", "По центру", "По центру", "Wyśrodkuj", "Zentrieren", "Centrer", "Centrar", "Centra", "中央配置", "가운데 맞춤");
+            add("snapTwo", "Side by Side (2 Apps)", "Два окна рядом", "Два вікна поруч", "Dwa okna obok siebie", "Zwei Fenster nebeneinander", "Côte à côte (2 apps)", "Lado a lado (2 apps)", "Affianca (2 app)", "2つを並べて表示", "2개 앱 나란히");
             return m;
         }
 
@@ -743,15 +757,63 @@ namespace AuraWall
             catch { }
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct GUITHREADINFO
+        {
+            public int cbSize;
+            public int flags;
+            public IntPtr hwndActive;
+            public IntPtr hwndFocus;
+            public IntPtr hwndCapture;
+            public IntPtr hwndMenuOwner;
+            public IntPtr hwndMoveSize;
+            public IntPtr hwndCaret;
+            public RECT rcCaret;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetGUIThreadInfo(uint idThread, ref GUITHREADINFO lpgui);
+
         public static string GetForegroundKeyboardLayoutCode(IntPtr preferredHwnd = default(IntPtr))
         {
             try
             {
-                IntPtr fg = preferredHwnd != IntPtr.Zero ? preferredHwnd : GetForegroundWindow();
-                uint pid;
-                uint tid = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out pid) : 0;
-                IntPtr hkl = GetKeyboardLayout(tid);
-                return FormatLangCode(hkl.ToInt32() & 0xFFFF);
+                IntPtr fg = GetForegroundWindow();
+                if (fg != IntPtr.Zero)
+                {
+                    uint fpid;
+                    uint ftid = GetWindowThreadProcessId(fg, out fpid);
+                    GUITHREADINFO gti = new GUITHREADINFO { cbSize = Marshal.SizeOf(typeof(GUITHREADINFO)) };
+                    if (GetGUIThreadInfo(ftid, ref gti) && gti.hwndFocus != IntPtr.Zero)
+                    {
+                        uint focPid;
+                        uint focTid = GetWindowThreadProcessId(gti.hwndFocus, out focPid);
+                        if (focTid != 0)
+                        {
+                            IntPtr hklFoc = GetKeyboardLayout(focTid);
+                            int lidFoc = hklFoc.ToInt32() & 0xFFFF;
+                            if (lidFoc != 0) return FormatLangCode(lidFoc);
+                        }
+                    }
+                    if (ftid != 0)
+                    {
+                        IntPtr hklFg = GetKeyboardLayout(ftid);
+                        int lidFg = hklFg.ToInt32() & 0xFFFF;
+                        if (lidFg != 0) return FormatLangCode(lidFg);
+                    }
+                }
+                if (preferredHwnd != IntPtr.Zero)
+                {
+                    uint ppid;
+                    uint ptid = GetWindowThreadProcessId(preferredHwnd, out ppid);
+                    if (ptid != 0)
+                    {
+                        IntPtr hklP = GetKeyboardLayout(ptid);
+                        int lidP = hklP.ToInt32() & 0xFFFF;
+                        if (lidP != 0) return FormatLangCode(lidP);
+                    }
+                }
+                return "ENG";
             }
             catch { return "ENG"; }
         }
@@ -934,6 +996,20 @@ namespace AuraWall
                 keybd_event(0x5B, 0, 0, UIntPtr.Zero); // VK_LWIN down
                 keybd_event(0x44, 0, 0, UIntPtr.Zero); // 'D' down
                 keybd_event(0x44, 0, 2, UIntPtr.Zero); // 'D' up
+                keybd_event(0x5B, 0, 2, UIntPtr.Zero); // VK_LWIN up
+            }
+            catch { }
+        }
+
+        public static void TriggerScreenshot()
+        {
+            try
+            {
+                keybd_event(0x5B, 0, 0, UIntPtr.Zero); // VK_LWIN down
+                keybd_event(0x10, 0, 0, UIntPtr.Zero); // VK_SHIFT down
+                keybd_event(0x53, 0, 0, UIntPtr.Zero); // 'S' down
+                keybd_event(0x53, 0, 2, UIntPtr.Zero); // 'S' up
+                keybd_event(0x10, 0, 2, UIntPtr.Zero); // VK_SHIFT up
                 keybd_event(0x5B, 0, 2, UIntPtr.Zero); // VK_LWIN up
             }
             catch { }
@@ -2047,6 +2123,8 @@ namespace AuraWall
     internal class GlassPillButton : Control
     {
         public Color AccentColor = Color.FromArgb(56, 189, 248);
+        public List<AudioDeviceInfo> _cachedAudioOuts;
+        public List<AudioDeviceInfo> _cachedAudioIns;
         public Color BaseBg = Color.FromArgb(34, 38, 49);
         public int Radius = 10;
         private float _hov;
@@ -2114,6 +2192,8 @@ namespace AuraWall
     internal class AnimatedMuteButton : Control
     {
         public Color AccentColor = Color.FromArgb(56, 189, 248);
+        public List<AudioDeviceInfo> _cachedAudioOuts;
+        public List<AudioDeviceInfo> _cachedAudioIns;
         public bool IsMic;
         public bool Compact;
         private bool _muted;
@@ -2258,6 +2338,8 @@ namespace AuraWall
     internal class AnimatedAudioEqStrip : Control
     {
         public Color AccentColor = Color.FromArgb(56, 189, 248);
+        public List<AudioDeviceInfo> _cachedAudioOuts;
+        public List<AudioDeviceInfo> _cachedAudioIns;
         public int VolumePct = 50;
         public bool IsMuted;
         private readonly float[] _bars = new float[16];
@@ -2514,6 +2596,8 @@ namespace AuraWall
         private int _val = 50;
         private bool _drag;
         public Color AccentColor = Color.FromArgb(56, 189, 248);
+        public List<AudioDeviceInfo> _cachedAudioOuts;
+        public List<AudioDeviceInfo> _cachedAudioIns;
         public event Action<int> ValueChanged;
         public int Value { get { return _val; } set { _val = Math.Max(0, Math.Min(100, value)); Invalidate(); } }
         public GlassSlider()
@@ -2595,15 +2679,15 @@ namespace AuraWall
             DoubleBuffered = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             Deactivate += delegate { CloseMenu(); };
-            _anim = new Timer { Interval = 10 };
+            _anim = new Timer { Interval = 8 };
             _anim.Tick += delegate
             {
                 bool more = false;
                 if (_openProg < 1.0)
                 {
-                    _openProg = Math.Min(1.0, _openProg + 0.11);
+                    _openProg = Math.Min(1.0, _openProg + 0.18);
                     double ease = 1.0 - Math.Pow(1.0 - _openProg, 3.0);
-                    Opacity = 0.05 + 0.92 * ease;
+                    Opacity = 0.1 + 0.88 * ease;
                     Top = _startY + (int)Math.Round((_targetY - _startY) * ease);
                     more = true;
                 }
@@ -2798,6 +2882,8 @@ namespace AuraWall
         private DateTime _calMonth = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
         private Panel _body;
         public Color AccentColor = Color.FromArgb(56, 189, 248);
+        public List<AudioDeviceInfo> _cachedAudioOuts;
+        public List<AudioDeviceInfo> _cachedAudioIns;
 
         public TopBarPopupForm()
         {
@@ -2889,13 +2975,13 @@ namespace AuraWall
             Show();
             Activate();
             double prog = 0.0;
-            Timer ft = new Timer { Interval = 10 };
+            Timer ft = new Timer { Interval = 8 };
             ft.Tick += delegate
             {
                 if (IsDisposed || !Visible) { ft.Stop(); ft.Dispose(); return; }
-                prog = Math.Min(1.0, prog + 0.085);
+                prog = Math.Min(1.0, prog + 0.18);
                 double ease = 1.0 - Math.Pow(1.0 - prog, 3.0);
-                Opacity = 0.05 + 0.92 * ease;
+                Opacity = 0.12 + 0.85 * ease;
                 Top = startY + (int)Math.Round((targetY - startY) * ease);
                 if (prog >= 1.0) { Opacity = 0.97; Top = targetY; ft.Stop(); ft.Dispose(); }
             };
@@ -3017,9 +3103,9 @@ namespace AuraWall
                 micSlider.IsMuted = nm;
             };
 
-            // Section 2 & 3: OUTPUT & INPUT DEVICES
-            List<AudioDeviceInfo> outs = CoreAudioVolume.GetAudioDevices(false);
-            List<AudioDeviceInfo> ins = CoreAudioVolume.GetAudioDevices(true);
+            // Section 2 & 3: OUTPUT & INPUT DEVICES (uses pre-cached background list for instant open)
+            List<AudioDeviceInfo> outs = _cachedAudioOuts ?? CoreAudioVolume.GetAudioDevices(false);
+            List<AudioDeviceInfo> ins = _cachedAudioIns ?? CoreAudioVolume.GetAudioDevices(true);
 
             FlowLayoutPanel devList = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(0, 6, 0, 4) };
             Action<string, List<AudioDeviceInfo>, int> addDevSection = delegate(string title, List<AudioDeviceInfo> devs, int maxItems)
@@ -3537,6 +3623,8 @@ namespace AuraWall
         private readonly StringFormat _sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter };
 
         public Color AccentColor = Color.FromArgb(56, 189, 248);
+        public List<AudioDeviceInfo> _cachedAudioOuts;
+        public List<AudioDeviceInfo> _cachedAudioIns;
         public event Action<AppEntry> EntryClicked;
         public event Action<AppEntry, Point> EntryRightClicked;
 
@@ -3777,6 +3865,8 @@ namespace AuraWall
         private bool _sortDesc = false;
         private bool _suppressDeactivate = false;
         public Color AccentColor = Color.FromArgb(56, 189, 248);
+        public List<AudioDeviceInfo> _cachedAudioOuts;
+        public List<AudioDeviceInfo> _cachedAudioIns;
 
         public AuraStartMenuForm(Action onOpenSettings, Func<List<StartAppFolder>> getFolders, Action saveFolders, Action<string, string> pinToDock)
         {
@@ -4175,13 +4265,242 @@ namespace AuraWall
             Activate();
             _search.Focus();
             double prog = 0.0;
-            Timer ft = new Timer { Interval = 10 };
+            Timer ft = new Timer { Interval = 8 };
             ft.Tick += delegate
             {
                 if (IsDisposed || !Visible) { ft.Stop(); ft.Dispose(); return; }
-                prog = Math.Min(1.0, prog + 0.085);
+                prog = Math.Min(1.0, prog + 0.18);
                 double ease = 1.0 - Math.Pow(1.0 - prog, 3.0);
-                Opacity = 0.05 + 0.92 * ease;
+                Opacity = 0.12 + 0.85 * ease;
+                Top = startY + (int)Math.Round((targetY - startY) * ease);
+                if (prog >= 1.0) { Opacity = 0.97; Top = targetY; ft.Stop(); ft.Dispose(); }
+            };
+            ft.Start();
+        }
+    }
+
+    internal class AuraSearchForm : Form
+    {
+        private class SearchRow
+        {
+            public string Title;
+            public string Subtitle;
+            public string Target;
+            public Bitmap Icon;
+            public bool IsWeb;
+        }
+
+        private TextBox _input;
+        private Panel _listHost;
+        private readonly List<KeyValuePair<string, string>> _apps = new List<KeyValuePair<string, string>>();
+        private readonly List<SearchRow> _rows = new List<SearchRow>();
+        private int _selIdx = 0;
+        private int _hovIdx = -1;
+        private readonly Action _onOpenSettings;
+        public Color AccentColor = Color.FromArgb(56, 189, 248);
+        private readonly Font _fHdr = new Font("Segoe UI", 10.5f, FontStyle.Bold);
+        private readonly Font _fTitle = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        private readonly Font _fSub = new Font("Segoe UI", 8.0f, FontStyle.Regular);
+        private readonly StringFormat _sfLeft = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+
+        public AuraSearchForm(Action onOpenSettings)
+        {
+            _onOpenSettings = onOpenSettings;
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            StartPosition = FormStartPosition.Manual;
+            BackColor = Color.FromArgb(24, 24, 28);
+            DoubleBuffered = true;
+            Size = new Size(560, 500);
+            Deactivate += delegate { Hide(); };
+            BuildUi();
+            IndexAppsAsync();
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get { CreateParams cp = base.CreateParams; cp.ExStyle |= 0x00000080; return cp; }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            ShellNative.ApplyWin11Glass(this.Handle, true);
+        }
+
+        private void IndexAppsAsync()
+        {
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                List<KeyValuePair<string, string>> tmp = new List<KeyValuePair<string, string>>();
+                HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                string[] roots = new string[]
+                {
+                    Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
+                    Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                    Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
+                };
+                foreach (string r in roots)
+                {
+                    if (string.IsNullOrEmpty(r) || !Directory.Exists(r)) continue;
+                    try
+                    {
+                        foreach (string f in Directory.GetFiles(r, "*.lnk", SearchOption.AllDirectories))
+                        {
+                            string name = Path.GetFileNameWithoutExtension(f);
+                            if (name.IndexOf("uninstall", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                            if (seen.Contains(name)) continue;
+                            seen.Add(name);
+                            tmp.Add(new KeyValuePair<string, string>(name, f));
+                        }
+                    }
+                    catch { }
+                }
+                tmp.Sort(delegate(KeyValuePair<string, string> a, KeyValuePair<string, string> b) { return string.Compare(a.Key, b.Key, StringComparison.OrdinalIgnoreCase); });
+                lock (_apps) { _apps.Clear(); _apps.AddRange(tmp); }
+            });
+        }
+
+        private void BuildUi()
+        {
+            Panel top = new Panel { Dock = DockStyle.Top, Height = 64, Padding = new Padding(18, 14, 18, 8), BackColor = Color.FromArgb(24, 24, 28) };
+            RoundedCardPanel box = new RoundedCardPanel { Dock = DockStyle.Fill, Radius = 12, CardColor = Color.FromArgb(34, 35, 42), BorderColor = Color.FromArgb(44, 255, 255, 255), Padding = new Padding(14, 10, 14, 6) };
+            _input = new TextBox { Dock = DockStyle.Fill, BackColor = Color.FromArgb(34, 35, 42), ForeColor = Color.White, Font = new Font("Segoe UI", 11f), BorderStyle = BorderStyle.None };
+            _input.TextChanged += delegate { RebuildRows(); };
+            _input.KeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Escape) Hide();
+                else if (e.KeyCode == Keys.Down && _rows.Count > 0) { _selIdx = (_selIdx + 1) % _rows.Count; _listHost.Invalidate(); e.Handled = true; }
+                else if (e.KeyCode == Keys.Up && _rows.Count > 0) { _selIdx = (_selIdx - 1 + _rows.Count) % _rows.Count; _listHost.Invalidate(); e.Handled = true; }
+                else if (e.KeyCode == Keys.Enter && _selIdx >= 0 && _selIdx < _rows.Count) { LaunchRow(_rows[_selIdx]); e.Handled = true; }
+            };
+            box.Controls.Add(_input);
+            top.Controls.Add(box);
+
+            _listHost = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(24, 24, 28), Cursor = Cursors.Hand };
+            typeof(Panel).InvokeMember("DoubleBuffered", System.Reflection.BindingFlags.SetProperty | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, _listHost, new object[] { true });
+            _listHost.Paint += PaintRows;
+            _listHost.MouseMove += delegate(object s, MouseEventArgs e)
+            {
+                int idx = (e.Y - 34) / 48;
+                if (idx < 0 || idx >= _rows.Count) idx = -1;
+                if (idx != _hovIdx) { _hovIdx = idx; if (idx >= 0) _selIdx = idx; _listHost.Invalidate(); }
+            };
+            _listHost.MouseClick += delegate(object s, MouseEventArgs e)
+            {
+                int idx = (e.Y - 34) / 48;
+                if (idx >= 0 && idx < _rows.Count) LaunchRow(_rows[idx]);
+            };
+
+            Controls.Add(_listHost);
+            Controls.Add(top);
+        }
+
+        private void LaunchRow(SearchRow r)
+        {
+            Hide();
+            if (r == null) return;
+            try
+            {
+                if (r.IsWeb) Process.Start(new ProcessStartInfo { FileName = "https://www.google.com/search?q=" + Uri.EscapeDataString(r.Target), UseShellExecute = true });
+                else Process.Start(new ProcessStartInfo { FileName = r.Target, UseShellExecute = true });
+            }
+            catch { }
+        }
+
+        private void RebuildRows()
+        {
+            string q = (_input.Text ?? "").Trim();
+            string ql = q.ToLowerInvariant();
+            _rows.Clear();
+            lock (_apps)
+            {
+                foreach (KeyValuePair<string, string> kv in _apps)
+                {
+                    if (!string.IsNullOrEmpty(ql) && kv.Key.ToLowerInvariant().IndexOf(ql) < 0) continue;
+                    _rows.Add(new SearchRow { Title = kv.Key, Subtitle = ShellL10n.T("program"), Target = kv.Value, Icon = ShellIconCache.GetIconBitmap(kv.Value, 32), IsWeb = false });
+                    if (_rows.Count >= 8) break;
+                }
+            }
+            if (!string.IsNullOrEmpty(q))
+            {
+                _rows.Add(new SearchRow { Title = q, Subtitle = ShellL10n.T("webSearch"), Target = q, Icon = null, IsWeb = true });
+            }
+            _selIdx = 0;
+            _hovIdx = -1;
+            _listHost.Invalidate();
+        }
+
+        private void PaintRows(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+
+            using (SolidBrush hb = new SolidBrush(Color.FromArgb(235, 240, 248)))
+                g.DrawString(ShellL10n.T("recentSearch"), _fHdr, hb, 20f, 6f);
+
+            for (int i = 0; i < _rows.Count; i++)
+            {
+                SearchRow r = _rows[i];
+                RectangleF rr = new RectangleF(12f, 34f + i * 48f, _listHost.Width - 24f, 44f);
+                bool active = (i == _selIdx || i == _hovIdx);
+                if (active)
+                {
+                    using (GraphicsPath gp = new GraphicsPath())
+                    {
+                        float d = 18f;
+                        gp.AddArc(rr.X, rr.Y, d, d, 180, 90); gp.AddArc(rr.Right - d, rr.Y, d, d, 270, 90);
+                        gp.AddArc(rr.Right - d, rr.Bottom - d, d, d, 0, 90); gp.AddArc(rr.X, rr.Bottom - d, d, d, 90, 90);
+                        gp.CloseFigure();
+                        using (SolidBrush bg = new SolidBrush(Color.FromArgb(38, 255, 255, 255))) g.FillPath(bg, gp);
+                        using (Pen bp = new Pen(Color.FromArgb(60, AccentColor), 1f)) g.DrawPath(bp, gp);
+                    }
+                }
+                RectangleF icoBox = new RectangleF(rr.X + 10f, rr.Y + 6f, 32f, 32f);
+                using (SolidBrush ibg = new SolidBrush(Color.FromArgb(40, 255, 255, 255)))
+                    g.FillRectangle(ibg, icoBox);
+                if (r.Icon != null) g.DrawImage(r.Icon, icoBox.X + 3f, icoBox.Y + 3f, 26f, 26f);
+                else
+                {
+                    using (Pen sp = new Pen(Color.FromArgb(220, 230, 244), 1.8f))
+                    {
+                        g.DrawEllipse(sp, icoBox.X + 8f, icoBox.Y + 8f, 11f, 11f);
+                        g.DrawLine(sp, icoBox.X + 17f, icoBox.Y + 17f, icoBox.X + 23f, icoBox.Y + 23f);
+                    }
+                }
+                using (SolidBrush tb = new SolidBrush(Color.White))
+                    g.DrawString(r.Title, _fTitle, tb, new RectangleF(rr.X + 52f, rr.Y + 4f, rr.Width - 68f, 20f), _sfLeft);
+                using (SolidBrush sb = new SolidBrush(Color.FromArgb(155, 165, 182)))
+                    g.DrawString(r.Subtitle, _fSub, sb, new RectangleF(rr.X + 52f, rr.Y + 23f, rr.Width - 68f, 16f), _sfLeft);
+            }
+        }
+
+        public void Toggle(Color accent)
+        {
+            if (Visible) { Hide(); return; }
+            AccentColor = accent;
+            _input.Text = "";
+            RebuildRows();
+            Screen scr = Screen.PrimaryScreen;
+            int x = scr.Bounds.Left + (scr.Bounds.Width - Width) / 2;
+            int targetY = scr.Bounds.Top + 68;
+            int startY = targetY - 12;
+            Location = new Point(x, startY);
+            Opacity = 0.12;
+            Show();
+            Activate();
+            _input.Focus();
+            double prog = 0.0;
+            Timer ft = new Timer { Interval = 8 };
+            ft.Tick += delegate
+            {
+                if (IsDisposed || !Visible) { ft.Stop(); ft.Dispose(); return; }
+                prog = Math.Min(1.0, prog + 0.18);
+                double ease = 1.0 - Math.Pow(1.0 - prog, 3.0);
+                Opacity = 0.12 + 0.85 * ease;
                 Top = startY + (int)Math.Round((targetY - startY) * ease);
                 if (prog >= 1.0) { Opacity = 0.97; Top = targetY; ft.Stop(); ft.Dispose(); }
             };
@@ -4412,7 +4731,7 @@ namespace AuraWall
                     w += Math.Max(26f, g.MeasureString("@" + Environment.UserName, _fontBold).Width + 14f) + 6f;
                     w += 26f + 2f; // search
                     if (_topCfg == null || _topCfg.ShowActiveWindow) w += Math.Max(26f, g.MeasureString(string.IsNullOrEmpty(_fg) ? ShellL10n.T("desktop") : _fg, _fontReg).Width + 14f) + 8f;
-                    w += Math.Max(26f, g.MeasureString(ShellL10n.T("tile"), _fontBold).Width + 28f) + 6f;
+                    w += Math.Max(26f, g.MeasureString(ShellL10n.T("snap"), _fontBold).Width + 28f) + 6f;
                     return (int)Math.Ceiling(w);
                 }
                 if (_topIsland == "center")
@@ -4491,7 +4810,7 @@ namespace AuraWall
                 _suppressNextClick = false;
                 for (int i = 0; i < _hitRects.Count; i++)
                 {
-                    if (_hitRects[i].Contains(e.Location) && i < _hitDockRefs.Count && _hitDockRefs[i] != null && _hitDockRefs[i].IsPinned && !_hitDockRefs[i].IsSeparator && _hitDockRefs[i].Target != "aura:start")
+                    if (_hitRects[i].Contains(e.Location) && i < _hitDockRefs.Count && _hitDockRefs[i] != null && !_hitDockRefs[i].IsSeparator && _hitDockRefs[i].Target != "aura:start")
                     {
                         _dragDownIdx = i;
                         _dragStartPt = e.Location;
@@ -4505,6 +4824,7 @@ namespace AuraWall
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
+            if (Capture) Capture = false;
             if (!_isTopBar && _isDraggingDock)
             {
                 int src = _dragDownIdx;
@@ -4533,9 +4853,10 @@ namespace AuraWall
             if (!_isTopBar && _dragDownIdx >= 0 && (e.Button & MouseButtons.Left) != 0)
             {
                 _dragCurPt = e.Location;
-                if (!_isDraggingDock && (Math.Abs(e.X - _dragStartPt.X) > 8 || Math.Abs(e.Y - _dragStartPt.Y) > 8))
+                if (!_isDraggingDock && (Math.Abs(e.X - _dragStartPt.X) > 7 || Math.Abs(e.Y - _dragStartPt.Y) > 7))
                 {
                     _isDraggingDock = true;
+                    Capture = true;
                     if (_tipForm != null && _tipForm.Visible) _tipForm.Hide();
                     if (_previewForm != null) _previewForm.HidePreview();
                     Cursor = Cursors.SizeAll;
@@ -4548,7 +4869,7 @@ namespace AuraWall
                     float bestDist = float.MaxValue;
                     for (int i = 0; i < _hitRects.Count && i < _hitDockRefs.Count; i++)
                     {
-                        if (_hitDockRefs[i] == null || !_hitDockRefs[i].IsPinned || _hitDockRefs[i].IsSeparator || _hitDockRefs[i].Target == "aura:start") continue;
+                        if (_hitDockRefs[i] == null || _hitDockRefs[i].IsSeparator || _hitDockRefs[i].Target == "aura:start") continue;
                         RectangleF r = _hitRects[i];
                         float c = vertD ? (r.Top + r.Height * 0.5f) : (r.Left + r.Width * 0.5f);
                         float dist = Math.Abs(coord - c);
@@ -5147,16 +5468,16 @@ namespace AuraWall
             if (_topIsland == "left" || _topIsland == "all")
             {
                 float lx = 14f;
-                lx = DrawBarItem(g, "@" + Environment.UserName, null, _fontBold, ac, lx, py, ph, "popupControlCenter");
+                lx = DrawBarItem(g, "@" + Environment.UserName, null, _fontBold, ac, lx, py, ph, "popupUserMenu");
                 DrawSep(g, lx + 2f, cy); lx += 6f;
-                lx = DrawBarItem(g, null, "search", _fontReg, Color.FromArgb(224, 242, 254), lx, py, ph, "search", 26f) + 2f;
+                lx = DrawBarItem(g, null, "search", _fontReg, Color.FromArgb(224, 242, 254), lx, py, ph, "popupSearch", 26f) + 2f;
                 if (_topCfg == null || _topCfg.ShowActiveWindow)
                 {
                     DrawSep(g, lx + 2f, cy); lx += 6f;
                     lx = DrawBarItem(g, string.IsNullOrEmpty(_fg) ? ShellL10n.T("desktop") : _fg, null, _fontReg, Color.FromArgb(226, 232, 240), lx, py, ph, "popupWindows") + 2f;
                 }
                 DrawSep(g, lx + 2f, cy); lx += 6f;
-                DrawBarItem(g, ShellL10n.T("tile"), "tile", _fontBold, Color.FromArgb(224, 242, 254), lx, py, ph, "tileNow");
+                DrawBarItem(g, ShellL10n.T("snap"), "tile", _fontBold, Color.FromArgb(224, 242, 254), lx, py, ph, "popupSnap");
                 if (_topIsland == "left") return;
             }
 
@@ -6151,6 +6472,7 @@ namespace AuraWall
         private TopBarPopupForm _popupForm;
         private AuraStartMenuForm _startMenuForm;
         private WorkspaceOverviewForm _wsOverviewForm;
+        private AuraSearchForm _searchForm;
         private GlassContextMenuForm _dockCtxMenu;
         private IntPtr _lastUserFgHwnd = IntPtr.Zero;
         private DesktopWidgetForm _wgtCal;
@@ -6158,15 +6480,47 @@ namespace AuraWall
         private DesktopWidgetForm _wgtMed;
         private Timer _shellTimer;
         private Timer _taskbarGuardTimer;
+        private Timer _kbdPollTimer;
         private Rectangle _dockNormalBounds;
         private bool _dockAutoHidden;
         private bool _taskbarHiddenByUs;
         private List<DeviceBatteryInfo> _cachedDevBats = new List<DeviceBatteryInfo>();
+        private List<AudioDeviceInfo> _cachedAudioOuts = new List<AudioDeviceInfo>();
+        private List<AudioDeviceInfo> _cachedAudioIns = new List<AudioDeviceInfo>();
+        private readonly Dictionary<int, string> _pidExeCache = new Dictionary<int, string>();
+        private readonly List<string> _runningOrder = new List<string>();
+        private string _cachedNet = "Wi-Fi";
+        private string _lastKbdCode = "";
+        private int _cachedCpu;
+        private int _cachedRam;
+        private bool _cachedMuted;
+        private int _bgPollBusy;
         private long _lastDevBatTicks;
         private int _devBatBusy;
         private int _activeWs;
         private int _totalWs = 4;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
+
+        private void RefreshBgTelemetryAsync()
+        {
+            if (Interlocked.CompareExchange(ref _bgPollBusy, 1, 0) != 0) return;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    int c, r; double u, t;
+                    Win32Desktop.GetSystemTelemetry(out c, out r, out u, out t);
+                    _cachedCpu = c;
+                    _cachedRam = r;
+                    _cachedNet = ShellNative.GetNetworkStatusShort();
+                    int vp; bool vm;
+                    CoreAudioVolume.GetMasterVolumeAndMute(out vp, out vm);
+                    _cachedMuted = vm;
+                }
+                catch { }
+                finally { Interlocked.Exchange(ref _bgPollBusy, 0); }
+            });
+        }
 
         private void RefreshDeviceBatteriesAsync(bool force)
         {
@@ -6180,6 +6534,8 @@ namespace AuraWall
                 {
                     List<DeviceBatteryInfo> list = ShellNative.GetConnectedDeviceBatteries();
                     _cachedDevBats = list ?? new List<DeviceBatteryInfo>();
+                    _cachedAudioOuts = CoreAudioVolume.GetAudioDevices(false);
+                    _cachedAudioIns = CoreAudioVolume.GetAudioDevices(true);
                 }
                 catch { }
                 finally { Interlocked.Exchange(ref _devBatBusy, 0); }
@@ -6235,6 +6591,28 @@ namespace AuraWall
                 catch { }
             };
             _taskbarGuardTimer.Start();
+            _kbdPollTimer = new Timer { Interval = 180 };
+            _kbdPollTimer.Tick += delegate
+            {
+                try
+                {
+                    IntPtr curFg = ShellNative.GetForegroundWindow();
+                    if (curFg != IntPtr.Zero)
+                    {
+                        uint fpid;
+                        ShellNative.GetWindowThreadProcessId(curFg, out fpid);
+                        if ((int)fpid != Process.GetCurrentProcess().Id) _lastUserFgHwnd = curFg;
+                    }
+                    string k = ShellNative.GetForegroundKeyboardLayoutCode(_lastUserFgHwnd);
+                    if (k != _lastKbdCode && _topRightForm != null && !_topRightForm.IsDisposed && _topRightForm.Visible)
+                    {
+                        _lastKbdCode = k;
+                        ShellTimer_Tick(null, EventArgs.Empty);
+                    }
+                }
+                catch { }
+            };
+            _kbdPollTimer.Start();
         }
 
         private void EnsureDefaultDockItems()
@@ -6343,7 +6721,12 @@ namespace AuraWall
                     StringBuilder sb = new StringBuilder(128);
                     ShellNative.GetWindowText(hWnd, sb, 128);
                     string exePath = "";
-                    try { exePath = proc.MainModule != null ? proc.MainModule.FileName : ""; } catch { }
+                    if (!_pidExeCache.TryGetValue((int)pid, out exePath))
+                    {
+                        try { exePath = proc.MainModule != null ? proc.MainModule.FileName : ""; } catch { exePath = ""; }
+                        if (_pidExeCache.Count > 256) _pidExeCache.Clear();
+                        _pidExeCache[(int)pid] = exePath ?? "";
+                    }
                     list.Add(new RunningWindowInfo
                     {
                         Hwnd = hWnd,
@@ -6430,6 +6813,17 @@ namespace AuraWall
                 }
                 if (extras.Count > 0)
                 {
+                    foreach (DockRenderItem ex in extras)
+                    {
+                        string key = (ex.Target ?? ex.Title ?? "").ToLowerInvariant();
+                        if (!_runningOrder.Contains(key)) _runningOrder.Add(key);
+                    }
+                    extras.Sort(delegate(DockRenderItem a, DockRenderItem b)
+                    {
+                        int ia = _runningOrder.IndexOf((a.Target ?? a.Title ?? "").ToLowerInvariant());
+                        int ib = _runningOrder.IndexOf((b.Target ?? b.Title ?? "").ToLowerInvariant());
+                        return ia.CompareTo(ib);
+                    });
                     if (items.Count > 0 && !items[items.Count - 1].IsSeparator)
                         items.Add(new DockRenderItem { IsSeparator = true });
                     items.AddRange(extras);
@@ -6602,14 +6996,38 @@ namespace AuraWall
             if (dragged == null || target == null) return;
             DockConfig dc = _engine.State.Settings.DesktopShell.Dock;
             if (dc == null || dc.Items == null) return;
-            int srcIdx = dc.Items.FindIndex(x => x.Id == dragged.Id);
-            int dstIdx = dc.Items.FindIndex(x => x.Id == target.Id);
-            if (srcIdx < 0 || dstIdx < 0 || srcIdx == dstIdx) return;
-            DockItemConfig moved = dc.Items[srcIdx];
-            dc.Items.RemoveAt(srcIdx);
-            dc.Items.Insert(dstIdx, moved);
-            ConfigStore.SaveDebounced(_engine.State);
-            SyncDock(dc);
+
+            if (dragged.IsPinned && target.IsPinned)
+            {
+                int srcIdx = dc.Items.FindIndex(x => x.Id == dragged.Id);
+                int dstIdx = dc.Items.FindIndex(x => x.Id == target.Id);
+                if (srcIdx >= 0 && dstIdx >= 0 && srcIdx != dstIdx)
+                {
+                    DockItemConfig tmp = dc.Items[srcIdx];
+                    dc.Items[srcIdx] = dc.Items[dstIdx];
+                    dc.Items[dstIdx] = tmp;
+                    ConfigStore.SaveDebounced(_engine.State);
+                    SyncDock(dc);
+                }
+                return;
+            }
+
+            if (!dragged.IsPinned && !target.IsPinned)
+            {
+                string ka = (dragged.Target ?? dragged.Title ?? "").ToLowerInvariant();
+                string kb = (target.Target ?? target.Title ?? "").ToLowerInvariant();
+                if (!_runningOrder.Contains(ka)) _runningOrder.Add(ka);
+                if (!_runningOrder.Contains(kb)) _runningOrder.Add(kb);
+                int ia = _runningOrder.IndexOf(ka);
+                int ib = _runningOrder.IndexOf(kb);
+                if (ia >= 0 && ib >= 0 && ia != ib)
+                {
+                    string t = _runningOrder[ia];
+                    _runningOrder[ia] = _runningOrder[ib];
+                    _runningOrder[ib] = t;
+                    SyncDock(dc);
+                }
+            }
         }
 
         private void HandleDockItemRightClick(DockRenderItem item, Point screenPt)
@@ -6712,13 +7130,120 @@ namespace AuraWall
             return Color.FromArgb(56, 189, 248);
         }
 
+        private void SnapWindow(string mode)
+        {
+            IntPtr hw = _lastUserFgHwnd;
+            if (hw == IntPtr.Zero || !ShellNative.IsWindowVisible(hw))
+            {
+                List<RunningWindowInfo> wins = EnumRunningWindows();
+                if (wins.Count > 0) hw = wins[0].Hwnd;
+            }
+            if (hw == IntPtr.Zero) return;
+
+            DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
+            int topM = (sh.TopBar != null && sh.TopBar.Enabled) ? (sh.TopBar.HeightPx + 14) : 8;
+            int botM = (sh.Dock != null && sh.Dock.Enabled) ? (sh.Dock.IconSize + 42) : 8;
+            Screen scr = Screen.FromHandle(hw);
+            Rectangle wa = scr.Bounds;
+            int gap = 10;
+            int x = wa.Left + gap;
+            int y = wa.Top + topM;
+            int w = wa.Width - gap * 2;
+            int h = Math.Max(260, wa.Height - topM - botM);
+
+            if (mode == "left")
+            {
+                ShellNative.ShowWindow(hw, 9);
+                ShellNative.SetWindowPos(hw, IntPtr.Zero, x, y, (w - gap) / 2, h, 0x0004 | 0x0040);
+                ShellNative.SetForegroundWindow(hw);
+            }
+            else if (mode == "right")
+            {
+                int hw2 = (w - gap) / 2;
+                ShellNative.ShowWindow(hw, 9);
+                ShellNative.SetWindowPos(hw, IntPtr.Zero, x + hw2 + gap, y, hw2, h, 0x0004 | 0x0040);
+                ShellNative.SetForegroundWindow(hw);
+            }
+            else if (mode == "max")
+            {
+                ShellNative.ShowWindow(hw, 9);
+                ShellNative.SetWindowPos(hw, IntPtr.Zero, x, y, w, h, 0x0004 | 0x0040);
+                ShellNative.SetForegroundWindow(hw);
+            }
+            else if (mode == "center")
+            {
+                int cw = (int)(w * 0.74);
+                int ch = (int)(h * 0.82);
+                ShellNative.ShowWindow(hw, 9);
+                ShellNative.SetWindowPos(hw, IntPtr.Zero, x + (w - cw) / 2, y + (h - ch) / 2, cw, ch, 0x0004 | 0x0040);
+                ShellNative.SetForegroundWindow(hw);
+            }
+            else if (mode == "two")
+            {
+                List<RunningWindowInfo> wins = EnumRunningWindows();
+                int hw2 = (w - gap) / 2;
+                if (wins.Count >= 1)
+                {
+                    ShellNative.ShowWindow(wins[0].Hwnd, 9);
+                    ShellNative.SetWindowPos(wins[0].Hwnd, IntPtr.Zero, x, y, hw2, h, 0x0004 | 0x0040);
+                }
+                if (wins.Count >= 2)
+                {
+                    ShellNative.ShowWindow(wins[1].Hwnd, 9);
+                    ShellNative.SetWindowPos(wins[1].Hwnd, IntPtr.Zero, x + hw2 + gap, y, hw2, h, 0x0004 | 0x0040);
+                }
+            }
+        }
+
         private void HandleTopBarMessage(string msg)
         {
             if (msg == "mediaPrev") _engine.MediaPrev();
             else if (msg == "mediaPlayPause") _engine.MediaPlayPause();
             else if (msg == "mediaNext") _engine.MediaNext();
             else if (msg == "taskView") ShellNative.TriggerTaskView();
-            else if (msg == "search") ShellNative.TriggerSearch();
+            else if (msg == "popupSearch" || msg == "search")
+            {
+                if (_searchForm == null || _searchForm.IsDisposed) _searchForm = new AuraSearchForm(delegate { _engine.RequestShowMainWindow(); });
+                _searchForm.Toggle(GetShellAccent());
+            }
+            else if (msg == "popupUserMenu" && _topLeftForm != null)
+            {
+                List<GlassMenuItem> items = new List<GlassMenuItem>
+                {
+                    new GlassMenuItem { Text = "◈  AuraWall · " + ShellL10n.T("settings"), Click = delegate { _engine.RequestShowMainWindow(); } },
+                    new GlassMenuItem { Text = ShellL10n.T("aboutPc"), Click = delegate { try { Process.Start("ms-settings:about"); } catch { } } },
+                    new GlassMenuItem { Text = ShellL10n.T("sysSettings"), Click = delegate { try { Process.Start("ms-settings:"); } catch { } } },
+                    new GlassMenuItem { IsSeparator = true },
+                    new GlassMenuItem { Text = ShellL10n.T("downloads"), Click = delegate { try { Process.Start("explorer.exe", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")); } catch { } } },
+                    new GlassMenuItem { Text = ShellL10n.T("documents"), Click = delegate { try { Process.Start("explorer.exe", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)); } catch { } } },
+                    new GlassMenuItem { IsSeparator = true },
+                    new GlassMenuItem { Text = ShellL10n.T("taskManager"), Click = delegate { try { Process.Start("taskmgr.exe"); } catch { } } },
+                    new GlassMenuItem { Text = ShellL10n.T("terminal"), Click = delegate { try { Process.Start("wt.exe"); } catch { try { Process.Start("cmd.exe"); } catch { } } } },
+                    new GlassMenuItem { Text = ShellL10n.T("screenshot"), Click = delegate { ShellNative.TriggerScreenshot(); } },
+                    new GlassMenuItem { IsSeparator = true },
+                    new GlassMenuItem { Text = ShellL10n.T("lock"), Click = delegate { ShellNative.LockWorkStation(); } },
+                    new GlassMenuItem { Text = ShellL10n.T("sleep"), Click = delegate { ShellNative.SetSuspendState(false, false, false); } },
+                    new GlassMenuItem { Text = ShellL10n.T("restart"), Click = delegate { if (MessageBox.Show(ShellL10n.T("confirmRestart"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/r /t 0"); } },
+                    new GlassMenuItem { Text = ShellL10n.T("shutdown"), IsDanger = true, Click = delegate { if (MessageBox.Show(ShellL10n.T("confirmShutdown"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/s /t 0"); } }
+                };
+                if (_dockCtxMenu == null || _dockCtxMenu.IsDisposed) _dockCtxMenu = new GlassContextMenuForm();
+                _dockCtxMenu.ShowAt(new Point(_topLeftForm.Left + 8, _topLeftForm.Bottom + 4), GetShellAccent(), items);
+            }
+            else if (msg == "popupSnap" && _topLeftForm != null)
+            {
+                List<GlassMenuItem> items = new List<GlassMenuItem>
+                {
+                    new GlassMenuItem { Text = "◧  " + ShellL10n.T("snapLeft"), Click = delegate { SnapWindow("left"); } },
+                    new GlassMenuItem { Text = "◨  " + ShellL10n.T("snapRight"), Click = delegate { SnapWindow("right"); } },
+                    new GlassMenuItem { Text = "□  " + ShellL10n.T("snapMax"), Click = delegate { SnapWindow("max"); } },
+                    new GlassMenuItem { Text = "▣  " + ShellL10n.T("snapCenter"), Click = delegate { SnapWindow("center"); } },
+                    new GlassMenuItem { IsSeparator = true },
+                    new GlassMenuItem { Text = "⊞  " + ShellL10n.T("snapTwo"), Click = delegate { SnapWindow("two"); } },
+                    new GlassMenuItem { Text = "▭  " + ShellL10n.T("showDesktop"), Click = delegate { ShellNative.TriggerShowDesktop(); } }
+                };
+                if (_dockCtxMenu == null || _dockCtxMenu.IsDisposed) _dockCtxMenu = new GlassContextMenuForm();
+                _dockCtxMenu.ShowAt(new Point(Math.Max(_topLeftForm.Left, Cursor.Position.X - 40), _topLeftForm.Bottom + 4), GetShellAccent(), items);
+            }
             else if (msg == "quickSettings") ShellNative.TriggerQuickSettings();
             else if (msg == "notificationCenter") ShellNative.TriggerNotificationCenter();
             else if (msg == "popupCalendar" && _topCenterForm != null)
@@ -6737,6 +7262,8 @@ namespace AuraWall
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
                 _popupForm.AccentColor = GetShellAccent();
+                _popupForm._cachedAudioOuts = _cachedAudioOuts;
+                _popupForm._cachedAudioIns = _cachedAudioIns;
                 _popupForm.ShowPopup("volume", new Point(Cursor.Position.X, _topRightForm.Bottom + 6), null, _engine.CurrentTrack, "", 0, 0, _engine.MediaPrev, _engine.MediaPlayPause, _engine.MediaNext);
             }
             else if (msg == "popupWindows" && _topLeftForm != null)
@@ -6839,12 +7366,13 @@ namespace AuraWall
             try
             {
                 ShellL10n.Lang = _engine.State.Settings.Language;
+                RefreshBgTelemetryAsync();
                 RefreshDeviceBatteriesAsync(false);
                 DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
                 if (sh.TopBar != null && sh.TopBar.Enabled && _topLeftForm != null && !_topLeftForm.IsDisposed)
                 {
-                    int cpu, ram; double usedGb, totalGb;
-                    Win32Desktop.GetSystemTelemetry(out cpu, out ram, out usedGb, out totalGb);
+                    int cpu = _cachedCpu;
+                    int ram = _cachedRam;
                     IntPtr curFg = ShellNative.GetForegroundWindow();
                     if (curFg != IntPtr.Zero)
                     {
@@ -6856,8 +7384,9 @@ namespace AuraWall
                     string fgTxt = string.IsNullOrEmpty(fg) ? ShellL10n.T("desktop") : fg.ToUpperInvariant();
                     string np = string.IsNullOrEmpty(_engine.CurrentTrack) ? ShellL10n.T("idle") : _engine.CurrentTrack;
                     string timeTxt = DateTime.Now.ToString("ddd dd MMM, HH:mm", ShellL10n.GetCulture());
-                    string netTxt = ShellNative.GetNetworkStatusShort();
+                    string netTxt = _cachedNet;
                     string kbdTxt = ShellNative.GetForegroundKeyboardLayoutCode(_lastUserFgHwnd);
+                    _lastKbdCode = kbdTxt;
 
                     PowerStatus ps = SystemInformation.PowerStatus;
                     bool hasSysBat = (ps.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) == 0 && ps.BatteryLifePercent <= 1.0f;
@@ -6878,8 +7407,7 @@ namespace AuraWall
                     int h = Math.Max(36, sh.TopBar.HeightPx + 8);
                     int y = scr.Bounds.Top + 2;
                     ShellBarForm[] islands = new ShellBarForm[] { _topLeftForm, _topCenterForm, _topRightForm };
-                    int volPct; bool volMuted;
-                    CoreAudioVolume.GetMasterVolumeAndMute(out volPct, out volMuted);
+                    bool volMuted = _cachedMuted;
                     foreach (ShellBarForm isl in islands)
                     {
                         if (isl == null || isl.IsDisposed) continue;
@@ -7002,6 +7530,7 @@ namespace AuraWall
         {
             if (_taskbarHiddenByUs) { ShellNative.SetWindowsTaskbarVisible(true); _taskbarHiddenByUs = false; }
             if (_taskbarGuardTimer != null) { _taskbarGuardTimer.Stop(); _taskbarGuardTimer.Dispose(); }
+            if (_kbdPollTimer != null) { _kbdPollTimer.Stop(); _kbdPollTimer.Dispose(); }
             if (_shellTimer != null) { _shellTimer.Stop(); _shellTimer.Dispose(); }
             foreach (FenceForm f in _fences) { try { f.Close(); f.Dispose(); } catch { } }
             _fences.Clear();
@@ -7012,6 +7541,7 @@ namespace AuraWall
             if (_popupForm != null && !_popupForm.IsDisposed) { try { _popupForm.Close(); _popupForm.Dispose(); } catch { } }
             if (_startMenuForm != null && !_startMenuForm.IsDisposed) { try { _startMenuForm.Close(); _startMenuForm.Dispose(); } catch { } }
             if (_wsOverviewForm != null && !_wsOverviewForm.IsDisposed) { try { _wsOverviewForm.Close(); _wsOverviewForm.Dispose(); } catch { } }
+            if (_searchForm != null && !_searchForm.IsDisposed) { try { _searchForm.Close(); _searchForm.Dispose(); } catch { } }
             if (_dockCtxMenu != null && !_dockCtxMenu.IsDisposed) { try { _dockCtxMenu.Close(); _dockCtxMenu.Dispose(); } catch { } }
             if (_wgtCal != null && !_wgtCal.IsDisposed) { try { _wgtCal.Close(); _wgtCal.Dispose(); } catch { } }
             if (_wgtWth != null && !_wgtWth.IsDisposed) { try { _wgtWth.Close(); _wgtWth.Dispose(); } catch { } }
