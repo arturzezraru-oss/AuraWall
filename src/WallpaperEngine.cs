@@ -1035,7 +1035,7 @@ namespace AuraWall
             }
         }
 
-        public bool IsMediaPlaying { get { return !_browserPausedHint && !string.IsNullOrEmpty(_lastNpTrack); } }
+        public bool IsMediaPlaying { get { return !_browserPausedHint; } }
         public string ActiveMediaSource { get { return _lastNpSource ?? ""; } }
         public string PreferredMediaSource { get; set; }
         public event Action MediaStateChanged;
