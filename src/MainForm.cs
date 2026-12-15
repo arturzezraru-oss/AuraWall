@@ -123,6 +123,14 @@ namespace AuraWall
                     _webView.CoreWebView2.MemoryUsageTargetLevel = hidden
                         ? CoreWebView2MemoryUsageTargetLevel.Low
                         : CoreWebView2MemoryUsageTargetLevel.Normal;
+                    if (hidden)
+                    {
+                        var _ = _webView.CoreWebView2.TrySuspendAsync();
+                    }
+                    else
+                    {
+                        _webView.CoreWebView2.Resume();
+                    }
                 }
             }
             catch { }
@@ -152,12 +160,12 @@ namespace AuraWall
                 if (!Directory.Exists(uiUdf)) Directory.CreateDirectory(uiUdf);
 
                 CoreWebView2EnvironmentOptions opts = new CoreWebView2EnvironmentOptions(
-                    "--allow-file-access-from-files --js-flags=--max-old-space-size=192 --disable-background-networking --disable-component-update --disable-extensions --disable-sync");
+                    "--allow-file-access-from-files --js-flags=--max-old-space-size=128 --renderer-process-limit=1 --disable-gpu-shader-disk-cache --disable-background-networking --disable-component-update --disable-extensions --disable-sync");
                 _uiEnv = await CoreWebView2Environment.CreateAsync(null, uiUdf, opts);
                 SetBootStatus("Запуск графического ядра...", 0.72f);
                 await _webView.EnsureCoreWebView2Async(_uiEnv);
 
-                _hibernateTimer = new Timer { Interval = 25000 };
+                _hibernateTimer = new Timer { Interval = 8000 };
                 _hibernateTimer.Tick += delegate
                 {
                     _hibernateTimer.Stop();

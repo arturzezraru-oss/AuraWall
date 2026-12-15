@@ -223,7 +223,7 @@ namespace AuraWall
                 "--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist " +
                 "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding " +
                 "--disable-features=CalculateNativeWinOcclusion " +
-                "--js-flags=--max-old-space-size=192 --disable-speech-api --disable-notifications " +
+                "--js-flags=--max-old-space-size=128 --renderer-process-limit=1 --disable-gpu-shader-disk-cache --disable-speech-api --disable-notifications " +
                 "--disable-background-networking --disable-component-update --disable-extensions --disable-sync");
             bool needFallback = false;
             try

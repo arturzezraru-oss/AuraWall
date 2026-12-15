@@ -245,41 +245,54 @@ namespace AuraWall
             int GetMute([MarshalAs(UnmanagedType.Bool)] out bool pbMute);
         }
 
-        private static IAudioEndpointVolume GetEndpoint(int dataFlow)
+        private static T WithEndpoint<T>(int dataFlow, Func<IAudioEndpointVolume, T> action, T fallback)
         {
+            IMMDeviceEnumerator en = null;
+            IMMDevice dev = null;
+            IAudioEndpointVolume ep = null;
             try
             {
-                IMMDeviceEnumerator en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
-                IMMDevice dev;
+                en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
                 if (en.GetDefaultAudioEndpoint(dataFlow, 1, out dev) == 0 && dev != null)
                 {
                     Guid iid = typeof(IAudioEndpointVolume).GUID;
                     object obj;
                     if (dev.Activate(ref iid, 23, IntPtr.Zero, out obj) == 0)
-                        return obj as IAudioEndpointVolume;
+                    {
+                        ep = obj as IAudioEndpointVolume;
+                        if (ep != null) return action(ep);
+                    }
                 }
             }
             catch { }
-            return null;
+            finally
+            {
+                if (ep != null) { try { Marshal.ReleaseComObject(ep); } catch { } }
+                if (dev != null) { try { Marshal.ReleaseComObject(dev); } catch { } }
+                if (en != null) { try { Marshal.ReleaseComObject(en); } catch { } }
+            }
+            return fallback;
         }
 
         public static List<AudioDeviceInfo> GetAudioDevices(bool capture)
         {
             List<AudioDeviceInfo> list = new List<AudioDeviceInfo>();
+            IMMDeviceEnumerator en = null;
+            IMMDeviceCollection col = null;
             try
             {
                 int flow = capture ? 1 : 0;
-                IMMDeviceEnumerator en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
+                en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
                 string defId = "";
+                IMMDevice defDev = null;
                 try
                 {
-                    IMMDevice defDev;
                     if (en.GetDefaultAudioEndpoint(flow, 1, out defDev) == 0 && defDev != null)
                         defDev.GetId(out defId);
                 }
                 catch { }
+                finally { if (defDev != null) { try { Marshal.ReleaseComObject(defDev); } catch { } } }
 
-                IMMDeviceCollection col;
                 if (en.EnumAudioEndpoints(flow, 1 /* DEVICE_STATE_ACTIVE */, out col) == 0 && col != null)
                 {
                     uint cnt;
@@ -287,14 +300,14 @@ namespace AuraWall
                     PROPERTYKEY pkName = new PROPERTYKEY { fmtid = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), pid = 14 };
                     for (uint i = 0; i < cnt && i < 8; i++)
                     {
+                        IMMDevice d = null;
+                        IPropertyStore ps = null;
                         try
                         {
-                            IMMDevice d;
                             if (col.Item(i, out d) != 0 || d == null) continue;
                             string id;
                             d.GetId(out id);
                             string name = capture ? "Microphone" : "Speakers";
-                            IPropertyStore ps;
                             if (d.OpenPropertyStore(0 /* STGM_READ */, out ps) == 0 && ps != null)
                             {
                                 PROPVARIANT pv;
@@ -314,11 +327,21 @@ namespace AuraWall
                             });
                         }
                         catch { }
+                        finally
+                        {
+                            if (ps != null) { try { Marshal.ReleaseComObject(ps); } catch { } }
+                            if (d != null) { try { Marshal.ReleaseComObject(d); } catch { } }
+                        }
                     }
                 }
                 list.Sort(delegate(AudioDeviceInfo a, AudioDeviceInfo b) { return b.IsDefault.CompareTo(a.IsDefault); });
             }
             catch { }
+            finally
+            {
+                if (col != null) { try { Marshal.ReleaseComObject(col); } catch { } }
+                if (en != null) { try { Marshal.ReleaseComObject(en); } catch { } }
+            }
             return list;
         }
 
@@ -334,32 +357,29 @@ namespace AuraWall
 
         private static void GetEndpointVol(int flow, out int pct, out bool muted)
         {
-            pct = 50;
-            muted = false;
-            try
+            int pOut = 50;
+            bool mOut = false;
+            bool ok = WithEndpoint(flow, delegate(IAudioEndpointVolume ep)
             {
-                IAudioEndpointVolume ep = GetEndpoint(flow);
-                if (ep != null)
-                {
-                    float scalar;
-                    bool m;
-                    if (ep.GetMasterVolumeLevelScalar(out scalar) == 0)
-                        pct = Math.Max(0, Math.Min(100, (int)Math.Round(scalar * 100f)));
-                    if (ep.GetMute(out m) == 0) muted = m;
-                    return;
-                }
-            }
-            catch { }
-            if (flow == 0)
+                float scalar;
+                bool m;
+                if (ep.GetMasterVolumeLevelScalar(out scalar) == 0)
+                    pOut = Math.Max(0, Math.Min(100, (int)Math.Round(scalar * 100f)));
+                if (ep.GetMute(out m) == 0) mOut = m;
+                return true;
+            }, false);
+            if (!ok && flow == 0)
             {
                 try
                 {
                     uint curVol;
                     if (ShellNative.waveOutGetVolume(IntPtr.Zero, out curVol) == 0)
-                        pct = Math.Max(0, Math.Min(100, (int)Math.Round(((curVol & 0xFFFF) / 65535.0) * 100.0)));
+                        pOut = Math.Max(0, Math.Min(100, (int)Math.Round(((curVol & 0xFFFF) / 65535.0) * 100.0)));
                 }
                 catch { }
             }
+            pct = pOut;
+            muted = mOut;
         }
 
         public static void SetMasterVolume(int pct) { SetEndpointVol(0, pct); }
@@ -368,19 +388,14 @@ namespace AuraWall
         private static void SetEndpointVol(int flow, int pct)
         {
             int clamped = Math.Max(0, Math.Min(100, pct));
-            try
+            bool ok = WithEndpoint(flow, delegate(IAudioEndpointVolume ep)
             {
-                IAudioEndpointVolume ep = GetEndpoint(flow);
-                if (ep != null)
-                {
-                    Guid g = Guid.Empty;
-                    ep.SetMasterVolumeLevelScalar(clamped / 100f, ref g);
-                    if (clamped > 0) ep.SetMute(false, ref g);
-                    return;
-                }
-            }
-            catch { }
-            if (flow == 0)
+                Guid g = Guid.Empty;
+                ep.SetMasterVolumeLevelScalar(clamped / 100f, ref g);
+                if (clamped > 0) ep.SetMute(false, ref g);
+                return true;
+            }, false);
+            if (!ok && flow == 0)
             {
                 try
                 {
@@ -396,20 +411,14 @@ namespace AuraWall
 
         private static bool ToggleEndpointMute(int flow)
         {
-            try
+            return WithEndpoint(flow, delegate(IAudioEndpointVolume ep)
             {
-                IAudioEndpointVolume ep = GetEndpoint(flow);
-                if (ep != null)
-                {
-                    bool m;
-                    ep.GetMute(out m);
-                    Guid g = Guid.Empty;
-                    ep.SetMute(!m, ref g);
-                    return !m;
-                }
-            }
-            catch { }
-            return false;
+                bool m;
+                ep.GetMute(out m);
+                Guid g = Guid.Empty;
+                ep.SetMute(!m, ref g);
+                return !m;
+            }, false);
         }
     }
 
@@ -2902,6 +2911,16 @@ namespace AuraWall
         public List<AudioDeviceInfo> _cachedAudioOuts;
         public List<AudioDeviceInfo> _cachedAudioIns;
 
+        private void ClearBody()
+        {
+            while (_body.Controls.Count > 0)
+            {
+                Control c = _body.Controls[0];
+                _body.Controls.RemoveAt(0);
+                try { c.Dispose(); } catch { }
+            }
+        }
+
         public TopBarPopupForm()
         {
             FormBorderStyle = FormBorderStyle.None;
@@ -2911,7 +2930,7 @@ namespace AuraWall
             BackColor = Color.FromArgb(19, 21, 28);
             ForeColor = Color.FromArgb(241, 245, 249);
             Size = new Size(276, 268);
-            Deactivate += delegate { Hide(); };
+            Deactivate += delegate { Hide(); ClearBody(); };
             _body = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(19, 21, 28), Padding = new Padding(14) };
             Controls.Add(_body);
         }
@@ -3007,7 +3026,7 @@ namespace AuraWall
 
         private void BuildCalendar()
         {
-            _body.Controls.Clear();
+            ClearBody();
             Color ac = AccentColor;
             Panel hdr = new Panel { Dock = DockStyle.Top, Height = 30 };
             GlassPillButton prev = new GlassPillButton { Text = "‹", Dock = DockStyle.Left, Width = 30, AccentColor = ac, Radius = 10 };
@@ -3063,7 +3082,7 @@ namespace AuraWall
 
         private void BuildVolume(string track, Action onPrev, Action onPlayPause, Action onNext)
         {
-            _body.Controls.Clear();
+            ClearBody();
             Color ac = AccentColor;
             int spkPct, micPct; bool spkMuted, micMuted;
             CoreAudioVolume.GetMasterVolumeAndMute(out spkPct, out spkMuted);
@@ -3218,7 +3237,7 @@ namespace AuraWall
 
         private void BuildTray(List<RunningWindowInfo> wins, Action<string> onPinApp)
         {
-            _body.Controls.Clear();
+            ClearBody();
             Color ac = AccentColor;
             Label hdr = new Label { Text = "◈ " + ShellL10n.T("trayApps"), Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ac };
             FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(0, 4, 0, 0) };
@@ -3253,7 +3272,7 @@ namespace AuraWall
 
         private void BuildKeyboard(List<ShellNative.KeyboardLayoutInfo> layouts, Action<IntPtr> onPick)
         {
-            _body.Controls.Clear();
+            ClearBody();
             Color ac = AccentColor;
             Label hdr = new Label { Text = "◈ " + ShellL10n.T("kbdLayout"), Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI", 8.8f, FontStyle.Bold), ForeColor = ac };
             FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(0, 4, 0, 0) };
@@ -3282,7 +3301,7 @@ namespace AuraWall
 
         private void BuildBattery(List<DeviceBatteryInfo> devices)
         {
-            _body.Controls.Clear();
+            ClearBody();
             Color ac = AccentColor;
             Label hdr = new Label { Text = "◈ " + ShellL10n.T("batDevices"), UseMnemonic = false, Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI", 9f, FontStyle.Bold), ForeColor = ac };
 
@@ -3357,7 +3376,7 @@ namespace AuraWall
 
         private void BuildWorkspaces(int activeWs, int totalWs, List<RunningWindowInfo> wins, Action<int> onSwitchTo, Action onPrev, Action onNext, Action onNew, Action onClose)
         {
-            _body.Controls.Clear();
+            ClearBody();
             Color ac = AccentColor;
 
             Panel hdr = new Panel { Dock = DockStyle.Top, Height = 30 };
@@ -3436,7 +3455,7 @@ namespace AuraWall
 
         private void BuildControlCenter(string track, string weather, int cpu, int ram, Action onPrev, Action onPlayPause, Action onNext, Action onOpenApp, Action<string> onDockPos, List<DeviceBatteryInfo> devices = null)
         {
-            _body.Controls.Clear();
+            ClearBody();
             Color ac = AccentColor;
 
             // Check real Windows Dark Mode & Wi-Fi state
@@ -3551,7 +3570,7 @@ namespace AuraWall
 
         private void BuildWindows(List<RunningWindowInfo> wins)
         {
-            _body.Controls.Clear();
+            ClearBody();
             Color ac = AccentColor;
             Label hdr = new Label { Text = ShellL10n.T("openWindows") + " (" + wins.Count + ")", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ac };
             FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
@@ -3585,32 +3604,38 @@ namespace AuraWall
 
         private void BuildSysmon()
         {
-            _body.Controls.Clear();
+            ClearBody();
             Color ac = AccentColor;
             Label hdr = new Label { Text = ShellL10n.T("topProcs"), Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ac };
             Label netLbl = new Label { Text = ShellL10n.T("network") + ": " + ShellNative.GetNetworkSpeedShort(), Dock = DockStyle.Bottom, Height = 24, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) };
             FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
 
+            Process[] procs = null;
             try
             {
-                Process[] procs = Process.GetProcesses();
+                procs = Process.GetProcesses();
                 List<Process> top = procs.OrderByDescending(p => { try { return p.WorkingSet64; } catch { return 0L; } }).Take(6).ToList();
                 foreach (Process pr in top)
                 {
-                    Process pRef = pr;
+                    int pidRef = 0;
+                    string pName = "";
                     long mb = 0;
-                    try { mb = pRef.WorkingSet64 / (1024 * 1024); } catch { }
+                    try { pidRef = pr.Id; pName = pr.ProcessName; mb = pr.WorkingSet64 / (1024 * 1024); } catch { continue; }
                     RoundedCardPanel row = new RoundedCardPanel { Width = 276, Height = 30, Radius = 8, CardColor = Color.FromArgb(20, 28, 46), Margin = new Padding(0, 2, 0, 2), Padding = new Padding(6, 2, 4, 2) };
-                    Label name = new Label { Text = pRef.ProcessName + " — " + mb + " MB", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(4, 0, 0, 0), Font = new Font("Segoe UI", 8.2f), ForeColor = Color.FromArgb(226, 232, 240), BackColor = Color.Transparent };
+                    Label name = new Label { Text = pName + " — " + mb + " MB", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(4, 0, 0, 0), Font = new Font("Segoe UI", 8.2f), ForeColor = Color.FromArgb(226, 232, 240), BackColor = Color.Transparent };
                     Button kill = new Button { Text = "✕", Dock = DockStyle.Right, Width = 26, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(248, 113, 113), BackColor = Color.Transparent, Cursor = Cursors.Hand };
                     kill.FlatAppearance.BorderSize = 0;
-                    kill.Click += delegate { try { pRef.Kill(); BuildSysmon(); } catch { } };
+                    kill.Click += delegate { try { using (Process kp = Process.GetProcessById(pidRef)) kp.Kill(); BuildSysmon(); } catch { } };
                     row.Controls.Add(name);
                     row.Controls.Add(kill);
                     list.Controls.Add(row);
                 }
             }
             catch { }
+            finally
+            {
+                if (procs != null) { foreach (Process pr in procs) { try { pr.Dispose(); } catch { } } }
+            }
 
             _body.Controls.Add(list);
             _body.Controls.Add(hdr);
@@ -4685,9 +4710,24 @@ namespace AuraWall
             catch { }
         }
 
+        private string _lastDockSig = "";
+
         public void SetDockRenderData(DockConfig dc, List<DockRenderItem> items)
         {
             _dockCfg = dc;
+            StringBuilder sb = new StringBuilder();
+            if (dc != null) sb.Append(dc.Position).Append('|').Append(dc.IconSize).Append('|').Append(dc.Opacity).Append('|').Append(dc.GlowIntensity).Append('|').Append(dc.CornerRadius).Append('|').Append(dc.AccentColor);
+            if (items != null)
+            {
+                for (int i = 0; i < items.Count; i++)
+                {
+                    DockRenderItem it = items[i];
+                    sb.Append(';').Append(it.Id).Append(',').Append(it.IsSeparator ? '1' : '0').Append(',').Append(it.IsRunning ? '1' : '0').Append(',').Append(it.IsForeground ? '1' : '0').Append(',').Append(it.IsMinimized ? '1' : '0').Append(',').Append(it.WindowCount);
+                }
+            }
+            string sig = sb.ToString();
+            bool same = (sig == _lastDockSig);
+            _lastDockSig = sig;
             _dockItems.Clear();
             if (items != null) _dockItems.AddRange(items);
             if (_scales.Length != _dockItems.Count)
@@ -4695,8 +4735,9 @@ namespace AuraWall
                 float[] next = new float[_dockItems.Count];
                 for (int i = 0; i < next.Length; i++) next[i] = i < _scales.Length ? _scales[i] : 1f;
                 _scales = next;
+                same = false;
             }
-            RedrawLayered();
+            if (!same) RedrawLayered();
         }
 
         public void SetAutoHidden(bool hidden, Rectangle normalBounds)
@@ -4792,15 +4833,14 @@ namespace AuraWall
             _glowIntensity = Math.Max(0, Math.Min(100, glowPct));
         }
 
-        public void UpdateTelemetry(string fg, string time, string track, string weather, string net, string kbd, int cpu, int ram, int bat, string batText = null, int activeWs = 0, int totalWs = 4, bool isMuted = false)
+        public bool UpdateTelemetry(string fg, string time, string track, string weather, string net, string kbd, int cpu, int ram, int bat, string batText = null, int activeWs = 0, int totalWs = 4, bool isMuted = false)
         {
             string w = weather ?? "";
-            string n = string.IsNullOrEmpty(net) ? "📶 Wi-Fi" : net;
+            string n = string.IsNullOrEmpty(net) ? "Wi-Fi" : net;
             string k = string.IsNullOrEmpty(kbd) ? "ENG" : kbd;
             string bt = string.IsNullOrEmpty(batText) ? (bat + "%") : batText;
-            bool playing = !string.IsNullOrEmpty(track) && track != "Idle" && track != ShellL10n.T("idle");
-            if (!playing && _fg == fg && _time == time && _track == track && _weather == w && _net == n && _kbd == k && _cpu == cpu && _ram == ram && _bat == bat && _batText == bt && _activeWs == activeWs && _totalWs == totalWs && _isMuted == isMuted)
-                return;
+            if (_fg == fg && _time == time && _track == track && _weather == w && _net == n && _kbd == k && _cpu == cpu && _ram == ram && _bat == bat && _batText == bt && _activeWs == activeWs && _totalWs == totalWs && _isMuted == isMuted)
+                return false;
             _fg = fg;
             _time = time;
             _track = track;
@@ -4815,6 +4855,7 @@ namespace AuraWall
             _totalWs = Math.Max(2, Math.Min(6, totalWs));
             _isMuted = isMuted;
             RedrawLayered();
+            return true;
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
@@ -6586,10 +6627,10 @@ namespace AuraWall
         {
             EnsureDefaultDockItems();
             SyncAll();
-            _shellTimer = new Timer { Interval = 1500 };
+            _shellTimer = new Timer { Interval = 2000 };
             _shellTimer.Tick += ShellTimer_Tick;
             _shellTimer.Start();
-            _taskbarGuardTimer = new Timer { Interval = 120 };
+            _taskbarGuardTimer = new Timer { Interval = 250 };
             _taskbarGuardTimer.Tick += delegate
             {
                 try
@@ -6783,20 +6824,23 @@ namespace AuraWall
                     uint pid;
                     ShellNative.GetWindowThreadProcessId(hWnd, out pid);
                     if (pid == 0) return true;
-                    Process proc = Process.GetProcessById((int)pid);
-                    string pname = proc.ProcessName ?? "";
-                    if (pname.Equals("TextInputHost", StringComparison.OrdinalIgnoreCase) ||
-                        pname.Equals("ApplicationFrameHost", StringComparison.OrdinalIgnoreCase) ||
-                        pname.Equals("ShellExperienceHost", StringComparison.OrdinalIgnoreCase)) return true;
+                    string pname = "";
+                    string exePath = "";
+                    using (Process proc = Process.GetProcessById((int)pid))
+                    {
+                        pname = proc.ProcessName ?? "";
+                        if (pname.Equals("TextInputHost", StringComparison.OrdinalIgnoreCase) ||
+                            pname.Equals("ApplicationFrameHost", StringComparison.OrdinalIgnoreCase) ||
+                            pname.Equals("ShellExperienceHost", StringComparison.OrdinalIgnoreCase)) return true;
+                        if (!_pidExeCache.TryGetValue((int)pid, out exePath))
+                        {
+                            try { exePath = proc.MainModule != null ? proc.MainModule.FileName : ""; } catch { exePath = ""; }
+                            if (_pidExeCache.Count > 256) _pidExeCache.Clear();
+                            _pidExeCache[(int)pid] = exePath ?? "";
+                        }
+                    }
                     StringBuilder sb = new StringBuilder(128);
                     ShellNative.GetWindowText(hWnd, sb, 128);
-                    string exePath = "";
-                    if (!_pidExeCache.TryGetValue((int)pid, out exePath))
-                    {
-                        try { exePath = proc.MainModule != null ? proc.MainModule.FileName : ""; } catch { exePath = ""; }
-                        if (_pidExeCache.Count > 256) _pidExeCache.Clear();
-                        _pidExeCache[(int)pid] = exePath ?? "";
-                    }
                     list.Add(new RunningWindowInfo
                     {
                         Hwnd = hWnd,
@@ -7479,19 +7523,24 @@ namespace AuraWall
                     int y = scr.Bounds.Top + 2;
                     ShellBarForm[] islands = new ShellBarForm[] { _topLeftForm, _topCenterForm, _topRightForm };
                     bool volMuted = _cachedMuted;
+                    bool anyChanged = false;
                     foreach (ShellBarForm isl in islands)
                     {
                         if (isl == null || isl.IsDisposed) continue;
-                        isl.UpdateTelemetry(fgTxt, timeTxt, np, _engine.CurrentWeatherShort, netTxt, kbdTxt, cpu, ram, bat, batText, _activeWs, _totalWs, volMuted);
+                        if (isl.UpdateTelemetry(fgTxt, timeTxt, np, _engine.CurrentWeatherShort, netTxt, kbdTxt, cpu, ram, bat, batText, _activeWs, _totalWs, volMuted))
+                            anyChanged = true;
                     }
-                    int lw = Math.Min(480, _topLeftForm.MeasureIslandWidth());
-                    int cw = Math.Min(320, _topCenterForm.MeasureIslandWidth());
-                    int rw = Math.Min(scr.Bounds.Width - lw - cw - 48, _topRightForm.MeasureIslandWidth());
-                    if (_topLeftForm.Width != lw || _topLeftForm.Height != h) _topLeftForm.Bounds = new Rectangle(scr.Bounds.Left + 12, y, lw, h);
-                    Rectangle cb = new Rectangle(scr.Bounds.Left + (scr.Bounds.Width - cw) / 2, y, cw, h);
-                    if (_topCenterForm.Bounds != cb) _topCenterForm.Bounds = cb;
-                    Rectangle rb = new Rectangle(scr.Bounds.Right - rw - 12, y, rw, h);
-                    if (_topRightForm.Bounds != rb) _topRightForm.Bounds = rb;
+                    if (anyChanged)
+                    {
+                        int lw = Math.Min(480, _topLeftForm.MeasureIslandWidth());
+                        int cw = Math.Min(320, _topCenterForm.MeasureIslandWidth());
+                        int rw = Math.Min(scr.Bounds.Width - lw - cw - 48, _topRightForm.MeasureIslandWidth());
+                        if (_topLeftForm.Width != lw || _topLeftForm.Height != h) _topLeftForm.Bounds = new Rectangle(scr.Bounds.Left + 12, y, lw, h);
+                        Rectangle cb = new Rectangle(scr.Bounds.Left + (scr.Bounds.Width - cw) / 2, y, cw, h);
+                        if (_topCenterForm.Bounds != cb) _topCenterForm.Bounds = cb;
+                        Rectangle rb = new Rectangle(scr.Bounds.Right - rw - 12, y, rw, h);
+                        if (_topRightForm.Bounds != rb) _topRightForm.Bounds = rb;
+                    }
                 }
 
                 if ((_wgtCal != null && !_wgtCal.IsDisposed && _wgtCal.Visible) || (_wgtWth != null && !_wgtWth.IsDisposed && _wgtWth.Visible) || (_wgtMed != null && !_wgtMed.IsDisposed && _wgtMed.Visible))

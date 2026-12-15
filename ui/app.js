@@ -2836,9 +2836,9 @@
 
       var visualHtml = '<span style="opacity:0.75;">' + icon + '</span>';
       if (w.Type === 'video' && mediaUrl) {
-        visualHtml = '<video class="wp-media-thumb" src="' + mediaUrl + '#t=0.5" muted playsinline preload="metadata" loop></video>';
+        visualHtml = '<span style="opacity:0.65;pointer-events:none;">🎬</span><video class="wp-media-thumb" data-src="' + mediaUrl + '" muted playsinline preload="none" loop></video>';
       } else if (w.Type === 'image' && mediaUrl) {
-        visualHtml = '<img class="wp-media-thumb" src="' + mediaUrl + '" loading="lazy" />';
+        visualHtml = '<img class="wp-media-thumb" src="' + mediaUrl + '" loading="lazy" decoding="async" />';
       } else if (w.Id === 'preset_neon_audio') {
         visualHtml = '<div class="mini-vis"><div class="mini-bars"><span></span><span></span><span></span><span></span><span></span></div></div>';
       } else if (w.Id === 'preset_blackhole') {
@@ -2881,8 +2881,16 @@
       }
       var thumbVid = card.querySelector('video.wp-media-thumb');
       if (thumbVid) {
-        card.addEventListener('mouseenter', function () { thumbVid.play().catch(function () {}); });
-        card.addEventListener('mouseleave', function () { thumbVid.pause(); });
+        card.addEventListener('mouseenter', function () {
+          var ds = thumbVid.getAttribute('data-src');
+          if (ds && !thumbVid.getAttribute('src')) thumbVid.src = ds;
+          thumbVid.play().catch(function () {});
+        });
+        card.addEventListener('mouseleave', function () {
+          thumbVid.pause();
+          thumbVid.removeAttribute('src');
+          thumbVid.load();
+        });
       }
 
       card.addEventListener('mousemove', function (ev) {
