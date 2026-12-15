@@ -214,6 +214,32 @@ namespace AuraWall
             return false;
         }
 
+        [DllImport("shell32.dll")]
+        public static extern int SHGetStockIconInfo(uint siid, uint uFlags, ref SHSTOCKICONINFO psii);
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        public struct SHSTOCKICONINFO
+        {
+            public uint cbSize;
+            public IntPtr hIcon;
+            public int iSysImageIndex;
+            public int iIcon;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+            public string szPath;
+        }
+
+        public static void TriggerNotificationCenter()
+        {
+            try
+            {
+                keybd_event(0x5B, 0, 0, UIntPtr.Zero); // VK_LWIN down
+                keybd_event(0x4E, 0, 0, UIntPtr.Zero); // 'N' down
+                keybd_event(0x4E, 0, 2, UIntPtr.Zero); // 'N' up
+                keybd_event(0x5B, 0, 2, UIntPtr.Zero); // VK_LWIN up
+            }
+            catch { }
+        }
+
         public static void ApplyWin11Glass(IntPtr hwnd, bool rounded)
         {
             try
@@ -302,12 +328,50 @@ namespace AuraWall
             Bitmap bmp = null;
             try
             {
+                if (target.Equals("aura:start", StringComparison.OrdinalIgnoreCase))
+                {
+                    bmp = new Bitmap(size, size);
+                    using (Graphics g = Graphics.FromImage(bmp))
+                    {
+                        g.SmoothingMode = SmoothingMode.AntiAlias;
+                        float pad = size * 0.14f;
+                        float gap = size * 0.08f;
+                        float cell = (size - pad * 2f - gap) * 0.5f;
+                        using (LinearGradientBrush br = new LinearGradientBrush(new RectangleF(0, 0, size, size), Color.FromArgb(96, 165, 250), Color.FromArgb(56, 189, 248), 45f))
+                        {
+                            g.FillRectangle(br, pad, pad, cell, cell);
+                            g.FillRectangle(br, pad + cell + gap, pad, cell, cell);
+                            g.FillRectangle(br, pad, pad + cell + gap, cell, cell);
+                            g.FillRectangle(br, pad + cell + gap, pad + cell + gap, cell, cell);
+                        }
+                    }
+                    _cache[key] = bmp;
+                    return bmp;
+                }
                 string resolved = ResolveExecutablePath(target);
                 if (resolved.Equals("shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase))
                 {
-                    resolved = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "shell32.dll");
+                    ShellNative.SHSTOCKICONINFO sii = new ShellNative.SHSTOCKICONINFO { cbSize = (uint)Marshal.SizeOf(typeof(ShellNative.SHSTOCKICONINFO)) };
+                    if (ShellNative.SHGetStockIconInfo(31u, 0x000000100u, ref sii) == 0 && sii.hIcon != IntPtr.Zero)
+                    {
+                        try
+                        {
+                            using (Icon ic = Icon.FromHandle(sii.hIcon))
+                            using (Bitmap raw = ic.ToBitmap())
+                            {
+                                bmp = new Bitmap(size, size);
+                                using (Graphics g = Graphics.FromImage(bmp))
+                                {
+                                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                                    g.DrawImage(raw, 0, 0, size, size);
+                                }
+                            }
+                        }
+                        finally { ShellNative.DestroyIcon(sii.hIcon); }
+                    }
                 }
-                if (File.Exists(resolved) || Directory.Exists(resolved))
+                if (bmp == null && (File.Exists(resolved) || Directory.Exists(resolved)))
                 {
                     ShellNative.SHFILEINFO shinfo = new ShellNative.SHFILEINFO();
                     uint flags = 0x000000100u; // SHGFI_ICON
@@ -821,6 +885,7 @@ namespace AuraWall
         private readonly List<string> _hitActions = new List<string>();
         private readonly List<DockRenderItem> _hitDockRefs = new List<DockRenderItem>();
         private float[] _scales = new float[0];
+        private float[] _pillAnim = new float[24];
         private int _hoverIdx = -1;
         private float? _ptrCoord;
         private Timer _animTimer;
@@ -956,6 +1021,7 @@ namespace AuraWall
             {
                 _hoverIdx = found;
                 Cursor = found >= 0 ? Cursors.Hand : Cursors.Default;
+                if (_isTopBar && !_animTimer.Enabled) _animTimer.Start();
                 if (!_isTopBar && _tipForm != null)
                 {
                     if (found >= 0 && found < _hitDockRefs.Count && _hitDockRefs[found] != null && !_hitDockRefs[found].IsSeparator)
@@ -989,7 +1055,7 @@ namespace AuraWall
             _lastTipIdx = -1;
             Cursor = Cursors.Default;
             if (_tipForm != null && _tipForm.Visible) _tipForm.Hide();
-            if (!_isTopBar && !_animTimer.Enabled) _animTimer.Start();
+            if (!_animTimer.Enabled) _animTimer.Start();
             Invalidate();
         }
 
@@ -1024,7 +1090,21 @@ namespace AuraWall
 
         private void AnimTimer_Tick(object sender, EventArgs e)
         {
-            if (_isTopBar || _dockCfg == null || _dockItems.Count == 0 || _scales.Length == 0)
+            if (_isTopBar)
+            {
+                bool any = false;
+                for (int i = 0; i < _pillAnim.Length; i++)
+                {
+                    float tgt = (i == _hoverIdx) ? 1f : 0f;
+                    float nxt = _pillAnim[i] + (tgt - _pillAnim[i]) * 0.25f;
+                    _pillAnim[i] = nxt;
+                    if (Math.Abs(tgt - nxt) > 0.01f) any = true;
+                }
+                Invalidate();
+                if (!any && _hoverIdx < 0) _animTimer.Stop();
+                return;
+            }
+            if (_dockCfg == null || _dockItems.Count == 0 || _scales.Length == 0)
             {
                 _animTimer.Stop();
                 return;
@@ -1110,7 +1190,12 @@ namespace AuraWall
             float totalLen = 0f;
             for (int i = 0; i < _dockItems.Count; i++)
             {
-                totalLen += _dockItems[i].IsSeparator ? 12f : (baseSz + gap);
+                if (_dockItems[i].IsSeparator) totalLen += 12f;
+                else
+                {
+                    float sc0 = (i < _scales.Length) ? _scales[i] : 1f;
+                    totalLen += baseSz * sc0 + gap;
+                }
             }
             float cur = ((vert ? Height : Width) - totalLen) * 0.5f;
             if (cur < 10f) cur = 10f;
@@ -1186,10 +1271,10 @@ namespace AuraWall
                         }
                     }
 
-                    _hitRects.Add(new RectangleF(vert ? 4f : cur, vert ? cur : 4f, vert ? Width - 8f : baseSz + gap * 0.5f, vert ? baseSz + gap * 0.5f : Height - 8f));
+                    _hitRects.Add(new RectangleF(vert ? 4f : cur, vert ? cur : 4f, vert ? Width - 8f : sz + gap * 0.5f, vert ? sz + gap * 0.5f : Height - 8f));
                     _hitActions.Add("dockItem");
                     _hitDockRefs.Add(it);
-                    cur += baseSz + gap;
+                    cur += sz + gap;
                 }
             }
         }
@@ -1214,7 +1299,7 @@ namespace AuraWall
                 if (_topCfg == null || _topCfg.ShowClock)
                 {
                     float cw = Math.Max(92f, g.MeasureString(_time, fBold).Width + 22f);
-                    DrawPill(g, _time, fBold, Color.FromArgb(248, 250, 252), (Width - cw) * 0.5f, py, ph, null, false);
+                    DrawPill(g, _time, fBold, Color.FromArgb(248, 250, 252), (Width - cw) * 0.5f, py, ph, "notificationCenter", false);
                 }
 
                 float rx = Width - 12f;
@@ -1277,11 +1362,13 @@ namespace AuraWall
             if (text == "⏮" || text == "⏯" || text == "⏭" || text == "🔊") w = 28f;
             RectangleF r = new RectangleF(x, y, w, h);
             int idx = _hitRects.Count;
-            bool hov = !string.IsNullOrEmpty(action) && _hoverIdx == idx;
+            float anim = (!string.IsNullOrEmpty(action) && idx < _pillAnim.Length) ? _pillAnim[idx] : 0f;
+            int alpha = accentBg ? (int)(42 + 44 * anim) : (int)(20 + 28 * anim);
+            int bdAlpha = accentBg ? (int)(95 + 80 * anim) : (int)(35 + 65 * anim);
             Color bg = accentBg
-                ? Color.FromArgb(hov ? 82 : 42, 56, 189, 248)
-                : Color.FromArgb(hov ? 44 : 20, 255, 255, 255);
-            Color bd = accentBg ? Color.FromArgb(95, 56, 189, 248) : Color.FromArgb(35, 255, 255, 255);
+                ? Color.FromArgb(alpha, 56, 189, 248)
+                : Color.FromArgb(alpha, 255, 255, 255);
+            Color bd = accentBg ? Color.FromArgb(bdAlpha, 56, 189, 248) : Color.FromArgb(bdAlpha, 255, 255, 255);
 
             using (GraphicsPath p = RoundedRect(r, h * 0.5f))
             using (SolidBrush sb = new SolidBrush(bg))
@@ -1615,8 +1702,8 @@ namespace AuraWall
                 else icoCount++;
             }
             icoCount = Math.Max(3, icoCount);
-            int thick = dc.IconSize + 34;
-            int len = Math.Min(vert ? wa.Height - 24 : wa.Width - 24, icoCount * (dc.IconSize + 10) + sepCount * 12 + 24);
+            int thick = dc.IconSize + 36;
+            int len = Math.Min(vert ? wa.Height - 24 : wa.Width - 24, icoCount * (dc.IconSize + 10) + sepCount * 12 + 56);
             int x = wa.Left + (wa.Width - len) / 2;
             int y = dc.Position == "top" ? (wa.Top + 44) : (wa.Bottom - thick - 10);
             if (dc.Position == "left") { x = wa.Left + 10; y = wa.Top + (wa.Height - len) / 2; }
@@ -1764,6 +1851,7 @@ namespace AuraWall
             else if (msg == "mediaNext") _engine.MediaNext();
             else if (msg == "taskView") ShellNative.TriggerTaskView();
             else if (msg == "quickSettings") ShellNative.TriggerQuickSettings();
+            else if (msg == "notificationCenter") ShellNative.TriggerNotificationCenter();
             else if (msg == "switchLayout") ShellNative.TriggerSwitchLayout();
             else if (msg == "volMute" && _topBarForm != null) ShellNative.ToggleMuteVolume(_topBarForm.Handle);
             else if (msg == "volUp" && _topBarForm != null) ShellNative.AdjustVolume(_topBarForm.Handle, true);
