@@ -40,7 +40,13 @@
 
   var I18N = {
     uk: {
-      navTitle: 'НАВІГАЦІЯ', navLibrary: 'Бібліотека', navCatalog: 'Сайти шпалер', navClock: 'Годинник (HUD)',
+      navTitle: 'НАВІГАЦІЯ', navLibrary: 'Бібліотека', navCatalog: 'Сайти шпалер', navClock: 'Годинник (HUD)', navDesktop: 'Робочий стіл OS',
+      deskFencesTitle: 'Розумні контейнери (Fences) та Портали папок', fenceNamePh: 'Назва контейнера...', btnCreateFence: '+ Контейнер', btnCreatePortal: '+ Портал папки', btnQuickHide: '👁 Сховати / Показати (Ctrl+Alt+H)',
+      ruleExtLbl: 'Розширення (.exe,.pdf,.png)', ruleKwLbl: 'Ключове слово у назві', ruleTargetLbl: 'Цільовий контейнер', btnAddSortRule: '+ Правило автосортування', btnRunAutoSort: '⚡ Відсортувати робочий стіл',
+      dockTitle: 'Просунутий док (Fancy Dock) та Верхня панель', dockEnable: 'Увімкнути Fancy Dock (із фізикою збільшення)', topBarEnable: 'Увімкнути верхню статус-панель (Top Bar)',
+      dockPosLbl: 'Позиція дока', posLeft: 'Зліва', posRight: 'Справа', dockVisLbl: 'Режим видимості', dockFloating: 'Плаваючий острів', dockAlways: 'Завжди поверх вікон', dockSmart: 'Розумне автоприховування', dockMagLbl: 'Збільшення при наведенні',
+      twmTitle: 'Тайлінговий менеджер вікон (TWM) та Пресети (.auradesk)', twmLayoutLbl: 'Сітка тайлінгу', twmGapLbl: 'Відступи (Gaps px)', btnTileNow: '⊞ Впорядкувати вікна (Ctrl+Alt+T)', btnSaveShell: '💾 Зберегти параметри оболонки', btnExportWs: '📤 Експорт .auradesk', btnImportWs: '📥 Імпорт .auradesk',
+      brushHint: 'Намалюйте маску блюру (біле = розмито, гумка = у фокусі)', btnBrushPaint: '🖌 Блюр', btnBrushErase: '🧽 Фокус', btnBrushClear: 'Очистити',
       navEditor: 'Редактор сцен', navPlaylists: 'Плейлисти', navSettings: 'Налаштування', navUpdates: 'Що нового',
       updTabTitle: 'Що нового в AuraWall', updTabSub: 'Історія всіх оновлень, виправлень та нових функцій програми.',
       peekBtn: 'Перегляд', peekHint: 'ЧИСТИЙ ПЕРЕГЛЯД — ВІДПУСТІТЬ ДЛЯ ПОВЕРНЕННЯ UI', hintPeek: 'перегляд', hintCmd: 'команди',
@@ -102,7 +108,13 @@
       toastSaved: 'Мову та налаштування застосовано', toastApplied: 'Шпалери застосовано'
     },
     ru: {
-      navTitle: 'НАВИГАЦИЯ', navLibrary: 'Библиотека', navCatalog: 'Сайты обоев', navClock: 'Часы (HUD)',
+      navTitle: 'НАВИГАЦИЯ', navLibrary: 'Библиотека', navCatalog: 'Сайты обоев', navClock: 'Часы (HUD)', navDesktop: 'Рабочий стол OS',
+      deskFencesTitle: 'Умные контейнеры (Fences) и Порталы папок', fenceNamePh: 'Название контейнера...', btnCreateFence: '+ Контейнер', btnCreatePortal: '+ Портал папки', btnQuickHide: '👁 Скрыть / Показать (Ctrl+Alt+H)',
+      ruleExtLbl: 'Расширения (.exe,.pdf,.png)', ruleKwLbl: 'Ключевое слово в названии', ruleTargetLbl: 'Целевой контейнер', btnAddSortRule: '+ Правило автосортировки', btnRunAutoSort: '⚡ Отсортировать рабочий стол',
+      dockTitle: 'Продвинутый док (Fancy Dock) и Верхняя панель', dockEnable: 'Включить Fancy Dock (с физикой увеличения)', topBarEnable: 'Включить верхнюю статус-панель (Top Bar)',
+      dockPosLbl: 'Позиция дока', posLeft: 'Слева', posRight: 'Справа', dockVisLbl: 'Режим видимости', dockFloating: 'Плавающий остров', dockAlways: 'Всегда поверх окон', dockSmart: 'Умное автоскрытие', dockMagLbl: 'Увеличение при наведении',
+      twmTitle: 'Тайлинговый менеджер окон и Пресеты (.auradesk)', twmLayoutLbl: 'Сетка тайлинга', twmGapLbl: 'Отступы (Gaps px)', btnTileNow: '⊞ Упорядочить окна (Ctrl+Alt+T)', btnSaveShell: '💾 Сохранить параметры оболочки', btnExportWs: '📤 Экспорт .auradesk', btnImportWs: '📥 Импорт .auradesk',
+      brushHint: 'Нарисуйте маску блюра (белое = размыто, ластик = в фокусе)', btnBrushPaint: '🖌 Блюр', btnBrushErase: '🧽 Фокус', btnBrushClear: 'Очистить',
       navEditor: 'Редактор сцен', navPlaylists: 'Плейлисты', navSettings: 'Настройки', navUpdates: 'Что нового',
       updTabTitle: 'Что нового в AuraWall', updTabSub: 'История всех обновлений, исправлений и новых функций приложения.',
       peekBtn: 'Просмотр', peekHint: 'ЧИСТЫЙ ПРОСМОТР — ОТПУСТИТЕ ДЛЯ ВОЗВРАТА UI', hintPeek: 'просмотр', hintCmd: 'команды',
@@ -164,7 +176,13 @@
       toastSaved: 'Настройки применены', toastApplied: 'Обои применены'
     },
     en: {
-      navTitle: 'NAVIGATION', navLibrary: 'Library', navCatalog: 'Wallpaper Sites', navClock: 'Clock (HUD)',
+      navTitle: 'NAVIGATION', navLibrary: 'Library', navCatalog: 'Wallpaper Sites', navClock: 'Clock (HUD)', navDesktop: 'Desktop OS',
+      deskFencesTitle: 'Smart Containers (Fences) & Folder Portals', fenceNamePh: 'Container name...', btnCreateFence: '+ Container', btnCreatePortal: '+ Folder Portal', btnQuickHide: '👁 Quick Hide (Ctrl+Alt+H)',
+      ruleExtLbl: 'Extensions (.exe,.pdf,.png)', ruleKwLbl: 'Title keyword', ruleTargetLbl: 'Target container', btnAddSortRule: '+ Auto-Sort Rule', btnRunAutoSort: '⚡ Sort Desktop Now',
+      dockTitle: 'Fancy Dock & Top Status Bar', dockEnable: 'Enable Fancy Dock (Mac-style magnification)', topBarEnable: 'Enable Top Status Bar (Waybar-style)',
+      dockPosLbl: 'Dock Position', posLeft: 'Left', posRight: 'Right', dockVisLbl: 'Visibility Mode', dockFloating: 'Floating Island', dockAlways: 'Always on Top', dockSmart: 'Smart Auto-Hide', dockMagLbl: 'Hover Magnification',
+      twmTitle: 'Tiling Window Manager (TWM) & Presets (.auradesk)', twmLayoutLbl: 'Tiling Layout', twmGapLbl: 'Window Gaps (px)', btnTileNow: '⊞ Tile Windows (Ctrl+Alt+T)', btnSaveShell: '💾 Save Shell Settings', btnExportWs: '📤 Export .auradesk', btnImportWs: '📥 Import .auradesk',
+      brushHint: 'Paint blur mask (white = blurred, eraser = sharp focus)', btnBrushPaint: '🖌 Blur', btnBrushErase: '🧽 Focus', btnBrushClear: 'Clear',
       navEditor: 'Scene Editor', navPlaylists: 'Playlists', navSettings: 'Settings', navUpdates: 'What\'s New',
       updTabTitle: 'What\'s New in AuraWall', updTabSub: 'Full history of updates, bug fixes, and new features.',
       peekBtn: 'Peek', peekHint: 'CLEAN PREVIEW — RELEASE TO RESTORE UI', hintPeek: 'peek', hintCmd: 'commands',
@@ -226,7 +244,13 @@
       toastSaved: 'Settings applied', toastApplied: 'Wallpaper applied'
     },
     pl: {
-      navTitle: 'NAWIGACJA', navLibrary: 'Biblioteka', navCatalog: 'Strony z tapetami', navClock: 'Zegar (HUD)',
+      navTitle: 'NAWIGACJA', navLibrary: 'Biblioteka', navCatalog: 'Strony z tapetami', navClock: 'Zegar (HUD)', navDesktop: 'Pulpit OS',
+      deskFencesTitle: 'Inteligentne kontenery (Fences) i Portale folderów', fenceNamePh: 'Nazwa kontenera...', btnCreateFence: '+ Kontener', btnCreatePortal: '+ Portal folderu', btnQuickHide: '👁 Ukryj / Pokaż (Ctrl+Alt+H)',
+      ruleExtLbl: 'Rozszerzenia (.exe,.pdf,.png)', ruleKwLbl: 'Słowo kluczowe', ruleTargetLbl: 'Docelowy kontener', btnAddSortRule: '+ Reguła sortowania', btnRunAutoSort: '⚡ Sortuj pulpit',
+      dockTitle: 'Fancy Dock i Górny pasek stanu', dockEnable: 'Włącz Fancy Dock (efekt powiększenia)', topBarEnable: 'Włącz górny pasek stanu (Top Bar)',
+      dockPosLbl: 'Pozycja doku', posLeft: 'Po lewej', posRight: 'Po prawej', dockVisLbl: 'Tryb widoczności', dockFloating: 'Pływająca wyspa', dockAlways: 'Zawsze na wierzchu', dockSmart: 'Inteligentne ukrywanie', dockMagLbl: 'Powiększenie po najechaniu',
+      twmTitle: 'Kafelkowy menedżer okien (TWM) i Presety (.auradesk)', twmLayoutLbl: 'Układ kafelków', twmGapLbl: 'Odstępy (px)', btnTileNow: '⊞ Ułóż okna (Ctrl+Alt+T)', btnSaveShell: '💾 Zapisz ustawienia powłoki', btnExportWs: '📤 Eksport .auradesk', btnImportWs: '📥 Import .auradesk',
+      brushHint: 'Namaluj maskę rozmycia (białe = rozmyte, gumka = ostrość)', btnBrushPaint: '🖌 Rozmycie', btnBrushErase: '🧽 Ostrość', btnBrushClear: 'Wyczyść',
       navEditor: 'Edytor scen', navPlaylists: 'Playlisty', navSettings: 'Ustawienia', navUpdates: 'Co nowego',
       updTabTitle: 'Co nowego w AuraWall', updTabSub: 'Historia wszystkich aktualizacji, poprawek i nowych funkcji.',
       peekBtn: 'Podgląd', peekHint: 'CZYSTY PODGLĄD — PUŚĆ, ABY WRÓCIĆ DO UI', hintPeek: 'podgląd', hintCmd: 'komendy',
@@ -288,7 +312,13 @@
       toastSaved: 'Ustawienia zapisane', toastApplied: 'Tapeta zastosowana'
     },
     de: {
-      navTitle: 'NAVIGATION', navLibrary: 'Bibliothek', navCatalog: 'Wallpaper-Seiten', navClock: 'Uhr (HUD)',
+      navTitle: 'NAVIGATION', navLibrary: 'Bibliothek', navCatalog: 'Wallpaper-Seiten', navClock: 'Uhr (HUD)', navDesktop: 'Desktop OS',
+      deskFencesTitle: 'Smarte Container (Fences) & Ordner-Portale', fenceNamePh: 'Containername...', btnCreateFence: '+ Container', btnCreatePortal: '+ Ordner-Portal', btnQuickHide: '👁 Ausblenden (Ctrl+Alt+H)',
+      ruleExtLbl: 'Erweiterungen (.exe,.pdf,.png)', ruleKwLbl: 'Schlüsselwort', ruleTargetLbl: 'Ziel-Container', btnAddSortRule: '+ Sortierregel', btnRunAutoSort: '⚡ Desktop sortieren',
+      dockTitle: 'Fancy Dock & Obere Statusleiste', dockEnable: 'Fancy Dock aktivieren (Vergrößerungseffekt)', topBarEnable: 'Obere Statusleiste (Top Bar) aktivieren',
+      dockPosLbl: 'Dock-Position', posLeft: 'Links', posRight: 'Rechts', dockVisLbl: 'Sichtbarkeit', dockFloating: 'Schwebende Insel', dockAlways: 'Immer im Vordergrund', dockSmart: 'Smart Auto-Hide', dockMagLbl: 'Vergrößerung',
+      twmTitle: 'Tiling Window Manager (TWM) & Presets (.auradesk)', twmLayoutLbl: 'Tiling-Layout', twmGapLbl: 'Abstände (px)', btnTileNow: '⊞ Fenster anordnen (Ctrl+Alt+T)', btnSaveShell: '💾 Shell speichern', btnExportWs: '📤 Export .auradesk', btnImportWs: '📥 Import .auradesk',
+      brushHint: 'Unschärfe-Maske malen (Weiß = unscharf, Radierer = scharf)', btnBrushPaint: '🖌 Unschärfe', btnBrushErase: '🧽 Fokus', btnBrushClear: 'Leeren',
       navEditor: 'Szenen-Editor', navPlaylists: 'Playlists', navSettings: 'Einstellungen', navUpdates: 'Neuigkeiten',
       updTabTitle: 'Neuigkeiten in AuraWall', updTabSub: 'Verlauf aller Updates, Fehlerbehebungen und neuen Funktionen.',
       peekBtn: 'Vorschau', peekHint: 'REINE VORSCHAU — LOSLASSEN FÜR UI', hintPeek: 'Vorschau', hintCmd: 'Befehle',
@@ -350,7 +380,13 @@
       toastSaved: 'Einstellungen gespeichert', toastApplied: 'Wallpaper angewendet'
     },
     fr: {
-      navTitle: 'NAVIGATION', navLibrary: 'Bibliothèque', navCatalog: 'Sites de fonds', navClock: 'Horloge (HUD)',
+      navTitle: 'NAVIGATION', navLibrary: 'Bibliothèque', navCatalog: 'Sites de fonds', navClock: 'Horloge (HUD)', navDesktop: 'Bureau OS',
+      deskFencesTitle: 'Conteneurs intelligents (Fences) & Portails', fenceNamePh: 'Nom du conteneur...', btnCreateFence: '+ Conteneur', btnCreatePortal: '+ Portail dossier', btnQuickHide: '👁 Masquer / Afficher (Ctrl+Alt+H)',
+      ruleExtLbl: 'Extensions (.exe,.pdf,.png)', ruleKwLbl: 'Mot-clé', ruleTargetLbl: 'Conteneur cible', btnAddSortRule: '+ Règle de tri', btnRunAutoSort: '⚡ Trier le bureau',
+      dockTitle: 'Fancy Dock & Barre supérieure', dockEnable: 'Activer Fancy Dock (grossissement Mac)', topBarEnable: 'Activer la barre d’état supérieure',
+      dockPosLbl: 'Position du dock', posLeft: 'Gauche', posRight: 'Droite', dockVisLbl: 'Visibilité', dockFloating: 'Île flottante', dockAlways: 'Toujours visible', dockSmart: 'Masquage intelligent', dockMagLbl: 'Grossissement',
+      twmTitle: 'Gestionnaire de fenêtres (TWM) & Préréglages (.auradesk)', twmLayoutLbl: 'Disposition', twmGapLbl: 'Espacement (px)', btnTileNow: '⊞ Organiser (Ctrl+Alt+T)', btnSaveShell: '💾 Enregistrer', btnExportWs: '📤 Exporter .auradesk', btnImportWs: '📥 Importer .auradesk',
+      brushHint: 'Peindre le masque (blanc = flou, gomme = netteté)', btnBrushPaint: '🖌 Flou', btnBrushErase: '🧽 Netteté', btnBrushClear: 'Effacer',
       navEditor: 'Éditeur', navPlaylists: 'Playlists', navSettings: 'Paramètres', navUpdates: 'Nouveautés',
       updTabTitle: 'Nouveautés dans AuraWall', updTabSub: 'Historique complet des mises à jour, correctifs et nouveautés.',
       peekBtn: 'Aperçu', peekHint: 'APERÇU PUR — RELÂCHEZ POUR AFFICHER L’UI', hintPeek: 'aperçu', hintCmd: 'commandes',
@@ -412,7 +448,13 @@
       toastSaved: 'Paramètres enregistrés', toastApplied: 'Fond appliqué'
     },
     es: {
-      navTitle: 'NAVEGACIÓN', navLibrary: 'Biblioteca', navCatalog: 'Sitios web', navClock: 'Reloj (HUD)',
+      navTitle: 'NAVEGACIÓN', navLibrary: 'Biblioteca', navCatalog: 'Sitios web', navClock: 'Reloj (HUD)', navDesktop: 'Escritorio OS',
+      deskFencesTitle: 'Contenedores inteligentes (Fences) y Portales', fenceNamePh: 'Nombre del contenedor...', btnCreateFence: '+ Contenedor', btnCreatePortal: '+ Portal carpeta', btnQuickHide: '👁 Ocultar / Mostrar (Ctrl+Alt+H)',
+      ruleExtLbl: 'Extensiones (.exe,.pdf,.png)', ruleKwLbl: 'Palabra clave', ruleTargetLbl: 'Contenedor destino', btnAddSortRule: '+ Regla de orden', btnRunAutoSort: '⚡ Ordenar escritorio',
+      dockTitle: 'Fancy Dock y Barra superior', dockEnable: 'Activar Fancy Dock (ampliación física)', topBarEnable: 'Activar barra superior (Top Bar)',
+      dockPosLbl: 'Posición del dock', posLeft: 'Izquierda', posRight: 'Derecha', dockVisLbl: 'Visibilidad', dockFloating: 'Isla flotante', dockAlways: 'Siempre visible', dockSmart: 'Ocultación inteligente', dockMagLbl: 'Ampliación',
+      twmTitle: 'Gestor de ventanas (TWM) y Perfiles (.auradesk)', twmLayoutLbl: 'Diseño TWM', twmGapLbl: 'Márgenes (px)', btnTileNow: '⊞ Organizar ventanas (Ctrl+Alt+T)', btnSaveShell: '💾 Guardar entorno', btnExportWs: '📤 Exportar .auradesk', btnImportWs: '📥 Importar .auradesk',
+      brushHint: 'Pinta la máscara (blanco = desenfoque, borrador = enfoque)', btnBrushPaint: '🖌 Desenfoque', btnBrushErase: '🧽 Enfoque', btnBrushClear: 'Limpiar',
       navEditor: 'Editor', navPlaylists: 'Listas', navSettings: 'Ajustes', navUpdates: 'Novedades',
       updTabTitle: 'Novedades en AuraWall', updTabSub: 'Historial de actualizaciones, correcciones y nuevas funciones.',
       peekBtn: 'Vista previa', peekHint: 'VISTA LIMPIA — SUELTA PARA VOLVER AL UI', hintPeek: 'vista', hintCmd: 'comandos',
@@ -474,7 +516,13 @@
       toastSaved: 'Ajustes guardados', toastApplied: 'Fondo aplicado'
     },
     it: {
-      navTitle: 'NAVIGAZIONE', navLibrary: 'Libreria', navCatalog: 'Siti sfondi', navClock: 'Orologio (HUD)',
+      navTitle: 'NAVIGAZIONE', navLibrary: 'Libreria', navCatalog: 'Siti sfondi', navClock: 'Orologio (HUD)', navDesktop: 'Desktop OS',
+      deskFencesTitle: 'Contenitori intelligenti (Fences) e Portali', fenceNamePh: 'Nome contenitore...', btnCreateFence: '+ Contenitore', btnCreatePortal: '+ Portale cartella', btnQuickHide: '👁 Nascondi / Mostra (Ctrl+Alt+H)',
+      ruleExtLbl: 'Estensioni (.exe,.pdf,.png)', ruleKwLbl: 'Parola chiave', ruleTargetLbl: 'Contenitore target', btnAddSortRule: '+ Regola ordine', btnRunAutoSort: '⚡ Ordina desktop',
+      dockTitle: 'Fancy Dock e Barra superiore', dockEnable: 'Attiva Fancy Dock (ingrandimento fisico)', topBarEnable: 'Attiva barra di stato superiore',
+      dockPosLbl: 'Posizione dock', posLeft: 'Sinistra', posRight: 'Destra', dockVisLbl: 'Visibilità', dockFloating: 'Isola flottante', dockAlways: 'Sempre in primo piano', dockSmart: 'Auto-nascondi smart', dockMagLbl: 'Ingrandimento',
+      twmTitle: 'Tiling Window Manager (TWM) e Profili (.auradesk)', twmLayoutLbl: 'Layout TWM', twmGapLbl: 'Spazi (px)', btnTileNow: '⊞ Affianca finestre (Ctrl+Alt+T)', btnSaveShell: '💾 Salva shell', btnExportWs: '📤 Esporta .auradesk', btnImportWs: '📥 Importa .auradesk',
+      brushHint: 'Dipingi maschera (bianco = sfocato, gomma = nitido)', btnBrushPaint: '🖌 Sfocatura', btnBrushErase: '🧽 Fuoco', btnBrushClear: 'Pulisci',
       navEditor: 'Editor', navPlaylists: 'Playlist', navSettings: 'Impostazioni', navUpdates: 'Novità',
       updTabTitle: 'Novità in AuraWall', updTabSub: 'Cronologia completa di aggiornamenti, correzioni e nuove funzioni.',
       peekBtn: 'Anteprima', peekHint: 'ANTEPRIMA PULITA — RILASCIA PER L’UI', hintPeek: 'anteprima', hintCmd: 'comandi',
@@ -536,7 +584,13 @@
       toastSaved: 'Impostazioni salvate', toastApplied: 'Sfondo applicato'
     },
     ja: {
-      navTitle: 'ナビゲーション', navLibrary: 'ライブラリ', navCatalog: '壁紙サイト', navClock: '時計 (HUD)',
+      navTitle: 'ナビゲーション', navLibrary: 'ライブラリ', navCatalog: '壁紙サイト', navClock: '時計 (HUD)', navDesktop: 'デスクトップ OS',
+      deskFencesTitle: 'スマートコンテナ (Fences) ＆ フォルダポータル', fenceNamePh: 'コンテナ名...', btnCreateFence: '+ コンテナ', btnCreatePortal: '+ フォルダポータル', btnQuickHide: '👁 表示切替 (Ctrl+Alt+H)',
+      ruleExtLbl: '拡張子 (.exe,.pdf,.png)', ruleKwLbl: 'キーワード', ruleTargetLbl: '対象コンテナ', btnAddSortRule: '+ 自動仕分けルール', btnRunAutoSort: '⚡ デスクトップを整理',
+      dockTitle: 'Fancy Dock ＆ 上部ステータスバー', dockEnable: 'Fancy Dockを有効化（拡大アニメーション）', topBarEnable: '上部ステータスバー (Top Bar) を有効化',
+      dockPosLbl: 'ドック位置', posLeft: '左', posRight: '右', dockVisLbl: '表示モード', dockFloating: 'フローティング', dockAlways: '常に最前面', dockSmart: 'スマート自動非表示', dockMagLbl: 'ホバー拡大率',
+      twmTitle: 'タイリングウィンドウ管理 (TWM) ＆ プリセット (.auradesk)', twmLayoutLbl: 'レイアウト', twmGapLbl: '余白 (px)', btnTileNow: '⊞ ウィンドウ整列 (Ctrl+Alt+T)', btnSaveShell: '💾 シェル設定を保存', btnExportWs: '📤 .auradesk書出', btnImportWs: '📥 .auradesk読込',
+      brushHint: 'ぼかしマスクを描画（白＝ぼかし、消しゴム＝鮮明）', btnBrushPaint: '🖌 ぼかし', btnBrushErase: '🧽 フォーカス', btnBrushClear: 'クリア',
       navEditor: 'シーン編集', navPlaylists: 'プレイリスト', navSettings: '設定', navUpdates: '更新情報',
       updTabTitle: 'AuraWall の新機能', updTabSub: 'アップデート、修正、新機能の履歴。',
       peekBtn: 'プレビュー', peekHint: 'クリーン表示 — 離すとUIに戻ります', hintPeek: 'プレビュー', hintCmd: 'コマンド',
@@ -598,7 +652,13 @@
       toastSaved: '設定を保存しました', toastApplied: '壁紙を適用しました'
     },
     ko: {
-      navTitle: '탐색', navLibrary: '라이브러리', navCatalog: '배경 사이트', navClock: '시계 (HUD)',
+      navTitle: '탐색', navLibrary: '라이브러리', navCatalog: '배경 사이트', navClock: '시계 (HUD)', navDesktop: '데스크톱 OS',
+      deskFencesTitle: '스마트 컨테이너 (Fences) 및 폴더 포털', fenceNamePh: '컨테이너 이름...', btnCreateFence: '+ 컨테이너', btnCreatePortal: '+ 폴더 포털', btnQuickHide: '👁 숨기기 / 표시 (Ctrl+Alt+H)',
+      ruleExtLbl: '확장자 (.exe,.pdf,.png)', ruleKwLbl: '제목 키워드', ruleTargetLbl: '대상 컨테이너', btnAddSortRule: '+ 자동 정렬 규칙', btnRunAutoSort: '⚡ 바탕화면 정리 실행',
+      dockTitle: 'Fancy Dock 및 상단 상태 바', dockEnable: 'Fancy Dock 활성화 (확대 애니메이션)', topBarEnable: '상단 상태 바 (Top Bar) 활성화',
+      dockPosLbl: '독 위치', posLeft: '왼쪽', posRight: '오른쪽', dockVisLbl: '표시 모드', dockFloating: '플로팅 아일랜드', dockAlways: '항상 위에 표시', dockSmart: '스마트 자동 숨김', dockMagLbl: '호버 확대',
+      twmTitle: '타일링 창 관리자 (TWM) 및 프리셋 (.auradesk)', twmLayoutLbl: '타일링 레이아웃', twmGapLbl: '여백 (px)', btnTileNow: '⊞ 창 정렬 (Ctrl+Alt+T)', btnSaveShell: '💾 셸 설정 저장', btnExportWs: '📤 .auradesk 내보내기', btnImportWs: '📥 .auradesk 가져오기',
+      brushHint: '블러 마스크 그리기 (흰색 = 블러, 지우개 = 선명)', btnBrushPaint: '🖌 블러', btnBrushErase: '🧽 포커스', btnBrushClear: '지우기',
       navEditor: '씬 에디터', navPlaylists: '재생목록', navSettings: '설정', navUpdates: '새로운 기능',
       updTabTitle: 'AuraWall 업데이트 내역', updTabSub: '모든 업데이트, 버그 수정 및 새로운 기능 기록.',
       peekBtn: '미리보기', peekHint: '깔끔한 미리보기 — 놓으면 UI로 복귀', hintPeek: '미리보기', hintCmd: '명령',
@@ -713,7 +773,12 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Модуль «Робочий стіл OS» (Fences + Seelen UI + TWM):', 'розумні контейнери й портали папок на робочому столі з автосортуванням, згортанням та Quick Hide (Ctrl+Alt+H), Fancy Dock із фізичним збільшенням, верхня статус-панель, тайлінг вікон (Ctrl+Alt+T) та експорт/імпорт .auradesk.'],
+        ['Вибірковий блюр обоїв (Selective Focus & Blur):', 'режими Tilt-Shift, лінійний градієнт, розумний фокус, Боке та інтерактивний пензель маски прямо у правій панелі.'],
+        ['Калькулятор і конвертер у Ctrl+K:', 'миттєві обчислення та переведення одиниць (px→rem, °C→°F, GB→MB) у палітрі команд.']
+      ]},
+      { ver: 'BETA 0.5.7', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Вибір роздільної здатності для ШІ-апскейлу фото:', 'тепер можна обрати будь-який формат: 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K або 8K.']
       ]},
       { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
@@ -766,7 +831,12 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Модуль «Рабочий стол OS» (Fences + Seelen UI + TWM):', 'умные контейнеры и порталы папок на рабочем столе с автосортировкой, сворачиванием и Quick Hide (Ctrl+Alt+H), Fancy Dock с физическим увеличением, верхняя статус-панель, тайлинг окон (Ctrl+Alt+T) и экспорт/импорт .auradesk.'],
+        ['Выборочный блюр обоев (Selective Focus & Blur):', 'режимы Tilt-Shift, линейный градиент, умный фокус, Боке и интерактивная кисть маски прямо в правой панели.'],
+        ['Калькулятор и конвертер в Ctrl+K:', 'мгновенные вычисления и перевод единиц (px→rem, °C→°F, GB→MB) в палитре команд.']
+      ]},
+      { ver: 'BETA 0.5.7', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Выбор разрешения для ИИ-апскейла фото:', 'теперь можно выбрать любой формат: 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K или 8K.']
       ]},
       { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
@@ -819,7 +889,12 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Desktop OS Module (Fences + Seelen UI + TWM):', 'smart desktop containers & live folder portals with auto-sorting, roll-up, and Quick Hide (Ctrl+Alt+H), Mac-style Fancy Dock, Top Status Bar, Tiling Window Manager (Ctrl+Alt+T), and .auradesk workspace export/import.'],
+        ['Selective Focus & Blur:', 'Radial Tilt-Shift, Linear Gradient, Smart Center Focus, Bokeh highlights, and interactive Brush Mask editor right in the Inspector.'],
+        ['Built-in Calculator & Converter (Ctrl+K):', 'instant math and unit conversions (px→rem, °C→°F, GB→MB) inside the Command Palette.']
+      ]},
+      { ver: 'BETA 0.5.7', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Multi-Resolution AI Photo Upscaler:', 'choose any target resolution — 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K, or 8K.']
       ]},
       { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
@@ -872,7 +947,11 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Moduł Pulpit OS (Fences + Fancy Dock + Top Bar + TWM):', 'inteligentne kontenery, portale folderów, autosortowanie, ukrywanie (Ctrl+Alt+H), powiększany dok, kafelkowanie okien (Ctrl+Alt+T) i eksport .auradesk.'],
+        ['Selektywne rozmycie (Tilt-Shift / Bokeh / Pędzel) i kalkulator w Ctrl+K:', 'ręczne malowanie stref ostrości oraz szybkie obliczenia w palecie poleceń.']
+      ]},
+      { ver: 'BETA 0.5.7', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Wybór rozdzielczości skalowania AI:', 'dodano obsługę 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K i 8K.']
       ]},
       { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
@@ -916,7 +995,11 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Desktop-OS-Modul (Fences + Fancy Dock + Top Bar + TWM):', 'smarte Container, Ordner-Portale, Autosortierung, Quick Hide (Ctrl+Alt+H), Mac-Dock, Tiling-Manager (Ctrl+Alt+T) und .auradesk-Export.'],
+        ['Selektiver Fokus & Unschärfe + Rechner (Ctrl+K):', 'Tilt-Shift, Bokeh, interaktive Pinsel-Maske und Einheitenrechner in der Befehlspalette.']
+      ]},
+      { ver: 'BETA 0.5.7', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Auflösungswahl beim KI-Upscaler:', 'jetzt wählbar zwischen 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K und 8K.']
       ]},
       { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
@@ -960,7 +1043,11 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Module Bureau OS (Fences + Fancy Dock + Top Bar + TWM) :', 'conteneurs, portails de dossiers, tri auto, Quick Hide (Ctrl+Alt+H), dock animé, pavage des fenêtres (Ctrl+Alt+T) et export .auradesk.'],
+        ['Flou sélectif (Tilt-Shift / Bokeh / Pinceau) & calculatrice Ctrl+K :', 'masque de netteté interactif et convertisseur d’unités dans la palette.']
+      ]},
+      { ver: 'BETA 0.5.7', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Choix de résolution pour l’upscale IA :', 'prenez en charge 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K ou 8K.']
       ]},
       { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
@@ -1004,7 +1091,11 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Módulo Escritorio OS (Fences + Fancy Dock + Top Bar + TWM):', 'contenedores, portales de carpetas, auto-orden, Quick Hide (Ctrl+Alt+H), dock con ampliación, mosaico de ventanas (Ctrl+Alt+T) y exportación .auradesk.'],
+        ['Desenfoque selectivo (Tilt-Shift / Bokeh / Pincel) y calculadora Ctrl+K:', 'editor de máscara con pincel y conversor de unidades integrado.']
+      ]},
+      { ver: 'BETA 0.5.7', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Selector de resolución para reescalado IA:', 'ahora puedes elegir 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K u 8K.']
       ]},
       { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
@@ -1048,7 +1139,11 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Modulo Desktop OS (Fences + Fancy Dock + Top Bar + TWM):', 'contenitori, portali cartelle, auto-ordine, Quick Hide (Ctrl+Alt+H), dock animato, tiling finestre (Ctrl+Alt+T) ed export .auradesk.'],
+        ['Sfocatura selettiva (Tilt-Shift / Bokeh / Pennello) e calcolatrice Ctrl+K:', 'maschera interattiva a pennello e convertitore di unità integrato.']
+      ]},
+      { ver: 'BETA 0.5.7', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Scelta risoluzione per upscale IA:', 'ora puoi scegliere tra 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K e 8K.']
       ]},
       { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
@@ -1092,7 +1187,11 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['デスクトップ OS（Fences・Fancy Dock・Top Bar・TWM）:', 'コンテナ＆フォルダポータル、自動整理、Quick Hide (Ctrl+Alt+H)、拡大ドック、ウィンドウ整列 (Ctrl+Alt+T)、.auradesk書出に対応。'],
+        ['選択的ぼかし（チルトシフト・ボケ・ブラシ）＆ Ctrl+K電卓:', 'ブラシマスク描画とコマンドパレットの計算・単位変換機能を追加。']
+      ]},
+      { ver: 'BETA 0.5.7', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['AI高画質化の解像度選択:', '1080p・2K (1440p)・Ultrawide 21:9・4K・5K・8Kから出力サイズを選べるようになりました。']
       ]},
       { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
@@ -1136,7 +1235,11 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.6.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['데스크톱 OS 모듈 (Fences + Fancy Dock + Top Bar + TWM):', '스마트 컨테이너, 폴더 포털, 자동 정리, 빠른 숨기기(Ctrl+Alt+H), 확대 독, 창 타일링(Ctrl+Alt+T), .auradesk 내보내기 지원.'],
+        ['선택적 블러 (틸트 시프트 / 보케 / 브러시) 및 Ctrl+K 계산기:', '브러시 포커스 마스크 편집기와 명령 팔레트 단위 변환기를 추가했습니다.']
+      ]},
+      { ver: 'BETA 0.5.7', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['AI 업스케일 해상도 선택:', '1080p, 2K (1440p), 울트라와이드 21:9, 4K, 5K, 8K 중 원하는 해상도로 변환할 수 있습니다.']
       ]},
       { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
@@ -2278,6 +2381,15 @@
     }
   });
 
+  document.getElementById('setAutostart').addEventListener('change', function (e) {
+    var enabled = !!e.target.checked;
+    if (appState && appState.Settings) {
+      appState.Settings.StartWithWindows = enabled;
+      send('updateSettings', { settings: Object.assign({}, appState.Settings, { StartWithWindows: enabled }) });
+      showToast(getLangDict().toastSaved);
+    }
+  });
+
   document.getElementById('setLanguage').addEventListener('change', function (e) {
     var lang = e.target.value;
     if (appState && appState.Settings) {
@@ -2484,6 +2596,7 @@
     renderInspector();
     renderEditorTemplates();
     renderPlaylists();
+    renderDesktopShell();
     renderSettings();
     renderClockStudio();
   }
@@ -2800,6 +2913,8 @@
     document.getElementById('btnRevealFile').style.display = (!wp.IsBuiltIn && wp.Type !== 'url') ? 'inline-block' : 'none';
     var aiBox = document.getElementById('aiUpscaleBox');
     if (aiBox) aiBox.style.display = (wp.Type === 'image') ? 'block' : 'none';
+    var brushBox = document.getElementById('focusBrushBox');
+    if (brushBox) brushBox.style.display = ((wp.Type === 'video' || wp.Type === 'image') && wp.Params && wp.Params.focusMode === 'Своя кисть (Маска)') ? 'block' : 'none';
 
     var resText = monitors.length > 0 ? (monitors[0].width + '×' + monitors[0].height) : 'AUTO';
     var fpsText = (appState.Settings && appState.Settings.FpsLimit > 0) ? appState.Settings.FpsLimit + ' FPS' : 'UNLIMITED';
@@ -3106,10 +3221,35 @@
       };
     });
 
-    var all = wps.concat(actions);
+    var evalItems = [];
+    if (q) {
+      var mathRaw = q.replace(/^=\s*/, '').trim();
+      if (/^[\d+\-*/().\s]+$/.test(mathRaw) && /[\d]/.test(mathRaw)) {
+        try {
+          var ans = Function('"use strict"; return (' + mathRaw + ')')();
+          if (typeof ans === 'number' && isFinite(ans)) {
+            var resStr = String(Math.round(ans * 10000) / 10000);
+            evalItems.push({ label: '= ' + resStr, tag: 'CALC', run: function () { try { navigator.clipboard.writeText(resStr); } catch (e) {} showToast('= ' + resStr); } });
+          }
+        } catch (e) {}
+      }
+      var um = q.match(/^(-?[\d.]+)\s*(px|rem|gb|mb|c|f)\s+(?:to|in|->)\s+(px|rem|gb|mb|c|f)$/);
+      if (um) {
+        var val = parseFloat(um[1]), u1 = um[2], u2 = um[3], conv = null;
+        if (u1 === 'px' && u2 === 'rem') conv = (val / 16).toFixed(3) + ' rem';
+        else if (u1 === 'rem' && u2 === 'px') conv = (val * 16).toFixed(1) + ' px';
+        else if (u1 === 'gb' && u2 === 'mb') conv = (val * 1024).toFixed(0) + ' MB';
+        else if (u1 === 'mb' && u2 === 'gb') conv = (val / 1024).toFixed(3) + ' GB';
+        else if (u1 === 'c' && u2 === 'f') conv = (val * 9 / 5 + 32).toFixed(1) + ' °F';
+        else if (u1 === 'f' && u2 === 'c') conv = ((val - 32) * 5 / 9).toFixed(1) + ' °C';
+        if (conv) evalItems.push({ label: um[1] + u1 + ' = ' + conv, tag: 'CONV', run: function () { try { navigator.clipboard.writeText(conv); } catch (e) {} showToast(conv); } });
+      }
+    }
+
+    var all = evalItems.concat(wps, actions);
     if (!q) return all.slice(0, 14);
     return all.filter(function (x) {
-      return x.label.toLowerCase().indexOf(q) !== -1 || x.tag.toLowerCase().indexOf(q) !== -1;
+      return x.tag === 'CALC' || x.tag === 'CONV' || x.label.toLowerCase().indexOf(q) !== -1 || x.tag.toLowerCase().indexOf(q) !== -1;
     }).slice(0, 16);
   }
 
@@ -3265,6 +3405,147 @@
   var monSelectEl = document.getElementById('monitorSelect');
   if (monSelectEl) {
     monSelectEl.addEventListener('change', function () { renderMonitorStrip(); });
+  }
+
+  // === DESKTOP OS MODULE (FENCES, PORTALS, FANCY DOCK, TOP BAR, TWM) ===
+  function renderDesktopShell() {
+    var sh = (appState && appState.Settings && appState.Settings.DesktopShell) || {};
+    var fList = document.getElementById('fenceList');
+    var targetSel = document.getElementById('sortRuleTarget');
+    if (fList) {
+      fList.innerHTML = '';
+      if (targetSel) targetSel.innerHTML = '';
+      (sh.Containers || []).forEach(function (c) {
+        if (targetSel) {
+          var opt = document.createElement('option');
+          opt.value = c.Id; opt.textContent = c.Title;
+          targetSel.appendChild(opt);
+        }
+        var row = document.createElement('div');
+        row.className = 'pl-item';
+        row.style.justifyContent = 'space-between';
+        var modeTag = (c.Tabs && c.Tabs[0] && c.Tabs[0].Mode === 'portal') ? 'PORTAL' : 'FENCE';
+        row.innerHTML = '<span><b>' + escapeHtml(c.Title) + '</b> <span style="opacity:0.6;font-size:11px;">[' + modeTag + ' · ' + c.Width + '×' + c.Height + ']</span></span>' +
+          '<button class="btn btn-ghost" style="padding:3px 9px;font-size:11px;">✕</button>';
+        row.querySelector('button').addEventListener('click', function () { send('deleteFence', { id: c.Id }); });
+        fList.appendChild(row);
+      });
+    }
+    var dk = sh.Dock || {};
+    var tb = sh.TopBar || {};
+    var tw = sh.Twm || {};
+    if (document.getElementById('dockEnabled')) document.getElementById('dockEnabled').checked = !!dk.Enabled;
+    if (document.getElementById('topBarEnabled')) document.getElementById('topBarEnabled').checked = !!tb.Enabled;
+    if (document.getElementById('dockPosition')) document.getElementById('dockPosition').value = dk.Position || 'bottom';
+    if (document.getElementById('dockVisibility')) document.getElementById('dockVisibility').value = dk.Visibility || 'floating';
+    if (document.getElementById('dockMagnify')) document.getElementById('dockMagnify').value = dk.Magnification || 1.55;
+    if (document.getElementById('dockMagVal')) document.getElementById('dockMagVal').textContent = (dk.Magnification || 1.55) + '×';
+    if (document.getElementById('twmLayout')) document.getElementById('twmLayout').value = tw.Layout || 'bsp';
+    if (document.getElementById('twmGap')) document.getElementById('twmGap').value = tw.InnerGap !== undefined ? tw.InnerGap : 10;
+    if (document.getElementById('twmGapVal')) document.getElementById('twmGapVal').textContent = (tw.InnerGap !== undefined ? tw.InnerGap : 10) + 'px';
+  }
+
+  function saveDesktopShellForm() {
+    if (!appState || !appState.Settings) return;
+    var sh = Object.assign({}, appState.Settings.DesktopShell || {});
+    sh.Dock = Object.assign({}, sh.Dock || {}, {
+      Enabled: !!(document.getElementById('dockEnabled') && document.getElementById('dockEnabled').checked),
+      Position: (document.getElementById('dockPosition') && document.getElementById('dockPosition').value) || 'bottom',
+      Visibility: (document.getElementById('dockVisibility') && document.getElementById('dockVisibility').value) || 'floating',
+      Magnification: parseFloat((document.getElementById('dockMagnify') && document.getElementById('dockMagnify').value) || '1.55') || 1.55
+    });
+    sh.TopBar = Object.assign({}, sh.TopBar || {}, {
+      Enabled: !!(document.getElementById('topBarEnabled') && document.getElementById('topBarEnabled').checked)
+    });
+    var gapVal = parseInt((document.getElementById('twmGap') && document.getElementById('twmGap').value) || '10', 10);
+    sh.Twm = Object.assign({}, sh.Twm || {}, {
+      Layout: (document.getElementById('twmLayout') && document.getElementById('twmLayout').value) || 'bsp',
+      InnerGap: isNaN(gapVal) ? 10 : gapVal,
+      OuterGap: isNaN(gapVal) ? 12 : gapVal + 2
+    });
+    appState.Settings.DesktopShell = sh;
+    send('updateDesktopShell', { shell: sh });
+    showToast(getLangDict().toastSaved || 'Saved');
+  }
+
+  var btnCrFence = document.getElementById('btnCreateFence');
+  if (btnCrFence) btnCrFence.addEventListener('click', function () {
+    var t = (document.getElementById('fenceNewTitle') && document.getElementById('fenceNewTitle').value.trim()) || 'Apps';
+    send('createFence', { title: t, mode: 'manual' });
+  });
+  var btnCrPortal = document.getElementById('btnCreatePortal');
+  if (btnCrPortal) btnCrPortal.addEventListener('click', function () {
+    var t = (document.getElementById('fenceNewTitle') && document.getElementById('fenceNewTitle').value.trim()) || '';
+    send('createFence', { title: t, mode: 'portal' });
+  });
+  var btnQHide = document.getElementById('btnToggleQuickHide');
+  if (btnQHide) btnQHide.addEventListener('click', function () { send('toggleQuickHide'); });
+  var btnAddSR = document.getElementById('btnAddSortRule');
+  if (btnAddSR) btnAddSR.addEventListener('click', function () {
+    var ext = (document.getElementById('sortRuleExt') && document.getElementById('sortRuleExt').value) || '';
+    var kw = (document.getElementById('sortRuleKw') && document.getElementById('sortRuleKw').value) || '';
+    var tgt = (document.getElementById('sortRuleTarget') && document.getElementById('sortRuleTarget').value) || '';
+    send('addAutoSortRule', { extensions: ext, keyword: kw, containerId: tgt });
+  });
+  var btnRunSR = document.getElementById('btnRunAutoSort');
+  if (btnRunSR) btnRunSR.addEventListener('click', function () { send('runAutoSort'); });
+  var btnTile = document.getElementById('btnTileNow');
+  if (btnTile) btnTile.addEventListener('click', function () { saveDesktopShellForm(); send('tileWindowsNow'); });
+  var btnSaveSh = document.getElementById('btnSaveDesktopShell');
+  if (btnSaveSh) btnSaveSh.addEventListener('click', saveDesktopShellForm);
+  var btnExpWs = document.getElementById('btnExportWorkspace');
+  if (btnExpWs) btnExpWs.addEventListener('click', function () { send('exportWorkspacePreset'); });
+  var btnImpWs = document.getElementById('btnImportWorkspace');
+  if (btnImpWs) btnImpWs.addEventListener('click', function () { send('importWorkspacePreset'); });
+  ['dockEnabled', 'topBarEnabled', 'dockPosition', 'dockVisibility', 'twmLayout'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('change', saveDesktopShellForm);
+  });
+  var dmSlider = document.getElementById('dockMagnify');
+  if (dmSlider) dmSlider.addEventListener('input', function () {
+    if (document.getElementById('dockMagVal')) document.getElementById('dockMagVal').textContent = dmSlider.value + '×';
+  });
+  var tgSlider = document.getElementById('twmGap');
+  if (tgSlider) tgSlider.addEventListener('input', function () {
+    if (document.getElementById('twmGapVal')) document.getElementById('twmGapVal').textContent = tgSlider.value + 'px';
+  });
+
+  // === INTERACTIVE SELECTIVE BLUR BRUSH MASK EDITOR ===
+  var brushCv = document.getElementById('focusBrushCanvas');
+  var brushCtx = brushCv ? brushCv.getContext('2d') : null;
+  var brushEraseMode = false;
+  var brushPainting = false;
+  if (brushCv && brushCtx) {
+    var commitBrushMask = function () {
+      if (!selectedWpId || !appState) return;
+      var wp = (appState.Library || []).find(function (x) { return x.Id === selectedWpId; });
+      if (!wp) return;
+      var dataUrl = brushCv.toDataURL('image/png');
+      wp.Params = Object.assign({}, wp.Params, { focusMaskData: dataUrl });
+      send('updateParams', { wallpaperId: wp.Id, params: { focusMaskData: dataUrl } });
+    };
+    var paintAt = function (e) {
+      var r = brushCv.getBoundingClientRect();
+      var x = ((e.clientX - r.left) / Math.max(1, r.width)) * brushCv.width;
+      var y = ((e.clientY - r.top) / Math.max(1, r.height)) * brushCv.height;
+      brushCtx.save();
+      brushCtx.globalCompositeOperation = brushEraseMode ? 'destination-out' : 'source-over';
+      var grad = brushCtx.createRadialGradient(x, y, 2, x, y, 18);
+      grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      brushCtx.fillStyle = grad;
+      brushCtx.beginPath(); brushCtx.arc(x, y, 18, 0, Math.PI * 2); brushCtx.fill();
+      brushCtx.restore();
+    };
+    brushCv.addEventListener('pointerdown', function (e) { brushPainting = true; paintAt(e); });
+    window.addEventListener('pointermove', function (e) { if (brushPainting) paintAt(e); });
+    window.addEventListener('pointerup', function () { if (brushPainting) { brushPainting = false; commitBrushMask(); } });
+    var bp = document.getElementById('btnBrushPaint');
+    var be = document.getElementById('btnBrushErase');
+    var bc = document.getElementById('btnBrushClear');
+    if (bp) bp.addEventListener('click', function () { brushEraseMode = false; bp.className = 'btn btn-primary'; if (be) be.className = 'btn btn-ghost'; });
+    if (be) be.addEventListener('click', function () { brushEraseMode = true; be.className = 'btn btn-primary'; if (bp) bp.className = 'btn btn-ghost'; });
+    if (bc) bc.addEventListener('click', function () { brushCtx.clearRect(0, 0, brushCv.width, brushCv.height); commitBrushMask(); });
   }
 
   send('getState');

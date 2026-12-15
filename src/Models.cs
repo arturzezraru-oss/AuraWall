@@ -174,6 +174,163 @@ namespace AuraWall
         public string WallpaperId { get; set; }
     }
 
+    public class AutoSortRule
+    {
+        public string Id { get; set; }
+        public string Extensions { get; set; } // ".exe,.lnk,.url"
+        public string Keyword { get; set; }
+        public string TargetContainerId { get; set; }
+    }
+
+    public class ContainerTab
+    {
+        public string Id { get; set; }
+        public string Title { get; set; }
+        public string Mode { get; set; } // "manual" | "portal"
+        public string PortalPath { get; set; }
+        public List<string> Items { get; set; }
+
+        public ContainerTab()
+        {
+            Id = "tab_" + Guid.NewGuid().ToString("N").Substring(0, 6);
+            Title = "Основная";
+            Mode = "manual";
+            PortalPath = "";
+            Items = new List<string>();
+        }
+    }
+
+    public class DesktopContainer
+    {
+        public string Id { get; set; }
+        public string Title { get; set; }
+        public int X { get; set; }
+        public int Y { get; set; }
+        public int Width { get; set; }
+        public int Height { get; set; }
+        public bool RolledUp { get; set; }
+        public string RollUpMode { get; set; } // "dblclick" | "hover" | "none"
+        public int Opacity { get; set; } // 20..95
+        public int BorderRadius { get; set; } // 8..28
+        public int IconSize { get; set; } // 28..64
+        public string AccentColor { get; set; }
+        public string ActiveTabId { get; set; }
+        public List<ContainerTab> Tabs { get; set; }
+
+        public DesktopContainer()
+        {
+            Id = "box_" + Guid.NewGuid().ToString("N").Substring(0, 6);
+            Title = "Приложения";
+            X = 48; Y = 84; Width = 320; Height = 260;
+            RolledUp = false;
+            RollUpMode = "dblclick";
+            Opacity = 76;
+            BorderRadius = 18;
+            IconSize = 42;
+            AccentColor = "#38bdf8";
+            Tabs = new List<ContainerTab>();
+        }
+    }
+
+    public class DockItemConfig
+    {
+        public string Id { get; set; }
+        public string Title { get; set; }
+        public string Target { get; set; } // exe path, URL, or "shell:RecycleBinFolder"
+        public string IconGlyph { get; set; }
+        public bool IsSeparator { get; set; }
+    }
+
+    public class DockConfig
+    {
+        public bool Enabled { get; set; }
+        public string Position { get; set; } // "bottom" | "top" | "left" | "right"
+        public string Visibility { get; set; } // "always" | "smart" | "floating"
+        public int IconSize { get; set; } // 32..64
+        public double Magnification { get; set; } // 1.0..2.0
+        public int MagnifyRadius { get; set; } // 90..220
+        public string AccentColor { get; set; }
+        public List<DockItemConfig> Items { get; set; }
+
+        public DockConfig()
+        {
+            Enabled = false;
+            Position = "bottom";
+            Visibility = "floating";
+            IconSize = 44;
+            Magnification = 1.55;
+            MagnifyRadius = 145;
+            AccentColor = "#38bdf8";
+            Items = new List<DockItemConfig>();
+        }
+    }
+
+    public class TopBarConfig
+    {
+        public bool Enabled { get; set; }
+        public int HeightPx { get; set; }
+        public bool ShowWorkspaces { get; set; }
+        public bool ShowActiveWindow { get; set; }
+        public bool ShowSysStats { get; set; }
+        public bool ShowMedia { get; set; }
+        public bool ShowClock { get; set; }
+        public bool ShowWeather { get; set; }
+        public bool ShowTrayStatus { get; set; }
+
+        public TopBarConfig()
+        {
+            Enabled = false;
+            HeightPx = 34;
+            ShowWorkspaces = true;
+            ShowActiveWindow = true;
+            ShowSysStats = true;
+            ShowMedia = true;
+            ShowClock = true;
+            ShowWeather = true;
+            ShowTrayStatus = true;
+        }
+    }
+
+    public class TwmConfig
+    {
+        public bool Enabled { get; set; }
+        public string Layout { get; set; } // "bsp" | "columns" | "master"
+        public int OuterGap { get; set; }
+        public int InnerGap { get; set; }
+        public string ExcludedProcesses { get; set; }
+
+        public TwmConfig()
+        {
+            Enabled = false;
+            Layout = "bsp";
+            OuterGap = 12;
+            InnerGap = 10;
+            ExcludedProcesses = "aurawall,explorer,calc,calculatorapp,taskmgr,snippingtool";
+        }
+    }
+
+    public class DesktopShellSettings
+    {
+        public bool ContainersVisible { get; set; }
+        public bool QuickHideDoubleClick { get; set; }
+        public List<DesktopContainer> Containers { get; set; }
+        public List<AutoSortRule> AutoSortRules { get; set; }
+        public DockConfig Dock { get; set; }
+        public TopBarConfig TopBar { get; set; }
+        public TwmConfig Twm { get; set; }
+
+        public DesktopShellSettings()
+        {
+            ContainersVisible = true;
+            QuickHideDoubleClick = true;
+            Containers = new List<DesktopContainer>();
+            AutoSortRules = new List<AutoSortRule>();
+            Dock = new DockConfig();
+            TopBar = new TopBarConfig();
+            Twm = new TwmConfig();
+        }
+    }
+
     public class DayNightSettings
     {
         public bool Enabled { get; set; }
@@ -217,6 +374,7 @@ namespace AuraWall
         public bool GlobalHotkeysEnabled { get; set; }
         public ClockSettings Clock { get; set; }
         public DayNightSettings DayNight { get; set; }
+        public DesktopShellSettings DesktopShell { get; set; }
         public List<AppWallpaperRule> AppRules { get; set; }
         public Dictionary<string, string> MonitorWallpapers { get; set; }
 
@@ -245,6 +403,7 @@ namespace AuraWall
             GlobalHotkeysEnabled = true;
             Clock = new ClockSettings();
             DayNight = new DayNightSettings();
+            DesktopShell = new DesktopShellSettings();
             AppRules = new List<AppWallpaperRule>();
             MonitorWallpapers = new Dictionary<string, string>();
         }
@@ -328,6 +487,12 @@ namespace AuraWall
                         if (data.Settings == null) data.Settings = new AppSettings();
                         if (data.Settings.Clock == null) data.Settings.Clock = new ClockSettings();
                         if (data.Settings.DayNight == null) data.Settings.DayNight = new DayNightSettings();
+                        if (data.Settings.DesktopShell == null) data.Settings.DesktopShell = new DesktopShellSettings();
+                        if (data.Settings.DesktopShell.Containers == null) data.Settings.DesktopShell.Containers = new List<DesktopContainer>();
+                        if (data.Settings.DesktopShell.AutoSortRules == null) data.Settings.DesktopShell.AutoSortRules = new List<AutoSortRule>();
+                        if (data.Settings.DesktopShell.Dock == null) data.Settings.DesktopShell.Dock = new DockConfig();
+                        if (data.Settings.DesktopShell.TopBar == null) data.Settings.DesktopShell.TopBar = new TopBarConfig();
+                        if (data.Settings.DesktopShell.Twm == null) data.Settings.DesktopShell.Twm = new TwmConfig();
                         if (data.Settings.MonitorWallpapers == null) data.Settings.MonitorWallpapers = new Dictionary<string, string>();
                         if (data.Library == null) data.Library = new List<WallpaperItem>();
                         if (data.Playlists == null) data.Playlists = new List<Playlist>();

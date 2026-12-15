@@ -532,6 +532,123 @@ namespace AuraWall
                         HandleAiUpscale4kAsync(upId, upModel, upRes, upMon);
                         break;
 
+                    case "updateDesktopShell":
+                        DesktopShellSettings shCfg = _json.Deserialize<DesktopShellSettings>(_json.Serialize(msg["shell"]));
+                        if (shCfg != null)
+                        {
+                            _engine.State.Settings.DesktopShell = shCfg;
+                            ConfigStore.SaveDebounced(_engine.State);
+                            if (_engine.DesktopShell != null) _engine.DesktopShell.SyncAll();
+                            PushFullState();
+                        }
+                        break;
+
+                    case "createFence":
+                        string fTitle = msg.ContainsKey("title") ? Convert.ToString(msg["title"]) : "Apps";
+                        string fMode = msg.ContainsKey("mode") ? Convert.ToString(msg["mode"]) : "manual";
+                        string fPath = msg.ContainsKey("portalPath") ? Convert.ToString(msg["portalPath"]) : "";
+                        if (fMode == "portal" && string.IsNullOrWhiteSpace(fPath))
+                        {
+                            using (FolderBrowserDialog fbd = new FolderBrowserDialog())
+                            {
+                                if (fbd.ShowDialog() == DialogResult.OK) fPath = fbd.SelectedPath;
+                                else break;
+                            }
+                        }
+                        DesktopContainer newBox = new DesktopContainer
+                        {
+                            Title = string.IsNullOrWhiteSpace(fTitle) ? (fMode == "portal" ? Path.GetFileName(fPath) : "Container") : fTitle,
+                            X = 56 + (_engine.State.Settings.DesktopShell.Containers.Count % 4) * 44,
+                            Y = 86 + (_engine.State.Settings.DesktopShell.Containers.Count % 4) * 34
+                        };
+                        ContainerTab t0 = new ContainerTab { Title = fMode == "portal" ? Path.GetFileName(fPath) : "Main", Mode = fMode, PortalPath = fPath };
+                        if (fMode == "manual")
+                        {
+                            string dDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                            if (Directory.Exists(dDir))
+                            {
+                                string[] dFiles = Directory.GetFiles(dDir);
+                                for (int di = 0; di < dFiles.Length && di < 6; di++) t0.Items.Add(dFiles[di]);
+                            }
+                        }
+                        newBox.Tabs.Add(t0);
+                        newBox.ActiveTabId = t0.Id;
+                        _engine.State.Settings.DesktopShell.Containers.Add(newBox);
+                        ConfigStore.SaveDebounced(_engine.State);
+                        if (_engine.DesktopShell != null) _engine.DesktopShell.SyncAll();
+                        PushFullState();
+                        break;
+
+                    case "deleteFence":
+                        string delBoxId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
+                        _engine.State.Settings.DesktopShell.Containers.RemoveAll(c => c.Id == delBoxId);
+                        ConfigStore.SaveDebounced(_engine.State);
+                        if (_engine.DesktopShell != null) _engine.DesktopShell.SyncAll();
+                        PushFullState();
+                        break;
+
+                    case "toggleQuickHide":
+                        if (_engine.DesktopShell != null) _engine.DesktopShell.ToggleQuickHide();
+                        PushFullState();
+                        break;
+
+                    case "addAutoSortRule":
+                        string rExt = msg.ContainsKey("extensions") ? Convert.ToString(msg["extensions"]) : "";
+                        string rKw = msg.ContainsKey("keyword") ? Convert.ToString(msg["keyword"]) : "";
+                        string rBox = msg.ContainsKey("containerId") ? Convert.ToString(msg["containerId"]) : "";
+                        if (!string.IsNullOrWhiteSpace(rBox) && (!string.IsNullOrWhiteSpace(rExt) || !string.IsNullOrWhiteSpace(rKw)))
+                        {
+                            _engine.State.Settings.DesktopShell.AutoSortRules.Add(new AutoSortRule
+                            {
+                                Id = "rule_" + Guid.NewGuid().ToString("N").Substring(0, 6),
+                                Extensions = rExt,
+                                Keyword = rKw,
+                                TargetContainerId = rBox
+                            });
+                            ConfigStore.SaveDebounced(_engine.State);
+                            PushFullState();
+                        }
+                        break;
+
+                    case "runAutoSort":
+                        int sorted = _engine.DesktopShell != null ? _engine.DesktopShell.RunAutoSort() : 0;
+                        SendToUi(new { type = "toast", message = sorted > 0 ? ("Sorted: " + sorted) : "OK" });
+                        PushFullState();
+                        break;
+
+                    case "tileWindowsNow":
+                        DesktopShellSettings shNow = _engine.State.Settings.DesktopShell;
+                        TwmService.TileOpenWindows(shNow.Twm, shNow.TopBar.Enabled ? shNow.TopBar.HeightPx + 10 : 0, shNow.Dock.Enabled ? shNow.Dock.IconSize + 44 : 0);
+                        break;
+
+                    case "exportWorkspacePreset":
+                        using (SaveFileDialog sfd = new SaveFileDialog { Filter = "AuraDesk Workspace (*.auradesk)|*.auradesk", FileName = "AuraWall_Workspace.auradesk" })
+                        {
+                            if (sfd.ShowDialog() == DialogResult.OK)
+                            {
+                                File.WriteAllText(sfd.FileName, _json.Serialize(_engine.State.Settings), Encoding.UTF8);
+                                SendToUi(new { type = "toast", message = "Workspace exported!" });
+                            }
+                        }
+                        break;
+
+                    case "importWorkspacePreset":
+                        using (OpenFileDialog ofd = new OpenFileDialog { Filter = "AuraDesk Workspace (*.auradesk;*.json)|*.auradesk;*.json" })
+                        {
+                            if (ofd.ShowDialog() == DialogResult.OK)
+                            {
+                                AppSettings imp = _json.Deserialize<AppSettings>(File.ReadAllText(ofd.FileName, Encoding.UTF8));
+                                if (imp != null)
+                                {
+                                    _engine.UpdateSettings(imp);
+                                    if (_engine.DesktopShell != null) _engine.DesktopShell.SyncAll();
+                                    PushFullState();
+                                    SendToUi(new { type = "toast", message = "Workspace imported!" });
+                                }
+                            }
+                        }
+                        break;
+
                     case "saveScene":
                         string sId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
                         string sTitle = msg.ContainsKey("title") ? Convert.ToString(msg["title"]) : "Моя сцена";
@@ -1160,6 +1277,8 @@ namespace AuraWall
                     Win32Desktop.RegisterHotKey(this.Handle, 9002, mods, (uint)Keys.M);
                     Win32Desktop.RegisterHotKey(this.Handle, 9003, mods, (uint)Keys.N);
                     Win32Desktop.RegisterHotKey(this.Handle, 9004, mods, (uint)Keys.R);
+                    Win32Desktop.RegisterHotKey(this.Handle, 9005, mods, (uint)Keys.H);
+                    Win32Desktop.RegisterHotKey(this.Handle, 9006, mods, (uint)Keys.T);
                 }
             }
             catch { }
@@ -1216,6 +1335,12 @@ namespace AuraWall
                 else if (id == 9002) _engine.ToggleGlobalMute();
                 else if (id == 9003) _engine.NextWallpaper();
                 else if (id == 9004) _engine.RandomWallpaper();
+                else if (id == 9005 && _engine.DesktopShell != null) { _engine.DesktopShell.ToggleQuickHide(); PushFullState(); }
+                else if (id == 9006)
+                {
+                    DesktopShellSettings shHk = _engine.State.Settings.DesktopShell;
+                    TwmService.TileOpenWindows(shHk.Twm, shHk.TopBar.Enabled ? shHk.TopBar.HeightPx + 10 : 0, shHk.Dock.Enabled ? shHk.Dock.IconSize + 44 : 0);
+                }
                 return;
             }
             base.WndProc(ref m);

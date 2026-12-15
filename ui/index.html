@@ -164,6 +164,10 @@
             <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
             <span data-i18n="navClock">Часы (HUD)</span>
           </button>
+          <button class="nav-item" data-tab="desktop">
+            <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
+            <span data-i18n="navDesktop">Рабочий стол OS</span>
+          </button>
           <button class="nav-item" data-tab="editor">
             <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>
             <span data-i18n="navEditor">Редактор сцен</span>
@@ -966,6 +970,95 @@
           </div>
         </section>
 
+        <!-- TAB: DESKTOP OS (FENCES, PORTALS, FANCY DOCK, TOP BAR, TWM) -->
+        <section id="tab-desktop" class="tab-panel">
+          <div class="card-panel glass-surface" style="max-width: 960px;">
+            <div class="panel-kicker">MODULE 1 · SMART CONTAINERS & PORTALS</div>
+            <h2 data-i18n="deskFencesTitle">Умные контейнеры (Fences) и Порталы папок</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+              <input type="text" id="fenceNewTitle" class="input-field" style="flex:1; min-width:160px;" data-i18n-ph="fenceNamePh" placeholder="Название контейнера..." />
+              <button class="btn btn-primary" id="btnCreateFence" data-i18n="btnCreateFence">+ Контейнер</button>
+              <button class="btn btn-ghost" id="btnCreatePortal" data-i18n="btnCreatePortal">+ Портал папки</button>
+              <button class="btn btn-ghost" id="btnToggleQuickHide" data-i18n="btnQuickHide">👁 Скрыть / Показать (Ctrl+Alt+H)</button>
+            </div>
+            <div id="fenceList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
+
+            <div class="form-grid" style="margin-top:8px;">
+              <div class="form-group">
+                <label data-i18n="ruleExtLbl">Расширения (.exe,.pdf,.png)</label>
+                <input type="text" id="sortRuleExt" class="input-field" placeholder=".exe,.lnk,.pdf" />
+              </div>
+              <div class="form-group">
+                <label data-i18n="ruleKwLbl">Ключевое слово в названии</label>
+                <input type="text" id="sortRuleKw" class="input-field" placeholder="game, work..." />
+              </div>
+              <div class="form-group">
+                <label data-i18n="ruleTargetLbl">Целевой контейнер</label>
+                <select id="sortRuleTarget" class="select-pill"></select>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+              <button class="btn btn-ghost" id="btnAddSortRule" data-i18n="btnAddSortRule">+ Правило автосортировки</button>
+              <button class="btn btn-primary" id="btnRunAutoSort" data-i18n="btnRunAutoSort">⚡ Отсортировать рабочий стол</button>
+            </div>
+
+            <hr class="sep" />
+            <div class="panel-kicker">MODULE 3 · SEELEN UI SHELL</div>
+            <h2 data-i18n="dockTitle">Продвинутый док (Fancy Dock) и Верхняя панель</h2>
+            <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom:12px;">
+              <label class="toggle-label"><input type="checkbox" id="dockEnabled" /><span data-i18n="dockEnable">Включить Fancy Dock (с физикой увеличения)</span></label>
+              <label class="toggle-label"><input type="checkbox" id="topBarEnabled" /><span data-i18n="topBarEnable">Включить верхнюю статус-панель (Top Bar)</span></label>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label data-i18n="dockPosLbl">Позиция дока</label>
+                <select id="dockPosition" class="select-pill">
+                  <option value="bottom" data-i18n="posBotCenter">Снизу по центру</option>
+                  <option value="top" data-i18n="posTopCenter">Сверху по центру</option>
+                  <option value="left" data-i18n="posLeft">Слева</option>
+                  <option value="right" data-i18n="posRight">Справа</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label data-i18n="dockVisLbl">Режим видимости</label>
+                <select id="dockVisibility" class="select-pill">
+                  <option value="floating" data-i18n="dockFloating">Плавающий остров</option>
+                  <option value="always" data-i18n="dockAlways">Всегда поверх окон</option>
+                  <option value="smart" data-i18n="dockSmart">Умное автоскрытие</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label><span data-i18n="dockMagLbl">Увеличение при наведении</span>: <span id="dockMagVal">1.55×</span></label>
+                <input type="range" id="dockMagnify" min="1.0" max="2.0" step="0.05" value="1.55" />
+              </div>
+            </div>
+
+            <hr class="sep" />
+            <div class="panel-kicker">TILING WINDOW MANAGER (TWM)</div>
+            <h2 data-i18n="twmTitle">Тайлинговый менеджер окон и Пресеты (.auradesk)</h2>
+            <div class="form-grid">
+              <div class="form-group">
+                <label data-i18n="twmLayoutLbl">Сетка тайлинга</label>
+                <select id="twmLayout" class="select-pill">
+                  <option value="bsp">BSP Grid</option>
+                  <option value="columns">Columns</option>
+                  <option value="master">Master + Stack</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label><span data-i18n="twmGapLbl">Отступы (Gaps px)</span>: <span id="twmGapVal">10px</span></label>
+                <input type="range" id="twmGap" min="0" max="28" step="2" value="10" />
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+              <button class="btn btn-primary" id="btnTileNow" data-i18n="btnTileNow">⊞ Упорядочить окна (Ctrl+Alt+T)</button>
+              <button class="btn btn-ghost" id="btnSaveDesktopShell" data-i18n="btnSaveShell">💾 Сохранить параметры оболочки</button>
+              <button class="btn btn-ghost" id="btnExportWorkspace" data-i18n="btnExportWs">📤 Экспорт .auradesk</button>
+              <button class="btn btn-ghost" id="btnImportWorkspace" data-i18n="btnImportWs">📥 Импорт .auradesk</button>
+            </div>
+          </div>
+        </section>
+
         <!-- TAB: UPDATES / WHAT'S NEW -->
         <section id="tab-updates" class="tab-panel">
           <div class="card-panel glass-surface" style="max-width: 960px;">
@@ -1054,6 +1147,15 @@
           <hr class="sep" />
           <div class="insp-params-title" data-i18n="lblSceneParams">ПАРАМЕТРЫ СЦЕНЫ</div>
           <div id="inspGrades" class="grade-pills" style="display:none; margin-bottom:14px;"></div>
+          <div id="focusBrushBox" style="display:none; margin-bottom:14px; padding:10px; border-radius:12px; background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.2);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:11px; color:var(--neon-cyan);" data-i18n="brushHint">Нарисуйте маску блюра (белое = размыто, ластик = в фокусе)</div>
+            <canvas id="focusBrushCanvas" width="240" height="135" style="width:100%; height:auto; border-radius:8px; background:#03050c; border:1px solid rgba(255,255,255,0.12); cursor:crosshair; display:block;"></canvas>
+            <div style="display:flex; gap:6px; margin-top:8px; align-items:center;">
+              <button class="btn btn-primary" id="btnBrushPaint" style="padding:4px 9px; font-size:11px;" data-i18n="btnBrushPaint">🖌 Блюр</button>
+              <button class="btn btn-ghost" id="btnBrushErase" style="padding:4px 9px; font-size:11px;" data-i18n="btnBrushErase">🧽 Фокус</button>
+              <button class="btn btn-ghost" id="btnBrushClear" style="padding:4px 9px; font-size:11px; margin-left:auto;" data-i18n="btnBrushClear">Очистить</button>
+            </div>
+          </div>
           <div id="inspParams"></div>
         </div>
       </aside>

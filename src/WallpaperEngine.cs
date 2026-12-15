@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -21,6 +22,8 @@ namespace AuraWall
         private Timer _tickTimer;
         private Timer _ruleTimer;
         private Timer _playlistTimer;
+        private DesktopShellService _desktopShell;
+        public DesktopShellService DesktopShell { get { return _desktopShell; } }
         private NotifyIcon _trayIcon;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
         private readonly Random _rng = new Random();
@@ -122,6 +125,14 @@ namespace AuraWall
             {
                 new ParamDef { Key = "upscale", Label = "GPU Апскейл (AMD CAS)", Type = "select", DefaultValue = "Выкл", Options = new List<string> { "Выкл", "Чёткость (AMD CAS)", "Ультра (Аниме / Детали)" } },
                 new ParamDef { Key = "upscaleStrength", Label = "Сила апскейла (%)", Type = "range", Min = 15, Max = 100, Step = 5, DefaultValue = 65 },
+                new ParamDef { Key = "focusMode", Label = "Выборочный блюр (Фокус)", Type = "select", DefaultValue = "Нет", Options = new List<string> { "Нет", "Радиальный (Tilt-Shift)", "Линейный градиент", "Умный фокус (Центр)", "Своя кисть (Маска)" } },
+                new ParamDef { Key = "focusBlurType", Label = "Алгоритм блюра", Type = "select", DefaultValue = "Gaussian", Options = new List<string> { "Gaussian", "Bokeh (Блики)" } },
+                new ParamDef { Key = "focusBlurRadius", Label = "Радиус фокуса (px)", Type = "range", Min = 0, Max = 60, Step = 2, DefaultValue = 18 },
+                new ParamDef { Key = "focusRadius", Label = "Размер зоны фокуса (%)", Type = "range", Min = 10, Max = 80, Step = 2, DefaultValue = 36 },
+                new ParamDef { Key = "focusFeather", Label = "Мягкость краёв (%)", Type = "range", Min = 5, Max = 50, Step = 2, DefaultValue = 22 },
+                new ParamDef { Key = "focusCenterX", Label = "Центр фокуса X (%)", Type = "range", Min = 0, Max = 100, Step = 2, DefaultValue = 50 },
+                new ParamDef { Key = "focusCenterY", Label = "Центр фокуса Y (%)", Type = "range", Min = 0, Max = 100, Step = 2, DefaultValue = 50 },
+                new ParamDef { Key = "focusSmartTrigger", Label = "Умный триггер блюра", Type = "toggle", DefaultValue = false },
                 new ParamDef { Key = "particleEffect", Label = "Погода / Частицы", Type = "select", DefaultValue = "Нет", Options = new List<string> { "Нет", "Снег", "Дождь", "Искры", "Светлячки", "Сакура" } },
                 new ParamDef { Key = "parallax", Label = "3D Параллакс от мыши", Type = "toggle", DefaultValue = false },
                 new ParamDef { Key = "parallaxStrength", Label = "Сила параллакса", Type = "range", Min = 5, Max = 45, Step = 1, DefaultValue = 22 },
@@ -152,6 +163,14 @@ namespace AuraWall
         {
             if (!p.ContainsKey("upscale")) p["upscale"] = "Выкл";
             if (!p.ContainsKey("upscaleStrength")) p["upscaleStrength"] = 65;
+            if (!p.ContainsKey("focusMode")) p["focusMode"] = "Нет";
+            if (!p.ContainsKey("focusBlurType")) p["focusBlurType"] = "Gaussian";
+            if (!p.ContainsKey("focusBlurRadius")) p["focusBlurRadius"] = 18;
+            if (!p.ContainsKey("focusRadius")) p["focusRadius"] = 36;
+            if (!p.ContainsKey("focusFeather")) p["focusFeather"] = 22;
+            if (!p.ContainsKey("focusCenterX")) p["focusCenterX"] = 50;
+            if (!p.ContainsKey("focusCenterY")) p["focusCenterY"] = 50;
+            if (!p.ContainsKey("focusSmartTrigger")) p["focusSmartTrigger"] = false;
             if (!p.ContainsKey("particleEffect")) p["particleEffect"] = "Нет";
             if (!p.ContainsKey("parallax")) p["parallax"] = false;
             if (!p.ContainsKey("parallaxStrength")) p["parallaxStrength"] = 22;
@@ -290,6 +309,8 @@ namespace AuraWall
             SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
 
             ApplyAutostart(State.Settings.StartWithWindows);
+            _desktopShell = new DesktopShellService(this);
+            _desktopShell.Initialize();
         }
 
         private DateTime _engineStartUtc = DateTime.UtcNow;
@@ -1763,24 +1784,43 @@ namespace AuraWall
 
         public void ApplyAutostart(bool enable)
         {
+            string exe = Application.ExecutablePath;
             try
             {
                 using (RegistryKey key = Registry.CurrentUser.OpenSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Run", true))
                 {
-                    if (key == null) return;
-                    if (enable)
+                    if (key != null)
                     {
-                        string exe = Application.ExecutablePath;
-                        key.SetValue("AuraWall", "\"" + exe + "\" --minimized");
-                    }
-                    else
-                    {
-                        if (key.GetValue("AuraWall") != null)
+                        if (enable)
+                            key.SetValue("AuraWall", "\"" + exe + "\" --minimized");
+                        else if (key.GetValue("AuraWall") != null)
                             key.DeleteValue("AuraWall", false);
                     }
                 }
             }
             catch { }
+
+            // Also register/remove an immediate ONLOGON scheduled task so AuraWall launches first,
+            // bypassing Explorer's Run-key startup delay, while Run keeps it visible in Task Manager.
+            System.Threading.Tasks.Task.Run(delegate
+            {
+                try
+                {
+                    ProcessStartInfo psi = new ProcessStartInfo();
+                    psi.FileName = "schtasks.exe";
+                    psi.UseShellExecute = false;
+                    psi.CreateNoWindow = true;
+                    psi.WindowStyle = ProcessWindowStyle.Hidden;
+                    psi.Arguments = enable
+                        ? "/Create /F /TN \"AuraWall_FastStart\" /TR \"\\\"" + exe + "\\\" --minimized\" /SC ONLOGON /RL LIMITED"
+                        : "/Delete /F /TN \"AuraWall_FastStart\"";
+                    using (Process p = Process.Start(psi))
+                    {
+                        if (p != null) p.WaitForExit(4000);
+                    }
+                }
+                catch { }
+            });
         }
 
         public void Dispose()
@@ -1791,6 +1831,7 @@ namespace AuraWall
             if (_tickTimer != null) _tickTimer.Dispose();
             if (_ruleTimer != null) _ruleTimer.Dispose();
             if (_playlistTimer != null) _playlistTimer.Dispose();
+            if (_desktopShell != null) _desktopShell.Dispose();
             if (_audio != null) _audio.Dispose();
             if (_trayIcon != null)
             {

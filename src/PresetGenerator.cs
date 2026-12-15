@@ -1579,8 +1579,8 @@ window.addEventListener('beforeunload', window.__auraDispose);
         {
             string safeUrl = (mediaUrl ?? "").Replace("'", "%27");
             string tag = isVideo
-                ? "<video id='media' src='" + safeUrl + "' autoplay muted loop playsinline oncanplay='this.play().catch(function(){})' onerror=\"window.__auraFallback('Ошибка видеофайла')\"></video>"
-                : "<img id='media' src='" + safeUrl + "' onerror=\"window.__auraFallback('Ошибка изображения')\" />";
+                ? "<video id='media' src='" + safeUrl + "' autoplay muted loop playsinline oncanplay='this.play().catch(function(){})' onerror=\"window.__auraFallback('Ошибка видеофайла')\"></video><video id='mediaBlur' src='" + safeUrl + "' autoplay muted loop playsinline style='display:none;'></video>"
+                : "<img id='media' src='" + safeUrl + "' onerror=\"window.__auraFallback('Ошибка изображения')\" /><img id='mediaBlur' src='" + safeUrl + "' style='display:none;' />";
 
             return @"<!DOCTYPE html>
 <html>
@@ -1589,7 +1589,8 @@ window.addEventListener('beforeunload', window.__auraDispose);
 <style>
   html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000; }
   #wrap { width:100%; height:100%; display:flex; align-items:center; justify-content:center; position:relative; }
-  #media { width:100%; height:100%; object-fit:cover; display:block; }
+  #media, #mediaBlur { width:100%; height:100%; object-fit:cover; display:block; }
+  #mediaBlur { position:absolute; inset:0; pointer-events:none; transition:filter 220ms ease; }
   #upCanvas { position:absolute; inset:0; width:100%; height:100%; display:none; pointer-events:none; }
   #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; display:none; }
   #vignette { position:fixed; inset:0; pointer-events:none; z-index:6; transition: opacity 0.25s; opacity:0; }
@@ -1627,6 +1628,7 @@ window.addEventListener('beforeunload', window.__auraDispose);
 <div id='clockOverlay'><div class='time' id='ct'></div><div class='date' id='cd'></div></div>
 <script>
 var media = document.getElementById('media');
+var mediaBlur = document.getElementById('mediaBlur');
 var upCanvas = document.getElementById('upCanvas');
 var wrap = document.getElementById('wrap');
 var fxCanvas = document.getElementById('fx');
@@ -1985,6 +1987,7 @@ function fxLoop(now) {
 function applyAll() {
   var p = window.__aura.params || {};
   media.style.objectFit = p.fit || 'cover';
+  if (mediaBlur) mediaBlur.style.objectFit = p.fit || 'cover';
   var br = p.brightness !== undefined ? p.brightness : 100;
   var ct = p.contrast !== undefined ? p.contrast : 100;
   var sat = p.saturation !== undefined ? p.saturation : 100;
@@ -2028,6 +2031,48 @@ function applyAll() {
     media.style.filter = filtCss;
   }
 
+  // Selective Focus & Blur (Radial Tilt-Shift, Linear Gradient, Smart Center, Custom Brush Mask + Bokeh)
+  if (mediaBlur) {
+    var fMode = p.focusMode || 'Нет';
+    var fRad = p.focusBlurRadius !== undefined ? p.focusBlurRadius : 18;
+    var fSmart = !!p.focusSmartTrigger;
+    var activeBlurPx = fRad;
+    if (fMode === 'Нет' || activeBlurPx <= 0) {
+      mediaBlur.style.display = 'none';
+    } else {
+      mediaBlur.style.display = 'block';
+      var isBokeh = (p.focusBlurType === 'Bokeh (Блики)');
+      var blurStr = 'blur(' + activeBlurPx + 'px)' + (isBokeh ? ' brightness(112%) contrast(108%) saturate(118%)' : '');
+      mediaBlur.style.filter = (filtCss === 'none' ? '' : (filtCss + ' ')) + blurStr;
+      var cx = (p.focusCenterX !== undefined ? p.focusCenterX : 50) + '%';
+      var cy = (p.focusCenterY !== undefined ? p.focusCenterY : 50) + '%';
+      var rZone = p.focusRadius !== undefined ? p.focusRadius : 36;
+      var fZone = p.focusFeather !== undefined ? p.focusFeather : 22;
+      var rEnd = Math.min(100, rZone + fZone);
+      var maskCss = 'none';
+      if (fMode === 'Радиальный (Tilt-Shift)' || fMode === 'Умный фокус (Центр)') {
+        var c1 = fMode === 'Умный фокус (Центр)' ? '50%' : cx;
+        var c2 = fMode === 'Умный фокус (Центр)' ? '44%' : cy;
+        var s1 = fMode === 'Умный фокус (Центр)' ? Math.max(14, rZone * 0.72) : rZone;
+        var s2 = fMode === 'Умный фокус (Центр)' ? Math.min(95, s1 + fZone * 1.15) : rEnd;
+        maskCss = 'radial-gradient(ellipse at ' + c1 + ' ' + c2 + ', transparent ' + s1 + '%, rgba(0,0,0,0.92) ' + s2 + '%, black 100%)';
+      } else if (fMode === 'Линейный градиент') {
+        var topStop = Math.max(0, 50 - rZone * 0.5);
+        var botStop = Math.min(100, 50 + rZone * 0.5);
+        maskCss = 'linear-gradient(to bottom, black 0%, transparent ' + Math.max(5, topStop) + '%, transparent ' + Math.min(95, botStop) + '%, black 100%)';
+      } else if (fMode === 'Своя кисть (Маска)' && p.focusMaskData) {
+        maskCss = 'url(' + p.focusMaskData + ')';
+        mediaBlur.style.webkitMaskSize = '100% 100%';
+        mediaBlur.style.maskSize = '100% 100%';
+      }
+      mediaBlur.style.webkitMaskImage = maskCss;
+      mediaBlur.style.maskImage = maskCss;
+      if (mediaBlur.tagName === 'VIDEO' && Math.abs((media.currentTime || 0) - (mediaBlur.currentTime || 0)) > 0.25) {
+        try { mediaBlur.currentTime = media.currentTime; } catch(e) {}
+      }
+    }
+  }
+
   if (media.tagName === 'VIDEO') {
     media.playbackRate = p.speed !== undefined ? p.speed : 1.0;
     media.muted = window.__aura.muted || (p.volume !== undefined && p.volume <= 0);
@@ -2060,8 +2105,10 @@ function applyAll() {
 window.onAuraParams = applyAll;
 window.onAuraState = function(s) {
   if (media.tagName === 'VIDEO') {
-    if (s.paused) media.pause(); else media.play().catch(function(){});
+    if (s.paused) { media.pause(); if (mediaBlur) mediaBlur.pause(); }
+    else { media.play().catch(function(){}); if (mediaBlur && mediaBlur.style.display !== 'none') mediaBlur.play().catch(function(){}); }
     media.muted = !!s.muted || (window.__aura.params.volume !== undefined && window.__aura.params.volume <= 0);
+    if (mediaBlur) mediaBlur.muted = true;
   }
 };
 window.onAuraMouse = function(m) {

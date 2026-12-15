@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -74,11 +75,26 @@ namespace AuraWall
                 _mutex = new Mutex(true, "AuraWall_SingleInstance_Mutex_V1", out createdNew);
                 if (!createdNew)
                 {
-                    // Wake up the already running AuraWall window from tray instead of showing an error popup!
-                    uint wakeMsg = Win32Desktop.RegisterWindowMessage("AuraWall_ShowMainWindow_V1");
-                    Win32Desktop.PostMessage(Win32Desktop.HWND_BROADCAST, wakeMsg, IntPtr.Zero, IntPtr.Zero);
+                    // If launched silently (e.g. fallback Run key after fast-logon task), exit quietly without popping up UI
+                    if (!args.Contains("--minimized"))
+                    {
+                        uint wakeMsg = Win32Desktop.RegisterWindowMessage("AuraWall_ShowMainWindow_V1");
+                        Win32Desktop.PostMessage(Win32Desktop.HWND_BROADCAST, wakeMsg, IntPtr.Zero, IntPtr.Zero);
+                    }
                     return;
                 }
+
+                // Briefly boost process priority during startup so live wallpapers initialize before heavy apps
+                try
+                {
+                    Process cur = Process.GetCurrentProcess();
+                    cur.PriorityClass = ProcessPriorityClass.AboveNormal;
+                    System.Threading.Tasks.Task.Delay(6000).ContinueWith(delegate
+                    {
+                        try { cur.PriorityClass = ProcessPriorityClass.Normal; } catch { }
+                    });
+                }
+                catch { }
 
                 Win32Desktop.EnablePerMonitorDpiV2();
                 Application.EnableVisualStyles();
