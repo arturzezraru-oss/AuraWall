@@ -263,7 +263,7 @@ namespace AuraWall
             Magnification = 1.55;
             MagnifyRadius = 145;
             AccentColor = "#38bdf8";
-            HideWindowsTaskbar = false;
+            HideWindowsTaskbar = true;
             ShowRunningApps = true;
             Items = new List<DockItemConfig>();
         }

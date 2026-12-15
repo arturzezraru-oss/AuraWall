@@ -6,10 +6,12 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
+using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace AuraWall
 {
@@ -112,6 +114,82 @@ namespace AuraWall
             catch { }
         }
 
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetKeyboardLayout(uint idThread);
+
+        public static void TriggerStartMenu()
+        {
+            try
+            {
+                keybd_event(0x5B, 0, 0, UIntPtr.Zero); // VK_LWIN
+                keybd_event(0x5B, 0, 2, UIntPtr.Zero);
+            }
+            catch { }
+        }
+
+        public static void TriggerQuickSettings()
+        {
+            try
+            {
+                keybd_event(0x5B, 0, 0, UIntPtr.Zero); // VK_LWIN down
+                keybd_event(0x41, 0, 0, UIntPtr.Zero); // 'A' down
+                keybd_event(0x41, 0, 2, UIntPtr.Zero); // 'A' up
+                keybd_event(0x5B, 0, 2, UIntPtr.Zero); // VK_LWIN up
+            }
+            catch { }
+        }
+
+        public static void TriggerSwitchLayout()
+        {
+            try
+            {
+                keybd_event(0x5B, 0, 0, UIntPtr.Zero); // VK_LWIN down
+                keybd_event(0x20, 0, 0, UIntPtr.Zero); // VK_SPACE down
+                keybd_event(0x20, 0, 2, UIntPtr.Zero); // VK_SPACE up
+                keybd_event(0x5B, 0, 2, UIntPtr.Zero); // VK_LWIN up
+            }
+            catch { }
+        }
+
+        public static string GetForegroundKeyboardLayoutCode()
+        {
+            try
+            {
+                IntPtr fg = GetForegroundWindow();
+                uint pid;
+                uint tid = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out pid) : 0;
+                IntPtr hkl = GetKeyboardLayout(tid);
+                int langId = hkl.ToInt32() & 0xFFFF;
+                if (langId == 0) return "ENG";
+                System.Globalization.CultureInfo ci = new System.Globalization.CultureInfo(langId);
+                string iso = ci.TwoLetterISOLanguageName.ToUpperInvariant();
+                if (iso == "RU") return "РУС";
+                if (iso == "UK") return "УКР";
+                if (iso == "EN") return "ENG";
+                return iso;
+            }
+            catch { return "ENG"; }
+        }
+
+        public static string GetNetworkStatusShort()
+        {
+            try
+            {
+                bool hasWifi = false;
+                bool hasEth = false;
+                foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Wireless80211) hasWifi = true;
+                    else if (ni.NetworkInterfaceType == NetworkInterfaceType.Ethernet) hasEth = true;
+                }
+                if (hasWifi) return "📶 Wi-Fi";
+                if (hasEth) return "🌐 LAN";
+                return "⚠ Offline";
+            }
+            catch { return "📶 Wi-Fi"; }
+        }
+
         public static void ToggleMuteVolume(IntPtr hwnd)
         {
             try { SendMessage(hwnd, 0x0319, hwnd.ToInt32(), 0x80000); } catch { } // WM_APPCOMMAND APPCOMMAND_VOLUME_MUTE
@@ -183,7 +261,9 @@ namespace AuraWall
                 Environment.GetFolderPath(Environment.SpecialFolder.System),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft\\WindowsApps"),
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Microsoft\\Edge\\Application")
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Microsoft\\Edge\\Application"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Microsoft\\Edge\\Application")
             };
             foreach (string d in dirs)
             {
@@ -191,6 +271,24 @@ namespace AuraWall
                 string cand = Path.Combine(d, t);
                 if (File.Exists(cand)) return cand;
             }
+            try
+            {
+                string[] regRoots = new string[]
+                {
+                    @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\" + t,
+                    @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\" + t
+                };
+                foreach (string sub in regRoots)
+                {
+                    using (RegistryKey k = Registry.LocalMachine.OpenSubKey(sub) ?? Registry.CurrentUser.OpenSubKey(sub))
+                    {
+                        if (k == null) continue;
+                        string val = Convert.ToString(k.GetValue("") ?? "").Trim().Trim('"');
+                        if (!string.IsNullOrEmpty(val) && File.Exists(val)) return val;
+                    }
+                }
+            }
+            catch { }
             return t;
         }
 
@@ -713,6 +811,8 @@ namespace AuraWall
         private string _time = "--:--";
         private string _track = "Idle";
         private string _weather = "";
+        private string _net = "📶 Wi-Fi";
+        private string _kbd = "ENG";
         private int _cpu;
         private int _ram;
         private int _bat = 100;
@@ -764,6 +864,26 @@ namespace AuraWall
         {
             base.OnHandleCreated(e);
             ShellNative.ApplyWin11Glass(this.Handle, true);
+            ApplyRoundedRegion();
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            ApplyRoundedRegion();
+        }
+
+        private void ApplyRoundedRegion()
+        {
+            try
+            {
+                if (Width <= 4 || Height <= 4 || _autoHidden) { this.Region = null; return; }
+                using (GraphicsPath rp = RoundedRect(new RectangleF(0, 0, Width, Height), _isTopBar ? 12f : 18f))
+                {
+                    this.Region = new Region(rp);
+                }
+            }
+            catch { }
         }
 
         public void SetDockRenderData(DockConfig dc, List<DockRenderItem> items)
@@ -803,12 +923,14 @@ namespace AuraWall
             Invalidate();
         }
 
-        public void UpdateTelemetry(string fg, string time, string track, string weather, int cpu, int ram, int bat)
+        public void UpdateTelemetry(string fg, string time, string track, string weather, string net, string kbd, int cpu, int ram, int bat)
         {
             _fg = fg;
             _time = time;
             _track = track;
             _weather = weather ?? "";
+            _net = string.IsNullOrEmpty(net) ? "📶 Wi-Fi" : net;
+            _kbd = string.IsNullOrEmpty(kbd) ? "ENG" : kbd;
             _cpu = cpu;
             _ram = ram;
             _bat = bat;
@@ -1013,28 +1135,37 @@ namespace AuraWall
                     }
 
                     float sc = (i < _scales.Length) ? _scales[i] : 1f;
-                    float sz = Math.Min((vert ? Width : Height) - 14f, baseSz * sc);
-                    float x = vert ? (Width - sz) * 0.5f : cur + (baseSz - sz) * 0.5f;
-                    float y = vert ? cur + (baseSz - sz) * 0.5f : (Height - sz) * 0.5f - 2f;
+                    float sz = Math.Min((vert ? Width : Height) - 10f, baseSz * sc);
+                    float lift = (sc - 1f) * 14f;
+                    float x = vert ? (Width - sz) * 0.5f + (_dockCfg.Position == "left" ? lift * 0.5f : -lift * 0.5f) : cur + (baseSz - sz) * 0.5f;
+                    float y = vert ? cur + (baseSz - sz) * 0.5f : (Height - sz) * 0.5f - 2f - (_dockCfg.Position == "top" ? -lift * 0.5f : lift * 0.5f);
                     RectangleF ir = new RectangleF(x, y, sz, sz);
                     bool hov = (_hoverIdx == i);
 
-                    using (GraphicsPath ip = RoundedRect(ir, 12f))
-                    using (SolidBrush ib = new SolidBrush(hov ? Color.FromArgb(62, accent.R, accent.G, accent.B) : (it.IsForeground ? Color.FromArgb(36, 255, 255, 255) : Color.FromArgb(18, 255, 255, 255))))
-                    using (Pen ipen = new Pen(hov ? accent : (it.IsForeground ? Color.FromArgb(110, accent.R, accent.G, accent.B) : Color.FromArgb(30, 255, 255, 255)), hov ? 1.5f : 1f))
+                    if (hov || it.IsForeground)
                     {
-                        g.FillPath(ib, ip);
-                        g.DrawPath(ipen, ip);
+                        using (GraphicsPath ip = RoundedRect(ir, 12f))
+                        using (SolidBrush ib = new SolidBrush(hov ? Color.FromArgb(65, accent.R, accent.G, accent.B) : Color.FromArgb(28, 255, 255, 255)))
+                        using (Pen ipen = new Pen(hov ? Color.FromArgb(180, accent.R, accent.G, accent.B) : Color.FromArgb(70, accent.R, accent.G, accent.B), hov ? 1.5f : 1f))
+                        {
+                            g.FillPath(ib, ip);
+                            g.DrawPath(ipen, ip);
+                        }
                     }
 
-                    Bitmap ico = ShellIconCache.GetIconBitmap(it.Target, (int)Math.Max(24, sz * 0.72f));
+                    Bitmap ico = ShellIconCache.GetIconBitmap(it.Target, (int)Math.Max(28, sz * 0.84f));
                     if (ico != null)
                     {
-                        float isz = sz * 0.72f;
+                        float isz = sz * 0.82f;
                         g.DrawImage(ico, x + (sz - isz) * 0.5f, y + (sz - isz) * 0.5f, isz, isz);
                     }
                     else
                     {
+                        using (GraphicsPath ip = RoundedRect(ir, 12f))
+                        using (SolidBrush ib = new SolidBrush(Color.FromArgb(30, 56, 189, 248)))
+                        {
+                            g.FillPath(ib, ip);
+                        }
                         using (SolidBrush tb = new SolidBrush(Color.FromArgb(241, 245, 249)))
                         {
                             g.DrawString(string.IsNullOrEmpty(it.IconGlyph) ? "◈" : it.IconGlyph, iconFont, tb, ir, sf);
@@ -1089,14 +1220,26 @@ namespace AuraWall
                 float rx = Width - 12f;
                 if (_topCfg == null || _topCfg.ShowTrayStatus)
                 {
+                    float wQs = 28f;
+                    rx -= wQs;
+                    DrawPill(g, "⌃", fBold, Color.FromArgb(186, 230, 253), rx, py, ph, "quickSettings", false);
+                    rx -= 6f;
                     string batTxt = "🔋 " + _bat + "%";
                     float wBat = g.MeasureString(batTxt, fReg).Width + 18f;
                     rx -= wBat;
                     DrawPill(g, batTxt, fReg, Color.FromArgb(226, 232, 240), rx, py, ph, null, false);
                     rx -= 6f;
-                    float wVol = 32f;
+                    float wVol = 30f;
                     rx -= wVol;
                     DrawPill(g, "🔊", fReg, Color.FromArgb(226, 232, 240), rx, py, ph, "volMute", false);
+                    rx -= 6f;
+                    float wNet = g.MeasureString(_net, fReg).Width + 18f;
+                    rx -= wNet;
+                    DrawPill(g, _net, fReg, Color.FromArgb(186, 230, 253), rx, py, ph, "quickSettings", false);
+                    rx -= 6f;
+                    float wKbd = g.MeasureString(_kbd, fBold).Width + 18f;
+                    rx -= wKbd;
+                    DrawPill(g, _kbd, fBold, Color.FromArgb(241, 245, 249), rx, py, ph, "switchLayout", false);
                     rx -= 6f;
                 }
                 if (_topCfg == null || _topCfg.ShowSysStats)
@@ -1385,6 +1528,8 @@ namespace AuraWall
         private List<DockRenderItem> BuildDockRenderItems(DockConfig dc, List<RunningWindowInfo> running)
         {
             List<DockRenderItem> items = new List<DockRenderItem>();
+            items.Add(new DockRenderItem { Id = "d_start", Title = "Start", Target = "aura:start", IconGlyph = "⊞", IsPinned = true });
+            items.Add(new DockRenderItem { IsSeparator = true });
             HashSet<string> matchedProcs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             if (dc.Items != null)
@@ -1409,6 +1554,7 @@ namespace AuraWall
                             if (!string.IsNullOrEmpty(tgtBase) && (pn == tgtBase || (tgtBase == "wt" && pn == "windowsterminal")))
                             {
                                 di.IsRunning = true;
+                                if (!string.IsNullOrEmpty(rw.ExePath) && File.Exists(rw.ExePath)) di.Target = rw.ExePath;
                                 if (di.Hwnd == IntPtr.Zero || rw.IsForeground)
                                 {
                                     di.Hwnd = rw.Hwnd;
@@ -1547,6 +1693,7 @@ namespace AuraWall
         private void HandleDockItemClick(DockRenderItem item)
         {
             if (item == null || item.IsSeparator) return;
+            if (item.Target == "aura:start") { ShellNative.TriggerStartMenu(); return; }
             if (item.IsRunning && item.Hwnd != IntPtr.Zero)
             {
                 if (item.IsForeground && !item.IsMinimized) ShellNative.ShowWindow(item.Hwnd, 6); // SW_MINIMIZE
@@ -1616,6 +1763,8 @@ namespace AuraWall
             else if (msg == "mediaPlayPause") _engine.MediaPlayPause();
             else if (msg == "mediaNext") _engine.MediaNext();
             else if (msg == "taskView") ShellNative.TriggerTaskView();
+            else if (msg == "quickSettings") ShellNative.TriggerQuickSettings();
+            else if (msg == "switchLayout") ShellNative.TriggerSwitchLayout();
             else if (msg == "volMute" && _topBarForm != null) ShellNative.ToggleMuteVolume(_topBarForm.Handle);
             else if (msg == "volUp" && _topBarForm != null) ShellNative.AdjustVolume(_topBarForm.Handle, true);
             else if (msg == "volDown" && _topBarForm != null) ShellNative.AdjustVolume(_topBarForm.Handle, false);
@@ -1645,6 +1794,8 @@ namespace AuraWall
                         DateTime.Now.ToString("HH:mm · ddd dd MMM"),
                         np,
                         _engine.CurrentWeatherShort,
+                        ShellNative.GetNetworkStatusShort(),
+                        ShellNative.GetForegroundKeyboardLayoutCode(),
                         cpu,
                         ram,
                         bat
