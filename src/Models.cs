@@ -268,7 +268,7 @@ namespace AuraWall
             AccentColor = "#38bdf8";
             Opacity = 85;
             CornerRadius = 20;
-            GlowIntensity = 65;
+            GlowIntensity = 0;
             HideWindowsTaskbar = true;
             ShowRunningApps = true;
             Items = new List<DockItemConfig>();

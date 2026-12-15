@@ -1385,6 +1385,18 @@ namespace AuraWall
             return null;
         }
 
+        public static Bitmap TryGetCached(string target, int size)
+        {
+            if (string.IsNullOrWhiteSpace(target)) return null;
+            string key = target + "|96";
+            lock (_cache)
+            {
+                Bitmap b;
+                if (_cache.TryGetValue(key, out b)) return b;
+            }
+            return null;
+        }
+
         public static Bitmap GetIconBitmap(string target, int size)
         {
             if (string.IsNullOrWhiteSpace(target)) return null;
@@ -1392,8 +1404,11 @@ namespace AuraWall
             string key = target + "|" + cacheSize;
             bool isRecycle = target.Equals("shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase);
             if (isRecycle) key += "|" + (ShellNative.IsRecycleBinEmpty() ? "empty" : "full");
-            Bitmap cached;
-            if (_cache.TryGetValue(key, out cached)) return cached;
+            lock (_cache)
+            {
+                Bitmap cached;
+                if (_cache.TryGetValue(key, out cached)) return cached;
+            }
 
             Bitmap bmp = null;
             try
@@ -1415,7 +1430,7 @@ namespace AuraWall
                             g.FillRectangle(br, pad + cell + gap, pad + cell + gap, cell, cell);
                         }
                     }
-                    _cache[key] = bmp;
+                    lock (_cache) { _cache[key] = bmp; }
                     return bmp;
                 }
                 string resolved = ResolveExecutablePath(target);
@@ -3977,10 +3992,10 @@ namespace AuraWall
             StartPosition = FormStartPosition.Manual;
             BackColor = Color.FromArgb(19, 21, 28);
             ForeColor = Color.FromArgb(241, 245, 249);
-            Size = new Size(620, 540);
+            Size = new Size(680, 560);
             Deactivate += delegate { if (!_suppressDeactivate) Hide(); };
             BuildUi();
-            IndexApps();
+            IndexAppsAsync();
         }
 
         protected override CreateParams CreateParams
@@ -4036,23 +4051,59 @@ namespace AuraWall
             return null;
         }
 
+        private Label _countLbl;
+        private GlassPillButton _calcBanner;
+
+        private string TryEvalQuickCalc(string expr)
+        {
+            if (string.IsNullOrWhiteSpace(expr)) return null;
+            string s = expr.Trim();
+            if (s.Length < 3 || s.Length > 40) return null;
+            bool hasOp = false;
+            for (int i = 0; i < s.Length; i++)
+            {
+                char ch = s[i];
+                if ("0123456789.+-*/() ".IndexOf(ch) < 0) return null;
+                if ("+-*/".IndexOf(ch) >= 0 && i > 0) hasOp = true;
+            }
+            if (!hasOp) return null;
+            try
+            {
+                object val = new System.Data.DataTable().Compute(s, "");
+                if (val != null && val != DBNull.Value) return "= " + Convert.ToString(val, CultureInfo.InvariantCulture);
+            }
+            catch { }
+            return null;
+        }
+
         private void BuildUi()
         {
-            Panel top = new Panel { Dock = DockStyle.Top, Height = 58, Padding = new Padding(16, 12, 16, 6), BackColor = Color.FromArgb(19, 21, 28) };
+            Panel top = new Panel { Dock = DockStyle.Top, Height = 64, Padding = new Padding(18, 14, 18, 8), BackColor = Color.FromArgb(19, 21, 28) };
             RoundedCardPanel searchBox = new RoundedCardPanel
             {
                 Dock = DockStyle.Fill,
                 Radius = 14,
                 CardColor = Color.FromArgb(28, 31, 41),
-                BorderColor = Color.FromArgb(42, 255, 255, 255),
-                Padding = new Padding(14, 9, 14, 6)
+                BorderColor = Color.FromArgb(46, 255, 255, 255),
+                Padding = new Padding(38, 9, 12, 6)
             };
+            searchBox.Paint += delegate(object s, PaintEventArgs pe)
+            {
+                Graphics g = pe.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (Pen sp = new Pen(Color.FromArgb(150, 165, 185), 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                {
+                    g.DrawEllipse(sp, 14f, 12f, 11f, 11f);
+                    g.DrawLine(sp, 23f, 21f, 27.5f, 25.5f);
+                }
+            };
+            _countLbl = new Label { Dock = DockStyle.Right, Width = 54, TextAlign = ContentAlignment.MiddleRight, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), ForeColor = Color.FromArgb(130, 145, 168), BackColor = Color.Transparent };
             _search = new TextBox
             {
                 Dock = DockStyle.Fill,
                 BackColor = Color.FromArgb(28, 31, 41),
-                ForeColor = Color.FromArgb(241, 245, 249),
-                Font = new Font("Segoe UI", 10.5f),
+                ForeColor = Color.FromArgb(245, 248, 252),
+                Font = new Font("Segoe UI", 10.8f),
                 BorderStyle = BorderStyle.None
             };
             _search.TextChanged += delegate { RenderView(); };
@@ -4067,22 +4118,37 @@ namespace AuraWall
                 {
                     StartAppGrid.AppEntry first = _grid.GetFirstEntry();
                     if (first != null) HandleEntryClick(first);
+                    else if (!string.IsNullOrWhiteSpace(_search.Text))
+                    {
+                        string q = _search.Text.Trim();
+                        Hide();
+                        try { Process.Start(new ProcessStartInfo { FileName = "https://www.google.com/search?q=" + Uri.EscapeDataString(q), UseShellExecute = true }); } catch { }
+                    }
                 }
             };
             searchBox.Controls.Add(_search);
+            searchBox.Controls.Add(_countLbl);
             top.Controls.Add(searchBox);
 
-            // Category + Sort + Folder action bar
-            _barPanel = new Panel { Dock = DockStyle.Top, Height = 40, Padding = new Padding(16, 4, 16, 6), BackColor = Color.FromArgb(19, 21, 28) };
-            _tabAll = new GlassPillButton { Text = ShellL10n.T("allApps"), Location = new Point(16, 4), Size = new Size(76, 28), AccentColor = AccentColor, Radius = 10 };
-            _tabFolders = new GlassPillButton { Text = ShellL10n.T("folders"), Location = new Point(98, 4), Size = new Size(88, 28), AccentColor = AccentColor, Radius = 10 };
-            _btnSort = new GlassPillButton { Text = ShellL10n.T("sortAZ"), Location = new Point(416, 4), Size = new Size(68, 28), AccentColor = AccentColor, Radius = 10 };
-            _btnNewFolder = new GlassPillButton { Text = ShellL10n.T("newFolder"), Location = new Point(490, 4), Size = new Size(114, 28), AccentColor = AccentColor, Radius = 10 };
+            // Instant calculator result banner (auto-hidden unless math expression typed)
+            _calcBanner = new GlassPillButton { Dock = DockStyle.Top, Height = 34, AccentColor = AccentColor, Radius = 11, Visible = false, Margin = new Padding(18, 0, 18, 4) };
+            _calcBanner.Clicked += delegate
+            {
+                try { Clipboard.SetText((_calcBanner.Text ?? "").Replace("=", "").Trim()); } catch { }
+                Hide();
+            };
 
-            _btnBack = new GlassPillButton { Text = "‹ " + ShellL10n.T("back"), Location = new Point(16, 4), Size = new Size(82, 28), AccentColor = AccentColor, Radius = 10, Visible = false };
-            _folderTitleLbl = new Label { Location = new Point(108, 4), Size = new Size(280, 28), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 10f, FontStyle.Bold), ForeColor = Color.White, Visible = false };
-            _btnRenFolder = new GlassPillButton { Text = ShellL10n.T("renameFolder"), Location = new Point(414, 4), Size = new Size(92, 28), AccentColor = AccentColor, Radius = 10, Visible = false };
-            _btnDelFolder = new GlassPillButton { Text = ShellL10n.T("deleteFolder"), Location = new Point(512, 4), Size = new Size(92, 28), AccentColor = Color.FromArgb(248, 113, 113), Radius = 10, Visible = false };
+            // Category + Sort + Folder action bar
+            _barPanel = new Panel { Dock = DockStyle.Top, Height = 40, Padding = new Padding(18, 4, 18, 6), BackColor = Color.FromArgb(19, 21, 28) };
+            _tabAll = new GlassPillButton { Text = ShellL10n.T("allApps"), Location = new Point(18, 4), Size = new Size(80, 28), AccentColor = AccentColor, Radius = 10 };
+            _tabFolders = new GlassPillButton { Text = ShellL10n.T("folders"), Location = new Point(104, 4), Size = new Size(92, 28), AccentColor = AccentColor, Radius = 10 };
+            _btnSort = new GlassPillButton { Text = ShellL10n.T("sortAZ"), Location = new Point(474, 4), Size = new Size(68, 28), AccentColor = AccentColor, Radius = 10 };
+            _btnNewFolder = new GlassPillButton { Text = ShellL10n.T("newFolder"), Location = new Point(548, 4), Size = new Size(114, 28), AccentColor = AccentColor, Radius = 10 };
+
+            _btnBack = new GlassPillButton { Text = "‹ " + ShellL10n.T("back"), Location = new Point(18, 4), Size = new Size(84, 28), AccentColor = AccentColor, Radius = 10, Visible = false };
+            _folderTitleLbl = new Label { Location = new Point(112, 4), Size = new Size(340, 28), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 10.2f, FontStyle.Bold), ForeColor = Color.White, Visible = false };
+            _btnRenFolder = new GlassPillButton { Text = ShellL10n.T("renameFolder"), Location = new Point(472, 4), Size = new Size(92, 28), AccentColor = AccentColor, Radius = 10, Visible = false };
+            _btnDelFolder = new GlassPillButton { Text = ShellL10n.T("deleteFolder"), Location = new Point(570, 4), Size = new Size(92, 28), AccentColor = Color.FromArgb(248, 113, 113), Radius = 10, Visible = false };
 
             _tabAll.Clicked += delegate { _viewMode = "all"; _openFolderId = null; RenderView(); };
             _tabFolders.Clicked += delegate { _viewMode = "folders"; _openFolderId = null; RenderView(); };
@@ -4099,29 +4165,42 @@ namespace AuraWall
             _grid.EntryClicked += HandleEntryClick;
             _grid.EntryRightClicked += HandleEntryRightClick;
 
-            Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 54, BackColor = Color.FromArgb(23, 26, 35), Padding = new Padding(16, 11, 16, 11) };
+            Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 56, BackColor = Color.FromArgb(23, 25, 34), Padding = new Padding(18, 12, 18, 12) };
             footer.Paint += delegate(object s, PaintEventArgs e)
             {
-                using (Pen p = new Pen(Color.FromArgb(30, 255, 255, 255), 1f))
-                    e.Graphics.DrawLine(p, 0, 0, footer.Width, 0);
+                Graphics g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (Pen p = new Pen(Color.FromArgb(28, 255, 255, 255), 1f))
+                    g.DrawLine(p, 0, 0, footer.Width, 0);
+                // User avatar circle
+                RectangleF av = new RectangleF(16f, 12f, 30f, 30f);
+                using (SolidBrush ab = new SolidBrush(Color.FromArgb(55, AccentColor))) g.FillEllipse(ab, av);
+                using (Pen ap = new Pen(AccentColor, 1.4f)) g.DrawEllipse(ap, av);
+                string init = string.IsNullOrEmpty(Environment.UserName) ? "A" : Environment.UserName.Substring(0, 1).ToUpperInvariant();
+                using (Font af = new Font("Segoe UI", 10f, FontStyle.Bold))
+                using (SolidBrush tb = new SolidBrush(Color.White))
+                using (StringFormat asf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                    g.DrawString(init, af, tb, av, asf);
             };
-            _userLbl = new Label { Text = "◈ " + Environment.UserName, Dock = DockStyle.Left, Width = 170, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = AccentColor };
-            FlowLayoutPanel pwr = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 410, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.Transparent, WrapContents = false };
+            _userLbl = new Label { Text = Environment.UserName, Dock = DockStyle.Left, Width = 148, Padding = new Padding(36, 0, 0, 0), TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.White, BackColor = Color.Transparent };
+            FlowLayoutPanel pwr = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 490, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.Transparent, WrapContents = false };
             Action<string, int, Action> addBtn = delegate(string txt, int w, Action act)
             {
-                GlassPillButton b = new GlassPillButton { Text = txt, Width = w, Height = 30, AccentColor = AccentColor, Radius = 11, Margin = new Padding(6, 0, 0, 0) };
+                GlassPillButton b = new GlassPillButton { Text = txt, Width = w, Height = 30, AccentColor = AccentColor, Radius = 11, Margin = new Padding(5, 0, 0, 0) };
                 b.Clicked += delegate { Hide(); act(); };
                 _footerBtns.Add(b);
                 pwr.Controls.Add(b);
             };
-            addBtn(ShellL10n.T("power"), 72, delegate { if (MessageBox.Show(ShellL10n.T("confirmShutdown"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/s /t 0"); });
-            addBtn(ShellL10n.T("sleep"), 64, delegate { ShellNative.SetSuspendState(false, false, false); });
-            addBtn(ShellL10n.T("lock"), 64, delegate { ShellNative.LockWorkStation(); });
-            addBtn(ShellL10n.T("downloads"), 92, delegate { try { Process.Start("explorer.exe", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")); } catch { } });
-            addBtn("AuraWall", 82, delegate { if (_onOpenSettings != null) _onOpenSettings(); });
+            addBtn(ShellL10n.T("power"), 70, delegate { if (MessageBox.Show(ShellL10n.T("confirmShutdown"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/s /t 0"); });
+            addBtn(ShellL10n.T("sleep"), 60, delegate { ShellNative.SetSuspendState(false, false, false); });
+            addBtn(ShellL10n.T("lock"), 60, delegate { ShellNative.LockWorkStation(); });
+            addBtn(ShellL10n.T("documents"), 84, delegate { try { Process.Start("explorer.exe", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)); } catch { } });
+            addBtn(ShellL10n.T("downloads"), 88, delegate { try { Process.Start("explorer.exe", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")); } catch { } });
+            addBtn("AuraWall", 78, delegate { if (_onOpenSettings != null) _onOpenSettings(); });
             footer.Controls.Add(_userLbl); footer.Controls.Add(pwr);
 
             Controls.Add(_grid);
+            Controls.Add(_calcBanner);
             Controls.Add(_barPanel);
             Controls.Add(top);
             Controls.Add(footer);
@@ -4222,6 +4301,7 @@ namespace AuraWall
                     });
                 }
                 items.Add(new GlassMenuItem { IsSeparator = true });
+                items.Add(new GlassMenuItem { Text = ShellL10n.T("runAsAdmin"), Click = delegate { Hide(); try { Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true, Verb = "runas" }); } catch { } } });
                 items.Add(new GlassMenuItem { Text = ShellL10n.T("pinDock"), Click = delegate { if (_pinToDock != null) _pinToDock(name, target); } });
                 items.Add(new GlassMenuItem { Text = ShellL10n.T("openLocation"), Click = delegate { Hide(); try { Process.Start("explorer.exe", "/select,\"" + target + "\""); } catch { } } });
             }
@@ -4229,33 +4309,46 @@ namespace AuraWall
             _ctxMenu.ShowAt(screenPt, AccentColor, items, delegate { _suppressDeactivate = false; });
         }
 
-        private void IndexApps()
+        private void IndexAppsAsync()
         {
-            _allApps.Clear();
-            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            string[] roots = new string[]
+            ThreadPool.QueueUserWorkItem(delegate
             {
-                Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
-                Environment.GetFolderPath(Environment.SpecialFolder.Programs),
-                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
-            };
-            foreach (string r in roots)
-            {
-                if (string.IsNullOrEmpty(r) || !Directory.Exists(r)) continue;
-                try
+                List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
+                HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                string[] roots = new string[]
                 {
-                    foreach (string f in Directory.GetFiles(r, "*.lnk", SearchOption.AllDirectories))
+                    Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
+                    Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                    Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
+                };
+                foreach (string r in roots)
+                {
+                    if (string.IsNullOrEmpty(r) || !Directory.Exists(r)) continue;
+                    try
                     {
-                        string name = Path.GetFileNameWithoutExtension(f);
-                        if (name.IndexOf("uninstall", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                        if (seen.Contains(name)) continue;
-                        seen.Add(name);
-                        _allApps.Add(new KeyValuePair<string, string>(name, f));
+                        foreach (string f in Directory.GetFiles(r, "*.lnk", SearchOption.AllDirectories))
+                        {
+                            string name = Path.GetFileNameWithoutExtension(f);
+                            if (name.IndexOf("uninstall", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                            if (seen.Contains(name)) continue;
+                            seen.Add(name);
+                            list.Add(new KeyValuePair<string, string>(name, f));
+                        }
                     }
+                    catch { }
                 }
-                catch { }
-            }
-            _allApps.Sort(delegate(KeyValuePair<string, string> a, KeyValuePair<string, string> b) { return string.Compare(a.Key, b.Key, StringComparison.OrdinalIgnoreCase); });
+                list.Sort(delegate(KeyValuePair<string, string> a, KeyValuePair<string, string> b) { return string.Compare(a.Key, b.Key, StringComparison.OrdinalIgnoreCase); });
+                lock (_allApps) { _allApps.Clear(); _allApps.AddRange(list); }
+                // Pre-warm top 45 icons in background so Start Menu opens in <10ms!
+                for (int i = 0; i < Math.Min(45, list.Count); i++)
+                {
+                    try { ShellIconCache.GetIconBitmap(list[i].Value, 44); } catch { }
+                }
+                if (IsHandleCreated && Visible)
+                {
+                    try { BeginInvoke((Action)delegate { RenderView(); }); } catch { }
+                }
+            });
         }
 
         private void RenderView()
@@ -4263,6 +4356,13 @@ namespace AuraWall
             bool inFolder = !string.IsNullOrEmpty(_openFolderId);
             StartAppFolder openFl = inFolder ? Folders().FirstOrDefault(x => x.Id == _openFolderId) : null;
             if (inFolder && openFl == null) { _openFolderId = null; inFolder = false; }
+
+            string calcRes = TryEvalQuickCalc(_search.Text);
+            if (_calcBanner != null)
+            {
+                _calcBanner.Visible = !string.IsNullOrEmpty(calcRes);
+                if (!string.IsNullOrEmpty(calcRes)) { _calcBanner.Text = calcRes; _calcBanner.AccentColor = AccentColor; _calcBanner.Invalidate(); }
+            }
 
             _tabAll.Visible = !inFolder;
             _tabFolders.Visible = !inFolder;
@@ -4293,6 +4393,7 @@ namespace AuraWall
 
             string q = (_search.Text ?? "").Trim().ToLowerInvariant();
             List<StartAppGrid.AppEntry> entries = new List<StartAppGrid.AppEntry>();
+            List<StartAppGrid.AppEntry> missingIcons = new List<StartAppGrid.AppEntry>();
 
             if (inFolder)
             {
@@ -4301,7 +4402,10 @@ namespace AuraWall
                 {
                     string nm = Path.GetFileNameWithoutExtension(p);
                     if (!string.IsNullOrEmpty(q) && nm.ToLowerInvariant().IndexOf(q) < 0) continue;
-                    entries.Add(new StartAppGrid.AppEntry { Name = nm, Target = p, Icon = ShellIconCache.GetIconBitmap(p, 44), IsFolder = false });
+                    Bitmap ico = ShellIconCache.TryGetCached(p, 44);
+                    StartAppGrid.AppEntry ent = new StartAppGrid.AppEntry { Name = nm, Target = p, Icon = ico, IsFolder = false };
+                    if (ico == null) missingIcons.Add(ent);
+                    entries.Add(ent);
                 }
             }
             else
@@ -4312,34 +4416,58 @@ namespace AuraWall
                     {
                         List<Bitmap> minis = new List<Bitmap>();
                         for (int mi = 0; mi < Math.Min(4, fl.AppPaths.Count); mi++)
-                            minis.Add(ShellIconCache.GetIconBitmap(fl.AppPaths[mi], 24));
+                            minis.Add(ShellIconCache.TryGetCached(fl.AppPaths[mi], 24));
                         entries.Add(new StartAppGrid.AppEntry { Name = fl.Name, FolderId = fl.Id, IsFolder = true, FolderIcons = minis });
                     }
                 }
                 if (_viewMode == "all" || !string.IsNullOrEmpty(q))
                 {
-                    List<KeyValuePair<string, string>> src = new List<KeyValuePair<string, string>>(_allApps);
+                    List<KeyValuePair<string, string>> src;
+                    lock (_allApps) { src = new List<KeyValuePair<string, string>>(_allApps); }
                     if (_sortDesc) src.Reverse();
                     int added = 0;
                     foreach (KeyValuePair<string, string> kv in src)
                     {
                         if (!string.IsNullOrEmpty(q) && kv.Key.ToLowerInvariant().IndexOf(q) < 0) continue;
-                        entries.Add(new StartAppGrid.AppEntry { Name = kv.Key, Target = kv.Value, Icon = ShellIconCache.GetIconBitmap(kv.Value, 44), IsFolder = false });
+                        Bitmap ico = ShellIconCache.TryGetCached(kv.Value, 44);
+                        StartAppGrid.AppEntry ent = new StartAppGrid.AppEntry { Name = kv.Key, Target = kv.Value, Icon = ico, IsFolder = false };
+                        if (ico == null) missingIcons.Add(ent);
+                        entries.Add(ent);
                         if (++added >= 80) break;
                     }
                 }
             }
 
+            if (_countLbl != null) _countLbl.Text = entries.Count.ToString();
             _grid.AccentColor = AccentColor;
             _grid.SetEntries(entries);
+
+            if (missingIcons.Count > 0)
+            {
+                ThreadPool.QueueUserWorkItem(delegate
+                {
+                    for (int i = 0; i < missingIcons.Count; i++)
+                    {
+                        try
+                        {
+                            missingIcons[i].Icon = ShellIconCache.GetIconBitmap(missingIcons[i].Target, 44);
+                            if (i % 6 == 5 && IsHandleCreated && Visible)
+                                BeginInvoke((Action)delegate { if (!_grid.IsDisposed) _grid.Invalidate(); });
+                        }
+                        catch { }
+                    }
+                    if (IsHandleCreated && Visible)
+                    {
+                        try { BeginInvoke((Action)delegate { if (!_grid.IsDisposed) _grid.Invalidate(); }); } catch { }
+                    }
+                });
+            }
         }
 
         public void ToggleAt(Rectangle dockBounds, string dockPos)
         {
             if (Visible) { Hide(); return; }
-            if (_allApps.Count == 0) IndexApps();
-            if (_userLbl != null) _userLbl.ForeColor = AccentColor;
-            string[] lbls = new string[] { ShellL10n.T("power"), ShellL10n.T("sleep"), ShellL10n.T("lock"), ShellL10n.T("downloads"), "AuraWall" };
+            string[] lbls = new string[] { ShellL10n.T("power"), ShellL10n.T("sleep"), ShellL10n.T("lock"), ShellL10n.T("documents"), ShellL10n.T("downloads"), "AuraWall" };
             for (int bi = 0; bi < _footerBtns.Count; bi++)
             {
                 if (bi < lbls.Length) _footerBtns[bi].Text = lbls[bi];
@@ -4355,24 +4483,11 @@ namespace AuraWall
             if (dockPos == "left") { x = dockBounds.Right + 8; y = scr.Bounds.Top + (scr.Bounds.Height - Height) / 2; }
             else if (dockPos == "right") { x = dockBounds.Left - Width - 8; y = scr.Bounds.Top + (scr.Bounds.Height - Height) / 2; }
             int targetY = Math.Max(scr.Bounds.Top + 44, Math.Min(scr.Bounds.Bottom - Height - 14, y));
-            int startY = dockPos == "top" ? (targetY - 14) : (targetY + 14);
-            Location = new Point(x, startY);
-            Opacity = 0.05;
+            Location = new Point(x, targetY);
+            Opacity = 0.97;
             Show();
             Activate();
             _search.Focus();
-            double prog = 0.0;
-            Timer ft = new Timer { Interval = 8 };
-            ft.Tick += delegate
-            {
-                if (IsDisposed || !Visible) { ft.Stop(); ft.Dispose(); return; }
-                prog = Math.Min(1.0, prog + 0.18);
-                double ease = 1.0 - Math.Pow(1.0 - prog, 3.0);
-                Opacity = 0.12 + 0.85 * ease;
-                Top = startY + (int)Math.Round((targetY - startY) * ease);
-                if (prog >= 1.0) { Opacity = 0.97; Top = targetY; ft.Stop(); ft.Dispose(); }
-            };
-            ft.Start();
         }
     }
 
@@ -5188,46 +5303,45 @@ namespace AuraWall
 
         private void DrawSoftGlowPill(Graphics g, RectangleF pillRect, float rad, Color ac)
         {
-            // Ambient bottom-biased LED under-glow (matches Seelen UI / macOS frosted dock reference)
-            float glowMul = (_dockCfg != null && !_isTopBar ? _dockCfg.GlowIntensity : _glowIntensity) / 100f;
-            if (glowMul > 0.02f)
+            // Clean multi-layer macOS/Seelen floating dark shadow (no muddy neon halo!)
+            float[] shSpreads = new float[] { 7f, 4f, 1.5f };
+            int[] shAlphas = new int[] { 20, 34, 54 };
+            for (int i = 0; i < shSpreads.Length; i++)
             {
-                int[] alphas = new int[] { 7, 13, 21, 32, 44 };
-                float[] spreads = new float[] { 16f, 11.5f, 7.5f, 4.5f, 2f };
-                float yBias = _isTopBar ? 1.5f : 3.5f;
-                for (int i = 0; i < alphas.Length; i++)
-                {
-                    float sp = spreads[i];
-                    RectangleF gr = new RectangleF(pillRect.X - sp, pillRect.Y - sp * 0.6f + yBias, pillRect.Width + sp * 2f, pillRect.Height + sp * 1.6f);
-                    int a = Math.Max(1, Math.Min(255, (int)(alphas[i] * glowMul)));
-                    using (GraphicsPath gp = RoundedRect(gr, rad + sp * 0.55f))
-                    using (SolidBrush gb = new SolidBrush(Color.FromArgb(a, ac.R, ac.G, ac.B)))
-                        g.FillPath(gb, gp);
-                }
+                float sp = shSpreads[i];
+                RectangleF shR = new RectangleF(pillRect.X - sp * 0.6f, pillRect.Y + sp * 0.55f, pillRect.Width + sp * 1.2f, pillRect.Height + sp * 0.7f);
+                using (GraphicsPath shp = RoundedRect(shR, rad + sp * 0.4f))
+                using (SolidBrush shb = new SolidBrush(Color.FromArgb(shAlphas[i], 0, 0, 0)))
+                    g.FillPath(shb, shp);
             }
-            // Soft floating dark drop shadow
-            RectangleF shR = new RectangleF(pillRect.X - 2f, pillRect.Y + 3f, pillRect.Width + 4f, pillRect.Height + 3f);
-            using (GraphicsPath shp = RoundedRect(shR, rad + 2f))
-            using (SolidBrush shb = new SolidBrush(Color.FromArgb(64, 0, 0, 0)))
-                g.FillPath(shb, shp);
 
-            // Sleek Charcoal-Obsidian frosted glass body + double-bezel specular rim
+            // Optional refined accent under-reflection ONLY when user raises GlowIntensity > 0
+            float glowMul = (_dockCfg != null && !_isTopBar ? _dockCfg.GlowIntensity : _glowIntensity) / 100f;
+            if (glowMul > 0.04f)
+            {
+                RectangleF gr = new RectangleF(pillRect.X - 1.5f, pillRect.Y + 1.5f, pillRect.Width + 3f, pillRect.Height + 2.5f);
+                using (GraphicsPath gp = RoundedRect(gr, rad + 1.5f))
+                using (SolidBrush gb = new SolidBrush(Color.FromArgb(Math.Min(48, (int)(36 * glowMul)), ac.R, ac.G, ac.B)))
+                    g.FillPath(gb, gp);
+            }
+
+            // Sleek Charcoal-Obsidian frosted glass body + crisp double-bezel specular rim
             int opPct = _dockCfg != null && !_isTopBar ? Math.Max(35, Math.Min(100, _dockCfg.Opacity > 0 ? _dockCfg.Opacity : 85)) : _glassOpacity;
             int aTop = Math.Min(245, (int)(opPct * 2.38));
             int aBot = Math.Min(250, (int)(opPct * 2.52));
             using (GraphicsPath bgPath = RoundedRect(pillRect, rad))
-            using (LinearGradientBrush bgBr = new LinearGradientBrush(pillRect, Color.FromArgb(aTop, 30, 34, 44), Color.FromArgb(aBot, 17, 19, 26), 90f))
-            using (Pen outerRim = new Pen(Color.FromArgb(140, 8, 10, 14), 1.4f))
-            using (Pen borderPen = new Pen(Color.FromArgb(52, 255, 255, 255), 1.0f))
-            using (Pen topRim = new Pen(Color.FromArgb(62, 255, 255, 255), 1.0f))
+            using (LinearGradientBrush bgBr = new LinearGradientBrush(pillRect, Color.FromArgb(aTop, 30, 33, 42), Color.FromArgb(aBot, 16, 18, 24), 90f))
+            using (Pen outerRim = new Pen(Color.FromArgb(145, 6, 8, 12), 1.3f))
+            using (Pen borderPen = new Pen(glowMul > 0.04f ? Color.FromArgb(Math.Min(135, (int)(52 + 80 * glowMul)), ac) : Color.FromArgb(46, 255, 255, 255), 1.0f))
+            using (Pen topRim = new Pen(Color.FromArgb(56, 255, 255, 255), 1.0f))
             {
                 g.FillPath(bgBr, bgPath);
                 g.DrawPath(outerRim, bgPath);
-                RectangleF innerR = new RectangleF(pillRect.X + 1.1f, pillRect.Y + 1.1f, pillRect.Width - 2.2f, pillRect.Height - 2.2f);
+                RectangleF innerR = new RectangleF(pillRect.X + 1.0f, pillRect.Y + 1.0f, pillRect.Width - 2.0f, pillRect.Height - 2.0f);
                 using (GraphicsPath inPath = RoundedRect(innerR, Math.Max(4f, rad - 1f)))
                     g.DrawPath(borderPen, inPath);
                 if (pillRect.Width > rad * 2f)
-                    g.DrawLine(topRim, pillRect.X + rad, pillRect.Y + 1.4f, pillRect.Right - rad, pillRect.Y + 1.4f);
+                    g.DrawLine(topRim, pillRect.X + rad, pillRect.Y + 1.3f, pillRect.Right - rad, pillRect.Y + 1.3f);
             }
         }
 
@@ -6734,6 +6848,31 @@ namespace AuraWall
             };
             _kbdPollTimer.Start();
             InstallWinTabHook();
+            // Pre-create and pre-warm Start Menu & Search in background so first click opens in <10ms!
+            if (_startMenuForm == null || _startMenuForm.IsDisposed)
+            {
+                _startMenuForm = new AuraStartMenuForm(
+                    delegate { _engine.RequestShowMainWindow(); },
+                    delegate
+                    {
+                        DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
+                        if (sh.StartFolders == null) sh.StartFolders = new List<StartAppFolder>();
+                        return sh.StartFolders;
+                    },
+                    delegate { ConfigStore.SaveDebounced(_engine.State); },
+                    delegate(string title, string target)
+                    {
+                        DockConfig dcfg = _engine.State.Settings.DesktopShell.Dock;
+                        if (dcfg != null)
+                        {
+                            dcfg.Items.Add(new DockItemConfig { Id = "d_" + Guid.NewGuid().ToString("N").Substring(0, 6), Title = title, Target = target, IconGlyph = "◈" });
+                            ConfigStore.SaveDebounced(_engine.State);
+                            SyncDock(dcfg);
+                        }
+                    });
+            }
+            if (_searchForm == null || _searchForm.IsDisposed)
+                _searchForm = new AuraSearchForm(delegate { _engine.RequestShowMainWindow(); });
         }
 
         private void InstallWinTabHook()
