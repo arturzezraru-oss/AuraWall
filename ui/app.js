@@ -44,7 +44,7 @@
       deskFencesTitle: 'Розумні контейнери (Fences) та Портали папок', fenceNamePh: 'Назва контейнера...', btnCreateFence: '+ Контейнер', btnCreatePortal: '+ Портал папки', btnQuickHide: '👁 Сховати / Показати (Ctrl+Alt+H)',
       ruleExtLbl: 'Розширення (.exe,.pdf,.png)', ruleKwLbl: 'Ключове слово у назві', ruleTargetLbl: 'Цільовий контейнер', btnAddSortRule: '+ Правило автосортування', btnRunAutoSort: '⚡ Відсортувати робочий стіл',
       dockTitle: 'Просунутий док (Fancy Dock) та Верхня панель', dockEnable: 'Увімкнути Fancy Dock (із фізикою збільшення)', topBarEnable: 'Увімкнути верхню статус-панель (Top Bar)',
-      dockPosLbl: 'Позиція дока', posLeft: 'Зліва', posRight: 'Справа', dockVisLbl: 'Режим видимості', dockFloating: 'Плаваючий острів', dockAlways: 'Завжди поверх вікон', dockSmart: 'Розумне автоприховування', dockShowRunning: 'Показувати відкриті вікна', dockHideTaskbar: 'Приховати панель завдань Windows', dockAddApp: '+ Додати програму в док', dockMagLbl: 'Збільшення при наведенні',
+      dockPosLbl: 'Позиція дока', posLeft: 'Зліва', posRight: 'Справа', dockVisLbl: 'Режим видимості', dockFloating: 'Плаваючий острів', dockAlways: 'Завжди поверх вікон', dockSmart: 'Розумне автоприховування', dockShowRunning: 'Показувати відкриті вікна', dockHideTaskbar: 'Приховати панель завдань Windows', dockAddApp: '+ Додати програму в док', dockSizeLbl: 'Розмір іконок дока', dockMagLbl: 'Збільшення при наведенні',
       twmTitle: 'Тайлінговий менеджер вікон (TWM) та Пресети (.auradesk)', twmLayoutLbl: 'Сітка тайлінгу', twmGapLbl: 'Відступи (Gaps px)', btnTileNow: '⊞ Впорядкувати вікна (Ctrl+Alt+T)', btnSaveShell: '💾 Зберегти параметри оболонки', btnExportWs: '📤 Експорт .auradesk', btnImportWs: '📥 Імпорт .auradesk',
       brushHint: 'Намалюйте маску блюру (біле = розмито, гумка = у фокусі)', btnBrushPaint: '🖌 Блюр', btnBrushErase: '🧽 Фокус', btnBrushClear: 'Очистити',
       navEditor: 'Редактор сцен', navPlaylists: 'Плейлисти', navSettings: 'Налаштування', navUpdates: 'Що нового',
@@ -112,7 +112,7 @@
       deskFencesTitle: 'Умные контейнеры (Fences) и Порталы папок', fenceNamePh: 'Название контейнера...', btnCreateFence: '+ Контейнер', btnCreatePortal: '+ Портал папки', btnQuickHide: '👁 Скрыть / Показать (Ctrl+Alt+H)',
       ruleExtLbl: 'Расширения (.exe,.pdf,.png)', ruleKwLbl: 'Ключевое слово в названии', ruleTargetLbl: 'Целевой контейнер', btnAddSortRule: '+ Правило автосортировки', btnRunAutoSort: '⚡ Отсортировать рабочий стол',
       dockTitle: 'Продвинутый док (Fancy Dock) и Верхняя панель', dockEnable: 'Включить Fancy Dock (с физикой увеличения)', topBarEnable: 'Включить верхнюю статус-панель (Top Bar)',
-      dockPosLbl: 'Позиция дока', posLeft: 'Слева', posRight: 'Справа', dockVisLbl: 'Режим видимости', dockFloating: 'Плавающий остров', dockAlways: 'Всегда поверх окон', dockSmart: 'Умное автоскрытие', dockShowRunning: 'Показывать открытые окна', dockHideTaskbar: 'Скрыть панель задач Windows', dockAddApp: '+ Добавить приложение в док', dockMagLbl: 'Увеличение при наведении',
+      dockPosLbl: 'Позиция дока', posLeft: 'Слева', posRight: 'Справа', dockVisLbl: 'Режим видимости', dockFloating: 'Плавающий остров', dockAlways: 'Всегда поверх окон', dockSmart: 'Умное автоскрытие', dockShowRunning: 'Показывать открытые окна', dockHideTaskbar: 'Скрыть панель задач Windows', dockAddApp: '+ Добавить приложение в док', dockSizeLbl: 'Размер иконок дока', dockMagLbl: 'Увеличение при наведении',
       twmTitle: 'Тайлинговый менеджер окон и Пресеты (.auradesk)', twmLayoutLbl: 'Сетка тайлинга', twmGapLbl: 'Отступы (Gaps px)', btnTileNow: '⊞ Упорядочить окна (Ctrl+Alt+T)', btnSaveShell: '💾 Сохранить параметры оболочки', btnExportWs: '📤 Экспорт .auradesk', btnImportWs: '📥 Импорт .auradesk',
       brushHint: 'Нарисуйте маску блюра (белое = размыто, ластик = в фокусе)', btnBrushPaint: '🖌 Блюр', btnBrushErase: '🧽 Фокус', btnBrushClear: 'Очистить',
       navEditor: 'Редактор сцен', navPlaylists: 'Плейлисты', navSettings: 'Настройки', navUpdates: 'Что нового',
@@ -180,7 +180,7 @@
       deskFencesTitle: 'Smart Containers (Fences) & Folder Portals', fenceNamePh: 'Container name...', btnCreateFence: '+ Container', btnCreatePortal: '+ Folder Portal', btnQuickHide: '👁 Quick Hide (Ctrl+Alt+H)',
       ruleExtLbl: 'Extensions (.exe,.pdf,.png)', ruleKwLbl: 'Title keyword', ruleTargetLbl: 'Target container', btnAddSortRule: '+ Auto-Sort Rule', btnRunAutoSort: '⚡ Sort Desktop Now',
       dockTitle: 'Fancy Dock & Top Status Bar', dockEnable: 'Enable Fancy Dock (Mac-style magnification)', topBarEnable: 'Enable Top Status Bar (Waybar-style)',
-      dockPosLbl: 'Dock Position', posLeft: 'Left', posRight: 'Right', dockVisLbl: 'Visibility Mode', dockFloating: 'Floating Island', dockAlways: 'Always on Top', dockSmart: 'Smart Auto-Hide', dockShowRunning: 'Show running windows', dockHideTaskbar: 'Hide Windows Taskbar', dockAddApp: '+ Add App to Dock', dockMagLbl: 'Hover Magnification',
+      dockPosLbl: 'Dock Position', posLeft: 'Left', posRight: 'Right', dockVisLbl: 'Visibility Mode', dockFloating: 'Floating Island', dockAlways: 'Always on Top', dockSmart: 'Smart Auto-Hide', dockShowRunning: 'Show running windows', dockHideTaskbar: 'Hide Windows Taskbar', dockAddApp: '+ Add App to Dock', dockSizeLbl: 'Dock Icon Size', dockMagLbl: 'Hover Magnification',
       twmTitle: 'Tiling Window Manager (TWM) & Presets (.auradesk)', twmLayoutLbl: 'Tiling Layout', twmGapLbl: 'Window Gaps (px)', btnTileNow: '⊞ Tile Windows (Ctrl+Alt+T)', btnSaveShell: '💾 Save Shell Settings', btnExportWs: '📤 Export .auradesk', btnImportWs: '📥 Import .auradesk',
       brushHint: 'Paint blur mask (white = blurred, eraser = sharp focus)', btnBrushPaint: '🖌 Blur', btnBrushErase: '🧽 Focus', btnBrushClear: 'Clear',
       navEditor: 'Scene Editor', navPlaylists: 'Playlists', navSettings: 'Settings', navUpdates: 'What\'s New',
@@ -248,7 +248,7 @@
       deskFencesTitle: 'Inteligentne kontenery (Fences) i Portale folderów', fenceNamePh: 'Nazwa kontenera...', btnCreateFence: '+ Kontener', btnCreatePortal: '+ Portal folderu', btnQuickHide: '👁 Ukryj / Pokaż (Ctrl+Alt+H)',
       ruleExtLbl: 'Rozszerzenia (.exe,.pdf,.png)', ruleKwLbl: 'Słowo kluczowe', ruleTargetLbl: 'Docelowy kontener', btnAddSortRule: '+ Reguła sortowania', btnRunAutoSort: '⚡ Sortuj pulpit',
       dockTitle: 'Fancy Dock i Górny pasek stanu', dockEnable: 'Włącz Fancy Dock (efekt powiększenia)', topBarEnable: 'Włącz górny pasek stanu (Top Bar)',
-      dockPosLbl: 'Pozycja doku', posLeft: 'Po lewej', posRight: 'Po prawej', dockVisLbl: 'Tryb widoczności', dockFloating: 'Pływająca wyspa', dockAlways: 'Zawsze na wierzchu', dockSmart: 'Inteligentne ukrywanie', dockShowRunning: 'Pokaż otwarte okna', dockHideTaskbar: 'Ukryj pasek zadań Windows', dockAddApp: '+ Dodaj aplikację do docka', dockMagLbl: 'Powiększenie po najechaniu',
+      dockPosLbl: 'Pozycja doku', posLeft: 'Po lewej', posRight: 'Po prawej', dockVisLbl: 'Tryb widoczności', dockFloating: 'Pływająca wyspa', dockAlways: 'Zawsze na wierzchu', dockSmart: 'Inteligentne ukrywanie', dockShowRunning: 'Pokaż otwarte okna', dockHideTaskbar: 'Ukryj pasek zadań Windows', dockAddApp: '+ Dodaj aplikację do docka', dockSizeLbl: 'Rozmiar ikon doku', dockMagLbl: 'Powiększenie po najechaniu',
       twmTitle: 'Kafelkowy menedżer okien (TWM) i Presety (.auradesk)', twmLayoutLbl: 'Układ kafelków', twmGapLbl: 'Odstępy (px)', btnTileNow: '⊞ Ułóż okna (Ctrl+Alt+T)', btnSaveShell: '💾 Zapisz ustawienia powłoki', btnExportWs: '📤 Eksport .auradesk', btnImportWs: '📥 Import .auradesk',
       brushHint: 'Namaluj maskę rozmycia (białe = rozmyte, gumka = ostrość)', btnBrushPaint: '🖌 Rozmycie', btnBrushErase: '🧽 Ostrość', btnBrushClear: 'Wyczyść',
       navEditor: 'Edytor scen', navPlaylists: 'Playlisty', navSettings: 'Ustawienia', navUpdates: 'Co nowego',
@@ -316,7 +316,7 @@
       deskFencesTitle: 'Smarte Container (Fences) & Ordner-Portale', fenceNamePh: 'Containername...', btnCreateFence: '+ Container', btnCreatePortal: '+ Ordner-Portal', btnQuickHide: '👁 Ausblenden (Ctrl+Alt+H)',
       ruleExtLbl: 'Erweiterungen (.exe,.pdf,.png)', ruleKwLbl: 'Schlüsselwort', ruleTargetLbl: 'Ziel-Container', btnAddSortRule: '+ Sortierregel', btnRunAutoSort: '⚡ Desktop sortieren',
       dockTitle: 'Fancy Dock & Obere Statusleiste', dockEnable: 'Fancy Dock aktivieren (Vergrößerungseffekt)', topBarEnable: 'Obere Statusleiste (Top Bar) aktivieren',
-      dockPosLbl: 'Dock-Position', posLeft: 'Links', posRight: 'Rechts', dockVisLbl: 'Sichtbarkeit', dockFloating: 'Schwebende Insel', dockAlways: 'Immer im Vordergrund', dockSmart: 'Smart Auto-Hide', dockShowRunning: 'Geöffnete Fenster anzeigen', dockHideTaskbar: 'Windows-Taskleiste ausblenden', dockAddApp: '+ App zum Dock hinzufügen', dockMagLbl: 'Vergrößerung',
+      dockPosLbl: 'Dock-Position', posLeft: 'Links', posRight: 'Rechts', dockVisLbl: 'Sichtbarkeit', dockFloating: 'Schwebende Insel', dockAlways: 'Immer im Vordergrund', dockSmart: 'Smart Auto-Hide', dockShowRunning: 'Geöffnete Fenster anzeigen', dockHideTaskbar: 'Windows-Taskleiste ausblenden', dockAddApp: '+ App zum Dock hinzufügen', dockSizeLbl: 'Dock-Symbolgröße', dockMagLbl: 'Vergrößerung',
       twmTitle: 'Tiling Window Manager (TWM) & Presets (.auradesk)', twmLayoutLbl: 'Tiling-Layout', twmGapLbl: 'Abstände (px)', btnTileNow: '⊞ Fenster anordnen (Ctrl+Alt+T)', btnSaveShell: '💾 Shell speichern', btnExportWs: '📤 Export .auradesk', btnImportWs: '📥 Import .auradesk',
       brushHint: 'Unschärfe-Maske malen (Weiß = unscharf, Radierer = scharf)', btnBrushPaint: '🖌 Unschärfe', btnBrushErase: '🧽 Fokus', btnBrushClear: 'Leeren',
       navEditor: 'Szenen-Editor', navPlaylists: 'Playlists', navSettings: 'Einstellungen', navUpdates: 'Neuigkeiten',
@@ -384,7 +384,7 @@
       deskFencesTitle: 'Conteneurs intelligents (Fences) & Portails', fenceNamePh: 'Nom du conteneur...', btnCreateFence: '+ Conteneur', btnCreatePortal: '+ Portail dossier', btnQuickHide: '👁 Masquer / Afficher (Ctrl+Alt+H)',
       ruleExtLbl: 'Extensions (.exe,.pdf,.png)', ruleKwLbl: 'Mot-clé', ruleTargetLbl: 'Conteneur cible', btnAddSortRule: '+ Règle de tri', btnRunAutoSort: '⚡ Trier le bureau',
       dockTitle: 'Fancy Dock & Barre supérieure', dockEnable: 'Activer Fancy Dock (grossissement Mac)', topBarEnable: 'Activer la barre d’état supérieure',
-      dockPosLbl: 'Position du dock', posLeft: 'Gauche', posRight: 'Droite', dockVisLbl: 'Visibilité', dockFloating: 'Île flottante', dockAlways: 'Toujours visible', dockSmart: 'Masquage intelligent', dockShowRunning: 'Afficher les fenêtres ouvertes', dockHideTaskbar: 'Masquer la barre des tâches Windows', dockAddApp: '+ Ajouter une app au Dock', dockMagLbl: 'Grossissement',
+      dockPosLbl: 'Position du dock', posLeft: 'Gauche', posRight: 'Droite', dockVisLbl: 'Visibilité', dockFloating: 'Île flottante', dockAlways: 'Toujours visible', dockSmart: 'Masquage intelligent', dockShowRunning: 'Afficher les fenêtres ouvertes', dockHideTaskbar: 'Masquer la barre des tâches Windows', dockAddApp: '+ Ajouter une app au Dock', dockSizeLbl: 'Taille des icônes', dockMagLbl: 'Grossissement',
       twmTitle: 'Gestionnaire de fenêtres (TWM) & Préréglages (.auradesk)', twmLayoutLbl: 'Disposition', twmGapLbl: 'Espacement (px)', btnTileNow: '⊞ Organiser (Ctrl+Alt+T)', btnSaveShell: '💾 Enregistrer', btnExportWs: '📤 Exporter .auradesk', btnImportWs: '📥 Importer .auradesk',
       brushHint: 'Peindre le masque (blanc = flou, gomme = netteté)', btnBrushPaint: '🖌 Flou', btnBrushErase: '🧽 Netteté', btnBrushClear: 'Effacer',
       navEditor: 'Éditeur', navPlaylists: 'Playlists', navSettings: 'Paramètres', navUpdates: 'Nouveautés',
@@ -452,7 +452,7 @@
       deskFencesTitle: 'Contenedores inteligentes (Fences) y Portales', fenceNamePh: 'Nombre del contenedor...', btnCreateFence: '+ Contenedor', btnCreatePortal: '+ Portal carpeta', btnQuickHide: '👁 Ocultar / Mostrar (Ctrl+Alt+H)',
       ruleExtLbl: 'Extensiones (.exe,.pdf,.png)', ruleKwLbl: 'Palabra clave', ruleTargetLbl: 'Contenedor destino', btnAddSortRule: '+ Regla de orden', btnRunAutoSort: '⚡ Ordenar escritorio',
       dockTitle: 'Fancy Dock y Barra superior', dockEnable: 'Activar Fancy Dock (ampliación física)', topBarEnable: 'Activar barra superior (Top Bar)',
-      dockPosLbl: 'Posición del dock', posLeft: 'Izquierda', posRight: 'Derecha', dockVisLbl: 'Visibilidad', dockFloating: 'Isla flotante', dockAlways: 'Siempre visible', dockSmart: 'Ocultación inteligente', dockShowRunning: 'Mostrar ventanas abiertas', dockHideTaskbar: 'Ocultar barra de tareas de Windows', dockAddApp: '+ Añadir app al Dock', dockMagLbl: 'Ampliación',
+      dockPosLbl: 'Posición del dock', posLeft: 'Izquierda', posRight: 'Derecha', dockVisLbl: 'Visibilidad', dockFloating: 'Isla flotante', dockAlways: 'Siempre visible', dockSmart: 'Ocultación inteligente', dockShowRunning: 'Mostrar ventanas abiertas', dockHideTaskbar: 'Ocultar barra de tareas de Windows', dockAddApp: '+ Añadir app al Dock', dockSizeLbl: 'Tamaño de iconos', dockMagLbl: 'Ampliación',
       twmTitle: 'Gestor de ventanas (TWM) y Perfiles (.auradesk)', twmLayoutLbl: 'Diseño TWM', twmGapLbl: 'Márgenes (px)', btnTileNow: '⊞ Organizar ventanas (Ctrl+Alt+T)', btnSaveShell: '💾 Guardar entorno', btnExportWs: '📤 Exportar .auradesk', btnImportWs: '📥 Importar .auradesk',
       brushHint: 'Pinta la máscara (blanco = desenfoque, borrador = enfoque)', btnBrushPaint: '🖌 Desenfoque', btnBrushErase: '🧽 Enfoque', btnBrushClear: 'Limpiar',
       navEditor: 'Editor', navPlaylists: 'Listas', navSettings: 'Ajustes', navUpdates: 'Novedades',
@@ -520,7 +520,7 @@
       deskFencesTitle: 'Contenitori intelligenti (Fences) e Portali', fenceNamePh: 'Nome contenitore...', btnCreateFence: '+ Contenitore', btnCreatePortal: '+ Portale cartella', btnQuickHide: '👁 Nascondi / Mostra (Ctrl+Alt+H)',
       ruleExtLbl: 'Estensioni (.exe,.pdf,.png)', ruleKwLbl: 'Parola chiave', ruleTargetLbl: 'Contenitore target', btnAddSortRule: '+ Regola ordine', btnRunAutoSort: '⚡ Ordina desktop',
       dockTitle: 'Fancy Dock e Barra superiore', dockEnable: 'Attiva Fancy Dock (ingrandimento fisico)', topBarEnable: 'Attiva barra di stato superiore',
-      dockPosLbl: 'Posizione dock', posLeft: 'Sinistra', posRight: 'Destra', dockVisLbl: 'Visibilità', dockFloating: 'Isola flottante', dockAlways: 'Sempre in primo piano', dockSmart: 'Auto-nascondi smart', dockShowRunning: 'Mostra finestre aperte', dockHideTaskbar: 'Nascondi barra delle applicazioni Windows', dockAddApp: '+ Aggiungi app al Dock', dockMagLbl: 'Ingrandimento',
+      dockPosLbl: 'Posizione dock', posLeft: 'Sinistra', posRight: 'Destra', dockVisLbl: 'Visibilità', dockFloating: 'Isola flottante', dockAlways: 'Sempre in primo piano', dockSmart: 'Auto-nascondi smart', dockShowRunning: 'Mostra finestre aperte', dockHideTaskbar: 'Nascondi barra delle applicazioni Windows', dockAddApp: '+ Aggiungi app al Dock', dockSizeLbl: 'Dimensione icone', dockMagLbl: 'Ingrandimento',
       twmTitle: 'Tiling Window Manager (TWM) e Profili (.auradesk)', twmLayoutLbl: 'Layout TWM', twmGapLbl: 'Spazi (px)', btnTileNow: '⊞ Affianca finestre (Ctrl+Alt+T)', btnSaveShell: '💾 Salva shell', btnExportWs: '📤 Esporta .auradesk', btnImportWs: '📥 Importa .auradesk',
       brushHint: 'Dipingi maschera (bianco = sfocato, gomma = nitido)', btnBrushPaint: '🖌 Sfocatura', btnBrushErase: '🧽 Fuoco', btnBrushClear: 'Pulisci',
       navEditor: 'Editor', navPlaylists: 'Playlist', navSettings: 'Impostazioni', navUpdates: 'Novità',
@@ -588,7 +588,7 @@
       deskFencesTitle: 'スマートコンテナ (Fences) ＆ フォルダポータル', fenceNamePh: 'コンテナ名...', btnCreateFence: '+ コンテナ', btnCreatePortal: '+ フォルダポータル', btnQuickHide: '👁 表示切替 (Ctrl+Alt+H)',
       ruleExtLbl: '拡張子 (.exe,.pdf,.png)', ruleKwLbl: 'キーワード', ruleTargetLbl: '対象コンテナ', btnAddSortRule: '+ 自動仕分けルール', btnRunAutoSort: '⚡ デスクトップを整理',
       dockTitle: 'Fancy Dock ＆ 上部ステータスバー', dockEnable: 'Fancy Dockを有効化（拡大アニメーション）', topBarEnable: '上部ステータスバー (Top Bar) を有効化',
-      dockPosLbl: 'ドック位置', posLeft: '左', posRight: '右', dockVisLbl: '表示モード', dockFloating: 'フローティング', dockAlways: '常に最前面', dockSmart: 'スマート自動非表示', dockShowRunning: '実行中のウィンドウを表示', dockHideTaskbar: 'Windowsタスクバーを非表示', dockAddApp: '+ ドックにアプリを追加', dockMagLbl: 'ホバー拡大率',
+      dockPosLbl: 'ドック位置', posLeft: '左', posRight: '右', dockVisLbl: '表示モード', dockFloating: 'フローティング', dockAlways: '常に最前面', dockSmart: 'スマート自動非表示', dockShowRunning: '実行中のウィンドウを表示', dockHideTaskbar: 'Windowsタスクバーを非表示', dockAddApp: '+ ドックにアプリを追加', dockSizeLbl: 'ドックアイコンサイズ', dockMagLbl: 'ホバー拡大率',
       twmTitle: 'タイリングウィンドウ管理 (TWM) ＆ プリセット (.auradesk)', twmLayoutLbl: 'レイアウト', twmGapLbl: '余白 (px)', btnTileNow: '⊞ ウィンドウ整列 (Ctrl+Alt+T)', btnSaveShell: '💾 シェル設定を保存', btnExportWs: '📤 .auradesk書出', btnImportWs: '📥 .auradesk読込',
       brushHint: 'ぼかしマスクを描画（白＝ぼかし、消しゴム＝鮮明）', btnBrushPaint: '🖌 ぼかし', btnBrushErase: '🧽 フォーカス', btnBrushClear: 'クリア',
       navEditor: 'シーン編集', navPlaylists: 'プレイリスト', navSettings: '設定', navUpdates: '更新情報',
@@ -656,7 +656,7 @@
       deskFencesTitle: '스마트 컨테이너 (Fences) 및 폴더 포털', fenceNamePh: '컨테이너 이름...', btnCreateFence: '+ 컨테이너', btnCreatePortal: '+ 폴더 포털', btnQuickHide: '👁 숨기기 / 표시 (Ctrl+Alt+H)',
       ruleExtLbl: '확장자 (.exe,.pdf,.png)', ruleKwLbl: '제목 키워드', ruleTargetLbl: '대상 컨테이너', btnAddSortRule: '+ 자동 정렬 규칙', btnRunAutoSort: '⚡ 바탕화면 정리 실행',
       dockTitle: 'Fancy Dock 및 상단 상태 바', dockEnable: 'Fancy Dock 활성화 (확대 애니메이션)', topBarEnable: '상단 상태 바 (Top Bar) 활성화',
-      dockPosLbl: '독 위치', posLeft: '왼쪽', posRight: '오른쪽', dockVisLbl: '표시 모드', dockFloating: '플로팅 아일랜드', dockAlways: '항상 위에 표시', dockSmart: '스마트 자동 숨김', dockShowRunning: '실행 중인 창 표시', dockHideTaskbar: 'Windows 작업 표시줄 숨기기', dockAddApp: '+ 독에 앱 추가', dockMagLbl: '호버 확대',
+      dockPosLbl: '독 위치', posLeft: '왼쪽', posRight: '오른쪽', dockVisLbl: '표시 모드', dockFloating: '플로팅 아일랜드', dockAlways: '항상 위에 표시', dockSmart: '스마트 자동 숨김', dockShowRunning: '실행 중인 창 표시', dockHideTaskbar: 'Windows 작업 표시줄 숨기기', dockAddApp: '+ 독에 앱 추가', dockSizeLbl: '독 아이콘 크기', dockMagLbl: '호버 확대',
       twmTitle: '타일링 창 관리자 (TWM) 및 프리셋 (.auradesk)', twmLayoutLbl: '타일링 레이아웃', twmGapLbl: '여백 (px)', btnTileNow: '⊞ 창 정렬 (Ctrl+Alt+T)', btnSaveShell: '💾 셸 설정 저장', btnExportWs: '📤 .auradesk 내보내기', btnImportWs: '📥 .auradesk 가져오기',
       brushHint: '블러 마스크 그리기 (흰색 = 블러, 지우개 = 선명)', btnBrushPaint: '🖌 블러', btnBrushErase: '🧽 포커스', btnBrushClear: '지우기',
       navEditor: '씬 에디터', navPlaylists: '재생목록', navSettings: '설정', navUpdates: '새로운 기능',
@@ -3442,6 +3442,8 @@
     if (document.getElementById('dockVisibility')) document.getElementById('dockVisibility').value = dk.Visibility || 'floating';
     if (document.getElementById('dockMagnify')) document.getElementById('dockMagnify').value = dk.Magnification || 1.55;
     if (document.getElementById('dockMagVal')) document.getElementById('dockMagVal').textContent = (dk.Magnification || 1.55) + '×';
+    if (document.getElementById('dockIconSize')) document.getElementById('dockIconSize').value = dk.IconSize || 44;
+    if (document.getElementById('dockSizeVal')) document.getElementById('dockSizeVal').textContent = (dk.IconSize || 44) + 'px';
     var dItemsEl = document.getElementById('dockItemsList');
     if (dItemsEl) {
       dItemsEl.innerHTML = '';
@@ -3469,7 +3471,8 @@
       HideWindowsTaskbar: !!(document.getElementById('dockHideTaskbar') && document.getElementById('dockHideTaskbar').checked),
       Position: (document.getElementById('dockPosition') && document.getElementById('dockPosition').value) || 'bottom',
       Visibility: (document.getElementById('dockVisibility') && document.getElementById('dockVisibility').value) || 'floating',
-      Magnification: parseFloat((document.getElementById('dockMagnify') && document.getElementById('dockMagnify').value) || '1.55') || 1.55
+      Magnification: parseFloat((document.getElementById('dockMagnify') && document.getElementById('dockMagnify').value) || '1.55') || 1.55,
+      IconSize: parseInt((document.getElementById('dockIconSize') && document.getElementById('dockIconSize').value) || '44', 10) || 44
     });
     sh.TopBar = Object.assign({}, sh.TopBar || {}, {
       Enabled: !!(document.getElementById('topBarEnabled') && document.getElementById('topBarEnabled').checked)
@@ -3519,6 +3522,10 @@
   ['dockEnabled', 'topBarEnabled', 'dockShowRunning', 'dockHideTaskbar', 'dockPosition', 'dockVisibility', 'twmLayout'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('change', saveDesktopShellForm);
+  });
+  var dsSlider = document.getElementById('dockIconSize');
+  if (dsSlider) dsSlider.addEventListener('input', function () {
+    if (document.getElementById('dockSizeVal')) document.getElementById('dockSizeVal').textContent = dsSlider.value + 'px';
   });
   var dmSlider = document.getElementById('dockMagnify');
   if (dmSlider) dmSlider.addEventListener('input', function () {

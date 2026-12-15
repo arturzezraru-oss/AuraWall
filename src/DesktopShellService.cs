@@ -190,6 +190,39 @@ namespace AuraWall
             catch { return "📶 Wi-Fi"; }
         }
 
+        private static long _lastNetRx = -1;
+        private static long _lastNetTx = -1;
+        private static DateTime _lastNetTime = DateTime.MinValue;
+
+        public static string GetNetworkSpeedShort()
+        {
+            try
+            {
+                long rx = 0, tx = 0;
+                foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                    IPv4InterfaceStatistics st = ni.GetIPv4Statistics();
+                    rx += st.BytesReceived;
+                    tx += st.BytesSent;
+                }
+                DateTime now = DateTime.UtcNow;
+                double dt = _lastNetTime == DateTime.MinValue ? 0 : (now - _lastNetTime).TotalSeconds;
+                long drx = (_lastNetRx >= 0 && dt > 0.2) ? Math.Max(0, (long)((rx - _lastNetRx) / dt)) : 0;
+                long dtx = (_lastNetTx >= 0 && dt > 0.2) ? Math.Max(0, (long)((tx - _lastNetTx) / dt)) : 0;
+                _lastNetRx = rx; _lastNetTx = tx; _lastNetTime = now;
+                return "↓" + FormatRate(drx) + " ↑" + FormatRate(dtx);
+            }
+            catch { return "↓0 KB/s ↑0 KB/s"; }
+        }
+
+        private static string FormatRate(long bps)
+        {
+            if (bps >= 1024 * 1024) return (bps / (1024.0 * 1024.0)).ToString("0.0") + " MB/s";
+            return (bps / 1024) + " KB/s";
+        }
+
         public static void ToggleMuteVolume(IntPtr hwnd)
         {
             try { SendMessage(hwnd, 0x0319, hwnd.ToInt32(), 0x80000); } catch { } // WM_APPCOMMAND APPCOMMAND_VOLUME_MUTE
@@ -534,6 +567,10 @@ namespace AuraWall
         private void BuildUi()
         {
             _header = new Panel { Dock = DockStyle.Top, Height = 36, BackColor = Color.FromArgb(16, 24, 44), Cursor = Cursors.SizeAll };
+            Color acc = Color.FromArgb(56, 189, 248);
+            try { if (!string.IsNullOrEmpty(Config.AccentColor)) acc = ColorTranslator.FromHtml(Config.AccentColor); } catch { }
+            Panel accentStrip = new Panel { Dock = DockStyle.Top, Height = 2, BackColor = acc };
+            _header.Controls.Add(accentStrip);
             _titleLbl = new Label
             {
                 Text = Config.Title ?? "Container",
@@ -586,8 +623,22 @@ namespace AuraWall
                 RefreshItems();
                 if (_onChanged != null) _onChanged();
             });
+            hdrMenu.Items.Add("Roll-Up: Double Click", null, delegate { Config.RollUpMode = "dblclick"; if (_onChanged != null) _onChanged(); });
+            hdrMenu.Items.Add("Roll-Up: Hover", null, delegate { Config.RollUpMode = "hover"; if (_onChanged != null) _onChanged(); });
+            hdrMenu.Items.Add("Opacity 55%", null, delegate { Config.Opacity = 55; Opacity = 0.55; if (_onChanged != null) _onChanged(); });
+            hdrMenu.Items.Add("Opacity 76%", null, delegate { Config.Opacity = 76; Opacity = 0.76; if (_onChanged != null) _onChanged(); });
+            hdrMenu.Items.Add("Opacity 92%", null, delegate { Config.Opacity = 92; Opacity = 0.92; if (_onChanged != null) _onChanged(); });
             _header.ContextMenuStrip = hdrMenu;
             _titleLbl.ContextMenuStrip = hdrMenu;
+            MouseEnter += delegate { if (Config.RollUpMode == "hover" && Config.RolledUp) { Config.RolledUp = false; ApplyRollState(); } };
+            _header.MouseEnter += delegate { if (Config.RollUpMode == "hover" && Config.RolledUp) { Config.RolledUp = false; ApplyRollState(); } };
+            MouseLeave += delegate
+            {
+                if (Config.RollUpMode == "hover" && !Config.RolledUp && !Bounds.Contains(Cursor.Position))
+                {
+                    Config.RolledUp = true; ApplyRollState();
+                }
+            };
 
             Button addBtn = new Button
             {
@@ -990,9 +1041,14 @@ namespace AuraWall
                 Size = new Size(276, 272);
                 BuildCalendar();
             }
+            else if (mode == "volume")
+            {
+                Size = new Size(256, 150);
+                BuildVolume();
+            }
             else
             {
-                Size = new Size(310, 260);
+                Size = new Size(310, 286);
                 BuildSysmon();
             }
             Screen scr = Screen.FromPoint(screenPt);
@@ -1057,10 +1113,34 @@ namespace AuraWall
             _body.Controls.Add(notifBtn);
         }
 
+        private void BuildVolume()
+        {
+            _body.Controls.Clear();
+            Label hdr = new Label { Text = "🔊 Audio & Volume", Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            FlowLayoutPanel row = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(0, 6, 0, 0) };
+            Button bDown = new Button { Text = "🔉 -", Width = 68, Height = 32, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(241, 245, 249), Cursor = Cursors.Hand };
+            Button bMute = new Button { Text = "🔇 Mute", Width = 86, Height = 32, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(30, 56, 189, 248), ForeColor = Color.FromArgb(224, 242, 254), Cursor = Cursors.Hand };
+            Button bUp = new Button { Text = "🔊 +", Width = 68, Height = 32, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(241, 245, 249), Cursor = Cursors.Hand };
+            bDown.FlatAppearance.BorderSize = 0; bMute.FlatAppearance.BorderSize = 0; bUp.FlatAppearance.BorderSize = 0;
+            bDown.Click += delegate { ShellNative.AdjustVolume(this.Handle, false); };
+            bMute.Click += delegate { ShellNative.ToggleMuteVolume(this.Handle); };
+            bUp.Click += delegate { ShellNative.AdjustVolume(this.Handle, true); };
+            row.Controls.Add(bDown); row.Controls.Add(bMute); row.Controls.Add(bUp);
+
+            Button mix = new Button { Text = "🎚 Open Windows Volume Mixer", Dock = DockStyle.Bottom, Height = 30, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(186, 230, 253), Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), Cursor = Cursors.Hand };
+            mix.FlatAppearance.BorderSize = 0;
+            mix.Click += delegate { Hide(); try { Process.Start("sndvol.exe"); } catch { } };
+
+            _body.Controls.Add(row);
+            _body.Controls.Add(hdr);
+            _body.Controls.Add(mix);
+        }
+
         private void BuildSysmon()
         {
             _body.Controls.Clear();
-            Label hdr = new Label { Text = "⚡ Top Processes (RAM)", Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            Label hdr = new Label { Text = "⚡ Top Processes (RAM)", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            Label netLbl = new Label { Text = "🌐 " + ShellNative.GetNetworkSpeedShort(), Dock = DockStyle.Bottom, Height = 24, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) };
             FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
 
             try
@@ -1086,6 +1166,7 @@ namespace AuraWall
 
             _body.Controls.Add(list);
             _body.Controls.Add(hdr);
+            _body.Controls.Add(netLbl);
         }
     }
 
@@ -1573,7 +1654,7 @@ namespace AuraWall
                     rx -= 6f;
                     float wVol = 30f;
                     rx -= wVol;
-                    DrawPill(g, "🔊", fReg, Color.FromArgb(226, 232, 240), rx, py, ph, "volMute", false);
+                    DrawPill(g, "🔊", fReg, Color.FromArgb(226, 232, 240), rx, py, ph, "popupVolume", false);
                     rx -= 6f;
                     float wNet = g.MeasureString(_net, fReg).Width + 18f;
                     rx -= wNet;
@@ -1662,22 +1743,15 @@ namespace AuraWall
         public static void TileOpenWindows(TwmConfig cfg, int topMargin, int bottomMargin)
         {
             if (cfg == null) return;
-            Screen scr = Screen.PrimaryScreen;
-            Rectangle wa = scr.WorkingArea;
             int ox = Math.Max(0, cfg.OuterGap);
             int ix = Math.Max(0, cfg.InnerGap);
-            Rectangle area = new Rectangle(
-                wa.Left + ox,
-                wa.Top + ox + topMargin,
-                Math.Max(300, wa.Width - ox * 2),
-                Math.Max(200, wa.Height - ox * 2 - topMargin - bottomMargin));
 
             HashSet<string> excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string part in (cfg.ExcludedProcesses ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
                 excluded.Add(part.Trim());
             excluded.Add("aurawall");
 
-            List<IntPtr> windows = new List<IntPtr>();
+            List<IntPtr> allWindows = new List<IntPtr>();
             ShellNative.EnumWindows(delegate(IntPtr hWnd, IntPtr lParam)
             {
                 if (!ShellNative.IsWindowVisible(hWnd) || ShellNative.IsIconic(hWnd)) return true;
@@ -1685,6 +1759,7 @@ namespace AuraWall
                 int exStyle = ShellNative.GetWindowLong(hWnd, -20);
                 if ((exStyle & 0x00000080) != 0) return true; // skip tool windows
                 if ((style & 0x00C00000) == 0) return true;   // require caption
+                if (ShellNative.IsCloaked(hWnd)) return true;
                 int len = ShellNative.GetWindowTextLength(hWnd);
                 if (len <= 0) return true;
 
@@ -1699,52 +1774,80 @@ namespace AuraWall
                 }
                 catch { return true; }
 
-                windows.Add(hWnd);
-                return windows.Count < 12;
+                allWindows.Add(hWnd);
+                return allWindows.Count < 24;
             }, IntPtr.Zero);
 
-            if (windows.Count == 0) return;
-            int n = windows.Count;
+            if (allWindows.Count == 0) return;
             string lay = (cfg.Layout ?? "bsp").ToLowerInvariant();
+            string primaryDev = Screen.PrimaryScreen.DeviceName;
 
-            if (lay == "columns" || n == 1)
+            Dictionary<string, List<IntPtr>> perMonitor = new Dictionary<string, List<IntPtr>>();
+            Dictionary<string, Screen> scrMap = new Dictionary<string, Screen>();
+            foreach (IntPtr hw in allWindows)
             {
-                int wEach = (area.Width - ix * (n - 1)) / n;
-                for (int i = 0; i < n; i++)
+                Screen scr = Screen.FromHandle(hw);
+                if (!perMonitor.ContainsKey(scr.DeviceName))
                 {
-                    ShellNative.ShowWindow(windows[i], 9); // SW_RESTORE
-                    ShellNative.SetWindowPos(windows[i], IntPtr.Zero, area.Left + i * (wEach + ix), area.Top, wEach, area.Height, 0x0004 | 0x0040);
+                    perMonitor[scr.DeviceName] = new List<IntPtr>();
+                    scrMap[scr.DeviceName] = scr;
                 }
+                perMonitor[scr.DeviceName].Add(hw);
             }
-            else if (lay == "master")
+
+            foreach (KeyValuePair<string, List<IntPtr>> kv in perMonitor)
             {
-                int masterW = (int)(area.Width * 0.56) - ix / 2;
-                ShellNative.ShowWindow(windows[0], 9);
-                ShellNative.SetWindowPos(windows[0], IntPtr.Zero, area.Left, area.Top, masterW, area.Height, 0x0004 | 0x0040);
-                int stackCount = n - 1;
-                int stackH = (area.Height - ix * (stackCount - 1)) / stackCount;
-                int sx = area.Left + masterW + ix;
-                int sw = area.Width - masterW - ix;
-                for (int i = 1; i < n; i++)
+                Screen scr = scrMap[kv.Key];
+                List<IntPtr> windows = kv.Value;
+                Rectangle wa = scr.WorkingArea;
+                int tm = (scr.DeviceName == primaryDev) ? topMargin : 0;
+                int bm = (scr.DeviceName == primaryDev) ? bottomMargin : 0;
+                Rectangle area = new Rectangle(
+                    wa.Left + ox,
+                    wa.Top + ox + tm,
+                    Math.Max(300, wa.Width - ox * 2),
+                    Math.Max(200, wa.Height - ox * 2 - tm - bm));
+
+                int n = windows.Count;
+                if (lay == "columns" || n == 1)
                 {
-                    ShellNative.ShowWindow(windows[i], 9);
-                    ShellNative.SetWindowPos(windows[i], IntPtr.Zero, sx, area.Top + (i - 1) * (stackH + ix), sw, stackH, 0x0004 | 0x0040);
+                    int wEach = (area.Width - ix * (n - 1)) / n;
+                    for (int i = 0; i < n; i++)
+                    {
+                        ShellNative.ShowWindow(windows[i], 9);
+                        ShellNative.SetWindowPos(windows[i], IntPtr.Zero, area.Left + i * (wEach + ix), area.Top, wEach, area.Height, 0x0004 | 0x0040);
+                    }
                 }
-            }
-            else // BSP Grid
-            {
-                int cols = (int)Math.Ceiling(Math.Sqrt(n));
-                int rows = (int)Math.Ceiling((double)n / cols);
-                int cellW = (area.Width - ix * (cols - 1)) / cols;
-                int cellH = (area.Height - ix * (rows - 1)) / rows;
-                for (int i = 0; i < n; i++)
+                else if (lay == "master")
                 {
-                    int r = i / cols;
-                    int c = i % cols;
-                    int w = cellW;
-                    if (i == n - 1 && c < cols - 1) w = area.Right - (area.Left + c * (cellW + ix));
-                    ShellNative.ShowWindow(windows[i], 9);
-                    ShellNative.SetWindowPos(windows[i], IntPtr.Zero, area.Left + c * (cellW + ix), area.Top + r * (cellH + ix), w, cellH, 0x0004 | 0x0040);
+                    int masterW = (int)(area.Width * 0.56) - ix / 2;
+                    ShellNative.ShowWindow(windows[0], 9);
+                    ShellNative.SetWindowPos(windows[0], IntPtr.Zero, area.Left, area.Top, masterW, area.Height, 0x0004 | 0x0040);
+                    int stackCount = n - 1;
+                    int stackH = (area.Height - ix * (stackCount - 1)) / stackCount;
+                    int sx = area.Left + masterW + ix;
+                    int sw = area.Width - masterW - ix;
+                    for (int i = 1; i < n; i++)
+                    {
+                        ShellNative.ShowWindow(windows[i], 9);
+                        ShellNative.SetWindowPos(windows[i], IntPtr.Zero, sx, area.Top + (i - 1) * (stackH + ix), sw, stackH, 0x0004 | 0x0040);
+                    }
+                }
+                else
+                {
+                    int cols = (int)Math.Ceiling(Math.Sqrt(n));
+                    int rows = (int)Math.Ceiling((double)n / cols);
+                    int cellW = (area.Width - ix * (cols - 1)) / cols;
+                    int cellH = (area.Height - ix * (rows - 1)) / rows;
+                    for (int i = 0; i < n; i++)
+                    {
+                        int r = i / cols;
+                        int c = i % cols;
+                        int w = cellW;
+                        if (i == n - 1 && c < cols - 1) w = area.Right - (area.Left + c * (cellW + ix));
+                        ShellNative.ShowWindow(windows[i], 9);
+                        ShellNative.SetWindowPos(windows[i], IntPtr.Zero, area.Left + c * (cellW + ix), area.Top + r * (cellH + ix), w, cellH, 0x0004 | 0x0040);
+                    }
                 }
             }
         }
@@ -2141,6 +2244,11 @@ namespace AuraWall
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
                 _popupForm.ShowPopup("sysmon", new Point(Cursor.Position.X, _topBarForm.Bottom + 6));
+            }
+            else if (msg == "popupVolume" && _topBarForm != null)
+            {
+                if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
+                _popupForm.ShowPopup("volume", new Point(Cursor.Position.X, _topBarForm.Bottom + 6));
             }
             else if (msg == "switchLayout") ShellNative.TriggerSwitchLayout();
             else if (msg == "volMute" && _topBarForm != null) ShellNative.ToggleMuteVolume(_topBarForm.Handle);
