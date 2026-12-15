@@ -524,6 +524,13 @@ namespace AuraWall
                         HandleCaptureSnapshotAsync();
                         break;
 
+                    case "aiUpscale4k":
+                        string upId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
+                        string upModel = msg.ContainsKey("model") ? Convert.ToString(msg["model"]) : "realesrgan-x4plus-anime";
+                        int upMon = msg.ContainsKey("monitorIndex") ? Convert.ToInt32(msg["monitorIndex"]) : -1;
+                        HandleAiUpscale4kAsync(upId, upModel, upMon);
+                        break;
+
                     case "saveScene":
                         string sId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
                         string sTitle = msg.ContainsKey("title") ? Convert.ToString(msg["title"]) : "Моя сцена";
@@ -1051,6 +1058,50 @@ namespace AuraWall
             {
                 if (!IsDisposed && _uiReady)
                     SendToUi(new { type = "workshopError", id = itemId, message = ex.Message });
+            }
+        }
+
+        private async void HandleAiUpscale4kAsync(string wallpaperId, string modelName, int monIdx)
+        {
+            try
+            {
+                WallpaperItem srcWp = _engine.State.Library.Find(x => x.Id == wallpaperId);
+                if (srcWp == null || srcWp.Type != "image" || string.IsNullOrEmpty(srcWp.EntryPath) || !File.Exists(srcWp.EntryPath))
+                {
+                    if (!IsDisposed && _uiReady)
+                        SendToUi(new { type = "aiUpscaleError", message = "Выберите статичные фото-обои" });
+                    return;
+                }
+
+                SendToUi(new { type = "aiUpscaleStatus", status = "starting" });
+                string outPath = await AiUpscalerService.UpscaleImageTo4KAsync(srcWp.EntryPath, modelName, delegate(string st)
+                {
+                    try
+                    {
+                        if (!IsDisposed && _uiReady)
+                            BeginInvoke(new Action(delegate { SendToUi(new { type = "aiUpscaleStatus", status = st }); }));
+                    }
+                    catch { }
+                });
+
+                if (!IsDisposed && !string.IsNullOrEmpty(outPath) && File.Exists(outPath))
+                {
+                    WallpaperItem newWp = _engine.ImportLocalFile(outPath);
+                    if (newWp != null)
+                    {
+                        string baseTitle = string.IsNullOrWhiteSpace(srcWp.Title) ? "Wallpaper" : srcWp.Title.Replace(" (4K AI)", "");
+                        _engine.RenameWallpaper(newWp.Id, baseTitle + " (4K AI)");
+                        _engine.ApplyWallpaper(newWp.Id, monIdx);
+                        if (_uiReady)
+                            SendToUi(new { type = "aiUpscaleDone", id = newWp.Id, title = newWp.Title });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Program.LogError("HandleAiUpscale4kAsync: " + ex);
+                if (!IsDisposed && _uiReady)
+                    SendToUi(new { type = "aiUpscaleError", message = ex.Message });
             }
         }
 

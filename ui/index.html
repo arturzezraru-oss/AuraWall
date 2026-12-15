@@ -1030,6 +1030,17 @@
                 <span data-i18n="btnFile">Файл</span>
               </button>
             </div>
+            <div id="aiUpscaleBox" style="display:none; margin-top:8px;">
+              <div style="display:flex; gap:6px; align-items:center;">
+                <select id="aiUpscaleModel" class="select-pill" style="flex:1; min-width:0; padding:7px 10px; font-size:11.5px;">
+                  <option value="realesrgan-x4plus-anime" data-i18n="aiModelAnime">Аниме / Арт (4K AI)</option>
+                  <option value="realesrgan-x4plus" data-i18n="aiModelPhoto">Фото / Реализм (4K AI)</option>
+                </select>
+                <button class="btn btn-primary" id="btnAiUpscale4k" style="white-space:nowrap; padding:7px 12px; font-size:12px;">
+                  <span data-i18n="btnAiUpscale">✨ В 4K (ИИ)</span>
+                </button>
+              </div>
+            </div>
             <button class="btn btn-danger full-w" id="btnDeleteSelected" style="display:none; margin-top:8px;" data-i18n="btnDelete">Удалить из библиотеки</button>
           </div>
           <hr class="sep" />
