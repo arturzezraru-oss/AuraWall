@@ -85,6 +85,8 @@ namespace AuraWall
             add("noWirelessBat", "No wireless devices reporting battery", "Нет беспроводных устройств с зарядом", "Немає бездротових пристроїв із зарядом", "Brak urządzeń bezprzewodowych z baterią", "Keine kabellosen Geräte mit Akkustand", "Aucun appareil sans fil détecté", "Sin dispositivos inalámbricos", "Nessun dispositivo wireless rilevato", "バッテリー対応の無線機器なし", "배터리 표시 무선 장치 없음");
             add("btSettings", "Bluetooth & Devices", "Bluetooth и устройства", "Bluetooth та пристрої", "Bluetooth i urządzenia", "Bluetooth & Geräte", "Bluetooth et appareils", "Bluetooth y dispositivos", "Bluetooth e dispositivi", "Bluetooth とデバイス", "Bluetooth 및 장치");
             add("weatherSys", "WEATHER & SYSTEM", "ПОГОДА И СИСТЕМА", "ПОГОДА ТА СИСТЕМА", "POGODA I SYSTEM", "WETTER & SYSTEM", "MÉTÉO & SYSTÈME", "CLIMA Y SISTEMA", "METEO E SISTEMA", "天気とシステム", "날씨 및 시스템");
+            add("kbdLayout", "KEYBOARD LAYOUT", "РАСКЛАДКА КЛАВИАТУРЫ", "РОЗКЛАДКА КЛАВІАТУРИ", "UKŁAD KLAWIATURY", "TASTATURLAYOUT", "CLAVIER", "TECLADO", "TASTIERA", "キーボード配列", "키보드 레이아웃");
+            add("escHint", "Click a window or desktop · Esc to close", "Нажмите на окно или стол · Esc — закрыть", "Натисніть на вікно або стіл · Esc — закрити", "Kliknij okno lub pulpit · Esc — zamknij", "Fenster oder Desktop wählen · Esc zum Schließen", "Cliquez sur une fenêtre ou un bureau · Échap", "Elige ventana o escritorio · Esc para cerrar", "Scegli finestra o desktop · Esc per chiudere", "ウィンドウまたはデスクトップを選択 · Escで閉じる", "창 또는 데스크톱 선택 · Esc로 닫기");
             return m;
         }
 
@@ -374,22 +376,107 @@ namespace AuraWall
             catch { }
         }
 
-        public static string GetForegroundKeyboardLayoutCode()
+        [DllImport("user32.dll")]
+        public static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        public static extern int GetKeyboardLayoutList(int nBuff, [Out] IntPtr[] lpList);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr ActivateKeyboardLayout(IntPtr hkl, uint flags);
+
+        public class KeyboardLayoutInfo
+        {
+            public IntPtr Hkl;
+            public string Code;
+            public string Name;
+            public bool IsActive;
+        }
+
+        public static string FormatLangCode(int langId)
         {
             try
             {
-                IntPtr fg = GetForegroundWindow();
-                uint pid;
-                uint tid = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out pid) : 0;
-                IntPtr hkl = GetKeyboardLayout(tid);
-                int langId = hkl.ToInt32() & 0xFFFF;
                 if (langId == 0) return "ENG";
-                System.Globalization.CultureInfo ci = new System.Globalization.CultureInfo(langId);
+                CultureInfo ci = new CultureInfo(langId);
                 string iso = ci.TwoLetterISOLanguageName.ToUpperInvariant();
                 if (iso == "RU") return "РУС";
                 if (iso == "UK") return "УКР";
                 if (iso == "EN") return "ENG";
                 return iso;
+            }
+            catch { return "ENG"; }
+        }
+
+        public static List<KeyboardLayoutInfo> GetInstalledKeyboardLayouts(IntPtr activeWindow)
+        {
+            List<KeyboardLayoutInfo> res = new List<KeyboardLayoutInfo>();
+            try
+            {
+                IntPtr fg = activeWindow != IntPtr.Zero ? activeWindow : GetForegroundWindow();
+                uint pid;
+                uint tid = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out pid) : 0;
+                IntPtr curHkl = GetKeyboardLayout(tid);
+                int curLang = curHkl.ToInt32() & 0xFFFF;
+
+                int count = GetKeyboardLayoutList(0, null);
+                if (count > 0)
+                {
+                    IntPtr[] arr = new IntPtr[count];
+                    int got = GetKeyboardLayoutList(count, arr);
+                    HashSet<int> seen = new HashSet<int>();
+                    for (int i = 0; i < got; i++)
+                    {
+                        int lid = arr[i].ToInt32() & 0xFFFF;
+                        if (lid == 0 || seen.Contains(lid)) continue;
+                        seen.Add(lid);
+                        string name = "Layout";
+                        try
+                        {
+                            CultureInfo ci = new CultureInfo(lid);
+                            name = ci.NativeName;
+                            if (!string.IsNullOrEmpty(name) && char.IsLower(name[0]))
+                                name = char.ToUpper(name[0]) + name.Substring(1);
+                        }
+                        catch { }
+                        res.Add(new KeyboardLayoutInfo
+                        {
+                            Hkl = arr[i],
+                            Code = FormatLangCode(lid),
+                            Name = name,
+                            IsActive = (lid == curLang)
+                        });
+                    }
+                }
+            }
+            catch { }
+            return res;
+        }
+
+        public static void SwitchWindowKeyboardLayout(IntPtr targetHwnd, IntPtr hkl)
+        {
+            try
+            {
+                ActivateKeyboardLayout(hkl, 0x00000100);
+                IntPtr hwnd = targetHwnd != IntPtr.Zero ? targetHwnd : GetForegroundWindow();
+                if (hwnd != IntPtr.Zero)
+                {
+                    SetForegroundWindow(hwnd);
+                    PostMessage(hwnd, 0x0050, IntPtr.Zero, hkl); // WM_INPUTLANGCHANGEREQUEST
+                }
+            }
+            catch { }
+        }
+
+        public static string GetForegroundKeyboardLayoutCode(IntPtr preferredHwnd = default(IntPtr))
+        {
+            try
+            {
+                IntPtr fg = preferredHwnd != IntPtr.Zero ? preferredHwnd : GetForegroundWindow();
+                uint pid;
+                uint tid = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out pid) : 0;
+                IntPtr hkl = GetKeyboardLayout(tid);
+                return FormatLangCode(hkl.ToInt32() & 0xFFFF);
             }
             catch { return "ENG"; }
         }
@@ -1826,7 +1913,7 @@ namespace AuraWall
             ShellNative.ApplyWin11Glass(this.Handle, true);
         }
 
-        public void ShowPopup(string mode, Point screenPt, List<RunningWindowInfo> wins = null, string track = "", string weather = "", int cpu = 0, int ram = 0, Action onPrev = null, Action onPlayPause = null, Action onNext = null, Action onOpenApp = null, Action<string> onDockPos = null, List<DeviceBatteryInfo> devices = null, int activeWs = 0, int totalWs = 4, Action<int> onWsSelect = null, Action onWsPrev = null, Action onWsNext = null, Action onWsNew = null, Action onWsClose = null)
+        public void ShowPopup(string mode, Point screenPt, List<RunningWindowInfo> wins = null, string track = "", string weather = "", int cpu = 0, int ram = 0, Action onPrev = null, Action onPlayPause = null, Action onNext = null, Action onOpenApp = null, Action<string> onDockPos = null, List<DeviceBatteryInfo> devices = null, int activeWs = 0, int totalWs = 4, Action<int> onWsSelect = null, Action onWsPrev = null, Action onWsNext = null, Action onWsNew = null, Action onWsClose = null, List<ShellNative.KeyboardLayoutInfo> layouts = null, Action<IntPtr> onKbdSelect = null)
         {
             _mode = mode;
             if (mode == "calendar")
@@ -1838,6 +1925,12 @@ namespace AuraWall
             {
                 Size = new Size(276, 182);
                 BuildVolume();
+            }
+            else if (mode == "keyboard")
+            {
+                int lc = layouts != null ? layouts.Count : 0;
+                Size = new Size(256, Math.Min(320, 62 + Math.Max(1, lc) * 40));
+                BuildKeyboard(layouts ?? new List<ShellNative.KeyboardLayoutInfo>(), onKbdSelect);
             }
             else if (mode == "windows")
             {
@@ -1977,6 +2070,35 @@ namespace AuraWall
             _body.Controls.Add(vBar);
             _body.Controls.Add(hdr);
             _body.Controls.Add(mix);
+        }
+
+        private void BuildKeyboard(List<ShellNative.KeyboardLayoutInfo> layouts, Action<IntPtr> onPick)
+        {
+            _body.Controls.Clear();
+            Color ac = AccentColor;
+            Label hdr = new Label { Text = "◈ " + ShellL10n.T("kbdLayout"), Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI", 8.8f, FontStyle.Bold), ForeColor = ac };
+            FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(0, 4, 0, 0) };
+            foreach (ShellNative.KeyboardLayoutInfo li in layouts)
+            {
+                ShellNative.KeyboardLayoutInfo lRef = li;
+                string label = lRef.Code + "   ·   " + lRef.Name;
+                if (label.Length > 28) label = label.Substring(0, 27) + "…";
+                GlassPillButton btn = new GlassPillButton
+                {
+                    Text = (lRef.IsActive ? "●  " : "") + label,
+                    Width = 224,
+                    Height = 34,
+                    AccentColor = ac,
+                    BaseBg = lRef.IsActive ? Color.FromArgb(48, ac.R, ac.G, ac.B) : Color.FromArgb(30, 34, 45),
+                    ForeColor = lRef.IsActive ? Color.White : Color.FromArgb(215, 224, 236),
+                    Radius = 11,
+                    Margin = new Padding(0, 0, 0, 5)
+                };
+                btn.Clicked += delegate { Hide(); if (onPick != null) onPick(lRef.Hkl); };
+                list.Controls.Add(btn);
+            }
+            _body.Controls.Add(list);
+            _body.Controls.Add(hdr);
         }
 
         private void BuildBattery(List<DeviceBatteryInfo> devices)
@@ -3605,7 +3727,7 @@ namespace AuraWall
                 rx -= 26f; DrawBarItem(g, null, "wifi", _fontReg, Color.FromArgb(186, 230, 253), rx, py, ph, "popupControlCenter", 26f); rx -= 4f;
                 DrawSep(g, rx, cy); rx -= 4f;
                 float wKbd = g.MeasureString(_kbd, _fontBold).Width + 14f; rx -= wKbd;
-                DrawBarItem(g, _kbd, null, _fontBold, Color.FromArgb(241, 245, 249), rx, py, ph, "switchLayout", wKbd); rx -= 4f;
+                DrawBarItem(g, _kbd, null, _fontBold, Color.FromArgb(241, 245, 249), rx, py, ph, "popupKeyboard", wKbd); rx -= 4f;
             }
             if (_topCfg == null || _topCfg.ShowSysStats)
             {
@@ -4076,6 +4198,494 @@ namespace AuraWall
         }
     }
 
+    internal class WorkspaceOverviewForm : Form
+    {
+        private class WinTile
+        {
+            public RunningWindowInfo Info;
+            public RectangleF Rect;
+            public RectangleF CloseRect;
+            public IntPtr Thumb;
+            public Bitmap Icon;
+            public float Hover;
+        }
+
+        private class WsCard
+        {
+            public int Index;
+            public bool IsNewBtn;
+            public RectangleF Rect;
+            public RectangleF CloseRect;
+            public float Hover;
+        }
+
+        private readonly List<WinTile> _winTiles = new List<WinTile>();
+        private readonly List<WsCard> _wsCards = new List<WsCard>();
+        private int _activeWs;
+        private int _totalWs = 4;
+        private Color _accent = Color.FromArgb(56, 189, 248);
+        private Action<int> _onSelectWs;
+        private Action _onNewWs;
+        private Action _onCloseWs;
+        private Action<IntPtr> _onFocusWin;
+        private Action<IntPtr> _onCloseWin;
+
+        private float _animProg;
+        private bool _closing;
+        private int _hovWs = -1;
+        private int _hovWin = -1;
+        private Timer _animTimer;
+        private readonly Font _fTitle = new Font("Segoe UI", 14f, FontStyle.Bold);
+        private readonly Font _fCard = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        private readonly Font _fWin = new Font("Segoe UI", 8.8f, FontStyle.Bold);
+        private readonly Font _fHint = new Font("Segoe UI", 9f, FontStyle.Regular);
+        private readonly StringFormat _sfCenter = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+        private readonly StringFormat _sfLeft = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+
+        public WorkspaceOverviewForm()
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            StartPosition = FormStartPosition.Manual;
+            BackColor = Color.FromArgb(14, 16, 22);
+            DoubleBuffered = true;
+            KeyPreview = true;
+            SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+
+            _animTimer = new Timer { Interval = 8 };
+            _animTimer.Tick += AnimTick;
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ExStyle |= 0x00000080; // WS_EX_TOOLWINDOW
+                return cp;
+            }
+        }
+
+        public void ShowOverview(Color accent, int activeWs, int totalWs, List<RunningWindowInfo> wins, Action<int> onSelectWs, Action onNewWs, Action onCloseWs, Action<IntPtr> onFocusWin, Action<IntPtr> onCloseWin)
+        {
+            if (Visible && !_closing) { BeginClose(null); return; }
+            ClearThumbs();
+            _accent = accent;
+            _activeWs = activeWs;
+            _totalWs = Math.Max(2, Math.Min(6, totalWs));
+            _onSelectWs = onSelectWs;
+            _onNewWs = onNewWs;
+            _onCloseWs = onCloseWs;
+            _onFocusWin = onFocusWin;
+            _onCloseWin = onCloseWin;
+            _closing = false;
+            _animProg = 0f;
+            _hovWs = -1;
+            _hovWin = -1;
+
+            Rectangle sb = Screen.PrimaryScreen.Bounds;
+            Bounds = sb;
+            BuildLayout(wins ?? new List<RunningWindowInfo>());
+            Opacity = 0.02;
+            Show();
+            Activate();
+            RegisterAllThumbs();
+            _animTimer.Start();
+        }
+
+        private Action _afterClose;
+
+        private void BeginClose(Action after)
+        {
+            if (_closing) return;
+            _closing = true;
+            _afterClose = after;
+            ClearThumbs();
+            if (!_animTimer.Enabled) _animTimer.Start();
+        }
+
+        private void BuildLayout(List<RunningWindowInfo> wins)
+        {
+            _wsCards.Clear();
+            _winTiles.Clear();
+
+            int wsCount = _totalWs + (_totalWs < 6 ? 1 : 0);
+            float cardW = Math.Min(210f, (Width - 160f - (wsCount - 1) * 16f) / wsCount);
+            float cardH = 92f;
+            float totalW = wsCount * cardW + (wsCount - 1) * 16f;
+            float sx = (Width - totalW) * 0.5f;
+            float sy = 64f;
+
+            for (int i = 0; i < _totalWs; i++)
+            {
+                RectangleF r = new RectangleF(sx + i * (cardW + 16f), sy, cardW, cardH);
+                _wsCards.Add(new WsCard { Index = i, IsNewBtn = false, Rect = r, CloseRect = new RectangleF(r.Right - 24f, r.Y + 6f, 18f, 18f) });
+            }
+            if (_totalWs < 6)
+            {
+                RectangleF nr = new RectangleF(sx + _totalWs * (cardW + 16f), sy, cardW, cardH);
+                _wsCards.Add(new WsCard { Index = -1, IsNewBtn = true, Rect = nr });
+            }
+
+            List<RunningWindowInfo> valid = new List<RunningWindowInfo>();
+            foreach (RunningWindowInfo rw in wins)
+            {
+                if (rw.Hwnd == IntPtr.Zero || rw.Hwnd == this.Handle) continue;
+                valid.Add(rw);
+                if (valid.Count >= 12) break;
+            }
+            if (valid.Count == 0) return;
+
+            int cols = valid.Count <= 2 ? valid.Count : (valid.Count <= 6 ? 3 : 4);
+            int rows = (valid.Count + cols - 1) / cols;
+            float topArea = 196f;
+            float botArea = Height - 72f;
+            float availW = Width - 140f;
+            float availH = Math.Max(220f, botArea - topArea);
+            float gap = 22f;
+            float tileW = Math.Min(420f, (availW - (cols - 1) * gap) / cols);
+            float tileH = Math.Min(260f, Math.Min(tileW * 0.64f, (availH - (rows - 1) * gap) / rows));
+            float gridH = rows * tileH + (rows - 1) * gap;
+            float startY = topArea + Math.Max(0f, (availH - gridH) * 0.42f);
+
+            for (int i = 0; i < valid.Count; i++)
+            {
+                int row = i / cols;
+                int col = i % cols;
+                int itemsInRow = (row == rows - 1) ? (valid.Count - row * cols) : cols;
+                float rowW = itemsInRow * tileW + (itemsInRow - 1) * gap;
+                float startX = (Width - rowW) * 0.5f;
+                RectangleF tr = new RectangleF(startX + col * (tileW + gap), startY + row * (tileH + gap), tileW, tileH);
+                Bitmap ico = ShellIconCache.GetIconBitmap(string.IsNullOrEmpty(valid[i].ExePath) ? (valid[i].ProcessName + ".exe") : valid[i].ExePath, 32);
+                _winTiles.Add(new WinTile
+                {
+                    Info = valid[i],
+                    Rect = tr,
+                    CloseRect = new RectangleF(tr.Right - 28f, tr.Y + 6f, 22f, 22f),
+                    Icon = ico
+                });
+            }
+        }
+
+        private void RegisterAllThumbs()
+        {
+            if (!IsHandleCreated) return;
+            for (int i = 0; i < _winTiles.Count; i++)
+            {
+                WinTile wt = _winTiles[i];
+                try
+                {
+                    IntPtr th;
+                    if (ShellNative.DwmRegisterThumbnail(this.Handle, wt.Info.Hwnd, out th) == 0 && th != IntPtr.Zero)
+                    {
+                        wt.Thumb = th;
+                        UpdateThumbRect(wt, 0f);
+                    }
+                }
+                catch { }
+            }
+        }
+
+        private void UpdateThumbRect(WinTile wt, float ease)
+        {
+            if (wt.Thumb == IntPtr.Zero) return;
+            try
+            {
+                float lift = wt.Hover * 6f;
+                float yOff = (1f - ease) * 24f - lift;
+                RectangleF body = new RectangleF(wt.Rect.X + 8f, wt.Rect.Y + 36f + yOff, wt.Rect.Width - 16f, wt.Rect.Height - 44f);
+                ShellNative.SIZE srcSz;
+                int destL = (int)body.Left, destT = (int)body.Top, destR = (int)body.Right, destB = (int)body.Bottom;
+                if (ShellNative.DwmQueryThumbnailSourceSize(wt.Thumb, out srcSz) == 0 && srcSz.cx > 0 && srcSz.cy > 0)
+                {
+                    double scale = Math.Min(body.Width / srcSz.cx, body.Height / srcSz.cy);
+                    int dw = Math.Max(16, (int)(srcSz.cx * scale));
+                    int dh = Math.Max(16, (int)(srcSz.cy * scale));
+                    destL = (int)(body.X + (body.Width - dw) * 0.5f);
+                    destT = (int)(body.Y + (body.Height - dh) * 0.5f);
+                    destR = destL + dw;
+                    destB = destT + dh;
+                }
+                ShellNative.DWM_THUMBNAIL_PROPERTIES props = new ShellNative.DWM_THUMBNAIL_PROPERTIES
+                {
+                    dwFlags = 0x1 | 0x4 | 0x8 | 0x10,
+                    fVisible = true,
+                    fSourceClientAreaOnly = false,
+                    opacity = (byte)Math.Max(10, Math.Min(255, (int)(255 * ease))),
+                    rcDestination = new ShellNative.RECT { Left = destL, Top = destT, Right = destR, Bottom = destB }
+                };
+                ShellNative.DwmUpdateThumbnailProperties(wt.Thumb, ref props);
+            }
+            catch { }
+        }
+
+        private void ClearThumbs()
+        {
+            for (int i = 0; i < _winTiles.Count; i++)
+            {
+                if (_winTiles[i].Thumb != IntPtr.Zero)
+                {
+                    try { ShellNative.DwmUnregisterThumbnail(_winTiles[i].Thumb); } catch { }
+                    _winTiles[i].Thumb = IntPtr.Zero;
+                }
+            }
+        }
+
+        private void AnimTick(object sender, EventArgs e)
+        {
+            if (IsDisposed || !Visible) { _animTimer.Stop(); return; }
+            bool more = false;
+            if (_closing)
+            {
+                _animProg = Math.Max(0f, _animProg - 0.11f);
+                Opacity = Math.Max(0.0, 0.93 * _animProg);
+                if (_animProg <= 0.01f)
+                {
+                    _animTimer.Stop();
+                    Hide();
+                    Action cb = _afterClose;
+                    _afterClose = null;
+                    if (cb != null) cb();
+                    return;
+                }
+                more = true;
+            }
+            else
+            {
+                if (_animProg < 1f)
+                {
+                    _animProg = Math.Min(1f, _animProg + 0.075f);
+                    more = true;
+                }
+                float ease = 1f - (float)Math.Pow(1f - _animProg, 3f);
+                Opacity = 0.02 + 0.91 * ease;
+
+                for (int i = 0; i < _wsCards.Count; i++)
+                {
+                    float tgt = (i == _hovWs) ? 1f : 0f;
+                    if (Math.Abs(tgt - _wsCards[i].Hover) > 0.01f) { _wsCards[i].Hover += (tgt - _wsCards[i].Hover) * 0.22f; more = true; }
+                    else _wsCards[i].Hover = tgt;
+                }
+                for (int i = 0; i < _winTiles.Count; i++)
+                {
+                    float tgt = (i == _hovWin) ? 1f : 0f;
+                    bool ch = Math.Abs(tgt - _winTiles[i].Hover) > 0.01f;
+                    if (ch) { _winTiles[i].Hover += (tgt - _winTiles[i].Hover) * 0.22f; more = true; }
+                    else _winTiles[i].Hover = tgt;
+                    if (_animProg < 1f || ch) UpdateThumbRect(_winTiles[i], ease);
+                }
+            }
+            Invalidate();
+            if (!more) _animTimer.Stop();
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.KeyCode == Keys.Escape) BeginClose(null);
+            else if (e.KeyCode == Keys.Left && _activeWs > 0) { int t = _activeWs - 1; BeginClose(delegate { if (_onSelectWs != null) _onSelectWs(t); }); }
+            else if (e.KeyCode == Keys.Right && _activeWs < _totalWs - 1) { int t = _activeWs + 1; BeginClose(delegate { if (_onSelectWs != null) _onSelectWs(t); }); }
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            int nWs = -1, nWin = -1;
+            for (int i = 0; i < _wsCards.Count; i++) { if (_wsCards[i].Rect.Contains(e.Location)) { nWs = i; break; } }
+            if (nWs < 0)
+            {
+                for (int i = 0; i < _winTiles.Count; i++) { if (_winTiles[i].Rect.Contains(e.Location)) { nWin = i; break; } }
+            }
+            if (nWs != _hovWs || nWin != _hovWin)
+            {
+                _hovWs = nWs;
+                _hovWin = nWin;
+                Cursor = (nWs >= 0 || nWin >= 0) ? Cursors.Hand : Cursors.Default;
+                if (!_animTimer.Enabled) _animTimer.Start();
+            }
+        }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            base.OnMouseClick(e);
+            if (e.Button != MouseButtons.Left) return;
+            for (int i = 0; i < _wsCards.Count; i++)
+            {
+                WsCard c = _wsCards[i];
+                if (!c.Rect.Contains(e.Location)) continue;
+                if (c.IsNewBtn)
+                {
+                    BeginClose(delegate { if (_onNewWs != null) _onNewWs(); });
+                    return;
+                }
+                if (_totalWs > 1 && c.CloseRect.Contains(e.Location))
+                {
+                    BeginClose(delegate { if (_onCloseWs != null) _onCloseWs(); });
+                    return;
+                }
+                int idx = c.Index;
+                BeginClose(delegate { if (_onSelectWs != null) _onSelectWs(idx); });
+                return;
+            }
+            for (int i = 0; i < _winTiles.Count; i++)
+            {
+                WinTile wt = _winTiles[i];
+                if (!wt.Rect.Contains(e.Location)) continue;
+                IntPtr hw = wt.Info.Hwnd;
+                if (wt.CloseRect.Contains(e.Location))
+                {
+                    BeginClose(delegate { if (_onCloseWin != null) _onCloseWin(hw); });
+                    return;
+                }
+                BeginClose(delegate { if (_onFocusWin != null) _onFocusWin(hw); });
+                return;
+            }
+            BeginClose(null);
+        }
+
+        private static GraphicsPath MakeR(RectangleF r, float rad)
+        {
+            GraphicsPath p = new GraphicsPath();
+            float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+
+            float ease = 1f - (float)Math.Pow(1f - _animProg, 3f);
+            float topSlide = -(1f - ease) * 26f;
+
+            // Subtle top ambient accent glow
+            using (LinearGradientBrush topBg = new LinearGradientBrush(new Rectangle(0, 0, Width, 240), Color.FromArgb(42, _accent.R, _accent.G, _accent.B), Color.FromArgb(0, _accent.R, _accent.G, _accent.B), 90f))
+                g.FillRectangle(topBg, 0, 0, Width, 240);
+
+            // Header title
+            using (SolidBrush tb = new SolidBrush(Color.FromArgb(245, 248, 252)))
+                g.DrawString("◈  " + ShellL10n.T("workspaces"), _fTitle, tb, new RectangleF(0, 18f + topSlide, Width, 32f), _sfCenter);
+
+            // Virtual Desktop cards strip
+            for (int i = 0; i < _wsCards.Count; i++)
+            {
+                WsCard c = _wsCards[i];
+                float lift = c.Hover * 4f;
+                RectangleF r = new RectangleF(c.Rect.X, c.Rect.Y + topSlide - lift, c.Rect.Width, c.Rect.Height);
+                bool act = (!c.IsNewBtn && c.Index == _activeWs);
+
+                if (act || c.Hover > 0.05f)
+                {
+                    RectangleF gr = new RectangleF(r.X - 4f, r.Y - 4f, r.Width + 8f, r.Height + 8f);
+                    int ga = act ? 55 : (int)(38 * c.Hover);
+                    using (GraphicsPath gp = MakeR(gr, 18f))
+                    using (SolidBrush gb = new SolidBrush(Color.FromArgb(ga, _accent.R, _accent.G, _accent.B)))
+                        g.FillPath(gb, gp);
+                }
+
+                using (GraphicsPath cp = MakeR(r, 15f))
+                {
+                    if (c.IsNewBtn)
+                    {
+                        using (SolidBrush bg = new SolidBrush(Color.FromArgb((int)(24 + 28 * c.Hover), 255, 255, 255))) g.FillPath(bg, cp);
+                        using (Pen dp = new Pen(Color.FromArgb((int)(75 + 120 * c.Hover), _accent.R, _accent.G, _accent.B), 1.4f) { DashStyle = DashStyle.Dash }) g.DrawPath(dp, cp);
+                        using (SolidBrush lb = new SolidBrush(Color.FromArgb(230, 240, 250))) g.DrawString(ShellL10n.T("newDesktop"), _fCard, lb, r, _sfCenter);
+                    }
+                    else
+                    {
+                        Color c1 = act ? Color.FromArgb(220, Math.Min(255, 28 + _accent.R / 5), Math.Min(255, 32 + _accent.G / 5), Math.Min(255, 44 + _accent.B / 5)) : Color.FromArgb(215, 28, 32, 42);
+                        Color c2 = Color.FromArgb(225, 18, 20, 28);
+                        using (LinearGradientBrush bg = new LinearGradientBrush(r, c1, c2, 90f)) g.FillPath(bg, cp);
+                        using (Pen bp = new Pen(act ? _accent : Color.FromArgb((int)(42 + 120 * c.Hover), 255, 255, 255), act ? 1.8f : 1.1f)) g.DrawPath(bp, cp);
+
+                        // Mini screen indicator bar
+                        RectangleF mini = new RectangleF(r.X + r.Width * 0.25f, r.Bottom - 16f, r.Width * 0.5f, 4f);
+                        using (GraphicsPath mp = MakeR(mini, 2f))
+                        using (SolidBrush mb = new SolidBrush(act ? _accent : Color.FromArgb(70, 255, 255, 255)))
+                            g.FillPath(mb, mp);
+
+                        using (SolidBrush lb = new SolidBrush(act ? Color.White : Color.FromArgb(215, 224, 236)))
+                            g.DrawString(ShellL10n.T("desktopN") + " " + (c.Index + 1), _fCard, lb, new RectangleF(r.X, r.Y + 4f, r.Width, r.Height - 18f), _sfCenter);
+
+                        if (c.Hover > 0.2f && _totalWs > 1)
+                        {
+                            RectangleF cr = new RectangleF(r.Right - 24f, r.Y + 6f, 18f, 18f);
+                            using (SolidBrush cb = new SolidBrush(Color.FromArgb((int)(160 * c.Hover), 239, 68, 68))) g.FillEllipse(cb, cr);
+                            using (SolidBrush xb = new SolidBrush(Color.White)) g.DrawString("×", _fWin, xb, cr, _sfCenter);
+                        }
+                    }
+                }
+            }
+
+            // Live Window Cards (thumbnails are GPU-composited inside each card body)
+            float winSlide = (1f - ease) * 24f;
+            for (int i = 0; i < _winTiles.Count; i++)
+            {
+                WinTile wt = _winTiles[i];
+                float lift = wt.Hover * 6f;
+                RectangleF r = new RectangleF(wt.Rect.X, wt.Rect.Y + winSlide - lift, wt.Rect.Width, wt.Rect.Height);
+
+                if (wt.Hover > 0.05f)
+                {
+                    RectangleF gr = new RectangleF(r.X - 4f, r.Y - 4f, r.Width + 8f, r.Height + 8f);
+                    using (GraphicsPath gp = MakeR(gr, 18f))
+                    using (SolidBrush gb = new SolidBrush(Color.FromArgb((int)(48 * wt.Hover), _accent.R, _accent.G, _accent.B)))
+                        g.FillPath(gb, gp);
+                }
+                using (GraphicsPath wp = MakeR(r, 14f))
+                using (SolidBrush bg = new SolidBrush(Color.FromArgb(225, 24, 27, 36)))
+                using (Pen bp = new Pen(wt.Hover > 0.05f ? Color.FromArgb((int)(90 + 140 * wt.Hover), _accent) : Color.FromArgb(40, 255, 255, 255), wt.Hover > 0.05f ? 1.6f : 1.0f))
+                {
+                    g.FillPath(bg, wp);
+                    g.DrawPath(bp, wp);
+                }
+
+                float tx = r.X + 12f;
+                if (wt.Icon != null)
+                {
+                    g.DrawImage(wt.Icon, tx, r.Y + 9f, 18f, 18f);
+                    tx += 24f;
+                }
+                string title = string.IsNullOrEmpty(wt.Info.Title) ? wt.Info.ProcessName : wt.Info.Title;
+                using (SolidBrush tb = new SolidBrush(Color.FromArgb(238, 242, 248)))
+                    g.DrawString(title, _fWin, tb, new RectangleF(tx, r.Y + 6f, r.Right - tx - 34f, 24f), _sfLeft);
+
+                if (wt.Hover > 0.15f)
+                {
+                    RectangleF cr = new RectangleF(r.Right - 28f, r.Y + 7f, 20f, 20f);
+                    using (SolidBrush cb = new SolidBrush(Color.FromArgb((int)(180 * wt.Hover), 239, 68, 68))) g.FillEllipse(cb, cr);
+                    using (SolidBrush xb = new SolidBrush(Color.White)) g.DrawString("×", _fWin, xb, cr, _sfCenter);
+                }
+            }
+
+            // Bottom hint
+            using (SolidBrush hb = new SolidBrush(Color.FromArgb(148, 163, 184)))
+                g.DrawString(ShellL10n.T("escHint"), _fHint, hb, new RectangleF(0, Height - 44f, Width, 24f), _sfCenter);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            ClearThumbs();
+            if (disposing)
+            {
+                if (_animTimer != null) { _animTimer.Stop(); _animTimer.Dispose(); }
+                if (_fTitle != null) _fTitle.Dispose();
+                if (_fCard != null) _fCard.Dispose();
+                if (_fWin != null) _fWin.Dispose();
+                if (_fHint != null) _fHint.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+    }
+
     public class DesktopShellService : IDisposable
     {
         private readonly WallpaperEngine _engine;
@@ -4086,6 +4696,8 @@ namespace AuraWall
         private ShellBarForm _topRightForm;
         private TopBarPopupForm _popupForm;
         private AuraStartMenuForm _startMenuForm;
+        private WorkspaceOverviewForm _wsOverviewForm;
+        private IntPtr _lastUserFgHwnd = IntPtr.Zero;
         private DesktopWidgetForm _wgtCal;
         private DesktopWidgetForm _wgtWth;
         private DesktopWidgetForm _wgtMed;
@@ -4387,7 +4999,7 @@ namespace AuraWall
             int thick = dc.IconSize + 72; // extra transparent space for soft glow + macOS lift
             int len = Math.Min(vert ? wa.Height - 16 : wa.Width - 16, icoCount * (dc.IconSize + 10) + sepCount * 14 + 130);
             int x = wa.Left + (wa.Width - len) / 2;
-            int y = dc.Position == "top" ? (wa.Top + 36) : (wa.Bottom - thick + 6);
+            int y = dc.Position == "top" ? (wa.Top + 36) : (dc.HideWindowsTaskbar ? (wa.Bottom - thick + 2) : (wa.Bottom - thick - 4));
             if (dc.Position == "left") { x = wa.Left - 4; y = wa.Top + (wa.Height - len) / 2; }
             else if (dc.Position == "right") { x = wa.Right - thick + 4; y = wa.Top + (wa.Height - len) / 2; }
             return vert ? new Rectangle(x, y, thick, len) : new Rectangle(x, y, len, thick);
@@ -4631,22 +5243,32 @@ namespace AuraWall
                 ShellNative.SwitchVirtualDesktop(true);
                 ShellTimer_Tick(null, EventArgs.Empty);
             }
-            else if (msg == "popupWorkspaces" && _topCenterForm != null)
+            else if (msg == "popupWorkspaces")
+            {
+                if (_wsOverviewForm == null || _wsOverviewForm.IsDisposed) _wsOverviewForm = new WorkspaceOverviewForm();
+                _wsOverviewForm.ShowOverview(
+                    GetShellAccent(),
+                    _activeWs,
+                    _totalWs,
+                    EnumRunningWindows(),
+                    delegate(int idx) { SwitchToWorkspace(idx); },
+                    delegate { if (_totalWs < 6) _totalWs++; _activeWs = _totalWs - 1; ShellNative.CreateVirtualDesktop(); ShellTimer_Tick(null, EventArgs.Empty); },
+                    delegate { if (_totalWs > 1) _totalWs--; if (_activeWs >= _totalWs) _activeWs = Math.Max(0, _totalWs - 1); ShellNative.CloseVirtualDesktop(); ShellTimer_Tick(null, EventArgs.Empty); },
+                    delegate(IntPtr hw) { if (ShellNative.IsIconic(hw)) ShellNative.ShowWindow(hw, 9); ShellNative.SetForegroundWindow(hw); },
+                    delegate(IntPtr hw) { ShellNative.SendMessage(hw, 0x0010, 0, 0); }
+                );
+            }
+            else if (msg == "popupKeyboard" && _topRightForm != null)
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
                 _popupForm.AccentColor = GetShellAccent();
-                _popupForm.ShowPopup(
-                    "workspaces",
-                    new Point(_topCenterForm.Left + 50, _topCenterForm.Bottom + 6),
-                    EnumRunningWindows(),
-                    "", "", 0, 0, null, null, null, null, null, null,
-                    _activeWs, _totalWs,
-                    delegate(int idx) { SwitchToWorkspace(idx); },
-                    delegate { if (_activeWs > 0) _activeWs--; ShellNative.SwitchVirtualDesktop(false); ShellTimer_Tick(null, EventArgs.Empty); },
-                    delegate { if (_activeWs < _totalWs - 1) _activeWs++; ShellNative.SwitchVirtualDesktop(true); ShellTimer_Tick(null, EventArgs.Empty); },
-                    delegate { if (_totalWs < 6) _totalWs++; _activeWs = _totalWs - 1; ShellNative.CreateVirtualDesktop(); ShellTimer_Tick(null, EventArgs.Empty); },
-                    delegate { if (_totalWs > 2) _totalWs--; if (_activeWs >= _totalWs) _activeWs = _totalWs - 1; ShellNative.CloseVirtualDesktop(); ShellTimer_Tick(null, EventArgs.Empty); }
-                );
+                IntPtr targetApp = _lastUserFgHwnd;
+                List<ShellNative.KeyboardLayoutInfo> layouts = ShellNative.GetInstalledKeyboardLayouts(targetApp);
+                _popupForm.ShowPopup("keyboard", new Point(Cursor.Position.X, _topRightForm.Bottom + 6), null, "", "", 0, 0, null, null, null, null, null, null, 0, 4, null, null, null, null, null, layouts, delegate(IntPtr hkl)
+                {
+                    ShellNative.SwitchWindowKeyboardLayout(targetApp, hkl);
+                    ShellTimer_Tick(null, EventArgs.Empty);
+                });
             }
             else if (msg == "popupBattery" && _topRightForm != null)
             {
@@ -4689,12 +5311,19 @@ namespace AuraWall
                 {
                     int cpu, ram; double usedGb, totalGb;
                     Win32Desktop.GetSystemTelemetry(out cpu, out ram, out usedGb, out totalGb);
+                    IntPtr curFg = ShellNative.GetForegroundWindow();
+                    if (curFg != IntPtr.Zero)
+                    {
+                        uint fpid;
+                        ShellNative.GetWindowThreadProcessId(curFg, out fpid);
+                        if ((int)fpid != Process.GetCurrentProcess().Id) _lastUserFgHwnd = curFg;
+                    }
                     string fg = Win32Desktop.GetForegroundProcessName();
                     string fgTxt = string.IsNullOrEmpty(fg) ? ShellL10n.T("desktop") : fg.ToUpperInvariant();
                     string np = string.IsNullOrEmpty(_engine.CurrentTrack) ? ShellL10n.T("idle") : _engine.CurrentTrack;
                     string timeTxt = DateTime.Now.ToString("ddd dd MMM, HH:mm", ShellL10n.GetCulture());
                     string netTxt = ShellNative.GetNetworkStatusShort();
-                    string kbdTxt = ShellNative.GetForegroundKeyboardLayoutCode();
+                    string kbdTxt = ShellNative.GetForegroundKeyboardLayoutCode(_lastUserFgHwnd);
 
                     PowerStatus ps = SystemInformation.PowerStatus;
                     bool hasSysBat = (ps.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) == 0 && ps.BatteryLifePercent <= 1.0f;
@@ -4846,6 +5475,7 @@ namespace AuraWall
             if (_topRightForm != null && !_topRightForm.IsDisposed) { try { _topRightForm.Close(); _topRightForm.Dispose(); } catch { } }
             if (_popupForm != null && !_popupForm.IsDisposed) { try { _popupForm.Close(); _popupForm.Dispose(); } catch { } }
             if (_startMenuForm != null && !_startMenuForm.IsDisposed) { try { _startMenuForm.Close(); _startMenuForm.Dispose(); } catch { } }
+            if (_wsOverviewForm != null && !_wsOverviewForm.IsDisposed) { try { _wsOverviewForm.Close(); _wsOverviewForm.Dispose(); } catch { } }
             if (_wgtCal != null && !_wgtCal.IsDisposed) { try { _wgtCal.Close(); _wgtCal.Dispose(); } catch { } }
             if (_wgtWth != null && !_wgtWth.IsDisposed) { try { _wgtWth.Close(); _wgtWth.Dispose(); } catch { } }
             if (_wgtMed != null && !_wgtMed.IsDisposed) { try { _wgtMed.Close(); _wgtMed.Dispose(); } catch { } }
