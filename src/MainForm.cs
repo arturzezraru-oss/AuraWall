@@ -587,6 +587,35 @@ namespace AuraWall
                         PushFullState();
                         break;
 
+                    case "addDockApp":
+                        using (OpenFileDialog ofd = new OpenFileDialog { Filter = "Apps & Shortcuts (*.exe;*.lnk)|*.exe;*.lnk|All Files (*.*)|*.*" })
+                        {
+                            if (ofd.ShowDialog() == DialogResult.OK)
+                            {
+                                string appPath = ofd.FileName;
+                                string appTitle = Path.GetFileNameWithoutExtension(appPath);
+                                _engine.State.Settings.DesktopShell.Dock.Items.Add(new DockItemConfig
+                                {
+                                    Id = "d_" + Guid.NewGuid().ToString("N").Substring(0, 6),
+                                    Title = appTitle,
+                                    Target = appPath,
+                                    IconGlyph = "◈"
+                                });
+                                ConfigStore.SaveDebounced(_engine.State);
+                                if (_engine.DesktopShell != null) BeginInvoke(new Action(delegate { if (!IsDisposed && _engine.DesktopShell != null) _engine.DesktopShell.SyncAll(); }));
+                                PushFullState();
+                            }
+                        }
+                        break;
+
+                    case "removeDockApp":
+                        string remDockId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
+                        _engine.State.Settings.DesktopShell.Dock.Items.RemoveAll(x => x.Id == remDockId);
+                        ConfigStore.SaveDebounced(_engine.State);
+                        if (_engine.DesktopShell != null) BeginInvoke(new Action(delegate { if (!IsDisposed && _engine.DesktopShell != null) _engine.DesktopShell.SyncAll(); }));
+                        PushFullState();
+                        break;
+
                     case "toggleQuickHide":
                         if (_engine.DesktopShell != null) _engine.DesktopShell.ToggleQuickHide();
                         PushFullState();
