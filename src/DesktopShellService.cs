@@ -2372,6 +2372,7 @@ namespace AuraWall
         public int Radius = 10;
         private float _hov;
         private bool _isOver;
+        private bool _isDown;
         private Timer _t;
         public event Action Clicked;
         public event Action RightClicked;
@@ -2395,7 +2396,9 @@ namespace AuraWall
         }
 
         protected override void OnMouseEnter(EventArgs e) { _isOver = true; if (!_t.Enabled) _t.Start(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { _isOver = false; if (!_t.Enabled) _t.Start(); base.OnMouseLeave(e); }
+        protected override void OnMouseLeave(EventArgs e) { _isOver = false; _isDown = false; if (!_t.Enabled) _t.Start(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _isDown = true; Invalidate(); } base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { if (_isDown) { _isDown = false; Invalidate(); } base.OnMouseUp(e); }
         protected override void OnMouseClick(MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left && Clicked != null) Clicked();
@@ -2408,7 +2411,8 @@ namespace AuraWall
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            RectangleF r = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
+            float inset = _isDown ? 1.2f : 0.5f;
+            RectangleF r = new RectangleF(inset, inset, Width - inset * 2f, Height - inset * 2f);
             float d = Math.Min(Radius * 2f, Math.Min(r.Width, r.Height));
             using (GraphicsPath p = new GraphicsPath())
             {
@@ -2447,6 +2451,7 @@ namespace AuraWall
         private float _muteAnim; // 0 = sound on, 1 = muted
         private float _hov;
         private bool _isOver;
+        private bool _isDown;
         private Timer _t;
         public event Action Toggled;
 
@@ -2484,7 +2489,9 @@ namespace AuraWall
         }
 
         protected override void OnMouseEnter(EventArgs e) { _isOver = true; if (!_t.Enabled) _t.Start(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { _isOver = false; if (!_t.Enabled) _t.Start(); base.OnMouseLeave(e); }
+        protected override void OnMouseLeave(EventArgs e) { _isOver = false; _isDown = false; if (!_t.Enabled) _t.Start(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _isDown = true; Invalidate(); } base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { if (_isDown) { _isDown = false; Invalidate(); } base.OnMouseUp(e); }
         protected override void OnMouseClick(MouseEventArgs e) { if (e.Button == MouseButtons.Left && Toggled != null) Toggled(); base.OnMouseClick(e); }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -2712,6 +2719,7 @@ namespace AuraWall
         private float _actAnim;
         private float _hov;
         private bool _isOver;
+        private bool _isDown;
         private Timer _t;
         public event Action Clicked;
         public event Action RightClicked;
@@ -2745,7 +2753,9 @@ namespace AuraWall
         }
 
         protected override void OnMouseEnter(EventArgs e) { _isOver = true; if (!_t.Enabled) _t.Start(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { _isOver = false; if (!_t.Enabled) _t.Start(); base.OnMouseLeave(e); }
+        protected override void OnMouseLeave(EventArgs e) { _isOver = false; _isDown = false; if (!_t.Enabled) _t.Start(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _isDown = true; Invalidate(); } base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { if (_isDown) { _isDown = false; Invalidate(); } base.OnMouseUp(e); }
         protected override void OnMouseClick(MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left && Clicked != null) Clicked();
@@ -3563,6 +3573,11 @@ namespace AuraWall
             Size = new Size(276, 268);
             Deactivate += delegate { Hide(); ClearBody(); };
             _body = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(19, 21, 28), Padding = new Padding(14) };
+            _body.Paint += delegate(object s, PaintEventArgs pe)
+            {
+                using (Pen border = new Pen(Color.FromArgb(30, 255, 255, 255), 1f))
+                    pe.Graphics.DrawRectangle(border, 0, 0, _body.Width - 1, _body.Height - 1);
+            };
             Controls.Add(_body);
         }
 
@@ -6340,7 +6355,8 @@ namespace AuraWall
             float tgtHide = _autoHidden ? 1f : 0f;
             if (Math.Abs(tgtHide - _hideAnim) > 0.004f)
             {
-                float hSmooth = 1f - (float)Math.Exp(-dt * 15.0);
+                // UI/UX Pro Max: exit-faster-than-enter (crisp 21/s exit, smooth 14/s enter)
+                float hSmooth = 1f - (float)Math.Exp(-dt * (_autoHidden ? 21.0 : 14.0));
                 _hideAnim += (tgtHide - _hideAnim) * hSmooth;
                 if (Math.Abs(tgtHide - _hideAnim) <= 0.006f) _hideAnim = tgtHide;
                 if (_hideNormalBounds.Width > 0)

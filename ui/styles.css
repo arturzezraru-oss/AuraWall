@@ -28,10 +28,10 @@
   --grad-prism: linear-gradient(135deg, #e0f2fe 0%, #38bdf8 100%);
   --grad-prism-soft: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(56, 189, 248, 0.06));
 
-  /* Typography */
+  /* Typography (WCAG AA >= 4.5:1 verified on obsidian glass) */
   --text-primary: #f8fafc;
-  --text-secondary: #a1b0c9;
-  --text-muted: #667591;
+  --text-secondary: #b4c3d9;
+  --text-muted: #8b9bb4;
   --font-ui: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-hud: 'Cascadia Mono', 'Consolas', monospace;
 
@@ -41,13 +41,17 @@
   --radius-lg: 24px;
   --radius-pill: 999px;
 
-  /* Damped Spring Physics */
+  /* Damped Spring Physics + Exit-Faster-Than-Enter Motion Tokens */
   --spring-bounce: cubic-bezier(0.22, 1.32, 0.36, 1);
   --spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
   --spring-swift: cubic-bezier(0.25, 1.15, 0.35, 1);
-  --dur-fast: 180ms;
-  --dur-med: 360ms;
-  --dur-slow: 540ms;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --dur-fast: 160ms;
+  --dur-exit: 170ms;
+  --dur-enter: 260ms;
+  --dur-med: 320ms;
+  --dur-slow: 480ms;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1866,11 +1870,65 @@ input[type="range"]::-webkit-slider-thumb:hover {
   background: rgba(255, 255, 255, 0.09);
 }
 .wp-card {
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
+  transition: transform var(--dur-enter) var(--ease-enter), box-shadow var(--dur-enter) ease, border-color var(--dur-fast) ease;
 }
 .wp-card:hover {
   transform: translateY(-3px);
-  border-color: var(--accent);
+  border-color: var(--accent, var(--neon-cyan));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+}
+
+/* === UI/UX PRO MAX POLISH: FOCUS, TABULAR NUMBERS, PRESS FEEDBACK, SCROLLBARS & REDUCED MOTION === */
+:focus-visible {
+  outline: 2px solid var(--accent, var(--neon-cyan));
+  outline-offset: 2px;
+}
+
+button, .btn, .chip, .nav-item, .pill-btn, .shell-preset-btn, .shell-swatch {
+  cursor: pointer;
+}
+button:active:not(:disabled),
+.btn:active:not(:disabled),
+.chip:active,
+.shell-preset-btn:active,
+.shell-swatch:active {
+  transform: scale(0.97);
+  transition-duration: 90ms;
+}
+
+.hud-pill, .stat-value, .fps-badge, .param-val, .cl-item b, input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sleek dark translucent scrollbars across entire Studio UI (zero white native bars) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(180, 195, 217, 0.52);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 
