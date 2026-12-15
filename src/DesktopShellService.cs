@@ -989,6 +989,23 @@ namespace AuraWall
             catch { }
         }
 
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool UnhookWindowsHookEx(IntPtr hhk);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        public static extern IntPtr GetModuleHandle(string lpModuleName);
+
+        [DllImport("user32.dll")]
+        public static extern short GetAsyncKeyState(int vKey);
+
+        public delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
+
         public static void TriggerShowDesktop()
         {
             try
@@ -6481,6 +6498,8 @@ namespace AuraWall
         private Timer _shellTimer;
         private Timer _taskbarGuardTimer;
         private Timer _kbdPollTimer;
+        private IntPtr _winTabHook = IntPtr.Zero;
+        private ShellNative.LowLevelKeyboardProc _winTabProc;
         private Rectangle _dockNormalBounds;
         private bool _dockAutoHidden;
         private bool _taskbarHiddenByUs;
@@ -6613,6 +6632,57 @@ namespace AuraWall
                 catch { }
             };
             _kbdPollTimer.Start();
+            InstallWinTabHook();
+        }
+
+        private void InstallWinTabHook()
+        {
+            if (_winTabHook != IntPtr.Zero) return;
+            try
+            {
+                _winTabProc = WinTabHookCallback;
+                using (Process cur = Process.GetCurrentProcess())
+                using (ProcessModule mod = cur.MainModule)
+                {
+                    _winTabHook = ShellNative.SetWindowsHookEx(13, _winTabProc, ShellNative.GetModuleHandle(mod.ModuleName), 0);
+                }
+            }
+            catch { }
+        }
+
+        private IntPtr WinTabHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        {
+            if (nCode >= 0)
+            {
+                int msg = wParam.ToInt32();
+                if (msg == 0x0100 || msg == 0x0104) // WM_KEYDOWN | WM_SYSKEYDOWN
+                {
+                    int vk = Marshal.ReadInt32(lParam);
+                    if (vk == 0x09) // VK_TAB
+                    {
+                        bool winDown = (ShellNative.GetAsyncKeyState(0x5B) & 0x8000) != 0 || (ShellNative.GetAsyncKeyState(0x5C) & 0x8000) != 0;
+                        bool altDown = (ShellNative.GetAsyncKeyState(0x12) & 0x8000) != 0;
+                        bool ctrlDown = (ShellNative.GetAsyncKeyState(0x11) & 0x8000) != 0;
+                        if (winDown && !altDown && !ctrlDown)
+                        {
+                            DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
+                            if (sh != null && ((sh.TopBar != null && sh.TopBar.Enabled) || (sh.Dock != null && sh.Dock.Enabled)))
+                            {
+                                Control inv = (_topCenterForm != null && !_topCenterForm.IsDisposed) ? (Control)_topCenterForm : (Control)_dockForm;
+                                if (inv != null && inv.IsHandleCreated)
+                                {
+                                    try { inv.BeginInvoke((Action)delegate { HandleTopBarMessage("popupWorkspaces"); }); } catch { }
+                                }
+                                // Send unassigned dummy key so releasing Win does not trigger stock Windows Start Menu
+                                ShellNative.keybd_event(0xFF, 0, 0, UIntPtr.Zero);
+                                ShellNative.keybd_event(0xFF, 0, 2, UIntPtr.Zero);
+                                return (IntPtr)1; // swallow Win+Tab so Windows Task View does not open
+                            }
+                        }
+                    }
+                }
+            }
+            return ShellNative.CallNextHookEx(_winTabHook, nCode, wParam, lParam);
         }
 
         private void EnsureDefaultDockItems()
@@ -6858,7 +6928,8 @@ namespace AuraWall
         {
             if (dc == null || !dc.Enabled)
             {
-                if (_taskbarHiddenByUs) { ShellNative.SetWindowsTaskbarVisible(true); _taskbarHiddenByUs = false; }
+                if (_winTabHook != IntPtr.Zero) { try { ShellNative.UnhookWindowsHookEx(_winTabHook); } catch { } _winTabHook = IntPtr.Zero; }
+            if (_taskbarHiddenByUs) { ShellNative.SetWindowsTaskbarVisible(true); _taskbarHiddenByUs = false; }
                 if (_dockForm != null && !_dockForm.IsDisposed) _dockForm.Hide();
                 return;
             }
@@ -7528,6 +7599,7 @@ namespace AuraWall
 
         public void Dispose()
         {
+            if (_winTabHook != IntPtr.Zero) { try { ShellNative.UnhookWindowsHookEx(_winTabHook); } catch { } _winTabHook = IntPtr.Zero; }
             if (_taskbarHiddenByUs) { ShellNative.SetWindowsTaskbarVisible(true); _taskbarHiddenByUs = false; }
             if (_taskbarGuardTimer != null) { _taskbarGuardTimer.Stop(); _taskbarGuardTimer.Dispose(); }
             if (_kbdPollTimer != null) { _kbdPollTimer.Stop(); _kbdPollTimer.Dispose(); }
