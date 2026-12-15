@@ -83,6 +83,18 @@ namespace AuraWall
             });
         }
 
+        private static bool IsMojibake(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return false;
+            return s.IndexOf("Р ", StringComparison.Ordinal) >= 0 ||
+                   s.IndexOf("СЃ", StringComparison.Ordinal) >= 0 ||
+                   s.IndexOf("Рµ", StringComparison.Ordinal) >= 0 ||
+                   s.IndexOf("Р°", StringComparison.Ordinal) >= 0 ||
+                   s.IndexOf("Рё", StringComparison.Ordinal) >= 0 ||
+                   s.IndexOf("в„–", StringComparison.Ordinal) >= 0 ||
+                   s.IndexOf("Ð", StringComparison.Ordinal) >= 0;
+        }
+
         private void MergeBuiltInPresets()
         {
             List<WallpaperItem> builtIns = PresetGenerator.EnsureBuiltInPresets();
@@ -95,6 +107,9 @@ namespace AuraWall
                 }
                 else
                 {
+                    existing.Title = b.Title;
+                    existing.Category = b.Category;
+                    existing.Description = b.Description;
                     existing.EntryPath = b.EntryPath;
                     existing.ParamSchema = b.ParamSchema;
                     existing.IsAudioReactive = b.IsAudioReactive;
@@ -107,15 +122,26 @@ namespace AuraWall
                 State.Settings.MonitorWallpapers["0"] = State.Library[0].Id;
             }
 
-            // Upgrade any already-imported video/image wallpapers with the new v4.0 effects schema
+            // Upgrade any already-imported video/image wallpapers with the new v4.0 effects schema + repair mojibake categories
             foreach (WallpaperItem w in State.Library)
             {
+                if (IsMojibake(w.Category))
+                {
+                    w.Category = w.Type == "video" ? "Видео" : (w.Type == "image" ? "Изображения" : (w.Type == "url" ? "Веб" : "Шейдеры"));
+                }
                 if (w.Type == "video" || w.Type == "image")
                 {
                     w.IsAudioReactive = true;
                     w.ParamSchema = BuildMediaParamSchema(w.Type == "video");
                     if (w.Params == null) w.Params = new Dictionary<string, object>();
                     EnsureDefaultMediaParams(w.Params, w.Type == "video");
+                }
+            }
+            if (State.Playlists != null)
+            {
+                foreach (Playlist pl in State.Playlists)
+                {
+                    if (IsMojibake(pl.Name)) pl.Name = "Избранное слайд-шоу";
                 }
             }
             ConfigStore.Save(State);
@@ -293,11 +319,11 @@ namespace AuraWall
                 _audio.Start();
             }
 
-            _tickTimer = new Timer { Interval = 16 };
+            _tickTimer = new Timer { Interval = 33 };
             _tickTimer.Tick += TickTimer_Tick;
             _tickTimer.Start();
 
-            _ruleTimer = new Timer { Interval = 500 };
+            _ruleTimer = new Timer { Interval = 1000 };
             _ruleTimer.Tick += RuleTimer_Tick;
             _ruleTimer.Start();
 

@@ -230,7 +230,7 @@ namespace AuraWall
 
                 // Defer desktop WebView2 hosts until background data + UI boot reveal finish
                 await dataTask;
-                await System.Threading.Tasks.Task.Delay(500);
+                await System.Threading.Tasks.Task.Delay(100);
                 if (!IsDisposed)
                 {
                     await _engine.InitEnvironmentAsync();

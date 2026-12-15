@@ -2893,19 +2893,6 @@
         });
       }
 
-      card.addEventListener('mousemove', function (ev) {
-        var r = card.getBoundingClientRect();
-        var lx = ev.clientX - r.left;
-        var ly = ev.clientY - r.top;
-        card.style.setProperty('--mx', lx + 'px');
-        card.style.setProperty('--my', ly + 'px');
-        var nx = (lx / r.width) - 0.5;
-        var ny = (ly / r.height) - 0.5;
-        card.style.transform = 'translateY(-4px) rotateX(' + (-ny * 9).toFixed(2) + 'deg) rotateY(' + (nx * 9).toFixed(2) + 'deg) scale(1.018)';
-      });
-      card.addEventListener('mouseleave', function () {
-        card.style.transform = '';
-      });
       card.addEventListener('click', function () {
         selectedWpId = w.Id;
         renderGrid();
