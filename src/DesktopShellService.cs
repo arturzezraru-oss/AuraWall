@@ -3,14 +3,13 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.WinForms;
 
 namespace AuraWall
 {
@@ -382,75 +381,354 @@ namespace AuraWall
 
     public class ShellBarForm : Form
     {
-        private WebView2 _wv;
-        private bool _ready;
-        private string _pendingHtml = "";
+        private bool _isTopBar;
+        private DockConfig _dockCfg;
+        private TopBarConfig _topCfg;
+        private string _fg = "DESKTOP";
+        private string _time = "--:--";
+        private string _track = "Idle";
+        private int _cpu;
+        private int _ram;
+        private int _bat = 100;
+
+        private readonly List<RectangleF> _hitRects = new List<RectangleF>();
+        private readonly List<string> _hitActions = new List<string>();
+        private float[] _scales = new float[0];
+        private int _hoverIdx = -1;
+        private float? _ptrCoord;
+        private Timer _animTimer;
+        private ToolTip _tip;
+        private int _lastTipIdx = -1;
+
         public event Action<string> OnShellMessage;
 
-        public ShellBarForm()
+        public ShellBarForm(bool isTopBar)
         {
+            _isTopBar = isTopBar;
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Color.FromArgb(7, 11, 22);
+            BackColor = Color.FromArgb(10, 16, 30);
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
 
-            _wv = new WebView2();
-            ((ISupportInitialize)_wv).BeginInit();
-            _wv.Dock = DockStyle.Fill;
-            _wv.DefaultBackgroundColor = Color.FromArgb(7, 11, 22);
-            Controls.Add(_wv);
-            ((ISupportInitialize)_wv).EndInit();
+            _tip = new ToolTip { InitialDelay = 200, ReshowDelay = 100 };
+            _animTimer = new Timer { Interval = 16 };
+            _animTimer.Tick += AnimTimer_Tick;
         }
+
+        protected override bool ShowWithoutActivation { get { return true; } }
 
         protected override CreateParams CreateParams
         {
             get
             {
                 CreateParams cp = base.CreateParams;
-                cp.ExStyle |= 0x00000080; // WS_EX_TOOLWINDOW
+                cp.ExStyle |= 0x00000080 | 0x08000000; // WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
                 return cp;
             }
         }
 
-        public async void InitAsync(CoreWebView2Environment env, string html)
+        protected override void OnHandleCreated(EventArgs e)
         {
-            _pendingHtml = html;
-            try
+            base.OnHandleCreated(e);
+            ShellNative.ApplyWin11Glass(this.Handle, true);
+        }
+
+        public void SetDockConfig(DockConfig dc)
+        {
+            _dockCfg = dc;
+            int cnt = (dc != null && dc.Items != null) ? dc.Items.Count : 0;
+            if (_scales.Length != cnt)
             {
-                ShellNative.ApplyWin11Glass(this.Handle, true);
-                await _wv.EnsureCoreWebView2Async(env);
-                if (IsDisposed || _wv.CoreWebView2 == null) return;
-                _wv.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
-                _wv.CoreWebView2.Settings.AreDevToolsEnabled = false;
-                _wv.CoreWebView2.WebMessageReceived += delegate(object s, CoreWebView2WebMessageReceivedEventArgs args)
+                _scales = new float[cnt];
+                for (int i = 0; i < cnt; i++) _scales[i] = 1f;
+            }
+            Invalidate();
+        }
+
+        public void SetTopBarConfig(TopBarConfig tb)
+        {
+            _topCfg = tb;
+            Invalidate();
+        }
+
+        public void UpdateTelemetry(string fg, string time, string track, int cpu, int ram, int bat)
+        {
+            _fg = fg;
+            _time = time;
+            _track = track;
+            _cpu = cpu;
+            _ram = ram;
+            _bat = bat;
+            Invalidate();
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (!_isTopBar && _dockCfg != null)
+            {
+                bool vert = _dockCfg.Position == "left" || _dockCfg.Position == "right";
+                _ptrCoord = vert ? e.Y : e.X;
+                if (!_animTimer.Enabled) _animTimer.Start();
+            }
+            int found = -1;
+            for (int i = 0; i < _hitRects.Count; i++)
+            {
+                if (_hitRects[i].Contains(e.Location)) { found = i; break; }
+            }
+            if (found != _hoverIdx)
+            {
+                _hoverIdx = found;
+                Cursor = found >= 0 ? Cursors.Hand : Cursors.Default;
+                if (!_isTopBar && _dockCfg != null && _dockCfg.Items != null)
                 {
-                    try
+                    if (found >= 0 && found < _dockCfg.Items.Count && !_dockCfg.Items[found].IsSeparator)
                     {
-                        string msg = args.TryGetWebMessageAsString();
-                        if (!string.IsNullOrEmpty(msg) && OnShellMessage != null) OnShellMessage(msg);
+                        if (_lastTipIdx != found)
+                        {
+                            _lastTipIdx = found;
+                            _tip.SetToolTip(this, _dockCfg.Items[found].Title ?? "");
+                        }
                     }
-                    catch { }
-                };
-                _ready = true;
-                _wv.CoreWebView2.NavigateToString(_pendingHtml);
+                    else
+                    {
+                        _lastTipIdx = -1;
+                        _tip.SetToolTip(this, "");
+                    }
+                }
+                Invalidate();
             }
-            catch (Exception ex) { Program.LogError("ShellBarForm.InitAsync: " + ex.Message); }
         }
 
-        public void SetHtml(string html)
+        protected override void OnMouseLeave(EventArgs e)
         {
-            _pendingHtml = html;
-            if (_ready && !IsDisposed && _wv != null && _wv.CoreWebView2 != null)
-                _wv.CoreWebView2.NavigateToString(html);
+            base.OnMouseLeave(e);
+            _ptrCoord = null;
+            _hoverIdx = -1;
+            _lastTipIdx = -1;
+            Cursor = Cursors.Default;
+            if (!_isTopBar && !_animTimer.Enabled) _animTimer.Start();
+            Invalidate();
         }
 
-        public void ExecScript(string js)
+        protected override void OnMouseClick(MouseEventArgs e)
         {
-            if (_ready && !IsDisposed && _wv != null && _wv.CoreWebView2 != null)
+            base.OnMouseClick(e);
+            if (e.Button != MouseButtons.Left) return;
+            for (int i = 0; i < _hitRects.Count; i++)
             {
-                try { _wv.CoreWebView2.ExecuteScriptAsync(js); } catch { }
+                if (_hitRects[i].Contains(e.Location) && i < _hitActions.Count && !string.IsNullOrEmpty(_hitActions[i]))
+                {
+                    if (OnShellMessage != null) OnShellMessage(_hitActions[i]);
+                    break;
+                }
             }
+        }
+
+        private void AnimTimer_Tick(object sender, EventArgs e)
+        {
+            if (_isTopBar || _dockCfg == null || _dockCfg.Items == null || _scales.Length == 0)
+            {
+                _animTimer.Stop();
+                return;
+            }
+            bool vert = _dockCfg.Position == "left" || _dockCfg.Position == "right";
+            double maxMag = Math.Max(1.0, Math.Min(2.0, _dockCfg.Magnification));
+            double rad = Math.Max(40, _dockCfg.MagnifyRadius);
+            bool more = false;
+            for (int i = 0; i < _scales.Length; i++)
+            {
+                float tgt = 1f;
+                if (_ptrCoord.HasValue && i < _hitRects.Count && !_dockCfg.Items[i].IsSeparator)
+                {
+                    RectangleF r = _hitRects[i];
+                    float c = vert ? (r.Top + r.Height * 0.5f) : (r.Left + r.Width * 0.5f);
+                    double d = Math.Abs(_ptrCoord.Value - c);
+                    if (d < rad)
+                    {
+                        tgt = (float)(1.0 + (maxMag - 1.0) * 0.5 * (1.0 + Math.Cos(Math.PI * d / rad)));
+                    }
+                }
+                float nxt = _scales[i] + (tgt - _scales[i]) * 0.25f;
+                _scales[i] = nxt;
+                if (Math.Abs(tgt - nxt) > 0.005f) more = true;
+            }
+            Invalidate();
+            if (!more && !_ptrCoord.HasValue) _animTimer.Stop();
+        }
+
+        private static GraphicsPath RoundedRect(RectangleF r, float radius)
+        {
+            GraphicsPath p = new GraphicsPath();
+            float d = Math.Min(radius * 2f, Math.Min(r.Width, r.Height));
+            if (d <= 0.5f) { p.AddRectangle(r); return p; }
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+
+            RectangleF full = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
+            using (GraphicsPath bgPath = RoundedRect(full, _isTopBar ? 12f : 16f))
+            using (SolidBrush bgBr = new SolidBrush(Color.FromArgb(230, 10, 16, 30)))
+            using (Pen borderPen = new Pen(Color.FromArgb(48, 255, 255, 255), 1f))
+            {
+                g.FillPath(bgBr, bgPath);
+                g.DrawPath(borderPen, bgPath);
+            }
+
+            _hitRects.Clear();
+            _hitActions.Clear();
+
+            if (_isTopBar) PaintTopBar(g);
+            else PaintDock(g);
+        }
+
+        private void PaintDock(Graphics g)
+        {
+            if (_dockCfg == null || _dockCfg.Items == null || _dockCfg.Items.Count == 0) return;
+            bool vert = _dockCfg.Position == "left" || _dockCfg.Position == "right";
+            int baseSz = Math.Max(28, Math.Min(72, _dockCfg.IconSize));
+            int gap = 10;
+            Color accent = Color.FromArgb(56, 189, 248);
+            try { if (!string.IsNullOrEmpty(_dockCfg.AccentColor)) accent = ColorTranslator.FromHtml(_dockCfg.AccentColor); } catch { }
+
+            float totalLen = 0f;
+            for (int i = 0; i < _dockCfg.Items.Count; i++)
+            {
+                totalLen += _dockCfg.Items[i].IsSeparator ? 10f : (baseSz + gap);
+            }
+            float cur = ((vert ? Height : Width) - totalLen) * 0.5f;
+            if (cur < 8f) cur = 8f;
+
+            using (Font iconFont = new Font("Segoe UI Emoji", Math.Max(13f, baseSz * 0.44f), FontStyle.Regular))
+            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            {
+                for (int i = 0; i < _dockCfg.Items.Count; i++)
+                {
+                    DockItemConfig it = _dockCfg.Items[i];
+                    if (it.IsSeparator)
+                    {
+                        RectangleF sr = vert
+                            ? new RectangleF(Width * 0.25f, cur + 3f, Width * 0.5f, 2f)
+                            : new RectangleF(cur + 4f, Height * 0.25f, 2f, Height * 0.5f);
+                        using (SolidBrush sb = new SolidBrush(Color.FromArgb(55, 255, 255, 255))) g.FillRectangle(sb, sr);
+                        _hitRects.Add(RectangleF.Empty);
+                        _hitActions.Add("");
+                        cur += 10f;
+                        continue;
+                    }
+
+                    float sc = (i < _scales.Length) ? _scales[i] : 1f;
+                    float sz = Math.Min((vert ? Width : Height) - 8f, baseSz * sc);
+                    float x = vert ? (Width - sz) * 0.5f : cur + (baseSz - sz) * 0.5f;
+                    float y = vert ? cur + (baseSz - sz) * 0.5f : (Height - sz) * 0.5f;
+                    RectangleF ir = new RectangleF(x, y, sz, sz);
+                    bool hov = (_hoverIdx == i);
+
+                    using (GraphicsPath ip = RoundedRect(ir, 11f))
+                    using (SolidBrush ib = new SolidBrush(hov ? Color.FromArgb(55, accent.R, accent.G, accent.B) : Color.FromArgb(22, 255, 255, 255)))
+                    using (Pen ipen = new Pen(hov ? accent : Color.FromArgb(38, 255, 255, 255), hov ? 1.5f : 1f))
+                    {
+                        g.FillPath(ib, ip);
+                        g.DrawPath(ipen, ip);
+                    }
+                    using (SolidBrush tb = new SolidBrush(Color.FromArgb(241, 245, 249)))
+                    {
+                        g.DrawString(string.IsNullOrEmpty(it.IconGlyph) ? "◈" : it.IconGlyph, iconFont, tb, ir, sf);
+                    }
+                    _hitRects.Add(new RectangleF(vert ? 4f : cur, vert ? cur : 4f, vert ? Width - 8f : baseSz + gap * 0.5f, vert ? baseSz + gap * 0.5f : Height - 8f));
+                    _hitActions.Add("launch:" + (it.Target ?? ""));
+                    cur += baseSz + gap;
+                }
+            }
+        }
+
+        private void PaintTopBar(Graphics g)
+        {
+            using (Font fBold = new Font("Segoe UI", 8.5f, FontStyle.Bold))
+            using (Font fReg = new Font("Segoe UI", 8.5f, FontStyle.Regular))
+            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            {
+                float cy = Height * 0.5f;
+                float ph = Math.Max(20f, Height - 10f);
+                float py = cy - ph * 0.5f;
+
+                float lx = 12f;
+                lx = DrawPill(g, "AURAWALL OS", fBold, Color.FromArgb(56, 189, 248), lx, py, ph, null, false) + 8f;
+                lx = DrawPill(g, string.IsNullOrEmpty(_fg) ? "DESKTOP" : _fg, fReg, Color.FromArgb(226, 232, 240), lx, py, ph, null, false) + 8f;
+                DrawPill(g, "⊞ Tile", fBold, Color.FromArgb(224, 242, 254), lx, py, ph, "tileNow", true);
+
+                float cw = 64f;
+                DrawPill(g, _time, fBold, Color.FromArgb(248, 250, 252), (Width - cw) * 0.5f, py, ph, null, false);
+
+                string sysTxt = "CPU " + _cpu + "% · RAM " + _ram + "%";
+                string batTxt = "🔋 " + _bat + "%";
+                string trkTxt = string.IsNullOrEmpty(_track) ? "Idle" : (_track.Length > 26 ? _track.Substring(0, 25) + "…" : _track);
+                float rx = Width - 12f;
+                float wBat = g.MeasureString(batTxt, fReg).Width + 20f;
+                rx -= wBat;
+                DrawPill(g, batTxt, fReg, Color.FromArgb(226, 232, 240), rx, py, ph, null, false);
+                rx -= 8f;
+                float wSys = g.MeasureString(sysTxt, fReg).Width + 20f;
+                rx -= wSys;
+                DrawPill(g, sysTxt, fReg, Color.FromArgb(226, 232, 240), rx, py, ph, null, false);
+                rx -= 8f;
+                float wTrk = Math.Min(210f, g.MeasureString(trkTxt, fReg).Width + 20f);
+                rx -= wTrk;
+                DrawPill(g, trkTxt, fReg, Color.FromArgb(148, 163, 184), rx, py, ph, "mediaPlayPause", false);
+            }
+        }
+
+        private float DrawPill(Graphics g, string text, Font f, Color fgCol, float x, float y, float h, string action, bool accentBg)
+        {
+            float w = Math.Max(42f, g.MeasureString(text, f).Width + 18f);
+            RectangleF r = new RectangleF(x, y, w, h);
+            int idx = _hitRects.Count;
+            bool hov = !string.IsNullOrEmpty(action) && _hoverIdx == idx;
+            Color bg = accentBg
+                ? Color.FromArgb(hov ? 80 : 42, 56, 189, 248)
+                : Color.FromArgb(hov ? 40 : 20, 255, 255, 255);
+            Color bd = accentBg ? Color.FromArgb(95, 56, 189, 248) : Color.FromArgb(35, 255, 255, 255);
+
+            using (GraphicsPath p = RoundedRect(r, h * 0.5f))
+            using (SolidBrush sb = new SolidBrush(bg))
+            using (Pen pen = new Pen(bd, 1f))
+            using (SolidBrush tb = new SolidBrush(fgCol))
+            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.FillPath(sb, p);
+                g.DrawPath(pen, p);
+                g.DrawString(text, f, tb, r, sf);
+            }
+            if (!string.IsNullOrEmpty(action))
+            {
+                _hitRects.Add(r);
+                _hitActions.Add(action);
+            }
+            return x + w;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                if (_animTimer != null) { _animTimer.Stop(); _animTimer.Dispose(); }
+                if (_tip != null) _tip.Dispose();
+            }
+            base.Dispose(disposing);
         }
     }
 
@@ -641,18 +919,17 @@ namespace AuraWall
             else if (dc.Position == "right") { x = wa.Right - thick - 10; y = wa.Top + (wa.Height - len) / 2; }
 
             Rectangle b = vert ? new Rectangle(x, y, thick, len) : new Rectangle(x, y, len, thick);
-            string html = BuildDockHtml(dc);
             if (_dockForm == null || _dockForm.IsDisposed)
             {
-                _dockForm = new ShellBarForm { Bounds = b };
+                _dockForm = new ShellBarForm(false) { Bounds = b };
                 _dockForm.OnShellMessage += HandleDockMessage;
+                _dockForm.SetDockConfig(dc);
                 _dockForm.Show();
-                if (_engine.WebViewEnv != null) _dockForm.InitAsync(_engine.WebViewEnv, html);
             }
             else
             {
                 _dockForm.Bounds = b;
-                _dockForm.SetHtml(html);
+                _dockForm.SetDockConfig(dc);
                 if (!_dockForm.Visible) _dockForm.Show();
             }
         }
@@ -666,18 +943,18 @@ namespace AuraWall
             }
             Screen scr = Screen.PrimaryScreen;
             Rectangle b = new Rectangle(scr.Bounds.Left + 10, scr.Bounds.Top + 6, scr.Bounds.Width - 20, Math.Max(28, tb.HeightPx));
-            string html = BuildTopBarHtml(tb);
             if (_topBarForm == null || _topBarForm.IsDisposed)
             {
-                _topBarForm = new ShellBarForm { Bounds = b };
+                _topBarForm = new ShellBarForm(true) { Bounds = b };
                 _topBarForm.OnShellMessage += HandleTopBarMessage;
+                _topBarForm.SetTopBarConfig(tb);
                 _topBarForm.Show();
-                if (_engine.WebViewEnv != null) _topBarForm.InitAsync(_engine.WebViewEnv, html);
+                ShellTimer_Tick(null, EventArgs.Empty);
             }
             else
             {
                 _topBarForm.Bounds = b;
-                _topBarForm.SetHtml(html);
+                _topBarForm.SetTopBarConfig(tb);
                 if (!_topBarForm.Visible) _topBarForm.Show();
             }
         }
@@ -716,16 +993,14 @@ namespace AuraWall
                     int bat = SystemInformation.PowerStatus.BatteryLifePercent <= 1.0f
                         ? (int)Math.Round(SystemInformation.PowerStatus.BatteryLifePercent * 100)
                         : 100;
-                    string payload = _json.Serialize(new
-                    {
-                        cpu = cpu,
-                        ram = ram,
-                        fg = string.IsNullOrEmpty(fg) ? "Desktop" : fg.ToUpperInvariant(),
-                        track = np,
-                        bat = bat,
-                        time = DateTime.Now.ToString("HH:mm")
-                    });
-                    _topBarForm.ExecScript("if(window.__updateTopBar)window.__updateTopBar(" + payload + ");");
+                    _topBarForm.UpdateTelemetry(
+                        string.IsNullOrEmpty(fg) ? "DESKTOP" : fg.ToUpperInvariant(),
+                        DateTime.Now.ToString("HH:mm"),
+                        np,
+                        cpu,
+                        ram,
+                        bat
+                    );
                 }
             }
             catch { }
@@ -778,49 +1053,6 @@ namespace AuraWall
                 ConfigStore.SaveDebounced(_engine.State);
             }
             return moved;
-        }
-
-        private string BuildDockHtml(DockConfig dc)
-        {
-            bool vert = dc.Position == "left" || dc.Position == "right";
-            string itemsJson = _json.Serialize(dc.Items);
-            return "<!DOCTYPE html><html><head><meta charset='utf-8'><style>" +
-                "html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:rgba(8,13,26,0.88);display:flex;align-items:center;justify-content:center;user-select:none;}" +
-                "#dock{display:flex;flex-direction:" + (vert ? "column" : "row") + ";align-items:center;gap:8px;padding:6px 10px;}" +
-                ".d-item{width:" + dc.IconSize + "px;height:" + dc.IconSize + "px;border-radius:12px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.14);color:#f1f5f9;font-size:" + Math.Max(16, dc.IconSize / 2) + "px;display:flex;align-items:center;justify-content:center;cursor:pointer;will-change:transform;transition:border-color 150ms ease,background 150ms ease;}" +
-                ".d-item:hover{border-color:" + (dc.AccentColor ?? "#38bdf8") + ";background:rgba(56,189,248,0.18);}" +
-                ".d-sep{width:" + (vert ? "24px" : "1px") + ";height:" + (vert ? "1px" : "24px") + ";background:rgba(255,255,255,0.18);}" +
-                "</style></head><body><div id='dock'></div><script>" +
-                "var items=" + itemsJson + ";var dock=document.getElementById('dock');var vert=" + (vert ? "true" : "false") + ";" +
-                "var maxMag=" + dc.Magnification.ToString(System.Globalization.CultureInfo.InvariantCulture) + ";var rad=" + dc.MagnifyRadius + ";var ptr=null;var els=[];var scales=[];var raf=0;" +
-                "items.forEach(function(it){if(it.IsSeparator){var s=document.createElement('div');s.className='d-sep';dock.appendChild(s);els.push(null);scales.push(1);return;}" +
-                "var b=document.createElement('button');b.className='d-item';b.title=it.Title;b.textContent=it.IconGlyph||'◈';" +
-                "b.onclick=function(){if(window.chrome&&window.chrome.webview)window.chrome.webview.postMessage('launch:'+it.Target);};" +
-                "dock.appendChild(b);els.push(b);scales.push(1);});" +
-                "function tick(){raf=0;var more=false;for(var i=0;i<els.length;i++){var el=els[i];if(!el)continue;var tgt=1;" +
-                "if(ptr!==null){var r=el.getBoundingClientRect();var c=vert?(r.top+r.height*0.5):(r.left+r.width*0.5);var d=Math.abs(ptr-c);" +
-                "if(d<rad){tgt=1+(maxMag-1)*0.5*(1+Math.cos(Math.PI*d/rad));}}" +
-                "var cur=scales[i];var nxt=cur+(tgt-cur)*0.24;scales[i]=nxt;if(Math.abs(tgt-nxt)>0.002)more=true;" +
-                "el.style.transform='scale('+nxt.toFixed(3)+')';}if(more||ptr!==null)raf=requestAnimationFrame(tick);}" +
-                "dock.addEventListener('pointermove',function(e){ptr=vert?e.clientY:e.clientX;if(!raf)raf=requestAnimationFrame(tick);});" +
-                "dock.addEventListener('pointerleave',function(){ptr=null;if(!raf)raf=requestAnimationFrame(tick);});" +
-                "</script></body></html>";
-        }
-
-        private string BuildTopBarHtml(TopBarConfig tb)
-        {
-            return "<!DOCTYPE html><html><head><meta charset='utf-8'><style>" +
-                "html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:rgba(8,13,26,0.88);color:#e2e8f0;font-family:'Segoe UI',sans-serif;font-size:12px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;box-sizing:border-box;user-select:none;}" +
-                ".sec{display:flex;align-items:center;gap:10px;}.pill{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:99px;padding:3px 10px;font-size:11px;display:inline-flex;align-items:center;gap:6px;}" +
-                ".btn{cursor:pointer;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.3);color:#e0f2fe;border-radius:99px;padding:2px 9px;font-size:11px;}" +
-                "</style></head><body>" +
-                "<div class='sec'><span class='pill' style='color:#38bdf8;font-weight:700;'>AURAWALL OS</span><span class='pill' id='tbFg'>DESKTOP</span><button class='btn' onclick=\"post('tileNow')\">⊞ Tile</button></div>" +
-                "<div class='sec'><span class='pill' id='tbClock' style='font-weight:700;'>--:--</span></div>" +
-                "<div class='sec'><span class='pill' id='tbTrack'>Idle</span><span class='pill' id='tbSys'>CPU 0% · RAM 0%</span><span class='pill' id='tbBat'>🔋 100%</span></div>" +
-                "<script>function post(m){if(window.chrome&&window.chrome.webview)window.chrome.webview.postMessage(m);}" +
-                "window.__updateTopBar=function(d){if(!d)return;document.getElementById('tbFg').textContent=d.fg||'DESKTOP';" +
-                "document.getElementById('tbClock').textContent=d.time||'--:--';document.getElementById('tbTrack').textContent=d.track||'Idle';" +
-                "document.getElementById('tbSys').textContent='CPU '+d.cpu+'% · RAM '+d.ram+'%';document.getElementById('tbBat').textContent='🔋 '+d.bat+'%';};</script></body></html>";
         }
 
         public void Dispose()

@@ -538,7 +538,7 @@ namespace AuraWall
                         {
                             _engine.State.Settings.DesktopShell = shCfg;
                             ConfigStore.SaveDebounced(_engine.State);
-                            if (_engine.DesktopShell != null) _engine.DesktopShell.SyncAll();
+                            if (_engine.DesktopShell != null) BeginInvoke(new Action(delegate { if (!IsDisposed && _engine.DesktopShell != null) _engine.DesktopShell.SyncAll(); }));
                             PushFullState();
                         }
                         break;
@@ -641,7 +641,7 @@ namespace AuraWall
                                 if (imp != null)
                                 {
                                     _engine.UpdateSettings(imp);
-                                    if (_engine.DesktopShell != null) _engine.DesktopShell.SyncAll();
+                                    if (_engine.DesktopShell != null) BeginInvoke(new Action(delegate { if (!IsDisposed && _engine.DesktopShell != null) _engine.DesktopShell.SyncAll(); }));
                                     PushFullState();
                                     SendToUi(new { type = "toast", message = "Workspace imported!" });
                                 }
@@ -1061,6 +1061,8 @@ namespace AuraWall
                 }
                 Win32Desktop.TrimMemory();
             }
+            catch (InvalidOperationException) { }
+            catch (System.Runtime.InteropServices.COMException) { }
             catch (Exception ex)
             {
                 Program.LogError("HibernateUiWebView: " + ex);
