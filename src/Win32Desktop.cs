@@ -111,7 +111,10 @@ namespace AuraWall
                 uint pid;
                 GetWindowThreadProcessId(fg, out pid);
                 if (pid == 0) return "";
-                return Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant();
+                using (Process p = Process.GetProcessById((int)pid))
+                {
+                    return p.ProcessName.ToLowerInvariant();
+                }
             }
             catch { return ""; }
         }
@@ -128,17 +131,29 @@ namespace AuraWall
                     if (!IsWindowVisible(hWnd)) return true;
                     int len = GetWindowTextLength(hWnd);
                     if (len < 3 || len > 240) return true;
-                    uint pid;
-                    GetWindowThreadProcessId(hWnd, out pid);
-                    if (pid == 0) return true;
-                    string proc = "";
-                    try { proc = Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant(); }
-                    catch { return true; }
 
+                    // Fast title pre-filter BEFORE expensive kernel OpenProcess syscall
                     StringBuilder sb = new StringBuilder(len + 1);
                     GetWindowText(hWnd, sb, sb.Capacity);
                     string title = sb.ToString().Trim();
                     if (string.IsNullOrEmpty(title)) return true;
+                    if (title.IndexOf(" - ", StringComparison.Ordinal) < 0 &&
+                        title.IndexOf(" | ", StringComparison.Ordinal) < 0 &&
+                        title.IndexOf(" — ", StringComparison.Ordinal) < 0)
+                        return true;
+
+                    uint pid;
+                    GetWindowThreadProcessId(hWnd, out pid);
+                    if (pid == 0) return true;
+                    string proc = "";
+                    try
+                    {
+                        using (Process p = Process.GetProcessById((int)pid))
+                        {
+                            proc = p.ProcessName.ToLowerInvariant();
+                        }
+                    }
+                    catch { return true; }
 
                     if (proc == "spotify")
                     {
@@ -222,23 +237,44 @@ namespace AuraWall
             return false;
         }
 
+        private static bool HasRunningProcess(string name)
+        {
+            Process[] list = null;
+            try
+            {
+                list = Process.GetProcessesByName(name);
+                return list != null && list.Length > 0;
+            }
+            catch { return false; }
+            finally
+            {
+                if (list != null)
+                {
+                    for (int i = 0; i < list.Length; i++)
+                    {
+                        try { list[i].Dispose(); } catch { }
+                    }
+                }
+            }
+        }
+
         public static bool IsMediaPlayerRunning(string source)
         {
             try
             {
                 string src = (source ?? "").ToUpperInvariant();
-                if (src == "SPOTIFY") return Process.GetProcessesByName("Spotify").Length > 0;
-                if (src == "YANDEXMUSIC") return Process.GetProcessesByName("YandexMusic").Length > 0;
-                if (src == "APPLEMUSIC") return Process.GetProcessesByName("AppleMusic").Length > 0;
-                if (src == "AIMP") return Process.GetProcessesByName("AIMP").Length > 0;
-                if (src == "FOOBAR2000") return Process.GetProcessesByName("foobar2000").Length > 0;
+                if (src == "SPOTIFY") return HasRunningProcess("Spotify");
+                if (src == "YANDEXMUSIC") return HasRunningProcess("YandexMusic");
+                if (src == "APPLEMUSIC") return HasRunningProcess("AppleMusic");
+                if (src == "AIMP") return HasRunningProcess("AIMP");
+                if (src == "FOOBAR2000") return HasRunningProcess("foobar2000");
                 if (src == "YT MUSIC" || src == "YOUTUBE" || src == "SOUNDCLOUD" || src == "SPOTIFY WEB" || src == "YANDEX MUSIC")
                 {
-                    return Process.GetProcessesByName("chrome").Length > 0
-                        || Process.GetProcessesByName("msedge").Length > 0
-                        || Process.GetProcessesByName("brave").Length > 0
-                        || Process.GetProcessesByName("opera").Length > 0
-                        || Process.GetProcessesByName("firefox").Length > 0;
+                    return HasRunningProcess("chrome")
+                        || HasRunningProcess("msedge")
+                        || HasRunningProcess("brave")
+                        || HasRunningProcess("opera")
+                        || HasRunningProcess("firefox");
                 }
             }
             catch { }

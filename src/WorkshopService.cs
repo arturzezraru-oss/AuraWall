@@ -35,9 +35,30 @@ namespace AuraWall
     {
         private const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
+        private class CacheEntry
+        {
+            public DateTime ExpiresUtc;
+            public List<WorkshopItem> Items;
+        }
+
+        private static readonly object _cacheLock = new object();
+        private static readonly Dictionary<string, CacheEntry> _searchCache = new Dictionary<string, CacheEntry>(StringComparer.OrdinalIgnoreCase);
+
+        private static readonly Regex RxDesktopHut = new Regex(@"https://www\.desktophut\.com/previews/([A-Za-z0-9_-]+)-preview\.mp4", RegexOptions.Compiled);
+        private static readonly Regex RxMotionBgs = new Regex(@"/media/(\d+)/([a-z0-9-]+)\.(\d+x\d+)\.jpg", RegexOptions.Compiled);
+        private static readonly Regex RxCoverr = new Regex(@"https://cdn\.coverr\.co/videos/([A-Za-z0-9_-]+)/360p\.mp4", RegexOptions.Compiled);
+        private static readonly Regex RxWallpapersCraft = new Regex(@"https://images\.wallpaperscraft\.com/image/single/([a-z0-9_]+)_300x168\.jpg", RegexOptions.Compiled);
+        private static readonly Regex RxMixkit = new Regex(@"https://assets\.mixkit\.co/videos/(\d+)/\1-720\.mp4", RegexOptions.Compiled);
+
         static WorkshopService()
         {
-            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls; } catch { }
+            try
+            {
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls;
+                ServicePointManager.DefaultConnectionLimit = 24;
+                ServicePointManager.Expect100Continue = false;
+            }
+            catch { }
         }
 
         public static Task<List<WorkshopItem>> SearchAllAsync(string query, string sourceFilter, int page, string minQuality)
@@ -48,6 +69,16 @@ namespace AuraWall
                 string sf = (sourceFilter ?? "all").Trim().ToLowerInvariant();
                 string mq = (minQuality ?? "all").Trim().ToLowerInvariant();
                 if (page < 1) page = 1;
+
+                string cacheKey = sf + "|" + mq + "|" + page + "|" + q.ToLowerInvariant();
+                lock (_cacheLock)
+                {
+                    CacheEntry hit;
+                    if (_searchCache.TryGetValue(cacheKey, out hit) && hit.ExpiresUtc > DateTime.UtcNow)
+                    {
+                        return new List<WorkshopItem>(hit.Items);
+                    }
+                }
 
                 List<Task<List<WorkshopItem>>> tasks = new List<Task<List<WorkshopItem>>>();
                 bool isAll = (sf == "all");
@@ -91,6 +122,14 @@ namespace AuraWall
                         {
                             merged.Add(b[i]);
                         }
+                    }
+                }
+                if (merged.Count > 0)
+                {
+                    lock (_cacheLock)
+                    {
+                        if (_searchCache.Count >= 60) _searchCache.Clear();
+                        _searchCache[cacheKey] = new CacheEntry { ExpiresUtc = DateTime.UtcNow.AddMinutes(5), Items = merged };
                     }
                 }
                 return merged;
@@ -167,7 +206,7 @@ namespace AuraWall
 
             bool preferLite = (minQuality == "720p" || minQuality == "eco");
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            MatchCollection matches = Regex.Matches(html, @"https://www\.desktophut\.com/previews/([A-Za-z0-9_-]+)-preview\.mp4");
+            MatchCollection matches = RxDesktopHut.Matches(html);
             foreach (Match m in matches)
             {
                 string prev = m.Value;
@@ -249,7 +288,7 @@ namespace AuraWall
             if (string.IsNullOrEmpty(html)) return list;
 
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            MatchCollection matches = Regex.Matches(html, @"/media/(\d+)/([a-z0-9-]+)\.(\d+x\d+)\.jpg");
+            MatchCollection matches = RxMotionBgs.Matches(html);
             foreach (Match m in matches)
             {
                 string num = m.Groups[1].Value;
@@ -318,7 +357,7 @@ namespace AuraWall
             bool preferEco = (minQuality == "eco");
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             List<string> allIds = new List<string>();
-            MatchCollection matches = Regex.Matches(html, @"https://cdn\.coverr\.co/videos/([A-Za-z0-9_-]+)/360p\.mp4");
+            MatchCollection matches = RxCoverr.Matches(html);
             foreach (Match m in matches)
             {
                 string vidId = m.Groups[1].Value;
@@ -370,7 +409,7 @@ namespace AuraWall
             if (string.IsNullOrEmpty(html)) return list;
 
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            MatchCollection matches = Regex.Matches(html, @"https://images\.wallpaperscraft\.com/image/single/([a-z0-9_]+)_300x168\.jpg");
+            MatchCollection matches = RxWallpapersCraft.Matches(html);
             foreach (Match m in matches)
             {
                 string slug = m.Groups[1].Value;
@@ -423,7 +462,7 @@ namespace AuraWall
 
             bool preferEco = (minQuality == "eco");
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            MatchCollection matches = Regex.Matches(html, @"https://assets\.mixkit\.co/videos/(\d+)/\1-720\.mp4");
+            MatchCollection matches = RxMixkit.Matches(html);
             foreach (Match m in matches)
             {
                 string id = m.Groups[1].Value;

@@ -341,11 +341,51 @@ namespace AuraWall
         }
 
         private static readonly object _saveLock = new object();
+        private static System.Threading.Timer _debounceTimer;
+        private static AppStateData _pendingData;
+
+        public static void SaveDebounced(AppStateData data, int delayMs = 350)
+        {
+            if (data == null) return;
+            lock (_saveLock)
+            {
+                _pendingData = data;
+                if (_debounceTimer == null)
+                {
+                    _debounceTimer = new System.Threading.Timer(delegate
+                    {
+                        Flush();
+                    }, null, delayMs, System.Threading.Timeout.Infinite);
+                }
+                else
+                {
+                    try { _debounceTimer.Change(delayMs, System.Threading.Timeout.Infinite); }
+                    catch { }
+                }
+            }
+        }
+
+        public static void Flush()
+        {
+            AppStateData toSave = null;
+            lock (_saveLock)
+            {
+                toSave = _pendingData;
+                _pendingData = null;
+                if (_debounceTimer != null)
+                {
+                    try { _debounceTimer.Change(System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite); }
+                    catch { }
+                }
+            }
+            if (toSave != null) Save(toSave);
+        }
 
         public static void Save(AppStateData data)
         {
             lock (_saveLock)
             {
+                _pendingData = null;
                 try
                 {
                     JavaScriptSerializer ser = new JavaScriptSerializer();

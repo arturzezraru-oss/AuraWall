@@ -237,8 +237,12 @@ namespace AuraWall
                             {
                                 long mb = System.Diagnostics.Process.GetCurrentProcess().WorkingSet64 / 1048576L;
                                 float peak = _engine.GetAudioPeak();
-                                string npT = "", npS = "";
-                                Win32Desktop.GetNowPlayingTrack(out npT, out npS);
+                                string npT = _engine.CurrentTrack ?? "";
+                                string npS = _engine.CurrentTrackSource ?? "";
+                                if (string.IsNullOrEmpty(npT) && (_engine.State.Settings.Clock == null || !_engine.State.Settings.Clock.NowPlayingEnabled))
+                                {
+                                    Win32Desktop.GetNowPlayingTrack(out npT, out npS);
+                                }
                                 SendToUi(new { type = "telemetry", ramMb = mb, audioPeak = peak, track = npT, trackSource = npS });
                             }
                             catch { }

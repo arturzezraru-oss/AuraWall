@@ -50,6 +50,11 @@ namespace AuraWall
         private string _lastNpTrack = "";
         private string _lastNpSource = "";
         private DateTime _lastNpSeenUtc = DateTime.MinValue;
+        private string _lastMwJsonSent = "";
+        private string _lastStatsJsonSent = "";
+
+        public string CurrentTrack { get { return _lastNpTrack; } }
+        public string CurrentTrackSource { get { return _lastNpSource; } }
 
         public WallpaperEngine()
         {
@@ -434,14 +439,14 @@ namespace AuraWall
                     {
                         State.Settings.Clock.NowPlayingX = Math.Round(Math.Max(0, Math.Min(98, xPct)), 1);
                         State.Settings.Clock.NowPlayingY = Math.Round(Math.Max(0, Math.Min(96, yPct)), 1);
-                        ConfigStore.Save(State);
+                        ConfigStore.SaveDebounced(State);
                         if (OnStateChanged != null) OnStateChanged();
                     }
                     else if (act == "move:wth" && State.Settings.Clock != null)
                     {
                         State.Settings.Clock.WeatherX = Math.Round(Math.Max(0, Math.Min(98, xPct)), 1);
                         State.Settings.Clock.WeatherY = Math.Round(Math.Max(0, Math.Min(96, yPct)), 1);
-                        ConfigStore.Save(State);
+                        ConfigStore.SaveDebounced(State);
                         if (OnStateChanged != null) OnStateChanged();
                     }
                 };
@@ -720,10 +725,14 @@ namespace AuraWall
                             usedGb = Math.Round(usedGb, 1),
                             totalGb = Math.Round(totalGb, 0)
                         });
-                        for (int i = 0; i < Hosts.Count; i++)
+                        if (statsJson != _lastStatsJsonSent)
                         {
-                            WallpaperHostForm h = Hosts[i];
-                            if (h != null && !h.IsDisposed) h.PushSysStats(statsJson);
+                            _lastStatsJsonSent = statsJson;
+                            for (int i = 0; i < Hosts.Count; i++)
+                            {
+                                WallpaperHostForm h = Hosts[i];
+                                if (h != null && !h.IsDisposed) h.PushSysStats(statsJson);
+                            }
                         }
                     }
                 }
@@ -791,10 +800,14 @@ namespace AuraWall
                             weatherIcon = _weatherIcon,
                             weatherDetails = weatherDetails
                         });
-                        for (int i = 0; i < Hosts.Count; i++)
+                        if (mwJson != _lastMwJsonSent)
                         {
-                            WallpaperHostForm h = Hosts[i];
-                            if (h != null && !h.IsDisposed) h.PushMediaAndWeather(mwJson);
+                            _lastMwJsonSent = mwJson;
+                            for (int i = 0; i < Hosts.Count; i++)
+                            {
+                                WallpaperHostForm h = Hosts[i];
+                                if (h != null && !h.IsDisposed) h.PushMediaAndWeather(mwJson);
+                            }
                         }
                     }
                 }
@@ -1100,6 +1113,8 @@ namespace AuraWall
                 Hosts[monitorIndex].LoadWallpaper(item);
             }
 
+            _lastMwJsonSent = "";
+            _lastStatsJsonSent = "";
             ConfigStore.Save(State);
             if (OnStateChanged != null) OnStateChanged();
         }
@@ -1108,6 +1123,7 @@ namespace AuraWall
         {
             if (clock == null) return;
             State.Settings.Clock = clock;
+            _lastMwJsonSent = "";
             for (int i = 0; i < Hosts.Count; i++)
             {
                 if (Hosts[i] != null && !Hosts[i].IsDisposed)
@@ -1115,7 +1131,7 @@ namespace AuraWall
                     Hosts[i].UpdateClock(clock);
                 }
             }
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State);
         }
 
         public void UpdateWallpaperParams(string wallpaperId, Dictionary<string, object> newParams)
@@ -1136,7 +1152,7 @@ namespace AuraWall
                 }
             }
 
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State);
         }
 
         public bool ExportAuraWallPackage(string wallpaperId, string outPath)
@@ -1289,6 +1305,8 @@ namespace AuraWall
             }
 
             State.Library.Add(item);
+            _lastMwJsonSent = "";
+            _lastStatsJsonSent = "";
             ConfigStore.Save(State);
             if (OnStateChanged != null) OnStateChanged();
             return item;
@@ -1311,6 +1329,8 @@ namespace AuraWall
                 IsAudioReactive = false
             };
             State.Library.Add(item);
+            _lastMwJsonSent = "";
+            _lastStatsJsonSent = "";
             ConfigStore.Save(State);
             if (OnStateChanged != null) OnStateChanged();
             return item;
@@ -1364,6 +1384,8 @@ namespace AuraWall
             WallpaperItem item = State.Library.FirstOrDefault(x => x.Id == id);
             if (item == null || item.IsBuiltIn) return;
             State.Library.Remove(item);
+            _lastMwJsonSent = "";
+            _lastStatsJsonSent = "";
             ConfigStore.Save(State);
             if (OnStateChanged != null) OnStateChanged();
         }
@@ -1373,6 +1395,8 @@ namespace AuraWall
             WallpaperItem item = State.Library.FirstOrDefault(x => x.Id == id);
             if (item == null) return;
             item.IsFavorite = !item.IsFavorite;
+            _lastMwJsonSent = "";
+            _lastStatsJsonSent = "";
             ConfigStore.Save(State);
             if (OnStateChanged != null) OnStateChanged();
         }
@@ -1383,6 +1407,8 @@ namespace AuraWall
             WallpaperItem item = State.Library.FirstOrDefault(x => x.Id == id);
             if (item == null) return;
             item.Title = newTitle.Trim();
+            _lastMwJsonSent = "";
+            _lastStatsJsonSent = "";
             ConfigStore.Save(State);
             if (OnStateChanged != null) OnStateChanged();
         }
@@ -1430,6 +1456,8 @@ namespace AuraWall
                     Hosts[i].UpdateParams(item.Params);
                 }
             }
+            _lastMwJsonSent = "";
+            _lastStatsJsonSent = "";
             ConfigStore.Save(State);
             if (OnStateChanged != null) OnStateChanged();
         }
@@ -1510,6 +1538,8 @@ namespace AuraWall
             }
 
             ApplyAutostart(s.StartWithWindows);
+            _lastMwJsonSent = "";
+            _lastStatsJsonSent = "";
             ConfigStore.Save(State);
             if (OnStateChanged != null) OnStateChanged();
         }
@@ -1529,6 +1559,8 @@ namespace AuraWall
                 existing.IntervalSeconds = pl.IntervalSeconds;
                 existing.Shuffle = pl.Shuffle;
             }
+            _lastMwJsonSent = "";
+            _lastStatsJsonSent = "";
             ConfigStore.Save(State);
             if (OnStateChanged != null) OnStateChanged();
         }
@@ -1634,6 +1666,8 @@ namespace AuraWall
         public void ToggleGlobalPause()
         {
             State.Settings.GlobalPause = !State.Settings.GlobalPause;
+            _lastMwJsonSent = "";
+            _lastStatsJsonSent = "";
             ConfigStore.Save(State);
             if (OnStateChanged != null) OnStateChanged();
         }
@@ -1641,6 +1675,8 @@ namespace AuraWall
         public void ToggleGlobalMute()
         {
             State.Settings.GlobalMute = !State.Settings.GlobalMute;
+            _lastMwJsonSent = "";
+            _lastStatsJsonSent = "";
             ConfigStore.Save(State);
             if (OnStateChanged != null) OnStateChanged();
         }
@@ -1696,6 +1732,7 @@ namespace AuraWall
                 _trayIcon.Visible = false;
                 _trayIcon.Dispose();
             }
+            ConfigStore.Flush();
             foreach (WallpaperHostForm h in Hosts)
             {
                 if (!h.IsDisposed) h.Close();

@@ -703,7 +703,10 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+        ['Миттєвий магазин і плавніші налаштування:', 'кешування сторінок магазину (повернення до розділу відкривається миттєво), відсутність затримок при русі повзунків та менше фонове навантаження на систему.']
+      ]},
+      { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
         ['Кнопки плеєра на робочому столі:', 'виправлено перемикання треків (⏮ ⏯ ⏭) та перетягування віджетів музики й погоди.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -738,7 +741,10 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+        ['Мгновенный магазин и плавные настройки:', 'кэширование страниц магазина (возврат в раздел открывается мгновенно), плавная работа ползунков без задержек и ещё меньшая фоновая нагрузка на ПК.']
+      ]},
+      { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
         ['Кнопки плеера на рабочем столе:', 'исправлено переключение треков (⏮ ⏯ ⏭) и перетаскивание виджетов музыки и погоды.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -773,7 +779,10 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+        ['Instant Store & Smoother Controls:', 'cached Store pages for instant switching, stutter-free sliders, and lower background CPU/RAM usage.']
+      ]},
+      { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
         ['Desktop Media Controls:', 'fixed track switching (⏮ ⏯ ⏭) and dragging for Now Playing and Weather widgets.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -808,7 +817,10 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+        ['Szybszy sklep i płynniejsze suwaki:', 'pamięć podręczna stron sklepu, brak przycięć podczas regulacji ustawień oraz mniejsze zużycie zasobów w tle.']
+      ]},
+      { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
         ['Odtwarzacz na pulpicie:', 'naprawiono przyciski ⏮ ⏯ ⏭ oraz przeciąganie widżetów muzyki i pogody.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -834,7 +846,10 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+        ['Sofortiger Store & flüssigere Regler:', 'Zwischenspeicher für Store-Seiten, verzögerungsfreie Regler und geringere Hintergrundlast.']
+      ]},
+      { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
         ['Desktop-Musiksteuerung:', 'Titelwechsel (⏮ ⏯ ⏭) sowie Verschieben von Musik- und Wetter-Widgets behoben.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -860,7 +875,10 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+        ['Boutique instantanée et réglages plus fluides :', 'mise en cache des pages de la boutique, curseurs sans latence et charge réduite en arrière-plan.']
+      ]},
+      { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
         ['Lecteur sur le bureau :', 'boutons ⏮ ⏯ ⏭ et déplacement des widgets musique et météo corrigés.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -886,7 +904,10 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+        ['Tienda instantánea y controles más fluidos:', 'caché de páginas de la tienda, deslizadores sin tirones y menor consumo en segundo plano.']
+      ]},
+      { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
         ['Reproductor en el escritorio:', 'corregidos los botones ⏮ ⏯ ⏭ y el arrastre de los widgets de música y clima.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -912,7 +933,10 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+        ['Store istantaneo e controlli più fluidi:', 'cache delle pagine dello store, slider senza rallentamenti e minore carico in background.']
+      ]},
+      { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
         ['Player sul desktop:', 'risolti i pulsanti ⏮ ⏯ ⏭ e il trascinamento dei widget musica e meteo.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -938,7 +962,10 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+        ['ストア高速化＆設定の滑らかさ向上:', 'ストアページのキャッシュで瞬時に表示、スライダー操作の遅延解消とバックグラウンド負荷の軽減。']
+      ]},
+      { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
         ['デスクトップ再生操作:', '⏮ ⏯ ⏭ ボタンおよび音楽・天気ウィジェットのドラッグ移動を修正しました。']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -964,7 +991,10 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.5.1', latest: true, tags: [['FIX', 'tag-fix']], items: [
+      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+        ['즉시 열리는 스토어 및 부드러운 설정:', '스토어 페이지 캐싱으로 즉시 전환, 슬라이더 지연 제거 및 백그라운드 부하 감소.']
+      ]},
+      { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
         ['바탕화면 플레이어 제어:', '⏮ ⏯ ⏭ 트랙 전환 및 음악·날씨 위젯 드래그 이동을 수정했습니다.']
       ]},
       { ver: 'BETA 0.5.0', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
