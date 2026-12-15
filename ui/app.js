@@ -3525,7 +3525,13 @@
   if (btnAddDock) btnAddDock.addEventListener('click', function () { send('addDockApp'); });
   ['dockEnabled', 'topBarEnabled', 'dockShowRunning', 'dockHideTaskbar', 'dockPosition', 'dockVisibility', 'twmLayout'].forEach(function (id) {
     var el = document.getElementById(id);
-    if (el) el.addEventListener('change', saveDesktopShellForm);
+    if (el) el.addEventListener('change', function () {
+      if (id === 'dockEnabled' && el.checked) {
+        var ht = document.getElementById('dockHideTaskbar');
+        if (ht) ht.checked = true;
+      }
+      saveDesktopShellForm();
+    });
   });
   var accInp = document.getElementById('shellAccentColor');
   if (accInp) accInp.addEventListener('change', saveDesktopShellForm);
