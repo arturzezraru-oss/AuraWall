@@ -223,6 +223,18 @@ namespace AuraWall
             return (bps / 1024) + " KB/s";
         }
 
+        [DllImport("user32.dll")]
+        public static extern bool LockWorkStation();
+
+        [DllImport("powrprof.dll", SetLastError = true)]
+        public static extern bool SetSuspendState(bool hibernate, bool forceCritical, bool disableWakeEvent);
+
+        [DllImport("winmm.dll")]
+        public static extern int waveOutGetVolume(IntPtr hwo, out uint dwVolume);
+
+        [DllImport("winmm.dll")]
+        public static extern int waveOutSetVolume(IntPtr hwo, uint dwVolume);
+
         public static void ToggleMuteVolume(IntPtr hwnd)
         {
             try { SendMessage(hwnd, 0x0319, hwnd.ToInt32(), 0x80000); } catch { } // WM_APPCOMMAND APPCOMMAND_VOLUME_MUTE
@@ -1050,7 +1062,7 @@ namespace AuraWall
             ShellNative.ApplyWin11Glass(this.Handle, true);
         }
 
-        public void ShowPopup(string mode, Point screenPt, List<RunningWindowInfo> wins = null)
+        public void ShowPopup(string mode, Point screenPt, List<RunningWindowInfo> wins = null, string track = "", string weather = "", int cpu = 0, int ram = 0, Action onPrev = null, Action onPlayPause = null, Action onNext = null, Action onOpenApp = null)
         {
             _mode = mode;
             if (mode == "calendar")
@@ -1067,6 +1079,11 @@ namespace AuraWall
             {
                 Size = new Size(320, 272);
                 BuildWindows(wins ?? new List<RunningWindowInfo>());
+            }
+            else if (mode == "controlCenter")
+            {
+                Size = new Size(460, 390);
+                BuildControlCenter(track, weather, cpu, ram, onPrev, onPlayPause, onNext, onOpenApp);
             }
             else
             {
@@ -1165,6 +1182,108 @@ namespace AuraWall
             _body.Controls.Add(hdr);
             _body.Controls.Add(netRow);
             _body.Controls.Add(mix);
+        }
+
+        private void BuildControlCenter(string track, string weather, int cpu, int ram, Action onPrev, Action onPlayPause, Action onNext, Action onOpenApp)
+        {
+            _body.Controls.Clear();
+            Panel hdr = new Panel { Dock = DockStyle.Top, Height = 28 };
+            Label ttl = new Label { Text = "◈ AuraWall Control Center", Dock = DockStyle.Left, Width = 260, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            Button openApp = new Button { Text = "⚙ Settings", Dock = DockStyle.Right, Width = 86, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(24, 38, 68), ForeColor = Color.FromArgb(224, 242, 254), Font = new Font("Segoe UI", 8f, FontStyle.Bold), Cursor = Cursors.Hand };
+            openApp.FlatAppearance.BorderSize = 0;
+            openApp.Click += delegate { Hide(); if (onOpenApp != null) onOpenApp(); };
+            hdr.Controls.Add(ttl); hdr.Controls.Add(openApp);
+
+            Panel pwrBar = new Panel { Dock = DockStyle.Bottom, Height = 44, BackColor = Color.FromArgb(16, 24, 44), Padding = new Padding(6) };
+            FlowLayoutPanel pwrFlow = new FlowLayoutPanel { Dock = DockStyle.Fill };
+            Action<string, Action> addPwr = delegate(string label, Action act)
+            {
+                Button b = new Button { Text = label, Width = 100, Height = 30, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(24, 36, 62), ForeColor = Color.FromArgb(226, 232, 240), Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), Margin = new Padding(3, 1, 3, 1), Cursor = Cursors.Hand };
+                b.FlatAppearance.BorderSize = 0;
+                b.Click += delegate { Hide(); act(); };
+                pwrFlow.Controls.Add(b);
+            };
+            addPwr("🔒 Lock", delegate { ShellNative.LockWorkStation(); });
+            addPwr("🌙 Sleep", delegate { ShellNative.SetSuspendState(false, false, false); });
+            addPwr("🔄 Restart", delegate { if (MessageBox.Show("Restart PC?", "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/r /t 0"); });
+            addPwr("⏻ Power", delegate { if (MessageBox.Show("Shutdown PC?", "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/s /t 0"); });
+            pwrBar.Controls.Add(pwrFlow);
+
+            TableLayoutPanel bento = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Padding = new Padding(0, 6, 0, 6) };
+            bento.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+            bento.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+            bento.RowStyles.Add(new RowStyle(SizeType.Percent, 48f));
+            bento.RowStyles.Add(new RowStyle(SizeType.Percent, 52f));
+
+            Panel cardMedia = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(18, 28, 52), Margin = new Padding(3), Padding = new Padding(10) };
+            Label mHdr = new Label { Text = "🎵 Now Playing", Dock = DockStyle.Top, Height = 20, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            Label mTrk = new Label { Text = string.IsNullOrEmpty(track) ? "Idle" : track, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.5f), ForeColor = Color.FromArgb(241, 245, 249) };
+            FlowLayoutPanel mBtns = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 32 };
+            Action<string, Action> addM = delegate(string txt, Action act)
+            {
+                Button b = new Button { Text = txt, Width = 54, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(26, 42, 74), ForeColor = Color.FromArgb(224, 242, 254), Cursor = Cursors.Hand };
+                b.FlatAppearance.BorderSize = 0;
+                b.Click += delegate { if (act != null) act(); };
+                mBtns.Controls.Add(b);
+            };
+            addM("⏮", onPrev); addM("⏯", onPlayPause); addM("⏭", onNext);
+            cardMedia.Controls.Add(mTrk); cardMedia.Controls.Add(mHdr); cardMedia.Controls.Add(mBtns);
+
+            Panel cardVol = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(18, 28, 52), Margin = new Padding(3), Padding = new Padding(10) };
+            Label vHdr = new Label { Text = "🔊 Master Volume & Net", Dock = DockStyle.Top, Height = 20, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            TrackBar vBar = new TrackBar { Dock = DockStyle.Top, Minimum = 0, Maximum = 100, TickStyle = TickStyle.None, Value = 50, Height = 30 };
+            uint curVol;
+            if (ShellNative.waveOutGetVolume(IntPtr.Zero, out curVol) == 0)
+            {
+                int pct = (int)Math.Round(((curVol & 0xFFFF) / 65535.0) * 100.0);
+                if (pct >= 0 && pct <= 100) vBar.Value = pct;
+            }
+            vBar.Scroll += delegate
+            {
+                uint v = (uint)((vBar.Value / 100.0) * 65535.0);
+                ShellNative.waveOutSetVolume(IntPtr.Zero, (v & 0xFFFF) | (v << 16));
+            };
+            FlowLayoutPanel vToggles = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 30 };
+            Button bMute = new Button { Text = "🔇", Width = 44, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(26, 42, 74), ForeColor = Color.White, Cursor = Cursors.Hand };
+            Button bWifi = new Button { Text = "📶 Wi-Fi", Width = 72, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(26, 42, 74), ForeColor = Color.White, Cursor = Cursors.Hand };
+            Button bBt = new Button { Text = "🔵 BT", Width = 58, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(26, 42, 74), ForeColor = Color.White, Cursor = Cursors.Hand };
+            bMute.FlatAppearance.BorderSize = 0; bWifi.FlatAppearance.BorderSize = 0; bBt.FlatAppearance.BorderSize = 0;
+            bMute.Click += delegate { ShellNative.ToggleMuteVolume(this.Handle); };
+            bWifi.Click += delegate { Hide(); try { Process.Start("ms-settings:network-wifi"); } catch { } };
+            bBt.Click += delegate { Hide(); try { Process.Start("ms-settings:bluetooth"); } catch { } };
+            vToggles.Controls.Add(bMute); vToggles.Controls.Add(bWifi); vToggles.Controls.Add(bBt);
+            cardVol.Controls.Add(vToggles); cardVol.Controls.Add(vBar); cardVol.Controls.Add(vHdr);
+
+            Panel cardSys = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(18, 28, 52), Margin = new Padding(3), Padding = new Padding(10) };
+            Label sHdr = new Label { Text = "⚡ System & Weather", Dock = DockStyle.Top, Height = 20, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            Label sInfo = new Label
+            {
+                Text = "CPU: " + cpu + "%  ·  RAM: " + ram + "%\n" + (string.IsNullOrEmpty(weather) ? "Weather: Auto" : weather) + "\n" + ShellNative.GetNetworkSpeedShort(),
+                Dock = DockStyle.Fill, Font = new Font("Segoe UI", 8.5f), ForeColor = Color.FromArgb(226, 232, 240)
+            };
+            cardSys.Controls.Add(sInfo); cardSys.Controls.Add(sHdr);
+
+            Panel cardMem = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(18, 28, 52), Margin = new Padding(3), Padding = new Padding(10) };
+            Label pHdr = new Label { Text = "📊 Top Memory Apps", Dock = DockStyle.Top, Height = 20, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            Label pList = new Label { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 8f), ForeColor = Color.FromArgb(203, 213, 225) };
+            try
+            {
+                List<Process> top = Process.GetProcesses().OrderByDescending(p => { try { return p.WorkingSet64; } catch { return 0L; } }).Take(4).ToList();
+                StringBuilder psb = new StringBuilder();
+                foreach (Process pr in top) { try { psb.AppendLine("• " + pr.ProcessName + " — " + (pr.WorkingSet64 / (1024 * 1024)) + " MB"); } catch { } }
+                pList.Text = psb.ToString();
+            }
+            catch { }
+            cardMem.Controls.Add(pList); cardMem.Controls.Add(pHdr);
+
+            bento.Controls.Add(cardMedia, 0, 0);
+            bento.Controls.Add(cardVol, 1, 0);
+            bento.Controls.Add(cardSys, 0, 1);
+            bento.Controls.Add(cardMem, 1, 1);
+
+            _body.Controls.Add(bento);
+            _body.Controls.Add(hdr);
+            _body.Controls.Add(pwrBar);
         }
 
         private void BuildWindows(List<RunningWindowInfo> wins)
@@ -1696,12 +1815,18 @@ namespace AuraWall
                 if (_topCfg == null || _topCfg.ShowClock)
                 {
                     float cw = Math.Max(92f, g.MeasureString(_time, fBold).Width + 22f);
-                    DrawPill(g, _time, fBold, Color.FromArgb(248, 250, 252), (Width - cw) * 0.5f, py, ph, "popupCalendar", false);
+                    float cx = (Width - cw) * 0.5f;
+                    DrawPill(g, "● • •", fBold, Color.FromArgb(56, 189, 248), cx - 58f, py, ph, "taskView", false);
+                    DrawPill(g, _time, fBold, Color.FromArgb(248, 250, 252), cx, py, ph, "popupCalendar", false);
                 }
 
                 float rx = Width - 12f;
                 if (_topCfg == null || _topCfg.ShowTrayStatus)
                 {
+                    float wCc = 28f;
+                    rx -= wCc;
+                    DrawPill(g, "⚙", fBold, Color.FromArgb(56, 189, 248), rx, py, ph, "popupControlCenter", true);
+                    rx -= 6f;
                     float wQs = 28f;
                     rx -= wQs;
                     DrawPill(g, "⌃", fBold, Color.FromArgb(186, 230, 253), rx, py, ph, "quickSettings", false);
@@ -2326,6 +2451,13 @@ namespace AuraWall
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
                 _popupForm.ShowPopup("windows", new Point(Cursor.Position.X, _topBarForm.Bottom + 6), EnumRunningWindows());
+            }
+            else if (msg == "popupControlCenter" && _topBarForm != null)
+            {
+                if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
+                int cpu, ram; double uGb, tGb;
+                Win32Desktop.GetSystemTelemetry(out cpu, out ram, out uGb, out tGb);
+                _popupForm.ShowPopup("controlCenter", new Point(_topBarForm.Right - 240, _topBarForm.Bottom + 6), null, _engine.CurrentTrack, _engine.CurrentWeatherShort, cpu, ram, _engine.MediaPrev, _engine.MediaPlayPause, _engine.MediaNext, delegate { _engine.RequestShowMainWindow(); });
             }
             else if (msg == "switchLayout") ShellNative.TriggerSwitchLayout();
             else if (msg == "volMute" && _topBarForm != null) ShellNative.ToggleMuteVolume(_topBarForm.Handle);

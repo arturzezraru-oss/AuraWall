@@ -62,6 +62,7 @@ namespace AuraWall
         public string CurrentTrack { get { return _lastNpTrack; } }
         public string CurrentTrackSource { get { return _lastNpSource; } }
         public string CurrentWeatherShort { get { return _weatherHasData ? (_weatherIcon + " " + (_weatherTempC > 0 ? "+" : "") + Math.Round(_weatherTempC) + "°C") : ""; } }
+        public void RequestShowMainWindow() { if (OnShowMainWindow != null) OnShowMainWindow(); }
 
         public WallpaperEngine()
         {
