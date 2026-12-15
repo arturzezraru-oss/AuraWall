@@ -344,12 +344,27 @@ namespace AuraWall
         }
     }
 
+    public class StartAppFolder
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public List<string> AppPaths { get; set; }
+
+        public StartAppFolder()
+        {
+            Id = "sf_" + Guid.NewGuid().ToString("N").Substring(0, 6);
+            Name = "Folder";
+            AppPaths = new List<string>();
+        }
+    }
+
     public class DesktopShellSettings
     {
         public bool ContainersVisible { get; set; }
         public bool QuickHideDoubleClick { get; set; }
         public List<DesktopContainer> Containers { get; set; }
         public List<AutoSortRule> AutoSortRules { get; set; }
+        public List<StartAppFolder> StartFolders { get; set; }
         public DockConfig Dock { get; set; }
         public TopBarConfig TopBar { get; set; }
         public TwmConfig Twm { get; set; }
@@ -361,6 +376,7 @@ namespace AuraWall
             QuickHideDoubleClick = true;
             Containers = new List<DesktopContainer>();
             AutoSortRules = new List<AutoSortRule>();
+            StartFolders = new List<StartAppFolder>();
             Dock = new DockConfig();
             TopBar = new TopBarConfig();
             Twm = new TwmConfig();
