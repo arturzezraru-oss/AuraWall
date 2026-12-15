@@ -266,6 +266,43 @@ namespace AuraWall
             int GetIcon(int i, int flags, out IntPtr picon);
         }
 
+        [DllImport("user32.dll")]
+        public static extern bool EnableWindow(IntPtr hWnd, bool bEnable);
+
+        [DllImport("user32.dll")]
+        public static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
+        [DllImport("user32.dll")]
+        public static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint crKey, byte bAlpha, uint dwFlags);
+
+        public static void SuppressTaskbarHwnd(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            try
+            {
+                int ex = GetWindowLong(hwnd, -20);
+                if ((ex & 0x00080000) == 0) SetWindowLong(hwnd, -20, ex | 0x00080000); // WS_EX_LAYERED
+                SetLayeredWindowAttributes(hwnd, 0, 0, 0x00000002); // LWA_ALPHA = 0 (invisible)
+                EnableWindow(hwnd, false);
+                ShowWindow(hwnd, 0); // SW_HIDE
+                SetWindowPos(hwnd, new IntPtr(1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0080); // HWND_BOTTOM | NOSIZE | NOMOVE | NOACTIVATE | HIDEWINDOW
+            }
+            catch { }
+        }
+
+        private static void RestoreTaskbarHwnd(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            try
+            {
+                SetLayeredWindowAttributes(hwnd, 0, 255, 0x00000002);
+                EnableWindow(hwnd, true);
+                ShowWindow(hwnd, 5); // SW_SHOW
+                SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040); // TOPMOST | SHOWWINDOW
+            }
+            catch { }
+        }
+
         public static void SetWindowsTaskbarVisible(bool visible)
         {
             try
@@ -275,12 +312,14 @@ namespace AuraWall
                 {
                     APPBARDATA abd = new APPBARDATA { cbSize = Marshal.SizeOf(typeof(APPBARDATA)), hWnd = tray, lParam = new IntPtr(visible ? 0 : 1) };
                     SHAppBarMessage(0x0000000A, ref abd); // ABM_SETSTATE: ABS_AUTOHIDE=1 when hidden, 0 when restored
-                    ShowWindow(tray, visible ? 5 : 0);
+                    if (visible) RestoreTaskbarHwnd(tray);
+                    else SuppressTaskbarHwnd(tray);
                 }
                 IntPtr sec = IntPtr.Zero;
                 while ((sec = FindWindowEx(IntPtr.Zero, sec, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero)
                 {
-                    ShowWindow(sec, visible ? 5 : 0);
+                    if (visible) RestoreTaskbarHwnd(sec);
+                    else SuppressTaskbarHwnd(sec);
                 }
             }
             catch { }
@@ -695,6 +734,8 @@ namespace AuraWall
                 DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
                 int corner = rounded ? 2 : 0; // DWMWCP_ROUND = 2
                 DwmSetWindowAttribute(hwnd, 33, ref corner, sizeof(int));
+                int borderCol = 0x0034302C; // subtle dark obsidian border (BGR)
+                DwmSetWindowAttribute(hwnd, 34, ref borderCol, sizeof(int));
                 int backdrop = 3; // TransientWindow / Acrylic
                 DwmSetWindowAttribute(hwnd, 38, ref backdrop, sizeof(int));
             }
@@ -1557,7 +1598,7 @@ namespace AuraWall
                             p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
                             p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
                             p.CloseFigure();
-                            using (SolidBrush bg = new SolidBrush(Color.FromArgb(230, 14, 20, 34))) g.FillPath(bg, p);
+                            using (SolidBrush bg = new SolidBrush(Color.FromArgb(236, 22, 25, 34))) g.FillPath(bg, p);
                             using (Pen bd = new Pen(Color.FromArgb(85, 255, 255, 255), 1f)) g.DrawPath(bd, p);
                         }
                         using (Font f = new Font("Segoe UI", 8.5f, FontStyle.Bold))
@@ -1595,9 +1636,9 @@ namespace AuraWall
 
     internal class RoundedCardPanel : Panel
     {
-        public Color CardColor = Color.FromArgb(19, 26, 44);
-        public Color BorderColor = Color.FromArgb(38, 255, 255, 255);
-        public int Radius = 12;
+        public Color CardColor = Color.FromArgb(26, 29, 38);
+        public Color BorderColor = Color.FromArgb(28, 255, 255, 255);
+        public int Radius = 14;
         public RoundedCardPanel()
         {
             DoubleBuffered = true;
@@ -1617,8 +1658,14 @@ namespace AuraWall
                 p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
                 p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
                 p.CloseFigure();
-                using (SolidBrush br = new SolidBrush(CardColor)) g.FillPath(br, p);
+                Color bot = Color.FromArgb(CardColor.A, Math.Max(0, CardColor.R - 5), Math.Max(0, CardColor.G - 5), Math.Max(0, CardColor.B - 6));
+                using (LinearGradientBrush br = new LinearGradientBrush(r, CardColor, bot, 90f)) g.FillPath(br, p);
                 using (Pen pen = new Pen(BorderColor, 1f)) g.DrawPath(pen, p);
+                if (r.Width > Radius * 2f)
+                {
+                    using (Pen rim = new Pen(Color.FromArgb(22, 255, 255, 255), 1f))
+                        g.DrawLine(rim, r.X + Radius, r.Y + 1f, r.Right - Radius, r.Y + 1f);
+                }
             }
         }
     }
@@ -1626,8 +1673,8 @@ namespace AuraWall
     internal class GlassPillButton : Control
     {
         public Color AccentColor = Color.FromArgb(56, 189, 248);
-        public Color BaseBg = Color.FromArgb(26, 35, 56);
-        public int Radius = 9;
+        public Color BaseBg = Color.FromArgb(34, 38, 49);
+        public int Radius = 10;
         private float _hov;
         private bool _isOver;
         private Timer _t;
@@ -1637,7 +1684,7 @@ namespace AuraWall
         {
             DoubleBuffered = true;
             Cursor = Cursors.Hand;
-            ForeColor = Color.FromArgb(232, 240, 250);
+            ForeColor = Color.FromArgb(238, 242, 248);
             Font = new Font("Segoe UI", 8.2f, FontStyle.Bold);
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
@@ -1669,14 +1716,16 @@ namespace AuraWall
                 p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
                 p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
                 p.CloseFigure();
-                int rr = (int)(BaseBg.R + (AccentColor.R - BaseBg.R) * (_hov * 0.35f));
-                int gg = (int)(BaseBg.G + (AccentColor.G - BaseBg.G) * (_hov * 0.35f));
-                int bb = (int)(BaseBg.B + (AccentColor.B - BaseBg.B) * (_hov * 0.35f));
-                using (SolidBrush br = new SolidBrush(Color.FromArgb(230, rr, gg, bb))) g.FillPath(br, p);
-                Color bdCol = _hov > 0.05f ? Color.FromArgb((int)(55 + 135 * _hov), AccentColor) : Color.FromArgb(34, 255, 255, 255);
+                int rr = (int)(BaseBg.R + (AccentColor.R - BaseBg.R) * (_hov * 0.34f));
+                int gg = (int)(BaseBg.G + (AccentColor.G - BaseBg.G) * (_hov * 0.34f));
+                int bb = (int)(BaseBg.B + (AccentColor.B - BaseBg.B) * (_hov * 0.34f));
+                Color cTop = Color.FromArgb(240, Math.Min(255, rr + 6), Math.Min(255, gg + 6), Math.Min(255, bb + 7));
+                Color cBot = Color.FromArgb(240, Math.Max(0, rr - 4), Math.Max(0, gg - 4), Math.Max(0, bb - 4));
+                using (LinearGradientBrush br = new LinearGradientBrush(r, cTop, cBot, 90f)) g.FillPath(br, p);
+                Color bdCol = _hov > 0.05f ? Color.FromArgb((int)(45 + 140 * _hov), AccentColor) : Color.FromArgb(30, 255, 255, 255);
                 using (Pen pen = new Pen(bdCol, 1f)) g.DrawPath(pen, p);
             }
-            using (SolidBrush tb = new SolidBrush(ForeColor))
+            using (SolidBrush tb = new SolidBrush(_hov > 0.2f ? Color.White : ForeColor))
             using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                 g.DrawString(Text, Font, tb, r, sf);
         }
@@ -1718,14 +1767,25 @@ namespace AuraWall
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             float pad = 8f, cy = Height * 0.5f, th = 5f, tw = Width - pad * 2f;
-            using (SolidBrush bg = new SolidBrush(Color.FromArgb(45, 255, 255, 255)))
-                g.FillRectangle(bg, pad, cy - th * 0.5f, tw, th);
-            float fw = tw * (_val / 100f);
-            using (SolidBrush fg = new SolidBrush(AccentColor))
-                g.FillRectangle(fg, pad, cy - th * 0.5f, fw, th);
-            float tx = pad + fw;
-            using (SolidBrush glow = new SolidBrush(Color.FromArgb(75, AccentColor))) g.FillEllipse(glow, tx - 9f, cy - 9f, 18f, 18f);
-            using (SolidBrush thumb = new SolidBrush(Color.White)) g.FillEllipse(thumb, tx - 6f, cy - 6f, 12f, 12f);
+            using (GraphicsPath bgp = new GraphicsPath())
+            {
+                bgp.AddArc(pad, cy - th * 0.5f, th, th, 90, 180);
+                bgp.AddArc(pad + tw - th, cy - th * 0.5f, th, th, 270, 180);
+                bgp.CloseFigure();
+                using (SolidBrush bg = new SolidBrush(Color.FromArgb(42, 255, 255, 255))) g.FillPath(bg, bgp);
+            }
+            float fw = Math.Max(th, tw * (_val / 100f));
+            using (GraphicsPath fgp = new GraphicsPath())
+            {
+                fgp.AddArc(pad, cy - th * 0.5f, th, th, 90, 180);
+                fgp.AddArc(pad + fw - th, cy - th * 0.5f, th, th, 270, 180);
+                fgp.CloseFigure();
+                using (SolidBrush fg = new SolidBrush(AccentColor)) g.FillPath(fg, fgp);
+            }
+            float tx = pad + tw * (_val / 100f);
+            using (SolidBrush glow = new SolidBrush(Color.FromArgb(65, AccentColor))) g.FillEllipse(glow, tx - 8.5f, cy - 8.5f, 17f, 17f);
+            using (SolidBrush thumb = new SolidBrush(Color.White)) g.FillEllipse(thumb, tx - 5.5f, cy - 5.5f, 11f, 11f);
+            using (Pen kp = new Pen(AccentColor, 1.5f)) g.DrawEllipse(kp, tx - 5.5f, cy - 5.5f, 11f, 11f);
         }
     }
 
@@ -1742,11 +1802,11 @@ namespace AuraWall
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Color.FromArgb(12, 18, 34);
+            BackColor = Color.FromArgb(19, 21, 28);
             ForeColor = Color.FromArgb(241, 245, 249);
             Size = new Size(276, 268);
             Deactivate += delegate { Hide(); };
-            _body = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(12, 18, 34), Padding = new Padding(12) };
+            _body = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(19, 21, 28), Padding = new Padding(14) };
             Controls.Add(_body);
         }
 
@@ -2098,7 +2158,7 @@ namespace AuraWall
             }
             dockRow.Controls.Add(dockFlow);
 
-            RoundedCardPanel pwrBar = new RoundedCardPanel { Dock = DockStyle.Bottom, Height = 44, CardColor = Color.FromArgb(16, 22, 38), Padding = new Padding(6) };
+            RoundedCardPanel pwrBar = new RoundedCardPanel { Dock = DockStyle.Bottom, Height = 44, CardColor = Color.FromArgb(24, 27, 36), Padding = new Padding(6) };
             FlowLayoutPanel pwrFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
             Action<string, Action> addPwr = delegate(string label, Action act)
             {
@@ -2307,7 +2367,7 @@ namespace AuraWall
         public StartAppGrid()
         {
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            BackColor = Color.FromArgb(11, 16, 28);
+            BackColor = Color.FromArgb(19, 21, 28);
             Cursor = Cursors.Hand;
             _anim = new Timer { Interval = 10 };
             _anim.Tick += delegate
@@ -2511,7 +2571,7 @@ namespace AuraWall
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Color.FromArgb(11, 16, 28);
+            BackColor = Color.FromArgb(19, 21, 28);
             ForeColor = Color.FromArgb(241, 245, 249);
             Size = new Size(560, 476);
             Deactivate += delegate { Hide(); };
@@ -2537,19 +2597,19 @@ namespace AuraWall
 
         private void BuildUi()
         {
-            Panel top = new Panel { Dock = DockStyle.Top, Height = 60, Padding = new Padding(16, 12, 16, 8), BackColor = Color.FromArgb(11, 16, 28) };
+            Panel top = new Panel { Dock = DockStyle.Top, Height = 60, Padding = new Padding(16, 12, 16, 8), BackColor = Color.FromArgb(19, 21, 28) };
             RoundedCardPanel searchBox = new RoundedCardPanel
             {
                 Dock = DockStyle.Fill,
                 Radius = 14,
-                CardColor = Color.FromArgb(20, 29, 48),
-                BorderColor = Color.FromArgb(55, 255, 255, 255),
+                CardColor = Color.FromArgb(28, 31, 41),
+                BorderColor = Color.FromArgb(42, 255, 255, 255),
                 Padding = new Padding(14, 9, 14, 6)
             };
             _search = new TextBox
             {
                 Dock = DockStyle.Fill,
-                BackColor = Color.FromArgb(20, 29, 48),
+                BackColor = Color.FromArgb(28, 31, 41),
                 ForeColor = Color.FromArgb(241, 245, 249),
                 Font = new Font("Segoe UI", 10.5f),
                 BorderStyle = BorderStyle.None
@@ -2578,7 +2638,7 @@ namespace AuraWall
                 try { Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true }); } catch { }
             };
 
-            Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 52, BackColor = Color.FromArgb(15, 22, 38), Padding = new Padding(14, 10, 14, 10) };
+            Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 52, BackColor = Color.FromArgb(23, 26, 35), Padding = new Padding(14, 10, 14, 10) };
             footer.Paint += delegate(object s, PaintEventArgs e)
             {
                 using (Pen p = new Pen(Color.FromArgb(35, 255, 255, 255), 1f))
@@ -3157,34 +3217,46 @@ namespace AuraWall
 
         private void DrawSoftGlowPill(Graphics g, RectangleF pillRect, float rad, Color ac)
         {
+            // Ambient bottom-biased LED under-glow (matches Seelen UI / macOS frosted dock reference)
             float glowMul = (_dockCfg != null && !_isTopBar ? _dockCfg.GlowIntensity : _glowIntensity) / 100f;
             if (glowMul > 0.02f)
             {
-                int[] alphas = new int[] { 12, 22, 34, 52 };
-                float[] spreads = new float[] { 13f, 8.5f, 5f, 2.5f };
+                int[] alphas = new int[] { 7, 13, 21, 32, 44 };
+                float[] spreads = new float[] { 16f, 11.5f, 7.5f, 4.5f, 2f };
+                float yBias = _isTopBar ? 1.5f : 3.5f;
                 for (int i = 0; i < alphas.Length; i++)
                 {
                     float sp = spreads[i];
-                    RectangleF gr = new RectangleF(pillRect.X - sp, pillRect.Y - sp, pillRect.Width + sp * 2f, pillRect.Height + sp * 2f);
+                    RectangleF gr = new RectangleF(pillRect.X - sp, pillRect.Y - sp * 0.6f + yBias, pillRect.Width + sp * 2f, pillRect.Height + sp * 1.6f);
                     int a = Math.Max(1, Math.Min(255, (int)(alphas[i] * glowMul)));
-                    using (GraphicsPath gp = RoundedRect(gr, rad + sp * 0.6f))
+                    using (GraphicsPath gp = RoundedRect(gr, rad + sp * 0.55f))
                     using (SolidBrush gb = new SolidBrush(Color.FromArgb(a, ac.R, ac.G, ac.B)))
-                    {
                         g.FillPath(gb, gp);
-                    }
                 }
             }
+            // Soft floating dark drop shadow
+            RectangleF shR = new RectangleF(pillRect.X - 2f, pillRect.Y + 3f, pillRect.Width + 4f, pillRect.Height + 3f);
+            using (GraphicsPath shp = RoundedRect(shR, rad + 2f))
+            using (SolidBrush shb = new SolidBrush(Color.FromArgb(64, 0, 0, 0)))
+                g.FillPath(shb, shp);
+
+            // Sleek Charcoal-Obsidian frosted glass body + double-bezel specular rim
             int opPct = _dockCfg != null && !_isTopBar ? Math.Max(35, Math.Min(100, _dockCfg.Opacity > 0 ? _dockCfg.Opacity : 85)) : _glassOpacity;
-            int aTop = (int)(opPct * 2.42);
-            int aBot = (int)(opPct * 2.52);
+            int aTop = Math.Min(245, (int)(opPct * 2.38));
+            int aBot = Math.Min(250, (int)(opPct * 2.52));
             using (GraphicsPath bgPath = RoundedRect(pillRect, rad))
-            using (LinearGradientBrush bgBr = new LinearGradientBrush(pillRect, Color.FromArgb(Math.Min(255, aTop), 18, 24, 38), Color.FromArgb(Math.Min(255, aBot), 11, 15, 25), 90f))
-            using (Pen borderPen = new Pen(Color.FromArgb(72, 255, 255, 255), 1.1f))
-            using (Pen topRim = new Pen(Color.FromArgb(48, 255, 255, 255), 1f))
+            using (LinearGradientBrush bgBr = new LinearGradientBrush(pillRect, Color.FromArgb(aTop, 30, 34, 44), Color.FromArgb(aBot, 17, 19, 26), 90f))
+            using (Pen outerRim = new Pen(Color.FromArgb(140, 8, 10, 14), 1.4f))
+            using (Pen borderPen = new Pen(Color.FromArgb(52, 255, 255, 255), 1.0f))
+            using (Pen topRim = new Pen(Color.FromArgb(62, 255, 255, 255), 1.0f))
             {
                 g.FillPath(bgBr, bgPath);
-                g.DrawPath(borderPen, bgPath);
-                if (pillRect.Width > rad * 2f) g.DrawLine(topRim, pillRect.X + rad, pillRect.Y + 1.2f, pillRect.Right - rad, pillRect.Y + 1.2f);
+                g.DrawPath(outerRim, bgPath);
+                RectangleF innerR = new RectangleF(pillRect.X + 1.1f, pillRect.Y + 1.1f, pillRect.Width - 2.2f, pillRect.Height - 2.2f);
+                using (GraphicsPath inPath = RoundedRect(innerR, Math.Max(4f, rad - 1f)))
+                    g.DrawPath(borderPen, inPath);
+                if (pillRect.Width > rad * 2f)
+                    g.DrawLine(topRim, pillRect.X + rad, pillRect.Y + 1.4f, pillRect.Right - rad, pillRect.Y + 1.4f);
             }
         }
 
@@ -3292,18 +3364,26 @@ namespace AuraWall
                     RectangleF ir = new RectangleF(x, y, sz, sz);
                     bool hov = (_hoverIdx == i);
 
-                    using (GraphicsPath ip = RoundedRect(ir, 12f))
-                    using (SolidBrush ib = new SolidBrush(hov ? Color.FromArgb(72, accent.R, accent.G, accent.B) : (it.IsForeground ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(14, 255, 255, 255))))
-                    using (Pen ipen = new Pen(hov ? Color.FromArgb(200, accent.R, accent.G, accent.B) : (it.IsForeground ? Color.FromArgb(85, accent.R, accent.G, accent.B) : Color.FromArgb(18, 255, 255, 255)), hov ? 1.4f : 1f))
+                    // Clean floating icons: no boxy frames; subtle frosted spotlight only on hover or active app
+                    if (hov || it.IsForeground)
                     {
-                        g.FillPath(ib, ip);
-                        g.DrawPath(ipen, ip);
+                        RectangleF spotR = new RectangleF(ir.X - 2f, ir.Y - 2f, ir.Width + 4f, ir.Height + 4f);
+                        using (GraphicsPath ip = RoundedRect(spotR, 12f))
+                        using (SolidBrush ib = new SolidBrush(hov ? Color.FromArgb(44, 255, 255, 255) : Color.FromArgb(20, 255, 255, 255)))
+                        using (Pen ipen = new Pen(hov ? Color.FromArgb(85, accent.R, accent.G, accent.B) : Color.FromArgb(32, 255, 255, 255), 1f))
+                        {
+                            g.FillPath(ib, ip);
+                            g.DrawPath(ipen, ip);
+                        }
                     }
 
                     Bitmap ico = ShellIconCache.GetIconBitmap(it.Target, 96);
                     if (ico != null)
                     {
-                        float isz = sz * 0.80f;
+                        float isz = sz * 0.90f;
+                        // Subtle icon under-shadow for 3D floating depth
+                        using (SolidBrush ish = new SolidBrush(Color.FromArgb(42, 0, 0, 0)))
+                            g.FillEllipse(ish, x + (sz - isz * 0.72f) * 0.5f, y + sz - 4f, isz * 0.72f, 5f);
                         g.DrawImage(ico, x + (sz - isz) * 0.5f, y + (sz - isz) * 0.5f, isz, isz);
                     }
                     else
@@ -3839,7 +3919,7 @@ namespace AuraWall
                     using (GraphicsPath gp = RRect(new RectangleF(card.X - 3f, card.Y - 3f, card.Width + 6f, card.Height + 6f), 20f))
                     using (SolidBrush gb = new SolidBrush(Color.FromArgb(24, _accent.R, _accent.G, _accent.B))) g.FillPath(gb, gp);
                     using (GraphicsPath cp = RRect(card, 18f))
-                    using (LinearGradientBrush bg = new LinearGradientBrush(card, Color.FromArgb(aTop, 18, 24, 38), Color.FromArgb(aBot, 10, 14, 24), 90f))
+                    using (LinearGradientBrush bg = new LinearGradientBrush(card, Color.FromArgb(aTop, 30, 34, 44), Color.FromArgb(aBot, 17, 19, 26), 90f))
                     using (Pen bd = new Pen(Color.FromArgb(62, 255, 255, 255), 1f))
                     {
                         g.FillPath(bg, cp);
@@ -4010,6 +4090,7 @@ namespace AuraWall
         private DesktopWidgetForm _wgtWth;
         private DesktopWidgetForm _wgtMed;
         private Timer _shellTimer;
+        private Timer _taskbarGuardTimer;
         private Rectangle _dockNormalBounds;
         private bool _dockAutoHidden;
         private bool _taskbarHiddenByUs;
@@ -4066,6 +4147,27 @@ namespace AuraWall
             _shellTimer = new Timer { Interval = 1500 };
             _shellTimer.Tick += ShellTimer_Tick;
             _shellTimer.Start();
+            _taskbarGuardTimer = new Timer { Interval = 120 };
+            _taskbarGuardTimer.Tick += delegate
+            {
+                try
+                {
+                    DockConfig dc = _engine.State.Settings.DesktopShell.Dock;
+                    if (dc != null && dc.Enabled && dc.HideWindowsTaskbar)
+                    {
+                        IntPtr tray = ShellNative.FindWindow("Shell_TrayWnd", null);
+                        if (tray != IntPtr.Zero && ShellNative.IsWindowVisible(tray))
+                            ShellNative.SuppressTaskbarHwnd(tray);
+                        IntPtr sec = IntPtr.Zero;
+                        while ((sec = ShellNative.FindWindowEx(IntPtr.Zero, sec, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero)
+                        {
+                            if (ShellNative.IsWindowVisible(sec)) ShellNative.SuppressTaskbarHwnd(sec);
+                        }
+                    }
+                }
+                catch { }
+            };
+            _taskbarGuardTimer.Start();
         }
 
         private void EnsureDefaultDockItems()
@@ -4734,6 +4836,7 @@ namespace AuraWall
         public void Dispose()
         {
             if (_taskbarHiddenByUs) { ShellNative.SetWindowsTaskbarVisible(true); _taskbarHiddenByUs = false; }
+            if (_taskbarGuardTimer != null) { _taskbarGuardTimer.Stop(); _taskbarGuardTimer.Dispose(); }
             if (_shellTimer != null) { _shellTimer.Stop(); _shellTimer.Dispose(); }
             foreach (FenceForm f in _fences) { try { f.Close(); f.Dispose(); } catch { } }
             _fences.Clear();
