@@ -24,7 +24,7 @@ namespace AuraWall
 
     public static class AppUpdater
     {
-        public const string CurrentVersion = "beta-0.5.4";
+        public const string CurrentVersion = "beta-0.5.5";
         public const string DefaultGitHubReleaseApi = "https://api.github.com/repos/arturzezraru-oss/AuraWall/releases/latest";
 
         public static Task<UpdateCheckResult> CheckAsync(string manifestUrl, string sourceDir)

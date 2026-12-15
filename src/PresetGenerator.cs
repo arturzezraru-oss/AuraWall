@@ -1609,6 +1609,18 @@ window.addEventListener('beforeunload', window.__auraDispose);
 </head>
 <body>
 <div id='wrap'>" + tag + @"<canvas id='upCanvas'></canvas></div>
+<svg width='0' height='0' style='position:absolute;width:0;height:0;pointer-events:none;' aria-hidden='true'>
+  <defs>
+    <filter id='__awSvgUp' color-interpolation-filters='sRGB'>
+      <feConvolveMatrix id='__awUpConv' order='3' kernelMatrix='0 -0.4 0 -0.4 2.6 -0.4 0 -0.4 0' preserveAlpha='true' edgeMode='duplicate'/>
+      <feComponentTransfer id='__awUpTone'>
+        <feFuncR id='__awUpR' type='linear' slope='1.04' intercept='-0.02'/>
+        <feFuncG id='__awUpG' type='linear' slope='1.04' intercept='-0.02'/>
+        <feFuncB id='__awUpB' type='linear' slope='1.04' intercept='-0.02'/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+</svg>
 <canvas id='fx'></canvas>
 <div id='vignette'></div>
 <div id='scanlines'></div>
@@ -1623,13 +1635,44 @@ var vigEl = document.getElementById('vignette');
 var scanEl = document.getElementById('scanlines');
 var clockEl = document.getElementById('clockOverlay');
 
-// Real-Time GPU Upscaler (AMD FidelityFX CAS + Ultra Anime/Detail Edge Reconstruction)
-var upGl = null, upProg = null, upTex = null, upLoc = {}, upActive = false, upRaf = 0, upMode = 0, upStr = 0.65, upFitMode = 0;
+// Real-Time GPU Upscaler (Multi-Scale WebGL CAS + Zero-Taint GPU SVG Convolve Fallback)
+var upGl = null, upProg = null, upTex = null, upLoc = {}, upActive = false, upRaf = 0, upMode = 0, upStr = 0.65, upFitMode = 0, upUseSvgFallback = false;
+function updateSvgUpscaleKernel(mode, str) {
+  var conv = document.getElementById('__awUpConv');
+  var rEl = document.getElementById('__awUpR');
+  var gEl = document.getElementById('__awUpG');
+  var bEl = document.getElementById('__awUpB');
+  if (!conv) return;
+  if (mode === 2) {
+    // Ultra (Anime / Details): 8-neighbor crisp detail kernel + micro-contrast pop
+    var k1 = +(0.52 * str).toFixed(3);
+    var k2 = +(0.18 * str).toFixed(3);
+    var c = +(1 + 4 * k1 + 4 * k2).toFixed(3);
+    conv.setAttribute('kernelMatrix', (-k2) + ' ' + (-k1) + ' ' + (-k2) + ' ' + (-k1) + ' ' + c + ' ' + (-k1) + ' ' + (-k2) + ' ' + (-k1) + ' ' + (-k2));
+    var sl = +(1 + 0.08 * str).toFixed(3);
+    var ic = +(-0.04 * str).toFixed(3);
+    if (rEl) { rEl.setAttribute('slope', sl); rEl.setAttribute('intercept', ic); }
+    if (gEl) { gEl.setAttribute('slope', sl); gEl.setAttribute('intercept', ic); }
+    if (bEl) { bEl.setAttribute('slope', sl); bEl.setAttribute('intercept', ic); }
+  } else {
+    // Crisp (AMD CAS style): clean 4-neighbor detail kernel with gentle micro-contrast
+    var k = +(0.46 * str).toFixed(3);
+    var c0 = +(1 + 4 * k).toFixed(3);
+    conv.setAttribute('kernelMatrix', '0 ' + (-k) + ' 0 ' + (-k) + ' ' + c0 + ' ' + (-k) + ' 0 ' + (-k) + ' 0');
+    var sl0 = +(1 + 0.03 * str).toFixed(3);
+    var ic0 = +(-0.015 * str).toFixed(3);
+    if (rEl) { rEl.setAttribute('slope', sl0); rEl.setAttribute('intercept', ic0); }
+    if (gEl) { gEl.setAttribute('slope', sl0); gEl.setAttribute('intercept', ic0); }
+    if (bEl) { bEl.setAttribute('slope', sl0); bEl.setAttribute('intercept', ic0); }
+  }
+}
+
 function initUpscalerGl() {
+  if (upUseSvgFallback) return false;
   if (upGl) return true;
   try {
     upGl = upCanvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
-    if (!upGl) return false;
+    if (!upGl) { upUseSvgFallback = true; return false; }
     var vsSrc = 'attribute vec2 a;varying vec2 v;void main(){v=a*0.5+0.5;v.y=1.0-v.y;gl_Position=vec4(a,0.0,1.0);}';
     var fsSrc =
       'precision highp float;' +
@@ -1658,33 +1701,34 @@ function initUpscalerGl() {
       '  vec3 s=texture2D(uTex,uv+vec2(0.0, px.y)).rgb;' +
       '  vec3 e=texture2D(uTex,uv+vec2( px.x,0.0)).rgb;' +
       '  vec3 w=texture2D(uTex,uv+vec2(-px.x,0.0)).rgb;' +
-      '  vec3 mn=min(c,min(min(n,s),min(e,w)));' +
-      '  vec3 mx=max(c,max(max(n,s),max(e,w)));' +
+      '  vec3 blur1=(n+s+e+w)*0.25;' +
+      '  vec3 fine=c-blur1;' +
       '  if(uMode==2){' +
       '    vec3 nw=texture2D(uTex,uv+vec2(-px.x,-px.y)).rgb;' +
       '    vec3 ne=texture2D(uTex,uv+vec2( px.x,-px.y)).rgb;' +
       '    vec3 sw=texture2D(uTex,uv+vec2(-px.x, px.y)).rgb;' +
       '    vec3 se=texture2D(uTex,uv+vec2( px.x, px.y)).rgb;' +
-      '    vec3 mn2=min(mn,min(min(nw,ne),min(sw,se)));' +
-      '    vec3 mx2=max(mx,max(max(nw,ne),max(sw,se)));' +
-      '    mn=(mn+mn2)*0.5; mx=(mx+mx2)*0.5;' +
-      '    vec3 avg=(n+s+e+w)*0.15+(nw+ne+sw+se)*0.10;' +
-      '    vec3 amp=sqrt(clamp(min(mn,2.0-mx)/max(mx,vec3(0.0001)),0.0,1.0));' +
-      '    float peak=mix(0.28,0.62,uStrength);' +
-      '    vec3 detail=(c-avg)*(amp*peak*2.1);' +
+      '    vec3 n2=texture2D(uTex,uv+vec2(0.0,-px.y*2.2)).rgb;' +
+      '    vec3 s2=texture2D(uTex,uv+vec2(0.0, px.y*2.2)).rgb;' +
+      '    vec3 e2=texture2D(uTex,uv+vec2( px.x*2.2,0.0)).rgb;' +
+      '    vec3 w2=texture2D(uTex,uv+vec2(-px.x*2.2,0.0)).rgb;' +
+      '    vec3 blur2=(n2+s2+e2+w2+nw+ne+sw+se)*0.125;' +
+      '    vec3 med=c-blur2;' +
       '    float gx=luma(ne+2.0*e+se-nw-2.0*w-sw);' +
       '    float gy=luma(sw+2.0*s+se-nw-2.0*n-ne);' +
       '    float edge=clamp(sqrt(gx*gx+gy*gy),0.0,1.0);' +
-      '    vec3 outCol=clamp(c+detail,mn*0.92,min(vec3(1.0),mx*1.06));' +
-      '    float darkLine=smoothstep(0.14,0.45,edge)*(1.0-smoothstep(0.35,0.75,luma(c)));' +
-      '    outCol*=1.0-darkLine*(0.16*uStrength);' +
+      '    vec3 outCol=c+fine*(1.45*uStrength)+med*(0.45*uStrength);' +
+      '    float darkLine=smoothstep(0.10,0.42,edge)*(1.0-smoothstep(0.32,0.72,luma(c)));' +
+      '    outCol*=1.0-darkLine*(0.24*uStrength);' +
+      '    outCol=(outCol-0.5)*(1.0+0.08*uStrength)+0.5;' +
       '    gl_FragColor=vec4(clamp(outCol,0.0,1.0),1.0);' +
       '  } else {' +
-      '    vec3 amp=sqrt(clamp(min(mn,2.0-mx)/max(mx,vec3(0.0001)),0.0,1.0));' +
-      '    vec3 wt=-amp*mix(0.11,0.195,uStrength);' +
-      '    vec3 outCol=(c+(n+s+e+w)*wt)/(1.0+4.0*wt);' +
-      '    outCol=clamp(outCol,mn,mx);' +
-      '    gl_FragColor=vec4(outCol,1.0);' +
+      '    vec3 mn=min(c,min(min(n,s),min(e,w)));' +
+      '    vec3 mx=max(c,max(max(n,s),max(e,w)));' +
+      '    vec3 outCol=c+fine*(1.15*uStrength);' +
+      '    vec3 pad=(mx-mn)*0.22+0.03;' +
+      '    outCol=clamp(outCol,mn-pad,mx+pad);' +
+      '    gl_FragColor=vec4(clamp(outCol,0.0,1.0),1.0);' +
       '  }' +
       '}';
     function sh(type, src){ var o=upGl.createShader(type); upGl.shaderSource(o,src); upGl.compileShader(o); return o; }
@@ -1692,7 +1736,7 @@ function initUpscalerGl() {
     upGl.attachShader(upProg, sh(upGl.VERTEX_SHADER, vsSrc));
     upGl.attachShader(upProg, sh(upGl.FRAGMENT_SHADER, fsSrc));
     upGl.linkProgram(upProg);
-    if (!upGl.getProgramParameter(upProg, upGl.LINK_STATUS)) { upGl = null; return false; }
+    if (!upGl.getProgramParameter(upProg, upGl.LINK_STATUS)) { upGl = null; upUseSvgFallback = true; return false; }
     upGl.useProgram(upProg);
     var buf = upGl.createBuffer();
     upGl.bindBuffer(upGl.ARRAY_BUFFER, buf);
@@ -1714,7 +1758,7 @@ function initUpscalerGl() {
       fit: upGl.getUniformLocation(upProg, 'uFit')
     };
     return true;
-  } catch(e) { upGl = null; return false; }
+  } catch(e) { upGl = null; upUseSvgFallback = true; return false; }
 }
 
 function resizeUpscaler() {
@@ -1746,10 +1790,13 @@ function renderUpscaleFrame() {
     upGl.uniform1i(upLoc.fit, upFitMode);
     upGl.drawArrays(upGl.TRIANGLE_STRIP, 0, 4);
   } catch(e) {
-    // Fallback cleanly to native media if texture upload fails
+    // Seamless zero-taint GPU SVG convolve fallback (works on all file:/// videos without CORS restrictions!)
+    upUseSvgFallback = true;
     upActive = false;
+    if (upRaf) { cancelAnimationFrame(upRaf); upRaf = 0; }
     upCanvas.style.display = 'none';
     media.style.visibility = 'visible';
+    applyAll();
   }
 }
 
@@ -1958,16 +2005,27 @@ function applyAll() {
     upActive = true;
     upCanvas.style.display = 'block';
     media.style.visibility = 'hidden';
+    media.style.filter = filtCss;
+    upCanvas.style.filter = filtCss;
     resizeUpscaler();
     renderUpscaleFrame();
     if (media.tagName === 'VIDEO' && !upRaf) {
       upRaf = requestAnimationFrame(upscaleLoop);
     }
+  } else if (upMode > 0) {
+    // Zero-taint GPU SVG Convolution Upscaler fallback (works on every file:/// video & image!)
+    upActive = false;
+    if (upRaf) { cancelAnimationFrame(upRaf); upRaf = 0; }
+    if (upCanvas) upCanvas.style.display = 'none';
+    media.style.visibility = 'visible';
+    updateSvgUpscaleKernel(upMode, upStr);
+    media.style.filter = (filtCss === 'none' ? '' : (filtCss + ' ')) + 'url(#__awSvgUp)';
   } else {
     upActive = false;
     if (upRaf) { cancelAnimationFrame(upRaf); upRaf = 0; }
     if (upCanvas) upCanvas.style.display = 'none';
     media.style.visibility = 'visible';
+    media.style.filter = filtCss;
   }
 
   if (media.tagName === 'VIDEO') {

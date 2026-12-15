@@ -703,7 +703,10 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.5', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Посилений GPU Апскейл із помітною чіткістю:', 'покращено алгоритм деталей (мульти-масштабний WebGL + GPU-резерв для локальних відео), тепер різниця при ввімкненні чітко помітна одразу.']
+      ]},
+      { ver: 'BETA 0.5.4', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['GPU Апскейл шпалер (AMD CAS + Ультра Аніме):', 'нова настройка у правій панелі для відео та фото шпалер — реально підвищує чіткість 720p/1080p без ореолів і мила прямо на відеокарті в 60 FPS.']
       ]},
       { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
@@ -747,7 +750,10 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.5', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Усиленный GPU Апскейл с заметной чёткостью:', 'улучшен алгоритм прорисовки деталей (мульти-масштабный WebGL + GPU-резерв для локальных видео), теперь разница при включении чётко видна сразу.']
+      ]},
+      { ver: 'BETA 0.5.4', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['GPU Апскейл обоев (AMD CAS + Ультра Аниме):', 'новая настройка в правой панели для видео и фото обоев — реально повышает чёткость 720p/1080p без ореолов и мыла прямо на видеокарте в 60 FPS.']
       ]},
       { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
@@ -791,7 +797,10 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.5', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Stronger, Visibly Crisper GPU Upscaler:', 'upgraded multi-scale detail shader with zero-taint GPU fallback for local videos so the sharpness boost is immediately noticeable.']
+      ]},
+      { ver: 'BETA 0.5.4', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Real-Time GPU Upscaler (AMD CAS & Ultra Anime):', 'new setting in the Inspector for video and photo wallpapers that sharpens 720p/1080p details on the GPU at 60 FPS without halos.']
       ]},
       { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
@@ -835,7 +844,10 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.5', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Mocniejszy i wyraźniejszy GPU Upscale:', 'ulepszony shader detali z rezerwowym filtrem GPU dla lokalnych plików wideo — różnica jest widoczna od razu.']
+      ]},
+      { ver: 'BETA 0.5.4', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Skalowanie GPU (AMD CAS + Ultra Anime):', 'nowe ustawienie dla tapet wideo i zdjęć wyraźnie poprawiające ostrość 720p/1080p w 60 FPS.']
       ]},
       { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
@@ -870,7 +882,10 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.5', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Stärkerer, deutlich sichtbarer GPU-Upscaler:', 'verbesserter Detail-Shader mit GPU-Fallback für lokale Videos — der Schärfegewinn ist sofort sichtbar.']
+      ]},
+      { ver: 'BETA 0.5.4', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['GPU-Upscaler (AMD CAS + Ultra Anime):', 'neue Einstellung für Video- und Foto-Wallpaper für deutlich schärfere 720p/1080p-Details bei 60 FPS.']
       ]},
       { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
@@ -905,7 +920,10 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.5', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Upscale GPU plus net et visible :', 'shader de détails amélioré avec repli GPU pour les vidéos locales — la différence de netteté est immédiate.']
+      ]},
+      { ver: 'BETA 0.5.4', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Upscale GPU (AMD CAS + Ultra Anime) :', 'nouveau réglage pour fonds vidéo et photo qui améliore nettement la netteté 720p/1080p à 60 FPS.']
       ]},
       { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
@@ -940,7 +958,10 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.5', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Reescalado GPU más potente y visible:', 'shader de detalles mejorado con respaldo GPU para videos locales para notar la nitidez al instante.']
+      ]},
+      { ver: 'BETA 0.5.4', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Reescalado GPU (AMD CAS + Ultra Anime):', 'nuevo ajuste para fondos de video y foto que mejora realmente la nitidez 720p/1080p a 60 FPS.']
       ]},
       { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
@@ -975,7 +996,10 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.5', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['Upscale GPU più incisivo e visibile:', 'shader dettagli potenziato con fallback GPU per i video locali: la maggiore nitidezza si nota subito.']
+      ]},
+      { ver: 'BETA 0.5.4', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Upscale GPU (AMD CAS + Ultra Anime):', 'nuova opzione per sfondi video e foto che migliora concretamente la nitidezza 720p/1080p a 60 FPS.']
       ]},
       { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
@@ -1010,7 +1034,10 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.5', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['GPUアップスケール強化:', '細部再現シェーダーとローカル動画向けGPUフォールバックを強化し、オンにした瞬間の鮮明さの差がはっきり分かるようにしました。']
+      ]},
+      { ver: 'BETA 0.5.4', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['GPUアップスケール（AMD CAS / ウルトラアニメ）:', '動画・静止画の720p/1080p壁紙をGPUでリアルタイムに鮮明化する新設定を追加しました。']
       ]},
       { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
@@ -1045,7 +1072,10 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.5', latest: true, tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
+        ['더 선명해진 GPU 업스케일:', '디테일 셰이더와 로컬 비디오용 GPU 폴백을 강화해 켰을 때 화질 차이가 즉시 눈에 띄도록 개선했습니다.']
+      ]},
+      { ver: 'BETA 0.5.4', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['GPU 업스케일 (AMD CAS / 울트라 애니):', '비디오·사진 배경화면의 720p/1080p 화질을 60 FPS GPU 셰이더로 선명하게 개선하는 새 옵션을 추가했습니다.']
       ]},
       { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
