@@ -3204,9 +3204,9 @@ namespace AuraWall
                 micSlider.IsMuted = nm;
             };
 
-            // Section 2 & 3: OUTPUT & INPUT DEVICES (uses pre-cached background list for instant open)
-            List<AudioDeviceInfo> outs = _cachedAudioOuts ?? CoreAudioVolume.GetAudioDevices(false);
-            List<AudioDeviceInfo> ins = _cachedAudioIns ?? CoreAudioVolume.GetAudioDevices(true);
+            // Section 2 & 3: OUTPUT & INPUT DEVICES (live CoreAudio query, ~3ms, always up-to-date)
+            List<AudioDeviceInfo> outs = CoreAudioVolume.GetAudioDevices(false);
+            List<AudioDeviceInfo> ins = CoreAudioVolume.GetAudioDevices(true);
 
             FlowLayoutPanel devList = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(0, 6, 0, 4) };
             Action<string, List<AudioDeviceInfo>, int> addDevSection = delegate(string title, List<AudioDeviceInfo> devs, int maxItems)
