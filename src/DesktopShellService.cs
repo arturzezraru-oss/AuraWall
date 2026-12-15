@@ -613,6 +613,23 @@ namespace AuraWall
             _header.MouseDown += dragHandler;
             _header.DoubleClick += dblHandler;
             ContextMenuStrip hdrMenu = new ContextMenuStrip { BackColor = Color.FromArgb(15, 23, 42), ForeColor = Color.FromArgb(241, 245, 249), ShowImageMargin = false };
+            hdrMenu.Items.Add("Rename", null, delegate
+            {
+                using (Form dlg = new Form { Width = 280, Height = 105, FormBorderStyle = FormBorderStyle.FixedToolWindow, StartPosition = FormStartPosition.CenterScreen, Text = "Rename Container", BackColor = Color.FromArgb(14, 21, 38), ForeColor = Color.FromArgb(241, 245, 249) })
+                {
+                    TextBox tb = new TextBox { Text = Config.Title ?? "", Dock = DockStyle.Top, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+                    Button ok = new Button { Text = "OK", Dock = DockStyle.Bottom, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(56, 189, 248), ForeColor = Color.FromArgb(10, 15, 28) };
+                    ok.Click += delegate { dlg.DialogResult = DialogResult.OK; dlg.Close(); };
+                    dlg.Controls.Add(tb); dlg.Controls.Add(ok);
+                    dlg.AcceptButton = ok;
+                    if (dlg.ShowDialog() == DialogResult.OK && !string.IsNullOrWhiteSpace(tb.Text))
+                    {
+                        Config.Title = tb.Text.Trim();
+                        _titleLbl.Text = Config.Title;
+                        if (_onChanged != null) _onChanged();
+                    }
+                }
+            });
             hdrMenu.Items.Add("Roll Up / Expand", null, delegate { ToggleRollUp(); });
             hdrMenu.Items.Add("+ New Tab", null, delegate
             {
@@ -1033,7 +1050,7 @@ namespace AuraWall
             ShellNative.ApplyWin11Glass(this.Handle, true);
         }
 
-        public void ShowPopup(string mode, Point screenPt)
+        public void ShowPopup(string mode, Point screenPt, List<RunningWindowInfo> wins = null)
         {
             _mode = mode;
             if (mode == "calendar")
@@ -1043,8 +1060,13 @@ namespace AuraWall
             }
             else if (mode == "volume")
             {
-                Size = new Size(256, 150);
+                Size = new Size(268, 178);
                 BuildVolume();
+            }
+            else if (mode == "windows")
+            {
+                Size = new Size(320, 272);
+                BuildWindows(wins ?? new List<RunningWindowInfo>());
             }
             else
             {
@@ -1127,13 +1149,50 @@ namespace AuraWall
             bUp.Click += delegate { ShellNative.AdjustVolume(this.Handle, true); };
             row.Controls.Add(bDown); row.Controls.Add(bMute); row.Controls.Add(bUp);
 
-            Button mix = new Button { Text = "🎚 Open Windows Volume Mixer", Dock = DockStyle.Bottom, Height = 30, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(186, 230, 253), Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), Cursor = Cursors.Hand };
+            Button mix = new Button { Text = "🎚 Volume Mixer", Dock = DockStyle.Bottom, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(186, 230, 253), Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), Cursor = Cursors.Hand };
             mix.FlatAppearance.BorderSize = 0;
             mix.Click += delegate { Hide(); try { Process.Start("sndvol.exe"); } catch { } };
 
+            FlowLayoutPanel netRow = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 30 };
+            Button bWifi = new Button { Text = "📶 Wi-Fi", Width = 114, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(226, 232, 240), Cursor = Cursors.Hand };
+            Button bBt = new Button { Text = "🔵 Bluetooth", Width = 114, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.FromArgb(226, 232, 240), Cursor = Cursors.Hand };
+            bWifi.FlatAppearance.BorderSize = 0; bBt.FlatAppearance.BorderSize = 0;
+            bWifi.Click += delegate { Hide(); try { Process.Start("ms-settings:network-wifi"); } catch { } };
+            bBt.Click += delegate { Hide(); try { Process.Start("ms-settings:bluetooth"); } catch { } };
+            netRow.Controls.Add(bWifi); netRow.Controls.Add(bBt);
+
             _body.Controls.Add(row);
             _body.Controls.Add(hdr);
+            _body.Controls.Add(netRow);
             _body.Controls.Add(mix);
+        }
+
+        private void BuildWindows(List<RunningWindowInfo> wins)
+        {
+            _body.Controls.Clear();
+            Label hdr = new Label { Text = "🪟 Open Windows (" + wins.Count + ")", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(56, 189, 248) };
+            FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
+            foreach (RunningWindowInfo rw in wins)
+            {
+                RunningWindowInfo wRef = rw;
+                Panel row = new Panel { Width = 284, Height = 28, BackColor = wRef.IsForeground ? Color.FromArgb(30, 56, 189, 248) : Color.FromArgb(18, 28, 52), Margin = new Padding(0, 2, 0, 2) };
+                string txt = string.IsNullOrEmpty(wRef.Title) ? wRef.ProcessName : wRef.Title;
+                if (txt.Length > 34) txt = txt.Substring(0, 33) + "…";
+                Label name = new Label { Text = txt, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 0, 0), Font = new Font("Segoe UI", 8.2f, wRef.IsForeground ? FontStyle.Bold : FontStyle.Regular), ForeColor = Color.FromArgb(226, 232, 240), Cursor = Cursors.Hand };
+                name.Click += delegate
+                {
+                    Hide();
+                    if (ShellNative.IsIconic(wRef.Hwnd)) ShellNative.ShowWindow(wRef.Hwnd, 9);
+                    ShellNative.SetForegroundWindow(wRef.Hwnd);
+                };
+                Button cls = new Button { Text = "✕", Dock = DockStyle.Right, Width = 28, FlatStyle = FlatStyle.Flat, ForeColor = Color.FromArgb(248, 113, 113), Cursor = Cursors.Hand };
+                cls.FlatAppearance.BorderSize = 0;
+                cls.Click += delegate { ShellNative.SendMessage(wRef.Hwnd, 0x0010, 0, 0); Hide(); };
+                row.Controls.Add(name); row.Controls.Add(cls);
+                list.Controls.Add(row);
+            }
+            _body.Controls.Add(list);
+            _body.Controls.Add(hdr);
         }
 
         private void BuildSysmon()
@@ -1631,7 +1690,7 @@ namespace AuraWall
                 if (_topCfg == null || _topCfg.ShowWorkspaces)
                     lx = DrawPill(g, "⊞ View", fReg, Color.FromArgb(224, 242, 254), lx, py, ph, "taskView", false) + 6f;
                 if (_topCfg == null || _topCfg.ShowActiveWindow)
-                    lx = DrawPill(g, string.IsNullOrEmpty(_fg) ? "DESKTOP" : _fg, fReg, Color.FromArgb(226, 232, 240), lx, py, ph, null, false) + 6f;
+                    lx = DrawPill(g, string.IsNullOrEmpty(_fg) ? "DESKTOP" : _fg, fReg, Color.FromArgb(226, 232, 240), lx, py, ph, "popupWindows", false) + 6f;
                 DrawPill(g, "⊞ Tile", fBold, Color.FromArgb(224, 242, 254), lx, py, ph, "tileNow", true);
 
                 if (_topCfg == null || _topCfg.ShowClock)
@@ -1690,6 +1749,19 @@ namespace AuraWall
                     float wTrk = Math.Min(190f, g.MeasureString(trkTxt, fReg).Width + 18f);
                     rx -= wTrk;
                     DrawPill(g, trkTxt, fReg, Color.FromArgb(148, 163, 184), rx, py, ph, "mediaPlayPause", false);
+                    if (!string.IsNullOrEmpty(_track) && _track != "Idle")
+                    {
+                        rx -= 18f;
+                        double tSec = Environment.TickCount / 180.0;
+                        for (int bi = 0; bi < 3; bi++)
+                        {
+                            float bh = 5f + (float)(Math.Abs(Math.Sin(tSec + bi * 1.1)) * (ph - 9f));
+                            using (SolidBrush eqBr = new SolidBrush(Color.FromArgb(56, 189, 248)))
+                            {
+                                g.FillRectangle(eqBr, rx + bi * 4.5f, py + (ph - bh) * 0.5f, 3f, bh);
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -2249,6 +2321,11 @@ namespace AuraWall
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
                 _popupForm.ShowPopup("volume", new Point(Cursor.Position.X, _topBarForm.Bottom + 6));
+            }
+            else if (msg == "popupWindows" && _topBarForm != null)
+            {
+                if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
+                _popupForm.ShowPopup("windows", new Point(Cursor.Position.X, _topBarForm.Bottom + 6), EnumRunningWindows());
             }
             else if (msg == "switchLayout") ShellNative.TriggerSwitchLayout();
             else if (msg == "volMute" && _topBarForm != null) ShellNative.ToggleMuteVolume(_topBarForm.Handle);
