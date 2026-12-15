@@ -8025,12 +8025,12 @@ namespace AuraWall
                 if (sh.TopBar != null && sh.TopBar.Enabled && sh.TopBar.ReserveWorkArea && !sh.TopBar.AutoHideOnMaximized)
                 {
                     int th = Math.Max(28, Math.Min(48, sh.TopBar.HeightPx));
-                    topInset = th + 10;
+                    topInset = th + 12;
                 }
                 if (sh.Dock != null && sh.Dock.Enabled && sh.Dock.ReserveWorkArea && sh.Dock.Visibility != "smart")
                 {
                     int iconSz = Math.Max(32, Math.Min(64, sh.Dock.IconSize));
-                    dockInset = iconSz + 22;
+                    dockInset = iconSz + 38;
                 }
 
                 if (topInset != _reservedTopPx)
