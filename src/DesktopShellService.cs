@@ -626,6 +626,10 @@ namespace AuraWall
             catch { }
         }
 
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool IsZoomed(IntPtr hWnd);
+
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool SystemParametersInfo(uint uiAction, uint uiParam, ref RECT pvParam, uint fWinIni);
 
@@ -3161,8 +3165,10 @@ namespace AuraWall
     {
         public string Title;
         public string Subtitle;
+        public string BadgeText;
         public Bitmap Icon;
         public bool IsActive;
+        public bool IsHeader;
         public bool ShowClose;
         public bool IsPlusAction;
         public Action OnClick;
@@ -3245,7 +3251,7 @@ namespace AuraWall
             base.OnMouseMove(e);
             int idx = (e.Y + _scrollY) / (RowH + RowGap);
             int rem = (e.Y + _scrollY) % (RowH + RowGap);
-            if (idx < 0 || idx >= _rows.Count || rem > RowH) idx = -1;
+            if (idx < 0 || idx >= _rows.Count || rem > RowH || _rows[idx].IsHeader) idx = -1;
             bool hc = idx >= 0 && _rows[idx].ShowClose && GetCloseRect(idx).Contains(e.Location);
             if (idx != _hovIdx || hc != _hovClose)
             {
@@ -3303,6 +3309,12 @@ namespace AuraWall
                 float y = i * (RowH + RowGap) - _scrollY;
                 if (y + RowH < 0 || y > Height) continue;
                 GlassListRow row = _rows[i];
+                if (row.IsHeader)
+                {
+                    using (SolidBrush hb = new SolidBrush(Color.FromArgb(168, 182, 204)))
+                        g.DrawString(row.Title ?? "", _fontBold, hb, new RectangleF(2f, y + 6f, Width - rightPad - 4f, RowH - 6f), _sf);
+                    continue;
+                }
                 bool hov = (i == _hovIdx);
                 float ha = (i < _rowAnim.Length) ? _rowAnim[i] : (hov ? 1f : 0f);
                 RectangleF rr = new RectangleF(1f + ha * 2f, y, Width - rightPad - 2f - ha * 2f, RowH);
@@ -3329,7 +3341,17 @@ namespace AuraWall
                 }
 
                 float tx = rr.X + (row.IsActive ? 11f : 9f);
-                if (row.Icon != null)
+                if (!string.IsNullOrEmpty(row.BadgeText))
+                {
+                    RectangleF br = new RectangleF(tx, rr.Y + (RowH - 22f) * 0.5f, 26f, 22f);
+                    using (GraphicsPath bp = RRect(br, 6f))
+                    using (SolidBrush bbg = new SolidBrush(row.IsActive ? AccentColor : Color.FromArgb(38, 42, 56)))
+                        g.FillPath(bbg, bp);
+                    using (SolidBrush bfg = new SolidBrush(row.IsActive ? Color.FromArgb(14, 18, 26) : Color.FromArgb(195, 206, 224)))
+                        g.DrawString(row.BadgeText, _fontBold, bfg, br, _sfCenter);
+                    tx += 34f;
+                }
+                else if (row.Icon != null)
                 {
                     try { g.DrawImage(row.Icon, tx, rr.Y + (RowH - 18f) * 0.5f, 18f, 18f); } catch { }
                     tx += 25f;
@@ -3827,88 +3849,50 @@ namespace AuraWall
             };
             _volSyncTimer.Start();
 
-            // Section 2 & 3: OUTPUT & INPUT DEVICES (live CoreAudio query with fixed [PreserveSig] COM)
+            // Section 2 & 3: OUTPUT & INPUT DEVICES (smooth wheel-scrollable GlassScrollList — shows ALL devices without clipping!)
             List<AudioDeviceInfo> outs = CoreAudioVolume.GetAudioDevices(false);
             List<AudioDeviceInfo> ins = CoreAudioVolume.GetAudioDevices(true);
 
-            Panel devList = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 6, 0, 2) };
-            FlowLayoutPanel devFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = false };
-            Action<string, List<AudioDeviceInfo>, int> addDevSection = delegate(string title, List<AudioDeviceInfo> devs, int maxItems)
+            Panel devList = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 2) };
+            GlassScrollList devScroll = new GlassScrollList { Dock = DockStyle.Fill, AccentColor = ac };
+            List<GlassListRow> devRows = new List<GlassListRow>();
+            Action<string, List<AudioDeviceInfo>> addDevSection = delegate(string title, List<AudioDeviceInfo> devs)
             {
-                devFlow.Controls.Add(new Label { Text = title, Width = 320, Height = 20, TextAlign = ContentAlignment.BottomLeft, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184), Margin = new Padding(0, 4, 0, 3) });
+                devRows.Add(new GlassListRow { Title = title, IsHeader = true });
                 if (devs == null || devs.Count == 0)
                 {
-                    devFlow.Controls.Add(new Label { Text = "—", Width = 320, Height = 20, ForeColor = Color.FromArgb(110, 122, 140), Font = new Font("Segoe UI", 8.2f) });
+                    devRows.Add(new GlassListRow { Title = "—", IsHeader = true });
                     return;
                 }
-                int shown = 0;
                 foreach (AudioDeviceInfo d in devs)
                 {
-                    if (++shown > maxItems) break;
                     AudioDeviceInfo dRef = d;
-                    RoundedCardPanel row = new RoundedCardPanel
+                    devRows.Add(new GlassListRow
                     {
-                        Width = 322,
-                        Height = 28,
-                        Radius = 8,
-                        CardColor = dRef.IsDefault ? Color.FromArgb(36, ac.R, ac.G, ac.B) : Color.FromArgb(26, 30, 40),
-                        BorderColor = dRef.IsDefault ? Color.FromArgb(115, ac.R, ac.G, ac.B) : Color.FromArgb(18, 255, 255, 255),
-                        Margin = new Padding(0, 1, 0, 2),
-                        Padding = new Padding(4, 3, 6, 3),
-                        Cursor = Cursors.Hand
-                    };
-                    RoundedCardPanel badge = new RoundedCardPanel
-                    {
-                        Dock = DockStyle.Left,
-                        Width = 28,
-                        Radius = 6,
-                        CardColor = dRef.IsDefault ? ac : Color.FromArgb(36, 40, 52),
-                        BorderColor = Color.Transparent
-                    };
-                    Label bIco = new Label
-                    {
-                        Text = dRef.IsCapture ? "●" : "♫",
-                        Dock = DockStyle.Fill,
-                        TextAlign = ContentAlignment.MiddleCenter,
-                        Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
-                        ForeColor = dRef.IsDefault ? Color.FromArgb(14, 18, 26) : Color.FromArgb(190, 200, 215),
-                        BackColor = Color.Transparent
-                    };
-                    badge.Controls.Add(bIco);
-                    Label name = new Label
-                    {
-                        Text = dRef.Name,
-                        Dock = DockStyle.Fill,
-                        Padding = new Padding(8, 0, 4, 0),
-                        TextAlign = ContentAlignment.MiddleLeft,
-                        Font = new Font("Segoe UI", 8.4f, dRef.IsDefault ? FontStyle.Bold : FontStyle.Regular),
-                        ForeColor = dRef.IsDefault ? Color.White : Color.FromArgb(206, 214, 228),
-                        BackColor = Color.Transparent,
-                        AutoEllipsis = true
-                    };
-                    EventHandler selectDev = delegate
-                    {
-                        if (CoreAudioVolume.SetDefaultAudioDevice(dRef.Id))
+                        Title = dRef.Name,
+                        BadgeText = dRef.IsCapture ? "●" : "♫",
+                        IsActive = dRef.IsDefault,
+                        OnClick = delegate
                         {
-                            _cachedAudioOuts = CoreAudioVolume.GetAudioDevices(false);
-                            _cachedAudioIns = CoreAudioVolume.GetAudioDevices(true);
-                            BuildVolume(track, onPrev, onPlayPause, onNext);
+                            if (CoreAudioVolume.SetDefaultAudioDevice(dRef.Id))
+                            {
+                                _cachedAudioOuts = CoreAudioVolume.GetAudioDevices(false);
+                                _cachedAudioIns = CoreAudioVolume.GetAudioDevices(true);
+                                BuildVolume(track, onPrev, onPlayPause, onNext);
+                            }
+                            else
+                            {
+                                Hide();
+                                try { Process.Start("ms-settings:sound"); } catch { }
+                            }
                         }
-                        else
-                        {
-                            Hide();
-                            try { Process.Start("ms-settings:sound"); } catch { }
-                        }
-                    };
-                    row.Click += selectDev; name.Click += selectDev; bIco.Click += selectDev; badge.Click += selectDev;
-                    row.Controls.Add(name);
-                    row.Controls.Add(badge);
-                    devFlow.Controls.Add(row);
+                    });
                 }
             };
-            addDevSection(ShellL10n.T("outputDevices"), outs, 4);
-            addDevSection(ShellL10n.T("inputDevices"), ins, 3);
-            devList.Controls.Add(devFlow);
+            addDevSection(ShellL10n.T("outputDevices"), outs);
+            addDevSection(ShellL10n.T("inputDevices"), ins);
+            devScroll.SetRows(devRows);
+            devList.Controls.Add(devScroll);
 
             // Section 4: MEDIA PLAYERS card + Player Source Switcher + Optimistic Play/Pause
             Panel mediaWrap = new Panel { Dock = DockStyle.Bottom, Height = 138, Padding = new Padding(0, 6, 0, 0) };
@@ -4570,6 +4554,8 @@ namespace AuraWall
         private int _hoverIdx = -1;
         private float _scrollY;
         private float _targetScrollY;
+        private float _revealProg = 1f;
+        private int _downIdx = -1;
         private readonly Timer _anim;
         private readonly Font _tileFont = new Font("Segoe UI", 8.0f);
         private readonly StringFormat _sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter };
@@ -4587,6 +4573,11 @@ namespace AuraWall
             _anim.Tick += delegate
             {
                 bool more = false;
+                if (_revealProg < 1f)
+                {
+                    _revealProg = Math.Min(1f, _revealProg + 0.075f);
+                    more = true;
+                }
                 float ds = _targetScrollY - _scrollY;
                 if (Math.Abs(ds) > 0.4f) { _scrollY += ds * 0.24f; more = true; }
                 else _scrollY = _targetScrollY;
@@ -4605,6 +4596,13 @@ namespace AuraWall
                 Invalidate();
                 if (!more) _anim.Stop();
             };
+        }
+
+        public void TriggerReveal()
+        {
+            _revealProg = 0f;
+            if (!_anim.Enabled) _anim.Start();
+            Invalidate();
         }
 
         public void SetEntries(List<AppEntry> entries)
@@ -4670,10 +4668,23 @@ namespace AuraWall
             }
         }
 
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button == MouseButtons.Left) { _downIdx = _hoverIdx; Invalidate(); }
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (_downIdx != -1) { _downIdx = -1; Invalidate(); }
+        }
+
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
             _hoverIdx = -1;
+            _downIdx = -1;
             if (!_anim.Enabled) _anim.Start();
         }
 
@@ -4717,19 +4728,30 @@ namespace AuraWall
                 RectangleF tr = GetTileRect(i, cols);
                 if (tr.Bottom < -10f || tr.Top > Height + 10f) continue;
 
+                // Staggered entrance animation by row (UI/UX Pro Max §7)
+                int row = i / Math.Max(1, cols);
+                float rowProg = Math.Max(0f, Math.Min(1f, (_revealProg - row * 0.07f) / 0.65f));
+                float easeRev = 1f - (float)Math.Pow(1f - rowProg, 3f);
+                if (easeRev < 0.02f) continue;
+                tr = new RectangleF(tr.X, tr.Y + (1f - easeRev) * 14f, tr.Width, tr.Height);
+
                 float ha = i < _hoverAnim.Length ? _hoverAnim[i] : 0f;
-                if (ha > 0.01f)
+                bool isPressed = (i == _downIdx);
+                using (GraphicsPath gp = MakeRound(tr, 14f))
                 {
-                    using (GraphicsPath gp = MakeRound(tr, 14f))
-                    using (SolidBrush hb = new SolidBrush(Color.FromArgb((int)(38 * ha), AccentColor.R, AccentColor.G, AccentColor.B)))
-                    using (Pen hp = new Pen(Color.FromArgb((int)(110 * ha), AccentColor.R, AccentColor.G, AccentColor.B), 1f))
+                    int bgA = (int)((14 + 34 * ha + (isPressed ? 18 : 0)) * easeRev);
+                    Color tileBg = ha > 0.02f
+                        ? Color.FromArgb(bgA, AccentColor.R, AccentColor.G, AccentColor.B)
+                        : Color.FromArgb((int)(12 * easeRev), 255, 255, 255);
+                    using (SolidBrush hb = new SolidBrush(tileBg)) g.FillPath(hb, gp);
+                    if (ha > 0.02f)
                     {
-                        g.FillPath(hb, gp);
-                        g.DrawPath(hp, gp);
+                        using (Pen hp = new Pen(Color.FromArgb((int)((isPressed ? 165 : 115) * ha * easeRev), AccentColor.R, AccentColor.G, AccentColor.B), 1f))
+                            g.DrawPath(hp, gp);
                     }
                 }
 
-                float lift = ha * 3f;
+                float lift = ha * 3.5f - (isPressed ? 1.5f : 0f);
                 AppEntry it = _items[i];
                 if (it.IsFolder)
                 {
@@ -4800,6 +4822,7 @@ namespace AuraWall
         {
             "uninstall", "manual", "documentation", "readme", "pydoc", "release notes",
             "website", "license", "changelog", "report a bug", "online help",
+            "-ssh-askpass", "-ssh-proxy", "-make-data-folder", "askpass",
             "деинстал", "удалить", "справка", "документация", "видалити"
         };
 
@@ -5043,7 +5066,7 @@ namespace AuraWall
             BackColor = Color.FromArgb(19, 21, 28);
             ForeColor = Color.FromArgb(241, 245, 249);
             Size = new Size(680, 560);
-            Deactivate += delegate { if (!_suppressDeactivate) Hide(); };
+            Deactivate += delegate { if (!_suppressDeactivate) AnimateClose(); };
             BuildUi();
             IndexAppsAsync();
         }
@@ -5128,7 +5151,15 @@ namespace AuraWall
 
         private void BuildUi()
         {
-            Panel top = new Panel { Dock = DockStyle.Top, Height = 64, Padding = new Padding(18, 14, 18, 8), BackColor = Color.FromArgb(19, 21, 28) };
+            Panel top = new Panel { Dock = DockStyle.Top, Height = 66, Padding = new Padding(18, 16, 18, 8), BackColor = Color.FromArgb(19, 21, 28) };
+            top.Paint += delegate(object s, PaintEventArgs pe)
+            {
+                Graphics g = pe.Graphics;
+                using (LinearGradientBrush wash = new LinearGradientBrush(new RectangleF(0, 0, top.Width, 38f), Color.FromArgb(26, AccentColor.R, AccentColor.G, AccentColor.B), Color.FromArgb(0, AccentColor.R, AccentColor.G, AccentColor.B), 90f))
+                    g.FillRectangle(wash, 0, 0, top.Width, 38);
+                using (Pen rim = new Pen(Color.FromArgb(32, 255, 255, 255), 1f))
+                    g.DrawLine(rim, 0, 0, top.Width, 0);
+            };
             RoundedCardPanel searchBox = new RoundedCardPanel
             {
                 Dock = DockStyle.Fill,
@@ -5162,7 +5193,7 @@ namespace AuraWall
                 if (e.KeyCode == Keys.Escape)
                 {
                     if (_openFolderId != null) { _openFolderId = null; RenderView(); }
-                    else Hide();
+                    else AnimateClose();
                 }
                 else if (e.KeyCode == Keys.Enter)
                 {
@@ -5488,9 +5519,47 @@ namespace AuraWall
             }
         }
 
+        private Timer _winAnimTimer;
+        private bool _winClosing;
+        private float _winAnimProg;
+        private int _winTargetY;
+        private int _winStartY;
+
+        private void StopWinAnim()
+        {
+            if (_winAnimTimer != null) { try { _winAnimTimer.Stop(); _winAnimTimer.Dispose(); } catch { } _winAnimTimer = null; }
+        }
+
+        public void AnimateClose()
+        {
+            if (!Visible || _winClosing) return;
+            StopWinAnim();
+            _winClosing = true;
+            _winAnimProg = 0f;
+            int fromY = Top;
+            _winAnimTimer = new Timer { Interval = 8 };
+            _winAnimTimer.Tick += delegate
+            {
+                if (IsDisposed) { StopWinAnim(); return; }
+                _winAnimProg = Math.Min(1f, _winAnimProg + 0.14f); // exit-faster-than-enter (~115ms)
+                float easeIn = _winAnimProg * _winAnimProg;
+                Opacity = Math.Max(0.0, 0.97 * (1f - easeIn));
+                Top = fromY + (int)(16f * easeIn);
+                if (_winAnimProg >= 1f)
+                {
+                    StopWinAnim();
+                    _winClosing = false;
+                    Hide();
+                }
+            };
+            _winAnimTimer.Start();
+        }
+
         public void ToggleAt(Rectangle dockBounds, string dockPos)
         {
-            if (Visible) { Hide(); return; }
+            if (Visible && !_winClosing) { AnimateClose(); return; }
+            StopWinAnim();
+            _winClosing = false;
             string[] lbls = new string[] { ShellL10n.T("power"), ShellL10n.T("sleep"), ShellL10n.T("lock"), ShellL10n.T("documents"), ShellL10n.T("downloads"), "AuraWall" };
             for (int bi = 0; bi < _footerBtns.Count; bi++)
             {
@@ -5506,12 +5575,32 @@ namespace AuraWall
             int y = dockPos == "top" ? (dockBounds.Bottom + 8) : (dockBounds.Top - Height + 14);
             if (dockPos == "left") { x = dockBounds.Right + 8; y = scr.Bounds.Top + (scr.Bounds.Height - Height) / 2; }
             else if (dockPos == "right") { x = dockBounds.Left - Width - 8; y = scr.Bounds.Top + (scr.Bounds.Height - Height) / 2; }
-            int targetY = Math.Max(scr.Bounds.Top + 44, Math.Min(scr.Bounds.Bottom - Height - 14, y));
-            Location = new Point(x, targetY);
-            Opacity = 0.97;
+            _winTargetY = Math.Max(scr.Bounds.Top + 46, Math.Min(scr.Bounds.Bottom - Height - 14, y));
+            _winStartY = _winTargetY + (dockPos == "top" ? -18 : 22);
+            Location = new Point(x, _winStartY);
+            Opacity = 0.04;
             Show();
             Activate();
             _search.Focus();
+            _grid.TriggerReveal();
+
+            _winAnimProg = 0f;
+            _winAnimTimer = new Timer { Interval = 8 };
+            _winAnimTimer.Tick += delegate
+            {
+                if (IsDisposed || !Visible) { StopWinAnim(); return; }
+                _winAnimProg = Math.Min(1f, _winAnimProg + 0.085f); // smooth ~200ms cubic ease-out
+                float ease = 1f - (float)Math.Pow(1f - _winAnimProg, 3f);
+                Opacity = 0.04 + 0.93 * ease;
+                Top = _winStartY + (int)((_winTargetY - _winStartY) * ease);
+                if (_winAnimProg >= 1f)
+                {
+                    Opacity = 0.97;
+                    Top = _winTargetY;
+                    StopWinAnim();
+                }
+            };
+            _winAnimTimer.Start();
         }
     }
 
@@ -8004,6 +8093,18 @@ namespace AuraWall
                         }
                     }
                     bool fs = ShellNative.IsWindowFullscreen(_lastUserFgHwnd, sb);
+                    // Guarantee maximized (non-fullscreen) windows NEVER sit under the Top Bar!
+                    if (!fs && shD != null && shD.TopBar != null && shD.TopBar.Enabled && shD.TopBar.ReserveWorkArea && !shD.TopBar.AutoHideOnMaximized && _lastUserFgHwnd != IntPtr.Zero && ShellNative.IsWindowVisible(_lastUserFgHwnd) && ShellNative.IsZoomed(_lastUserFgHwnd))
+                    {
+                        int topClear = Math.Max(28, Math.Min(48, shD.TopBar.HeightPx)) + 12;
+                        ShellNative.RECT mwr;
+                        if (ShellNative.GetWindowRect(_lastUserFgHwnd, out mwr) && mwr.Top < sb.Top + topClear - 4 && mwr.Left >= sb.Left - 16 && mwr.Right <= sb.Right + 16)
+                        {
+                            int bottomClear = (shD.Dock != null && shD.Dock.Enabled && shD.Dock.ReserveWorkArea && shD.Dock.Visibility != "smart" && (shD.Dock.Position ?? "bottom") == "bottom")
+                                ? (Math.Max(32, Math.Min(64, shD.Dock.IconSize)) + 38) : 0;
+                            ShellNative.SetWindowPos(_lastUserFgHwnd, IntPtr.Zero, sb.Left, sb.Top + topClear, sb.Width, Math.Max(300, sb.Height - topClear - bottomClear), 0x0010 | 0x0004 /* SWP_NOACTIVATE | SWP_NOZORDER */);
+                        }
+                    }
                     if (fs != _barsHiddenForFs)
                     {
                         _barsHiddenForFs = fs;
