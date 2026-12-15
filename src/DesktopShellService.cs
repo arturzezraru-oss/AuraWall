@@ -299,121 +299,112 @@ namespace AuraWall
             return res;
         }
 
+        private static readonly object _comLock = new object();
+
         public static bool SetDefaultAudioDevice(string deviceId)
         {
             if (string.IsNullOrEmpty(deviceId)) return false;
-            IPolicyConfig cfg = null;
-            try
+            lock (_comLock)
             {
-                cfg = (IPolicyConfig)(new PolicyConfigClientCom());
-                cfg.SetDefaultEndpoint(deviceId, 0); // eConsole
-                cfg.SetDefaultEndpoint(deviceId, 1); // eMultimedia
-                cfg.SetDefaultEndpoint(deviceId, 2); // eCommunications
-                return true;
+                try
+                {
+                    IPolicyConfig cfg = (IPolicyConfig)(new PolicyConfigClientCom());
+                    cfg.SetDefaultEndpoint(deviceId, 0); // eConsole
+                    cfg.SetDefaultEndpoint(deviceId, 1); // eMultimedia
+                    cfg.SetDefaultEndpoint(deviceId, 2); // eCommunications
+                    return true;
+                }
+                catch { return false; }
             }
-            catch { return false; }
-            finally
+        }
+
+        private static T WithEndpoint<T>(int dataFlow, int role, Func<IAudioEndpointVolume, T> action, T fallback)
+        {
+            lock (_comLock)
             {
-                if (cfg != null) { try { Marshal.ReleaseComObject(cfg); } catch { } }
+                try
+                {
+                    IMMDeviceEnumerator en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
+                    IMMDevice dev;
+                    if (en.GetDefaultAudioEndpoint(dataFlow, role, out dev) == 0 && dev != null)
+                    {
+                        Guid iid = typeof(IAudioEndpointVolume).GUID;
+                        object obj;
+                        if (dev.Activate(ref iid, 23, IntPtr.Zero, out obj) == 0 && obj != null)
+                        {
+                            IAudioEndpointVolume ep = obj as IAudioEndpointVolume;
+                            if (ep != null) return action(ep);
+                        }
+                    }
+                }
+                catch { }
             }
+            return fallback;
         }
 
         private static T WithEndpoint<T>(int dataFlow, Func<IAudioEndpointVolume, T> action, T fallback)
         {
-            IMMDeviceEnumerator en = null;
-            IMMDevice dev = null;
-            IAudioEndpointVolume ep = null;
-            try
-            {
-                en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
-                if (en.GetDefaultAudioEndpoint(dataFlow, 1, out dev) == 0 && dev != null)
-                {
-                    Guid iid = typeof(IAudioEndpointVolume).GUID;
-                    object obj;
-                    if (dev.Activate(ref iid, 23, IntPtr.Zero, out obj) == 0)
-                    {
-                        ep = obj as IAudioEndpointVolume;
-                        if (ep != null) return action(ep);
-                    }
-                }
-            }
-            catch { }
-            finally
-            {
-                if (ep != null) { try { Marshal.ReleaseComObject(ep); } catch { } }
-                if (dev != null) { try { Marshal.ReleaseComObject(dev); } catch { } }
-                if (en != null) { try { Marshal.ReleaseComObject(en); } catch { } }
-            }
-            return fallback;
+            return WithEndpoint(dataFlow, 0, action, fallback);
         }
 
         public static List<AudioDeviceInfo> GetAudioDevices(bool capture)
         {
             List<AudioDeviceInfo> list = new List<AudioDeviceInfo>();
-            IMMDeviceEnumerator en = null;
-            IMMDeviceCollection col = null;
-            try
+            lock (_comLock)
             {
-                int flow = capture ? 1 : 0;
-                en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
-                string defId = "";
-                IMMDevice defDev = null;
                 try
                 {
-                    if (en.GetDefaultAudioEndpoint(flow, 1, out defDev) == 0 && defDev != null)
-                        defDev.GetId(out defId);
-                }
-                catch { }
-                finally { if (defDev != null) { try { Marshal.ReleaseComObject(defDev); } catch { } } }
-
-                if (en.EnumAudioEndpoints(flow, 1 /* DEVICE_STATE_ACTIVE */, out col) == 0 && col != null)
-                {
-                    uint cnt;
-                    col.GetCount(out cnt);
-                    PROPERTYKEY pkName = new PROPERTYKEY { fmtid = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), pid = 14 };
-                    for (uint i = 0; i < cnt && i < 8; i++)
+                    int flow = capture ? 1 : 0;
+                    IMMDeviceEnumerator en = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
+                    string defId = "";
+                    try
                     {
-                        IMMDevice d = null;
-                        IPropertyStore ps = null;
-                        try
+                        IMMDevice defDev;
+                        if (en.GetDefaultAudioEndpoint(flow, 0, out defDev) == 0 && defDev != null)
+                            defDev.GetId(out defId);
+                    }
+                    catch { }
+
+                    IMMDeviceCollection col;
+                    if (en.EnumAudioEndpoints(flow, 1 /* DEVICE_STATE_ACTIVE */, out col) == 0 && col != null)
+                    {
+                        uint cnt;
+                        col.GetCount(out cnt);
+                        PROPERTYKEY pkName = new PROPERTYKEY { fmtid = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), pid = 14 };
+                        for (uint i = 0; i < cnt && i < 8; i++)
                         {
-                            if (col.Item(i, out d) != 0 || d == null) continue;
-                            string id;
-                            d.GetId(out id);
-                            string name = capture ? "Microphone" : "Speakers";
-                            if (d.OpenPropertyStore(0 /* STGM_READ */, out ps) == 0 && ps != null)
+                            try
                             {
-                                PROPVARIANT pv;
-                                if (ps.GetValue(ref pkName, out pv) == 0)
+                                IMMDevice d;
+                                if (col.Item(i, out d) != 0 || d == null) continue;
+                                string id;
+                                d.GetId(out id);
+                                string name = capture ? "Microphone" : "Speakers";
+                                IPropertyStore ps;
+                                if (d.OpenPropertyStore(0 /* STGM_READ */, out ps) == 0 && ps != null)
                                 {
-                                    if (pv.vt == 31 && pv.p1 != IntPtr.Zero) // VT_LPWSTR
-                                        name = Marshal.PtrToStringUni(pv.p1) ?? name;
-                                    PropVariantClear(ref pv);
+                                    PROPVARIANT pv;
+                                    if (ps.GetValue(ref pkName, out pv) == 0)
+                                    {
+                                        if (pv.vt == 31 && pv.p1 != IntPtr.Zero) // VT_LPWSTR
+                                            name = Marshal.PtrToStringUni(pv.p1) ?? name;
+                                        PropVariantClear(ref pv);
+                                    }
                                 }
+                                list.Add(new AudioDeviceInfo
+                                {
+                                    Id = id ?? "",
+                                    Name = name,
+                                    IsDefault = (!string.IsNullOrEmpty(defId) && string.Equals(id, defId, StringComparison.OrdinalIgnoreCase)),
+                                    IsCapture = capture
+                                });
                             }
-                            list.Add(new AudioDeviceInfo
-                            {
-                                Id = id ?? "",
-                                Name = name,
-                                IsDefault = (!string.IsNullOrEmpty(defId) && string.Equals(id, defId, StringComparison.OrdinalIgnoreCase)),
-                                IsCapture = capture
-                            });
-                        }
-                        catch { }
-                        finally
-                        {
-                            if (ps != null) { try { Marshal.ReleaseComObject(ps); } catch { } }
-                            if (d != null) { try { Marshal.ReleaseComObject(d); } catch { } }
+                            catch { }
                         }
                     }
+                    list.Sort(delegate(AudioDeviceInfo a, AudioDeviceInfo b) { return b.IsDefault.CompareTo(a.IsDefault); });
                 }
-                list.Sort(delegate(AudioDeviceInfo a, AudioDeviceInfo b) { return b.IsDefault.CompareTo(a.IsDefault); });
-            }
-            catch { }
-            finally
-            {
-                if (col != null) { try { Marshal.ReleaseComObject(col); } catch { } }
-                if (en != null) { try { Marshal.ReleaseComObject(en); } catch { } }
+                catch { }
             }
             return list;
         }
@@ -461,22 +452,21 @@ namespace AuraWall
         private static void SetEndpointVol(int flow, int pct)
         {
             int clamped = Math.Max(0, Math.Min(100, pct));
-            bool ok = WithEndpoint(flow, delegate(IAudioEndpointVolume ep)
+            float scalar = clamped / 100f;
+            WithEndpoint(flow, 0, delegate(IAudioEndpointVolume ep)
             {
                 Guid g = Guid.Empty;
-                ep.SetMasterVolumeLevelScalar(clamped / 100f, ref g);
+                ep.SetMasterVolumeLevelScalar(scalar, ref g);
                 if (clamped > 0) ep.SetMute(false, ref g);
                 return true;
             }, false);
-            if (!ok && flow == 0)
+            WithEndpoint(flow, 1, delegate(IAudioEndpointVolume ep)
             {
-                try
-                {
-                    uint v = (uint)((clamped / 100.0) * 65535.0);
-                    ShellNative.waveOutSetVolume(IntPtr.Zero, (v & 0xFFFF) | (v << 16));
-                }
-                catch { }
-            }
+                Guid g = Guid.Empty;
+                ep.SetMasterVolumeLevelScalar(scalar, ref g);
+                if (clamped > 0) ep.SetMute(false, ref g);
+                return true;
+            }, false);
         }
 
         public static bool ToggleMasterMute() { return ToggleEndpointMute(0); }
@@ -3381,37 +3371,49 @@ namespace AuraWall
             {
                 try
                 {
-                    ProcessStartInfo psi = new ProcessStartInfo("powershell.exe", "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command \"" + script.Replace("\"", "\\\"") + "\"")
+                    string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
+                    ProcessStartInfo psi = new ProcessStartInfo("powershell.exe", "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand " + encoded)
                     {
                         CreateNoWindow = true,
                         UseShellExecute = false
                     };
                     using (Process p = Process.Start(psi))
                     {
-                        if (p != null) p.WaitForExit(6000);
+                        if (p != null) p.WaitForExit(8000);
                     }
                 }
                 catch { }
             });
         }
 
+        private const string WinRtAwaitHelper =
+            "Add-Type -AssemblyName System.Runtime.WindowsRuntime; " +
+            "$asTaskG = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]; " +
+            "function Await($op, $t) { $m = $asTaskG.MakeGenericMethod($t); $tk = $m.Invoke($null, @($op)); $tk.Wait(6000) | Out-Null; return $tk.Result }; ";
+
         private static void ToggleRadioAsync(string kind, bool enable)
         {
             string st = enable ? "On" : "Off";
-            string ps = "[Windows.Devices.Radios.Radio,Windows.System.Devices,ContentType=WindowsRuntime]|Out-Null;" +
-                        "$op=[Windows.Devices.Radios.Radio]::GetRadiosAsync();" +
-                        "while($op.Status -eq 'Started'){Start-Sleep -Milliseconds 30};" +
-                        "foreach($r in $op.GetResults()){if($r.Kind -eq '" + kind + "'){$r.SetStateAsync('" + st + "')|Out-Null}}";
+            string ps = WinRtAwaitHelper +
+                        "[Windows.Devices.Radios.Radio,Windows.System.Devices,ContentType=WindowsRuntime] | Out-Null; " +
+                        "[Windows.Devices.Radios.RadioState,Windows.System.Devices,ContentType=WindowsRuntime] | Out-Null; " +
+                        "[Windows.Devices.Radios.RadioAccessStatus,Windows.System.Devices,ContentType=WindowsRuntime] | Out-Null; " +
+                        "Await ([Windows.Devices.Radios.Radio]::RequestAccessAsync()) ([Windows.Devices.Radios.RadioAccessStatus]) | Out-Null; " +
+                        "$radios = Await ([Windows.Devices.Radios.Radio]::GetRadiosAsync()) ([System.Collections.Generic.IReadOnlyList[Windows.Devices.Radios.Radio]]); " +
+                        "foreach ($r in $radios) { if ($r.Kind.ToString() -eq '" + kind + "') { Await ($r.SetStateAsync([Windows.Devices.Radios.RadioState]::" + st + ")) ([Windows.Devices.Radios.RadioAccessStatus]) | Out-Null } }";
             RunHiddenPsAsync(ps);
         }
 
         private static void ToggleHotspotAsync(bool enable)
         {
             string act = enable ? "StartTetheringAsync()" : "StopTetheringAsync()";
-            string ps = "[Windows.Networking.Connectivity.NetworkInformation,Windows.Networking.Connectivity,ContentType=WindowsRuntime]|Out-Null;" +
-                        "[Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager,Windows.Networking.NetworkOperators,ContentType=WindowsRuntime]|Out-Null;" +
-                        "$p=[Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile();" +
-                        "if($p){$m=[Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager]::CreateFromConnectionProfile($p);$m." + act + "|Out-Null}";
+            string ps = WinRtAwaitHelper +
+                        "[Windows.Networking.Connectivity.NetworkInformation,Windows.Networking.Connectivity,ContentType=WindowsRuntime] | Out-Null; " +
+                        "[Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager,Windows.Networking.NetworkOperators,ContentType=WindowsRuntime] | Out-Null; " +
+                        "[Windows.Networking.NetworkOperators.NetworkOperatorTetheringOperationResult,Windows.Networking.NetworkOperators,ContentType=WindowsRuntime] | Out-Null; " +
+                        "$p = [Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile(); " +
+                        "if ($p) { $m = [Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager]::CreateFromConnectionProfile($p); " +
+                        "Await ($m." + act + ") ([Windows.Networking.NetworkOperators.NetworkOperatorTetheringOperationResult]) | Out-Null }";
             RunHiddenPsAsync(ps);
         }
 
@@ -3858,27 +3860,111 @@ namespace AuraWall
                 srcRow.Controls.Add(chip);
             }
 
-            RoundedCardPanel npCard = new RoundedCardPanel { Dock = DockStyle.Fill, Radius = 12, CardColor = Color.FromArgb(30, 34, 46), BorderColor = Color.FromArgb(34, 255, 255, 255), Padding = new Padding(12, 8, 12, 8) };
-            Label npTitle = new Label
+            RoundedCardPanel npCard = new RoundedCardPanel { Dock = DockStyle.Fill, Radius = 14, CardColor = Color.FromArgb(26, 30, 42), BorderColor = Color.FromArgb(38, 255, 255, 255), Padding = new Padding(0), Cursor = Cursors.Hand };
+            int npHovBtn = -1; // 0=prev, 1=play, 2=next
+            string dispTrack = string.IsNullOrEmpty(track) ? ShellL10n.T("idle") : track;
+            string dispSrc = string.IsNullOrEmpty(SelectedMediaSource) ? "Auto" : SelectedMediaSource;
+            Func<int, RectangleF> getMediaBtnRect = delegate(int idx)
             {
-                Text = string.IsNullOrEmpty(track) ? ShellL10n.T("idle") : track,
-                Dock = DockStyle.Top,
-                Height = 24,
-                Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
-                ForeColor = Color.White,
-                BackColor = Color.Transparent,
-                AutoEllipsis = true
+                float cy = npCard.Height - 24f;
+                float mid = npCard.Width * 0.5f;
+                if (idx == 0) return new RectangleF(mid - 58f, cy - 15f, 30f, 30f);
+                if (idx == 1) return new RectangleF(mid - 17f, cy - 17f, 34f, 34f);
+                return new RectangleF(mid + 28f, cy - 15f, 30f, 30f);
             };
-            FlowLayoutPanel npBtns = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 30, Padding = new Padding(66, 0, 0, 0), BackColor = Color.Transparent };
-            GlassPillButton bPrev = new GlassPillButton { Text = "‹‹", Width = 48, Height = 26, AccentColor = ac, BaseBg = Color.FromArgb(42, 46, 58), Radius = 9, Margin = new Padding(0, 0, 8, 0) };
-            GlassPillButton bPlay = new GlassPillButton { Text = IsMediaPlaying ? "❚❚" : "▶", Width = 54, Height = 26, AccentColor = ac, BaseBg = Color.FromArgb(52, ac.R, ac.G, ac.B), Radius = 9, Margin = new Padding(0, 0, 8, 0) };
-            GlassPillButton bNext = new GlassPillButton { Text = "››", Width = 48, Height = 26, AccentColor = ac, BaseBg = Color.FromArgb(42, 46, 58), Radius = 9, Margin = new Padding(0) };
-            bPrev.Clicked += delegate { IsMediaPlaying = true; bPlay.Text = "❚❚"; bPlay.Invalidate(); if (onPrev != null) onPrev(); };
-            bPlay.Clicked += delegate { IsMediaPlaying = !IsMediaPlaying; bPlay.Text = IsMediaPlaying ? "❚❚" : "▶"; bPlay.Invalidate(); if (onPlayPause != null) onPlayPause(); };
-            bNext.Clicked += delegate { IsMediaPlaying = true; bPlay.Text = "❚❚"; bPlay.Invalidate(); if (onNext != null) onNext(); };
-            npBtns.Controls.Add(bPrev); npBtns.Controls.Add(bPlay); npBtns.Controls.Add(bNext);
-            npCard.Controls.Add(npTitle);
-            npCard.Controls.Add(npBtns);
+            npCard.Paint += delegate(object s, PaintEventArgs pe)
+            {
+                Graphics g = pe.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+                // Subtle top accent ambient wash
+                using (LinearGradientBrush wash = new LinearGradientBrush(new RectangleF(0, 0, npCard.Width, 42f), Color.FromArgb(34, ac.R, ac.G, ac.B), Color.FromArgb(0, ac.R, ac.G, ac.B), 90f))
+                    g.FillRectangle(wash, 1, 1, npCard.Width - 2, 42);
+                // Album art / vinyl disc badge on the left
+                RectangleF artR = new RectangleF(12f, 10f, 36f, 36f);
+                using (LinearGradientBrush ab = new LinearGradientBrush(artR, ac, Color.FromArgb(32, 38, 56), 45f))
+                using (GraphicsPath ap = new GraphicsPath())
+                {
+                    ap.AddArc(artR.X, artR.Y, 18f, 18f, 180, 90); ap.AddArc(artR.Right - 18f, artR.Y, 18f, 18f, 270, 90);
+                    ap.AddArc(artR.Right - 18f, artR.Bottom - 18f, 18f, 18f, 0, 90); ap.AddArc(artR.X, artR.Bottom - 18f, 18f, 18f, 90, 90);
+                    ap.CloseFigure();
+                    g.FillPath(ab, ap);
+                }
+                using (Pen mp = new Pen(Color.White, 1.8f))
+                {
+                    g.DrawEllipse(mp, artR.X + 10f, artR.Y + 10f, 16f, 16f);
+                    using (SolidBrush cb = new SolidBrush(Color.White)) g.FillEllipse(cb, artR.X + 16f, artR.Y + 16f, 4f, 4f);
+                }
+                // Track title + active source subtitle
+                using (Font ft = new Font("Segoe UI", 9.0f, FontStyle.Bold))
+                using (Font fs = new Font("Segoe UI", 7.6f, FontStyle.Regular))
+                using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                {
+                    using (SolidBrush tb = new SolidBrush(Color.White))
+                        g.DrawString(dispTrack, ft, tb, new RectangleF(56f, 9f, npCard.Width - 68f, 20f), sf);
+                    using (SolidBrush sb = new SolidBrush(Color.FromArgb(156, 170, 192)))
+                        g.DrawString(dispSrc + (IsMediaPlaying ? "  ·  Playing" : "  ·  Paused"), fs, sb, new RectangleF(56f, 28f, npCard.Width - 68f, 16f), sf);
+                }
+                // Thin progress accent line
+                float py = npCard.Height - 46f;
+                using (SolidBrush bg = new SolidBrush(Color.FromArgb(32, 255, 255, 255))) g.FillRectangle(bg, 12f, py, npCard.Width - 24f, 2.5f);
+                using (SolidBrush fg = new SolidBrush(ac)) g.FillRectangle(fg, 12f, py, (npCard.Width - 24f) * (IsMediaPlaying ? 0.45f : 0.12f), 2.5f);
+                // Crisp vector transport buttons (Prev, Accent Circle Play/Pause, Next)
+                for (int bi = 0; bi < 3; bi++)
+                {
+                    RectangleF br = getMediaBtnRect(bi);
+                    float cx = br.X + br.Width * 0.5f, cy = br.Y + br.Height * 0.5f;
+                    bool hov = (npHovBtn == bi);
+                    if (bi == 1)
+                    {
+                        if (hov) { using (SolidBrush gl = new SolidBrush(Color.FromArgb(55, ac))) g.FillEllipse(gl, br.X - 3f, br.Y - 3f, br.Width + 6f, br.Height + 6f); }
+                        using (SolidBrush pb = new SolidBrush(ac)) g.FillEllipse(pb, br);
+                        using (SolidBrush ib = new SolidBrush(Color.White))
+                        {
+                            if (IsMediaPlaying)
+                            {
+                                g.FillRectangle(ib, cx - 4.2f, cy - 5.5f, 3f, 11f);
+                                g.FillRectangle(ib, cx + 1.2f, cy - 5.5f, 3f, 11f);
+                            }
+                            else
+                            {
+                                g.FillPolygon(ib, new PointF[] { new PointF(cx - 3.5f, cy - 5.8f), new PointF(cx + 5.8f, cy), new PointF(cx - 3.5f, cy + 5.8f) });
+                            }
+                        }
+                    }
+                    else
+                    {
+                        if (hov) { using (SolidBrush hb = new SolidBrush(Color.FromArgb(38, 255, 255, 255))) g.FillEllipse(hb, br); }
+                        using (SolidBrush ib = new SolidBrush(hov ? Color.White : Color.FromArgb(205, 215, 230)))
+                        {
+                            if (bi == 0)
+                            {
+                                g.FillRectangle(ib, cx - 5.5f, cy - 4.5f, 2f, 9f);
+                                g.FillPolygon(ib, new PointF[] { new PointF(cx + 5f, cy - 4.8f), new PointF(cx - 2.5f, cy), new PointF(cx + 5f, cy + 4.8f) });
+                            }
+                            else
+                            {
+                                g.FillPolygon(ib, new PointF[] { new PointF(cx - 5f, cy - 4.8f), new PointF(cx + 2.5f, cy), new PointF(cx - 5f, cy + 4.8f) });
+                                g.FillRectangle(ib, cx + 3.5f, cy - 4.5f, 2f, 9f);
+                            }
+                        }
+                    }
+                }
+            };
+            npCard.MouseMove += delegate(object s, MouseEventArgs e)
+            {
+                int h = -1;
+                for (int bi = 0; bi < 3; bi++) if (getMediaBtnRect(bi).Contains(e.Location)) { h = bi; break; }
+                if (h != npHovBtn) { npHovBtn = h; npCard.Invalidate(); }
+            };
+            npCard.MouseLeave += delegate { if (npHovBtn != -1) { npHovBtn = -1; npCard.Invalidate(); } };
+            npCard.MouseClick += delegate(object s, MouseEventArgs e)
+            {
+                if (e.Button != MouseButtons.Left) return;
+                if (getMediaBtnRect(0).Contains(e.Location)) { IsMediaPlaying = true; npCard.Invalidate(); if (onPrev != null) onPrev(); }
+                else if (getMediaBtnRect(1).Contains(e.Location)) { IsMediaPlaying = !IsMediaPlaying; npCard.Invalidate(); if (onPlayPause != null) onPlayPause(); }
+                else if (getMediaBtnRect(2).Contains(e.Location)) { IsMediaPlaying = true; npCard.Invalidate(); if (onNext != null) onNext(); }
+            };
             mediaWrap.Controls.Add(npCard);
             mediaWrap.Controls.Add(srcRow);
             mediaWrap.Controls.Add(lblMed);
@@ -4162,7 +4248,7 @@ namespace AuraWall
                 ToggleHotspotAsync(next);
             }, "ms-settings:network-mobilehotspot"), 0, 1);
 
-            grid.Controls.Add(makeTile(ShellL10n.T("hdr"), "hdr", false, delegate(QuickToggleTile t)
+            grid.Controls.Add(makeTile("HDR", "hdr", false, delegate(QuickToggleTile t)
             {
                 t.IsActive = !t.IsActive;
                 ToggleHdrHotkey();
@@ -4197,7 +4283,7 @@ namespace AuraWall
             CoreAudioVolume.GetMasterVolumeAndMute(out spkPct, out spkMuted);
             CoreAudioVolume.GetMicVolumeAndMute(out micPct, out micMuted);
 
-            Panel slidersPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(4, 6, 4, 2) };
+            Panel slidersPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8, 6, 6, 2) };
             Label volLbl = new Label { Text = ShellL10n.T("defaultMediaVol"), Dock = DockStyle.Top, Height = 20, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), ForeColor = Color.FromArgb(182, 194, 212) };
 
             Panel spkRow = new Panel { Dock = DockStyle.Top, Height = 30, Padding = new Padding(0, 2, 0, 2) };
@@ -6073,7 +6159,10 @@ namespace AuraWall
                 }
                 if (e.Button == MouseButtons.Left && i < _hitActions.Count && !string.IsNullOrEmpty(_hitActions[i]))
                 {
-                    if (OnShellMessage != null) OnShellMessage(_hitActions[i]);
+                    string act = _hitActions[i];
+                    if (act == "mediaPlayPause") { _isMediaPlaying = !_isMediaPlaying; RedrawLayered(); }
+                    else if (act == "mediaPrev" || act == "mediaNext") { _isMediaPlaying = true; RedrawLayered(); }
+                    if (OnShellMessage != null) OnShellMessage(act);
                     break;
                 }
             }
@@ -6639,7 +6728,7 @@ namespace AuraWall
                 string trkTxt = string.IsNullOrEmpty(_track) ? "Idle" : (_track.Length > 20 ? _track.Substring(0, 19) + "…" : _track);
                 float wTrk = Math.Min(155f, g.MeasureString(trkTxt, _fontReg).Width + 14f); rx -= wTrk;
                 DrawBarItem(g, trkTxt, null, _fontReg, Color.FromArgb(180, 195, 215), rx, py, ph, "popupVolume", wTrk);
-                if (!string.IsNullOrEmpty(_track) && _track != "Idle")
+                if (!string.IsNullOrEmpty(_track) && _track != "Idle" && rx > 28f)
                 {
                     rx -= 16f;
                     double tSec = Environment.TickCount / 180.0;
@@ -7594,6 +7683,8 @@ namespace AuraWall
         private Timer _kbdPollTimer;
         private IntPtr _winTabHook = IntPtr.Zero;
         private ShellNative.LowLevelKeyboardProc _winTabProc;
+        private bool _winKeyDown;
+        private bool _winKeyUsedCombo;
         private Rectangle _dockNormalBounds;
         private bool _barsHiddenForFs;
         private NativeWindow _topAppBar;
@@ -7816,28 +7907,76 @@ namespace AuraWall
             if (nCode >= 0)
             {
                 int msg = wParam.ToInt32();
-                if (msg == 0x0100 || msg == 0x0104) // WM_KEYDOWN | WM_SYSKEYDOWN
+                int vk = Marshal.ReadInt32(lParam);
+                int flags = Marshal.ReadInt32(lParam, 8);
+                bool injected = (flags & 0x10) != 0; // LLKHF_INJECTED
+
+                if (!injected)
                 {
-                    int vk = Marshal.ReadInt32(lParam);
-                    if (vk == 0x09) // VK_TAB
+                    if (msg == 0x0100 || msg == 0x0104) // WM_KEYDOWN | WM_SYSKEYDOWN
                     {
-                        bool winDown = (ShellNative.GetAsyncKeyState(0x5B) & 0x8000) != 0 || (ShellNative.GetAsyncKeyState(0x5C) & 0x8000) != 0;
-                        bool altDown = (ShellNative.GetAsyncKeyState(0x12) & 0x8000) != 0;
-                        bool ctrlDown = (ShellNative.GetAsyncKeyState(0x11) & 0x8000) != 0;
-                        if (winDown && !altDown && !ctrlDown)
+                        if (vk == 0x5B || vk == 0x5C) // VK_LWIN | VK_RWIN
                         {
-                            DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
-                            if (sh != null && ((sh.TopBar != null && sh.TopBar.Enabled) || (sh.Dock != null && sh.Dock.Enabled)))
+                            if (!_winKeyDown) { _winKeyDown = true; _winKeyUsedCombo = false; }
+                        }
+                        else
+                        {
+                            if (_winKeyDown) _winKeyUsedCombo = true;
+                            if (vk == 0x09) // VK_TAB
                             {
-                                Control inv = (_topCenterForm != null && !_topCenterForm.IsDisposed) ? (Control)_topCenterForm : (Control)_dockForm;
-                                if (inv != null && inv.IsHandleCreated)
+                                bool winDown = (ShellNative.GetAsyncKeyState(0x5B) & 0x8000) != 0 || (ShellNative.GetAsyncKeyState(0x5C) & 0x8000) != 0;
+                                bool altDown = (ShellNative.GetAsyncKeyState(0x12) & 0x8000) != 0;
+                                bool ctrlDown = (ShellNative.GetAsyncKeyState(0x11) & 0x8000) != 0;
+                                if (winDown && !altDown && !ctrlDown)
                                 {
-                                    try { inv.BeginInvoke((Action)delegate { HandleTopBarMessage("popupWorkspaces"); }); } catch { }
+                                    DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
+                                    if (sh != null && ((sh.TopBar != null && sh.TopBar.Enabled) || (sh.Dock != null && sh.Dock.Enabled)))
+                                    {
+                                        Control inv = (_topCenterForm != null && !_topCenterForm.IsDisposed) ? (Control)_topCenterForm : (Control)_dockForm;
+                                        if (inv != null && inv.IsHandleCreated)
+                                        {
+                                            try { inv.BeginInvoke((Action)delegate { HandleTopBarMessage("popupWorkspaces"); }); } catch { }
+                                        }
+                                        ShellNative.keybd_event(0xFF, 0, 0, UIntPtr.Zero);
+                                        ShellNative.keybd_event(0xFF, 0, 2, UIntPtr.Zero);
+                                        return (IntPtr)1;
+                                    }
                                 }
-                                // Send unassigned dummy key so releasing Win does not trigger stock Windows Start Menu
-                                ShellNative.keybd_event(0xFF, 0, 0, UIntPtr.Zero);
-                                ShellNative.keybd_event(0xFF, 0, 2, UIntPtr.Zero);
-                                return (IntPtr)1; // swallow Win+Tab so Windows Task View does not open
+                            }
+                        }
+                    }
+                    else if (msg == 0x0101 || msg == 0x0105) // WM_KEYUP | WM_SYSKEYUP
+                    {
+                        if (vk == 0x5B || vk == 0x5C)
+                        {
+                            bool soloWin = _winKeyDown && !_winKeyUsedCombo;
+                            _winKeyDown = false;
+                            _winKeyUsedCombo = false;
+                            if (soloWin)
+                            {
+                                DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
+                                if (sh != null && sh.Dock != null && sh.Dock.Enabled)
+                                {
+                                    ShellNative.keybd_event(0xFF, 0, 0, UIntPtr.Zero);
+                                    ShellNative.keybd_event(0xFF, 0, 2, UIntPtr.Zero);
+                                    Control inv = (_dockForm != null && !_dockForm.IsDisposed) ? (Control)_dockForm : (Control)_topLeftForm;
+                                    if (inv != null && inv.IsHandleCreated)
+                                    {
+                                        try
+                                        {
+                                            inv.BeginInvoke((Action)delegate
+                                            {
+                                                if (_startMenuForm != null && !_startMenuForm.IsDisposed)
+                                                {
+                                                    Rectangle db = (_dockForm != null && !_dockForm.IsDisposed) ? _dockForm.Bounds : new Rectangle(Screen.PrimaryScreen.Bounds.Width / 2 - 200, Screen.PrimaryScreen.Bounds.Bottom - 68, 400, 60);
+                                                    _startMenuForm.AccentColor = GetShellAccent();
+                                                    _startMenuForm.ToggleAt(db, sh.Dock.Position ?? "bottom");
+                                                }
+                                            });
+                                        }
+                                        catch { }
+                                    }
+                                }
                             }
                         }
                     }
