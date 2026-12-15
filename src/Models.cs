@@ -321,6 +321,29 @@ namespace AuraWall
         }
     }
 
+    public class DesktopWidgetsConfig
+    {
+        public bool ShowCalendar { get; set; }
+        public bool ShowWeatherSys { get; set; }
+        public bool ShowMediaCard { get; set; }
+        public int CalX { get; set; }
+        public int CalY { get; set; }
+        public int WthX { get; set; }
+        public int WthY { get; set; }
+        public int MedX { get; set; }
+        public int MedY { get; set; }
+
+        public DesktopWidgetsConfig()
+        {
+            ShowCalendar = false;
+            ShowWeatherSys = false;
+            ShowMediaCard = false;
+            CalX = 32; CalY = 64;
+            WthX = 224; WthY = 64;
+            MedX = 32; MedY = 272;
+        }
+    }
+
     public class DesktopShellSettings
     {
         public bool ContainersVisible { get; set; }
@@ -330,6 +353,7 @@ namespace AuraWall
         public DockConfig Dock { get; set; }
         public TopBarConfig TopBar { get; set; }
         public TwmConfig Twm { get; set; }
+        public DesktopWidgetsConfig Widgets { get; set; }
 
         public DesktopShellSettings()
         {
@@ -340,6 +364,7 @@ namespace AuraWall
             Dock = new DockConfig();
             TopBar = new TopBarConfig();
             Twm = new TwmConfig();
+            Widgets = new DesktopWidgetsConfig();
         }
     }
 

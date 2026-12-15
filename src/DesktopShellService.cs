@@ -2769,6 +2769,301 @@ namespace AuraWall
         }
     }
 
+    public class DesktopWidgetForm : Form
+    {
+        private readonly string _kind;
+        private readonly Action<Point> _onMoved;
+        private readonly Action<string> _onAction;
+        private Color _accent = Color.FromArgb(56, 189, 248);
+        private int _opacityPct = 85;
+        private string _temp = "";
+        private string _net = "";
+        private int _cpu;
+        private int _ram;
+        private string _track = "Idle";
+        private string _source = "";
+        private bool _dragging;
+        private Point _dragStartMouse;
+        private Point _dragStartLoc;
+        private Bitmap _bmp;
+        private readonly List<RectangleF> _btnRects = new List<RectangleF>();
+        private readonly List<string> _btnActs = new List<string>();
+
+        public DesktopWidgetForm(string kind, Action<Point> onMoved, Action<string> onAction)
+        {
+            _kind = kind;
+            _onMoved = onMoved;
+            _onAction = onAction;
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
+            Size = kind == "media" ? new Size(364, 96) : new Size(192, 198);
+        }
+
+        protected override bool ShowWithoutActivation { get { return true; } }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ExStyle |= 0x00000080 | 0x08000000 | 0x00080000; // TOOLWINDOW | NOACTIVATE | LAYERED
+                return cp;
+            }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Redraw();
+        }
+
+        public void UpdateStyleAndData(Color accent, int opacityPct, string temp, int cpu, int ram, string net, string track, string source)
+        {
+            _accent = accent;
+            _opacityPct = Math.Max(35, Math.Min(100, opacityPct));
+            _temp = temp ?? "";
+            _cpu = cpu;
+            _ram = ram;
+            _net = net ?? "";
+            _track = string.IsNullOrEmpty(track) ? "Idle" : track;
+            _source = source ?? "";
+            Redraw();
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button != MouseButtons.Left) return;
+            for (int i = 0; i < _btnRects.Count; i++)
+            {
+                if (_btnRects[i].Contains(e.Location))
+                {
+                    if (_onAction != null) _onAction(_btnActs[i]);
+                    return;
+                }
+            }
+            _dragging = true;
+            _dragStartMouse = Cursor.Position;
+            _dragStartLoc = this.Location;
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (_dragging)
+            {
+                Point cur = Cursor.Position;
+                this.Location = new Point(_dragStartLoc.X + (cur.X - _dragStartMouse.X), _dragStartLoc.Y + (cur.Y - _dragStartMouse.Y));
+                Redraw();
+                return;
+            }
+            bool overBtn = false;
+            for (int i = 0; i < _btnRects.Count; i++) { if (_btnRects[i].Contains(e.Location)) { overBtn = true; break; } }
+            Cursor = overBtn ? Cursors.Hand : Cursors.SizeAll;
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (_dragging)
+            {
+                _dragging = false;
+                int sx = ((Left + 8) / 16) * 16;
+                int sy = ((Top + 8) / 16) * 16;
+                this.Location = new Point(sx, sy);
+                Redraw();
+                if (_onMoved != null) _onMoved(this.Location);
+            }
+        }
+
+        private static GraphicsPath RRect(RectangleF r, float rad)
+        {
+            GraphicsPath p = new GraphicsPath();
+            float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        public void Redraw()
+        {
+            if (!IsHandleCreated || IsDisposed || Width <= 4 || Height <= 4) return;
+            try
+            {
+                if (_bmp == null || _bmp.Width != Width || _bmp.Height != Height)
+                {
+                    if (_bmp != null) _bmp.Dispose();
+                    _bmp = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                }
+                using (Graphics g = Graphics.FromImage(_bmp))
+                {
+                    g.Clear(Color.Transparent);
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                    _btnRects.Clear();
+                    _btnActs.Clear();
+
+                    RectangleF card = new RectangleF(6f, 6f, Width - 12f, Height - 12f);
+                    int aTop = Math.Min(255, (int)(_opacityPct * 2.35));
+                    int aBot = Math.Min(255, (int)(_opacityPct * 2.48));
+                    using (GraphicsPath gp = RRect(new RectangleF(card.X - 3f, card.Y - 3f, card.Width + 6f, card.Height + 6f), 20f))
+                    using (SolidBrush gb = new SolidBrush(Color.FromArgb(24, _accent.R, _accent.G, _accent.B))) g.FillPath(gb, gp);
+                    using (GraphicsPath cp = RRect(card, 18f))
+                    using (LinearGradientBrush bg = new LinearGradientBrush(card, Color.FromArgb(aTop, 18, 24, 38), Color.FromArgb(aBot, 10, 14, 24), 90f))
+                    using (Pen bd = new Pen(Color.FromArgb(62, 255, 255, 255), 1f))
+                    {
+                        g.FillPath(bg, cp);
+                        g.DrawPath(bd, cp);
+                    }
+
+                    if (_kind == "calendar") DrawCalendar(g, card);
+                    else if (_kind == "weathersys") DrawWeatherSys(g, card);
+                    else DrawMedia(g, card);
+                }
+                IntPtr sdc = ShellNative.GetDC(IntPtr.Zero);
+                IntPtr mdc = ShellNative.CreateCompatibleDC(sdc);
+                IntPtr hb = IntPtr.Zero, ob = IntPtr.Zero;
+                try
+                {
+                    hb = _bmp.GetHbitmap(Color.FromArgb(0));
+                    ob = ShellNative.SelectObject(mdc, hb);
+                    ShellNative.SIZE sz = new ShellNative.SIZE { cx = Width, cy = Height };
+                    ShellNative.POINT ps = new ShellNative.POINT { x = 0, y = 0 };
+                    ShellNative.POINT tp = new ShellNative.POINT { x = Left, y = Top };
+                    ShellNative.BLENDFUNCTION bf = new ShellNative.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = 255, AlphaFormat = 1 };
+                    ShellNative.UpdateLayeredWindow(Handle, sdc, ref tp, ref sz, mdc, ref ps, 0, ref bf, 2);
+                }
+                finally
+                {
+                    if (ob != IntPtr.Zero) ShellNative.SelectObject(mdc, ob);
+                    if (hb != IntPtr.Zero) ShellNative.DeleteObject(hb);
+                    ShellNative.DeleteDC(mdc);
+                    ShellNative.ReleaseDC(IntPtr.Zero, sdc);
+                }
+            }
+            catch { }
+        }
+
+        private void DrawCalendar(Graphics g, RectangleF c)
+        {
+            DateTime now = DateTime.Today;
+            DateTime first = new DateTime(now.Year, now.Month, 1);
+            int dow = ((int)first.DayOfWeek + 6) % 7;
+            int dim = DateTime.DaysInMonth(now.Year, now.Month);
+            using (Font fHdr = new Font("Segoe UI", 8.5f, FontStyle.Bold))
+            using (Font fDay = new Font("Segoe UI", 7.4f, FontStyle.Regular))
+            using (Font fDayB = new Font("Segoe UI", 7.4f, FontStyle.Bold))
+            using (SolidBrush brAcc = new SolidBrush(_accent))
+            using (SolidBrush brTxt = new SolidBrush(Color.FromArgb(226, 232, 240)))
+            using (SolidBrush brDim = new SolidBrush(Color.FromArgb(148, 163, 184)))
+            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            {
+                g.DrawString(now.ToString("MMMM yyyy").ToUpperInvariant(), fHdr, brAcc, new RectangleF(c.X + 8, c.Y + 10, c.Width - 16, 18), sf);
+                string[] wds = new string[] { "M", "T", "W", "T", "F", "S", "S" };
+                float cw = (c.Width - 20f) / 7f;
+                for (int i = 0; i < 7; i++) g.DrawString(wds[i], fDayB, brDim, new RectangleF(c.X + 10 + i * cw, c.Y + 32, cw, 16), sf);
+                for (int d = 1; d <= dim; d++)
+                {
+                    int slot = dow + d - 1;
+                    int col = slot % 7, row = slot / 7;
+                    if (row > 5) break;
+                    RectangleF dr = new RectangleF(c.X + 10 + col * cw, c.Y + 50 + row * 21f, cw, 20f);
+                    if (d == now.Day)
+                    {
+                        g.FillEllipse(brAcc, dr.X + (dr.Width - 19f) * 0.5f, dr.Y + 0.5f, 19f, 19f);
+                        using (SolidBrush dark = new SolidBrush(Color.FromArgb(10, 14, 24))) g.DrawString(d.ToString(), fDayB, dark, dr, sf);
+                    }
+                    else g.DrawString(d.ToString(), fDay, brTxt, dr, sf);
+                }
+            }
+        }
+
+        private void DrawWeatherSys(Graphics g, RectangleF c)
+        {
+            string cleanT = _temp.Replace("☁", "").Replace("☀", "").Replace("🌧", "").Replace("❄", "").Replace("🌫", "").Replace("🌦", "").Replace("⚡", "").Trim();
+            if (string.IsNullOrEmpty(cleanT)) cleanT = "--°C";
+            using (Font fBig = new Font("Segoe UI", 22f, FontStyle.Bold))
+            using (Font fLbl = new Font("Segoe UI", 8f, FontStyle.Bold))
+            using (Font fSub = new Font("Segoe UI", 7.8f, FontStyle.Regular))
+            using (SolidBrush brW = new SolidBrush(Color.White))
+            using (SolidBrush brAcc = new SolidBrush(_accent))
+            using (SolidBrush brDim = new SolidBrush(Color.FromArgb(148, 163, 184)))
+            using (SolidBrush brBg = new SolidBrush(Color.FromArgb(35, 255, 255, 255)))
+            using (SolidBrush brRam = new SolidBrush(Color.FromArgb(167, 139, 250)))
+            {
+                g.DrawString("WEATHER & SYSTEM", fLbl, brAcc, c.X + 14, c.Y + 12);
+                g.DrawString(cleanT, fBig, brW, c.X + 12, c.Y + 32);
+                float bw = c.Width - 28f;
+                g.DrawString("CPU " + _cpu + "%", fSub, brDim, c.X + 14, c.Y + 86);
+                g.FillRectangle(brBg, c.X + 14, c.Y + 104, bw, 6f);
+                g.FillRectangle(brAcc, c.X + 14, c.Y + 104, bw * (Math.Min(100, _cpu) / 100f), 6f);
+                g.DrawString("RAM " + _ram + "%", fSub, brDim, c.X + 14, c.Y + 118);
+                g.FillRectangle(brBg, c.X + 14, c.Y + 136, bw, 6f);
+                g.FillRectangle(brRam, c.X + 14, c.Y + 136, bw * (Math.Min(100, _ram) / 100f), 6f);
+                g.DrawString(_net, fSub, brDim, c.X + 14, c.Y + 154);
+            }
+        }
+
+        private void DrawMedia(Graphics g, RectangleF c)
+        {
+            RectangleF art = new RectangleF(c.X + 12, c.Y + 12, c.Height - 24, c.Height - 24);
+            using (GraphicsPath ap = RRect(art, 12f))
+            using (LinearGradientBrush abg = new LinearGradientBrush(art, Color.FromArgb(190, _accent.R, _accent.G, _accent.B), Color.FromArgb(190, 88, 28, 135), 45f))
+                g.FillPath(abg, ap);
+
+            double tSec = Environment.TickCount / 180.0;
+            bool playing = _track != "Idle";
+            for (int bi = 0; bi < 4; bi++)
+            {
+                float bh = playing ? (10f + (float)(Math.Abs(Math.Sin(tSec + bi * 1.0)) * 22f)) : 6f;
+                using (SolidBrush eb = new SolidBrush(Color.White))
+                    g.FillRectangle(eb, art.X + 14f + bi * 8f, art.Y + (art.Height - bh) * 0.5f, 4.5f, bh);
+            }
+
+            float tx = art.Right + 12f;
+            float tw = c.Right - tx - 104f;
+            using (Font fTrk = new Font("Segoe UI", 9.5f, FontStyle.Bold))
+            using (Font fSrc = new Font("Segoe UI", 7.8f, FontStyle.Regular))
+            using (SolidBrush brW = new SolidBrush(Color.White))
+            using (SolidBrush brDim = new SolidBrush(Color.FromArgb(160, 175, 198)))
+            using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.DrawString(_track, fTrk, brW, new RectangleF(tx, c.Y + 18, Math.Max(60f, tw), 20f), sf);
+                g.DrawString(string.IsNullOrEmpty(_source) ? "NOW PLAYING" : _source.ToUpperInvariant(), fSrc, brDim, new RectangleF(tx, c.Y + 40, Math.Max(60f, tw), 16f), sf);
+            }
+
+            float bx = c.Right - 96f;
+            float by = c.Y + (c.Height - 28f) * 0.5f;
+            string[] acts = new string[] { "mediaPrev", "mediaPlayPause", "mediaNext" };
+            for (int i = 0; i < 3; i++)
+            {
+                RectangleF br = new RectangleF(bx + i * 30f, by, 26f, 28f);
+                _btnRects.Add(br);
+                _btnActs.Add(acts[i]);
+                using (GraphicsPath bp = RRect(br, 8f))
+                using (SolidBrush bb = new SolidBrush(i == 1 ? Color.FromArgb(60, _accent.R, _accent.G, _accent.B) : Color.FromArgb(24, 255, 255, 255)))
+                    g.FillPath(bb, bp);
+                float cx = br.X + br.Width * 0.5f, cy = br.Y + br.Height * 0.5f;
+                using (SolidBrush ic = new SolidBrush(i == 1 ? _accent : Color.White))
+                {
+                    if (i == 0) { g.FillRectangle(ic, cx - 4.5f, cy - 4f, 1.8f, 8f); g.FillPolygon(ic, new PointF[] { new PointF(cx + 4.5f, cy - 4.2f), new PointF(cx - 2f, cy), new PointF(cx + 4.5f, cy + 4.2f) }); }
+                    else if (i == 1) { g.FillPolygon(ic, new PointF[] { new PointF(cx - 3.5f, cy - 4.8f), new PointF(cx + 4.8f, cy), new PointF(cx - 3.5f, cy + 4.8f) }); }
+                    else { g.FillPolygon(ic, new PointF[] { new PointF(cx - 4.5f, cy - 4.2f), new PointF(cx + 2f, cy), new PointF(cx - 4.5f, cy + 4.2f) }); g.FillRectangle(ic, cx + 2.8f, cy - 4f, 1.8f, 8f); }
+                }
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && _bmp != null) { _bmp.Dispose(); _bmp = null; }
+            base.Dispose(disposing);
+        }
+    }
+
     public class DesktopShellService : IDisposable
     {
         private readonly WallpaperEngine _engine;
@@ -2779,6 +3074,9 @@ namespace AuraWall
         private ShellBarForm _topRightForm;
         private TopBarPopupForm _popupForm;
         private AuraStartMenuForm _startMenuForm;
+        private DesktopWidgetForm _wgtCal;
+        private DesktopWidgetForm _wgtWth;
+        private DesktopWidgetForm _wgtMed;
         private Timer _shellTimer;
         private Rectangle _dockNormalBounds;
         private bool _dockAutoHidden;
@@ -2820,6 +3118,34 @@ namespace AuraWall
             SyncFences(sh);
             SyncDock(sh.Dock);
             SyncTopBar(sh.TopBar);
+            SyncWidgets(sh);
+        }
+
+        private void SyncWidgets(DesktopShellSettings sh)
+        {
+            DesktopWidgetsConfig w = sh.Widgets;
+            if (w == null) { w = new DesktopWidgetsConfig(); sh.Widgets = w; }
+            if (w.ShowCalendar)
+            {
+                if (_wgtCal == null || _wgtCal.IsDisposed) _wgtCal = new DesktopWidgetForm("calendar", delegate(Point pt) { w.CalX = pt.X; w.CalY = pt.Y; ConfigStore.SaveDebounced(_engine.State); }, null) { Location = new Point(w.CalX, w.CalY) };
+                if (!_wgtCal.Visible) _wgtCal.Show();
+            }
+            else if (_wgtCal != null && !_wgtCal.IsDisposed) _wgtCal.Hide();
+
+            if (w.ShowWeatherSys)
+            {
+                if (_wgtWth == null || _wgtWth.IsDisposed) _wgtWth = new DesktopWidgetForm("weathersys", delegate(Point pt) { w.WthX = pt.X; w.WthY = pt.Y; ConfigStore.SaveDebounced(_engine.State); }, null) { Location = new Point(w.WthX, w.WthY) };
+                if (!_wgtWth.Visible) _wgtWth.Show();
+            }
+            else if (_wgtWth != null && !_wgtWth.IsDisposed) _wgtWth.Hide();
+
+            if (w.ShowMediaCard)
+            {
+                if (_wgtMed == null || _wgtMed.IsDisposed) _wgtMed = new DesktopWidgetForm("media", delegate(Point pt) { w.MedX = pt.X; w.MedY = pt.Y; ConfigStore.SaveDebounced(_engine.State); }, HandleTopBarMessage) { Location = new Point(w.MedX, w.MedY) };
+                if (!_wgtMed.Visible) _wgtMed.Show();
+            }
+            else if (_wgtMed != null && !_wgtMed.IsDisposed) _wgtMed.Hide();
+            ShellTimer_Tick(null, EventArgs.Empty);
         }
 
         private void SyncFences(DesktopShellSettings sh)
@@ -3274,6 +3600,18 @@ namespace AuraWall
                     if (_topRightForm.Bounds != rb) _topRightForm.Bounds = rb;
                 }
 
+                if ((_wgtCal != null && !_wgtCal.IsDisposed && _wgtCal.Visible) || (_wgtWth != null && !_wgtWth.IsDisposed && _wgtWth.Visible) || (_wgtMed != null && !_wgtMed.IsDisposed && _wgtMed.Visible))
+                {
+                    int wCpu, wRam; double uGb, tGb;
+                    Win32Desktop.GetSystemTelemetry(out wCpu, out wRam, out uGb, out tGb);
+                    Color acc = GetShellAccent();
+                    int opPct = sh.Dock != null && sh.Dock.Opacity > 0 ? sh.Dock.Opacity : 85;
+                    string netSpd = ShellNative.GetNetworkSpeedShort();
+                    if (_wgtCal != null && !_wgtCal.IsDisposed && _wgtCal.Visible) _wgtCal.UpdateStyleAndData(acc, opPct, _engine.CurrentWeatherShort, wCpu, wRam, netSpd, _engine.CurrentTrack, _engine.CurrentTrackSource);
+                    if (_wgtWth != null && !_wgtWth.IsDisposed && _wgtWth.Visible) _wgtWth.UpdateStyleAndData(acc, opPct, _engine.CurrentWeatherShort, wCpu, wRam, netSpd, _engine.CurrentTrack, _engine.CurrentTrackSource);
+                    if (_wgtMed != null && !_wgtMed.IsDisposed && _wgtMed.Visible) _wgtMed.UpdateStyleAndData(acc, opPct, _engine.CurrentWeatherShort, wCpu, wRam, netSpd, _engine.CurrentTrack, _engine.CurrentTrackSource);
+                }
+
                 if (_dockForm != null && !_dockForm.IsDisposed && sh.Dock != null && sh.Dock.Enabled)
                 {
                     if (sh.Dock.HideWindowsTaskbar)
@@ -3377,6 +3715,9 @@ namespace AuraWall
             if (_topRightForm != null && !_topRightForm.IsDisposed) { try { _topRightForm.Close(); _topRightForm.Dispose(); } catch { } }
             if (_popupForm != null && !_popupForm.IsDisposed) { try { _popupForm.Close(); _popupForm.Dispose(); } catch { } }
             if (_startMenuForm != null && !_startMenuForm.IsDisposed) { try { _startMenuForm.Close(); _startMenuForm.Dispose(); } catch { } }
+            if (_wgtCal != null && !_wgtCal.IsDisposed) { try { _wgtCal.Close(); _wgtCal.Dispose(); } catch { } }
+            if (_wgtWth != null && !_wgtWth.IsDisposed) { try { _wgtWth.Close(); _wgtWth.Dispose(); } catch { } }
+            if (_wgtMed != null && !_wgtMed.IsDisposed) { try { _wgtMed.Close(); _wgtMed.Dispose(); } catch { } }
         }
     }
 }
