@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Web.Script.Serialization;
 
 namespace AuraWall
@@ -255,6 +256,7 @@ namespace AuraWall
         public int GlowIntensity { get; set; } // 0..100
         public bool HideWindowsTaskbar { get; set; }
         public bool ShowRunningApps { get; set; }
+        public bool ReserveWorkArea { get; set; }
         public List<DockItemConfig> Items { get; set; }
 
         public DockConfig()
@@ -271,6 +273,7 @@ namespace AuraWall
             GlowIntensity = 0;
             HideWindowsTaskbar = true;
             ShowRunningApps = true;
+            ReserveWorkArea = true;
             Items = new List<DockItemConfig>();
         }
     }
@@ -286,6 +289,8 @@ namespace AuraWall
         public bool ShowClock { get; set; }
         public bool ShowWeather { get; set; }
         public bool ShowTrayStatus { get; set; }
+        public bool ReserveWorkArea { get; set; }
+        public bool AutoHideOnMaximized { get; set; }
         public string AccentColor { get; set; }
 
         public TopBarConfig()
@@ -299,6 +304,8 @@ namespace AuraWall
             ShowClock = true;
             ShowWeather = true;
             ShowTrayStatus = true;
+            ReserveWorkArea = true;
+            AutoHideOnMaximized = false;
             AccentColor = "#38bdf8";
         }
     }
@@ -531,7 +538,7 @@ namespace AuraWall
             {
                 if (File.Exists(StateFilePath))
                 {
-                    string json = File.ReadAllText(StateFilePath);
+                    string json = File.ReadAllText(StateFilePath, Encoding.UTF8);
                     JavaScriptSerializer ser = new JavaScriptSerializer();
                     ser.MaxJsonLength = int.MaxValue;
                     AppStateData data = ser.Deserialize<AppStateData>(json);
@@ -610,7 +617,7 @@ namespace AuraWall
                     ser.MaxJsonLength = int.MaxValue;
                     string json = ser.Serialize(data);
                     string tmpPath = StateFilePath + ".tmp";
-                    File.WriteAllText(tmpPath, json);
+                    File.WriteAllText(tmpPath, json, new UTF8Encoding(false));
                     File.Copy(tmpPath, StateFilePath, true);
                     try { File.Delete(tmpPath); } catch { }
                 }

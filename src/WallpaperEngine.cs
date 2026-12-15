@@ -89,13 +89,38 @@ namespace AuraWall
             return s.IndexOf("Р ", StringComparison.Ordinal) >= 0 ||
                    s.IndexOf("Р\u00A0", StringComparison.Ordinal) >= 0 ||
                    s.IndexOf("РЎ", StringComparison.Ordinal) >= 0 ||
+                   s.IndexOf("Р’", StringComparison.Ordinal) >= 0 ||
+                   s.IndexOf("РІ", StringComparison.Ordinal) >= 0 ||
                    s.IndexOf("вЂ", StringComparison.Ordinal) >= 0 ||
                    s.IndexOf("СЃ", StringComparison.Ordinal) >= 0 ||
                    s.IndexOf("Рµ", StringComparison.Ordinal) >= 0 ||
                    s.IndexOf("Р°", StringComparison.Ordinal) >= 0 ||
                    s.IndexOf("Рё", StringComparison.Ordinal) >= 0 ||
+                   s.IndexOf("Рѕ", StringComparison.Ordinal) >= 0 ||
+                   s.IndexOf("Р»", StringComparison.Ordinal) >= 0 ||
                    s.IndexOf("в„–", StringComparison.Ordinal) >= 0 ||
                    s.IndexOf("Ð", StringComparison.Ordinal) >= 0;
+        }
+
+        private static string RepairMojibake(string s, string fallback)
+        {
+            if (string.IsNullOrEmpty(s) || !IsMojibake(s)) return s;
+            try
+            {
+                Encoding cp1251 = Encoding.GetEncoding(1251);
+                string cur = s;
+                for (int pass = 0; pass < 3; pass++)
+                {
+                    if (!IsMojibake(cur)) return cur;
+                    byte[] raw = cp1251.GetBytes(cur);
+                    string decoded = Encoding.UTF8.GetString(raw);
+                    if (string.IsNullOrEmpty(decoded) || decoded.IndexOf('\uFFFD') >= 0) break;
+                    cur = decoded;
+                }
+                if (!IsMojibake(cur)) return cur;
+            }
+            catch { }
+            return fallback;
         }
 
         private void MergeBuiltInPresets()
@@ -112,6 +137,7 @@ namespace AuraWall
                 {
                     existing.Title = b.Title;
                     existing.Category = b.Category;
+                    existing.Author = b.Author;
                     existing.Description = b.Description;
                     existing.EntryPath = b.EntryPath;
                     existing.ParamSchema = b.ParamSchema;
@@ -125,12 +151,17 @@ namespace AuraWall
                 State.Settings.MonitorWallpapers["0"] = State.Library[0].Id;
             }
 
-            // Upgrade any already-imported video/image wallpapers with the new v4.0 effects schema + repair mojibake categories
+            // Upgrade any already-imported video/image wallpapers with the new v4.0 effects schema + repair mojibake text
             foreach (WallpaperItem w in State.Library)
             {
-                if (IsMojibake(w.Category))
+                string defCat = w.Type == "video" ? "Видео" : (w.Type == "image" ? "Изображения" : (w.Type == "url" ? "Веб" : "Шейдеры"));
+                w.Category = RepairMojibake(w.Category, defCat);
+                w.Author = RepairMojibake(w.Author, "Локальный файл");
+                w.Description = RepairMojibake(w.Description, w.Type == "video" ? "Локальный видеофайл" : (w.Type == "image" ? "Локальное изображение" : ""));
+                if (IsMojibake(w.Title))
                 {
-                    w.Category = w.Type == "video" ? "Видео" : (w.Type == "image" ? "Изображения" : (w.Type == "url" ? "Веб" : "Шейдеры"));
+                    string fallbackTitle = !string.IsNullOrEmpty(w.EntryPath) ? Path.GetFileNameWithoutExtension(w.EntryPath) : "Обои";
+                    w.Title = RepairMojibake(w.Title, fallbackTitle);
                 }
                 if (w.Type == "video" || w.Type == "image")
                 {
@@ -139,12 +170,43 @@ namespace AuraWall
                     if (w.Params == null) w.Params = new Dictionary<string, object>();
                     EnsureDefaultMediaParams(w.Params, w.Type == "video");
                 }
+                if (w.Params != null)
+                {
+                    List<string> pKeys = new List<string>(w.Params.Keys);
+                    foreach (string pk in pKeys)
+                    {
+                        string sv = w.Params[pk] as string;
+                        if (!string.IsNullOrEmpty(sv) && IsMojibake(sv))
+                        {
+                            string defVal = pk == "upscale" ? "Выкл" : (pk == "focusMode" || pk == "particleEffect" ? "Нет" : "");
+                            w.Params[pk] = RepairMojibake(sv, defVal);
+                        }
+                    }
+                }
+            }
+            if (State.Settings != null && State.Settings.DesktopShell != null)
+            {
+                if (State.Settings.DesktopShell.Dock != null && State.Settings.DesktopShell.Dock.Items != null)
+                {
+                    foreach (DockItemConfig di in State.Settings.DesktopShell.Dock.Items)
+                    {
+                        if (IsMojibake(di.Title)) di.Title = RepairMojibake(di.Title, "App");
+                        if (IsMojibake(di.IconGlyph)) di.IconGlyph = "◈";
+                    }
+                }
+                if (State.Settings.DesktopShell.Containers != null)
+                {
+                    foreach (DesktopContainer c in State.Settings.DesktopShell.Containers)
+                    {
+                        if (IsMojibake(c.Title)) c.Title = RepairMojibake(c.Title, "Apps");
+                    }
+                }
             }
             if (State.Playlists != null)
             {
                 foreach (Playlist pl in State.Playlists)
                 {
-                    if (IsMojibake(pl.Name)) pl.Name = "Избранное слайд-шоу";
+                    pl.Name = RepairMojibake(pl.Name, "Избранное слайд-шоу");
                 }
             }
             ConfigStore.Save(State);
@@ -973,6 +1035,17 @@ namespace AuraWall
             }
         }
 
+        public bool IsMediaPlaying { get { return !_browserPausedHint && !string.IsNullOrEmpty(_lastNpTrack); } }
+        public string ActiveMediaSource { get { return _lastNpSource ?? ""; } }
+        public string PreferredMediaSource { get; set; }
+        public event Action MediaStateChanged;
+
+        private void RaiseMediaStateChanged()
+        {
+            Action h = MediaStateChanged;
+            if (h != null) { try { h(); } catch { } }
+        }
+
         private void ScheduleFastMediaPoll(int delayMs)
         {
             System.Threading.Tasks.Task.Run(delegate
@@ -981,7 +1054,7 @@ namespace AuraWall
                 try
                 {
                     if (Hosts.Count > 0 && Hosts[0] != null && !Hosts[0].IsDisposed)
-                        Hosts[0].BeginInvoke(new Action(delegate { PollMediaAndWeather(false); }));
+                        Hosts[0].BeginInvoke(new Action(delegate { PollMediaAndWeather(false); RaiseMediaStateChanged(); }));
                 }
                 catch { }
             });
@@ -989,31 +1062,39 @@ namespace AuraWall
 
         public void MediaPrev()
         {
-            string src = _lastNpSource;
+            string src = !string.IsNullOrEmpty(PreferredMediaSource) ? PreferredMediaSource : _lastNpSource;
             _browserPausedHint = false;
-            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(1.8);
-            System.Threading.Tasks.Task.Run(delegate
+            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(2.0);
+            RaiseMediaStateChanged();
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_PREVIOUSTRACK, Win32Desktop.VK_MEDIA_PREV_TRACK);
-                System.Threading.Thread.Sleep(130);
-                Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_PREVIOUSTRACK, Win32Desktop.VK_MEDIA_PREV_TRACK);
             });
-            ScheduleFastMediaPoll(320);
+            ScheduleFastMediaPoll(220);
         }
         public void MediaPlayPause()
         {
+            string src = !string.IsNullOrEmpty(PreferredMediaSource) ? PreferredMediaSource : _lastNpSource;
             _browserPausedHint = !_browserPausedHint;
-            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(2.2);
-            Win32Desktop.SendMediaCommand(_lastNpSource, Win32Desktop.APPCOMMAND_MEDIA_PLAY_PAUSE, Win32Desktop.VK_MEDIA_PLAY_PAUSE);
-            PollMediaAndWeather(true);
-            ScheduleFastMediaPoll(320);
+            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(2.5);
+            RaiseMediaStateChanged();
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_PLAY_PAUSE, Win32Desktop.VK_MEDIA_PLAY_PAUSE);
+            });
+            ScheduleFastMediaPoll(260);
         }
         public void MediaNext()
         {
+            string src = !string.IsNullOrEmpty(PreferredMediaSource) ? PreferredMediaSource : _lastNpSource;
             _browserPausedHint = false;
-            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(1.8);
-            Win32Desktop.SendMediaCommand(_lastNpSource, Win32Desktop.APPCOMMAND_MEDIA_NEXTTRACK, Win32Desktop.VK_MEDIA_NEXT_TRACK);
-            ScheduleFastMediaPoll(320);
+            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(2.0);
+            RaiseMediaStateChanged();
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_NEXTTRACK, Win32Desktop.VK_MEDIA_NEXT_TRACK);
+            });
+            ScheduleFastMediaPoll(220);
         }
 
         private static string LocalizeWeatherCode(int code, string lang)

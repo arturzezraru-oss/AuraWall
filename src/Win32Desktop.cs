@@ -358,12 +358,22 @@ namespace AuraWall
         {
             try
             {
-                IntPtr playerHwnd = FindMediaPlayerWindow(preferredSource);
-                if (playerHwnd != IntPtr.Zero)
+                // For browsers or auto-detect, hardware media key via Windows SMTC is instantaneous (0ms lag).
+                bool isDesktopPlayer = !string.IsNullOrEmpty(preferredSource) &&
+                    (preferredSource.IndexOf("Spotify", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     preferredSource.IndexOf("AIMP", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     preferredSource.IndexOf("VLC", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     preferredSource.IndexOf("foobar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     preferredSource.IndexOf("MusicBee", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     preferredSource.IndexOf("iTunes", StringComparison.OrdinalIgnoreCase) >= 0);
+                if (isDesktopPlayer)
                 {
-                    // Direct WM_APPCOMMAND wakes up Spotify / desktop players even after being paused/idle for hours!
-                    PostMessage(playerHwnd, WM_APPCOMMAND, IntPtr.Zero, new IntPtr(appCommand << 16));
-                    return;
+                    IntPtr playerHwnd = FindMediaPlayerWindow(preferredSource);
+                    if (playerHwnd != IntPtr.Zero)
+                    {
+                        PostMessage(playerHwnd, WM_APPCOMMAND, IntPtr.Zero, new IntPtr(appCommand << 16));
+                        return;
+                    }
                 }
             }
             catch { }
