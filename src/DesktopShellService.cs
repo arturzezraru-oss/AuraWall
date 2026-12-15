@@ -245,6 +245,45 @@ namespace AuraWall
             int GetMute([MarshalAs(UnmanagedType.Bool)] out bool pbMute);
         }
 
+        [ComImport, Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9")]
+        private class PolicyConfigClientCom { }
+
+        [ComImport, Guid("f8679f50-850a-41cf-9c72-430f290290c8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IPolicyConfig
+        {
+            int GetMixFormat(string pszDeviceName, IntPtr ppFormat);
+            int GetDeviceFormat(string pszDeviceName, bool bDefault, IntPtr ppFormat);
+            int ResetDeviceFormat(string pszDeviceName);
+            int SetDeviceFormat(string pszDeviceName, IntPtr pEndpointFormat, IntPtr mixFormat);
+            int GetProcessingPeriod(string pszDeviceName, bool bDefault, IntPtr pmftDefaultPeriod, IntPtr pmftMinimumPeriod);
+            int SetProcessingPeriod(string pszDeviceName, IntPtr pmftPeriod);
+            int GetShareMode(string pszDeviceName, IntPtr pMode);
+            int SetShareMode(string pszDeviceName, IntPtr mode);
+            int GetPropertyValue(string pszDeviceName, bool bFxStore, IntPtr key, IntPtr pv);
+            int SetPropertyValue(string pszDeviceName, bool bFxStore, IntPtr key, IntPtr pv);
+            int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string pszDeviceName, int role);
+            int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string pszDeviceName, bool bVisible);
+        }
+
+        public static bool SetDefaultAudioDevice(string deviceId)
+        {
+            if (string.IsNullOrEmpty(deviceId)) return false;
+            IPolicyConfig cfg = null;
+            try
+            {
+                cfg = (IPolicyConfig)(new PolicyConfigClientCom());
+                cfg.SetDefaultEndpoint(deviceId, 0); // eConsole
+                cfg.SetDefaultEndpoint(deviceId, 1); // eMultimedia
+                cfg.SetDefaultEndpoint(deviceId, 2); // eCommunications
+                return true;
+            }
+            catch { return false; }
+            finally
+            {
+                if (cfg != null) { try { Marshal.ReleaseComObject(cfg); } catch { } }
+            }
+        }
+
         private static T WithEndpoint<T>(int dataFlow, Func<IAudioEndpointVolume, T> action, T fallback)
         {
             IMMDeviceEnumerator en = null;
@@ -2825,9 +2864,9 @@ namespace AuraWall
             if (!_anim.Enabled) _anim.Start();
         }
 
-        protected override void OnMouseClick(MouseEventArgs e)
+        protected override void OnMouseDown(MouseEventArgs e)
         {
-            base.OnMouseClick(e);
+            base.OnMouseDown(e);
             if (e.Button != MouseButtons.Left) return;
             for (int i = 0; i < _rects.Count; i++)
             {
@@ -2835,7 +2874,10 @@ namespace AuraWall
                 {
                     Action act = _items[i].Click;
                     CloseMenu();
-                    if (act != null) act();
+                    if (act != null)
+                    {
+                        try { act(); } catch { }
+                    }
                     return;
                 }
             }
@@ -3181,8 +3223,21 @@ namespace AuraWall
                         ForeColor = dRef.IsDefault ? Color.White : Color.FromArgb(210, 218, 230),
                         AutoEllipsis = true
                     };
-                    EventHandler openSnd = delegate { Hide(); try { Process.Start("ms-settings:sound"); } catch { } };
-                    row.Click += openSnd; name.Click += openSnd; bIco.Click += openSnd;
+                    EventHandler selectDev = delegate
+                    {
+                        if (CoreAudioVolume.SetDefaultAudioDevice(dRef.Id))
+                        {
+                            _cachedAudioOuts = CoreAudioVolume.GetAudioDevices(false);
+                            _cachedAudioIns = CoreAudioVolume.GetAudioDevices(true);
+                            BuildVolume(track, onPrev, onPlayPause, onNext);
+                        }
+                        else
+                        {
+                            Hide();
+                            try { Process.Start("ms-settings:sound"); } catch { }
+                        }
+                    };
+                    row.Click += selectDev; name.Click += selectDev; bIco.Click += selectDev; badge.Click += selectDev;
                     row.Controls.Add(name);
                     row.Controls.Add(badge);
                     devList.Controls.Add(row);
@@ -4883,6 +4938,16 @@ namespace AuraWall
         {
             base.OnMouseUp(e);
             if (Capture) Capture = false;
+            if (!_isTopBar && e.Button == MouseButtons.Right && OnDockItemRightClick != null)
+            {
+                DockRenderItem hitItem = null;
+                for (int i = 0; i < _hitRects.Count && i < _hitDockRefs.Count; i++)
+                {
+                    if (_hitRects[i].Contains(e.Location) && _hitDockRefs[i] != null) { hitItem = _hitDockRefs[i]; break; }
+                }
+                OnDockItemRightClick(hitItem, PointToScreen(e.Location));
+                return;
+            }
             if (!_isTopBar && _isDraggingDock)
             {
                 int src = _dragDownIdx;
@@ -5029,7 +5094,6 @@ namespace AuraWall
                             try { Process.Start(new ProcessStartInfo { FileName = itm.Target, UseShellExecute = true }); } catch { }
                         }
                     }
-                    else if (e.Button == MouseButtons.Right && OnDockItemRightClick != null) OnDockItemRightClick(_hitDockRefs[i], PointToScreen(e.Location));
                     handled = true;
                     break;
                 }
@@ -5039,10 +5103,6 @@ namespace AuraWall
                     handled = true;
                     break;
                 }
-            }
-            if (!handled && !_isTopBar && e.Button == MouseButtons.Right && OnDockItemRightClick != null)
-            {
-                OnDockItemRightClick(null, PointToScreen(e.Location));
             }
         }
 
@@ -7193,7 +7253,7 @@ namespace AuraWall
                 if (item.IsRunning && item.Hwnd != IntPtr.Zero)
                 {
                     IntPtr hw = item.Hwnd;
-                    items.Add(new GlassMenuItem { Text = ShellL10n.T("closeWin"), IsDanger = true, Click = delegate { ShellNative.SendMessage(hw, 0x0010, 0, 0); } });
+                    items.Add(new GlassMenuItem { Text = ShellL10n.T("closeWin"), IsDanger = true, Click = delegate { ShellNative.PostMessage(hw, 0x0010, IntPtr.Zero, IntPtr.Zero); } });
                 }
                 items.Add(new GlassMenuItem { IsSeparator = true });
             }
