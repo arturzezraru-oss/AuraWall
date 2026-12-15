@@ -45,7 +45,7 @@
       updTabTitle: 'Що нового в AuraWall', updTabSub: 'Історія всіх оновлень, виправлень та нових функцій програми.',
       peekBtn: 'Перегляд', peekHint: 'ЧИСТИЙ ПЕРЕГЛЯД — ВІДПУСТІТЬ ДЛЯ ПОВЕРНЕННЯ UI', hintPeek: 'перегляд', hintCmd: 'команди',
       importBtn: '+ Імпорт', btnApply: 'Застосувати шпалери', btnReset: 'Скинути', btnSnapshot: 'Знімок', btnFile: 'Файл',
-      btnAiUpscale: '✨ В 4K (ШІ)', aiModelAnime: 'Аніме / Арт (4K ШІ)', aiModelPhoto: 'Фото / Реалізм (4K ШІ)', aiDlEngine: 'Завантаження ШІ-рушія', aiUpscaling: 'ШІ-апскейл у 4K...', aiDoneToast: 'Готово! Збережено в 4K:',
+      btnAiUpscale: '✨ ШІ-апскейл', aiModelAnime: 'Аніме / Арт (ШІ)', aiModelPhoto: 'Фото / Реалізм (ШІ)', aiDlEngine: 'Завантаження ШІ-рушія', aiUpscaling: 'ШІ-апскейл...', aiDoneToast: 'Готово! Збережено:',
       btnDelete: 'Видалити з бібліотеки', lblSceneParams: 'ПАРАМЕТРИ СЦЕНИ', inspEmpty: 'Оберіть шпалери в каталозі для перегляду та налаштування', inspNoParams: 'У цих шпалер немає налаштовуваних параметрів.',
       sortDefault: 'За замовчуванням', sortCustom: 'Спочатку завантажені', sortFav: '★ Спочатку обрані', sortName: 'За назвою (А–Я)', sortNameDesc: 'За назвою (Я–А)', sortType: 'За категорією', sortSize: 'За розміром',
       siteMoe: 'Аніме, кіберпанк, 4K MP4 живі шпалери', siteMotion: 'Абстракції, ігри, неон, пейзажі в MP4', siteMylive: 'Велика колекція безкоштовних відео-шпалер',
@@ -107,7 +107,7 @@
       updTabTitle: 'Что нового в AuraWall', updTabSub: 'История всех обновлений, исправлений и новых функций приложения.',
       peekBtn: 'Просмотр', peekHint: 'ЧИСТЫЙ ПРОСМОТР — ОТПУСТИТЕ ДЛЯ ВОЗВРАТА UI', hintPeek: 'просмотр', hintCmd: 'команды',
       importBtn: '+ Импорт', btnApply: 'Применить обои', btnReset: 'Сброс', btnSnapshot: 'Снимок', btnFile: 'Файл',
-      btnAiUpscale: '✨ В 4K (ИИ)', aiModelAnime: 'Аниме / Арт (4K ИИ)', aiModelPhoto: 'Фото / Реализм (4K ИИ)', aiDlEngine: 'Загрузка ИИ-движка', aiUpscaling: 'ИИ-апскейл в 4K...', aiDoneToast: 'Готово! Сохранено в 4K:',
+      btnAiUpscale: '✨ ИИ-апскейл', aiModelAnime: 'Аниме / Арт (ИИ)', aiModelPhoto: 'Фото / Реализм (ИИ)', aiDlEngine: 'Загрузка ИИ-движка', aiUpscaling: 'ИИ-апскейл...', aiDoneToast: 'Готово! Сохранено:',
       btnDelete: 'Удалить из библиотеки', lblSceneParams: 'ПАРАМЕТРЫ СЦЕНЫ', inspEmpty: 'Выберите обои в каталоге для предпросмотра и тонкой настройки', inspNoParams: 'У этих обоев нет настраиваемых параметров.',
       sortDefault: 'По умолчанию', sortCustom: 'Сначала скачанные', sortFav: '★ Сначала избранные', sortName: 'По названию (А–Я)', sortNameDesc: 'По названию (Я–А)', sortType: 'По категории', sortSize: 'По размеру',
       siteMoe: 'Аниме, киберпанк, 4K MP4 живые обои', siteMotion: 'Абстракции, игры, неон, пейзажи в MP4', siteMylive: 'Огромная коллекция бесплатных видео-обоев',
@@ -169,7 +169,7 @@
       updTabTitle: 'What\'s New in AuraWall', updTabSub: 'Full history of updates, bug fixes, and new features.',
       peekBtn: 'Peek', peekHint: 'CLEAN PREVIEW — RELEASE TO RESTORE UI', hintPeek: 'peek', hintCmd: 'commands',
       importBtn: '+ Import', btnApply: 'Apply Wallpaper', btnReset: 'Reset', btnSnapshot: 'Snapshot', btnFile: 'File',
-      btnAiUpscale: '✨ AI 4K', aiModelAnime: 'Anime / Art (4K AI)', aiModelPhoto: 'Photo / Realism (4K AI)', aiDlEngine: 'Downloading AI Engine', aiUpscaling: 'Upscaling to 4K...', aiDoneToast: 'Saved in 4K:',
+      btnAiUpscale: '✨ AI Upscale', aiModelAnime: 'Anime / Art (AI)', aiModelPhoto: 'Photo / Realism (AI)', aiDlEngine: 'Downloading AI Engine', aiUpscaling: 'AI Upscaling...', aiDoneToast: 'Saved:',
       btnDelete: 'Remove from Library', lblSceneParams: 'SCENE PARAMETERS', inspEmpty: 'Select a wallpaper in the library to preview and customize', inspNoParams: 'This wallpaper has no customizable parameters.',
       sortDefault: 'Default', sortCustom: 'Downloaded First', sortFav: '★ Favorites first', sortName: 'By Name (A–Z)', sortNameDesc: 'By Name (Z–A)', sortType: 'By Category', sortSize: 'By File Size',
       siteMoe: 'Anime, cyberpunk, 4K MP4 live wallpapers', siteMotion: 'Abstract, gaming, neon, landscapes in MP4', siteMylive: 'Huge collection of free video wallpapers',
@@ -231,7 +231,7 @@
       updTabTitle: 'Co nowego w AuraWall', updTabSub: 'Historia wszystkich aktualizacji, poprawek i nowych funkcji.',
       peekBtn: 'Podgląd', peekHint: 'CZYSTY PODGLĄD — PUŚĆ, ABY WRÓCIĆ DO UI', hintPeek: 'podgląd', hintCmd: 'komendy',
       importBtn: '+ Importuj', btnApply: 'Zastosuj tapetę', btnReset: 'Resetuj', btnSnapshot: 'Zrzut', btnFile: 'Plik',
-      btnAiUpscale: '✨ Do 4K (AI)', aiModelAnime: 'Anime / Art (4K AI)', aiModelPhoto: 'Foto / Realizm (4K AI)', aiDlEngine: 'Pobieranie silnika AI', aiUpscaling: 'Skalowanie do 4K...', aiDoneToast: 'Zapisano w 4K:',
+      btnAiUpscale: '✨ Skalowanie AI', aiModelAnime: 'Anime / Art (AI)', aiModelPhoto: 'Foto / Realizm (AI)', aiDlEngine: 'Pobieranie silnika AI', aiUpscaling: 'Skalowanie AI...', aiDoneToast: 'Zapisano:',
       btnDelete: 'Usuń z biblioteki', lblSceneParams: 'PARAMETRY SCENY', inspEmpty: 'Wybierz tapetę z katalogu, aby ją dostosować', inspNoParams: 'Ta tapeta nie ma konfigurowalnych parametrów.',
       sortDefault: 'Domyślnie', sortCustom: 'Najpierw pobrane', sortFav: '★ Najpierw ulubione', sortName: 'Wg nazwy (A–Z)', sortNameDesc: 'Wg nazwy (Z–A)', sortType: 'Wg kategorii', sortSize: 'Wg rozmiaru',
       siteMoe: 'Anime, cyberpunk, tapety 4K MP4', siteMotion: 'Abstrakcje, gry, neon, krajobrazy MP4', siteMylive: 'Ogromna kolekcja darmowych tapet wideo',
@@ -293,7 +293,7 @@
       updTabTitle: 'Neuigkeiten in AuraWall', updTabSub: 'Verlauf aller Updates, Fehlerbehebungen und neuen Funktionen.',
       peekBtn: 'Vorschau', peekHint: 'REINE VORSCHAU — LOSLASSEN FÜR UI', hintPeek: 'Vorschau', hintCmd: 'Befehle',
       importBtn: '+ Import', btnApply: 'Anwenden', btnReset: 'Zurücksetzen', btnSnapshot: 'Schnappschuss', btnFile: 'Datei',
-      btnAiUpscale: '✨ Auf 4K (KI)', aiModelAnime: 'Anime / Art (4K KI)', aiModelPhoto: 'Foto / Realismus (4K KI)', aiDlEngine: 'KI-Engine wird geladen', aiUpscaling: 'KI-Upscale auf 4K...', aiDoneToast: 'In 4K gespeichert:',
+      btnAiUpscale: '✨ KI-Upscale', aiModelAnime: 'Anime / Art (KI)', aiModelPhoto: 'Foto / Realismus (KI)', aiDlEngine: 'KI-Engine wird geladen', aiUpscaling: 'KI-Upscaling...', aiDoneToast: 'Gespeichert:',
       btnDelete: 'Entfernen', lblSceneParams: 'SZENEN-PARAMETER', inspEmpty: 'Wähle ein Wallpaper zum Anpassen aus', inspNoParams: 'Dieses Wallpaper hat keine anpassbaren Parameter.',
       sortDefault: 'Standard', sortCustom: 'Heruntergeladene zuerst', sortFav: '★ Favoriten zuerst', sortName: 'Nach Name (A–Z)', sortNameDesc: 'Nach Name (Z–A)', sortType: 'Nach Kategorie', sortSize: 'Nach Dateigröße',
       siteMoe: 'Anime, Cyberpunk, 4K MP4 Live-Wallpaper', siteMotion: 'Abstrakt, Gaming, Neon, Landschaften in MP4', siteMylive: 'Riesige Sammlung kostenloser Video-Wallpaper',
@@ -355,7 +355,7 @@
       updTabTitle: 'Nouveautés dans AuraWall', updTabSub: 'Historique complet des mises à jour, correctifs et nouveautés.',
       peekBtn: 'Aperçu', peekHint: 'APERÇU PUR — RELÂCHEZ POUR AFFICHER L’UI', hintPeek: 'aperçu', hintCmd: 'commandes',
       importBtn: '+ Importer', btnApply: 'Appliquer', btnReset: 'Réinitialiser', btnSnapshot: 'Capture', btnFile: 'Fichier',
-      btnAiUpscale: '✨ En 4K (IA)', aiModelAnime: 'Anime / Art (4K IA)', aiModelPhoto: 'Photo / Réalisme (4K IA)', aiDlEngine: 'Téléchargement IA', aiUpscaling: 'Upscale en 4K...', aiDoneToast: 'Enregistré en 4K :',
+      btnAiUpscale: '✨ Upscale IA', aiModelAnime: 'Anime / Art (IA)', aiModelPhoto: 'Photo / Réalisme (IA)', aiDlEngine: 'Téléchargement IA', aiUpscaling: 'Upscale IA...', aiDoneToast: 'Enregistré :',
       btnDelete: 'Supprimer', lblSceneParams: 'PARAMÈTRES', inspEmpty: 'Sélectionnez un fond pour le prévisualiser et le personnaliser', inspNoParams: 'Ce fond n’a aucun paramètre personnalisable.',
       sortDefault: 'Par défaut', sortCustom: 'Téléchargés d’abord', sortFav: '★ Favoris d’abord', sortName: 'Par nom (A–Z)', sortNameDesc: 'Par nom (Z–A)', sortType: 'Par catégorie', sortSize: 'Par taille',
       siteMoe: 'Anime, cyberpunk, fonds 4K MP4', siteMotion: 'Abstrait, jeux, néon, paysages MP4', siteMylive: 'Vaste collection de fonds vidéo gratuits',
@@ -417,7 +417,7 @@
       updTabTitle: 'Novedades en AuraWall', updTabSub: 'Historial de actualizaciones, correcciones y nuevas funciones.',
       peekBtn: 'Vista previa', peekHint: 'VISTA LIMPIA — SUELTA PARA VOLVER AL UI', hintPeek: 'vista', hintCmd: 'comandos',
       importBtn: '+ Importar', btnApply: 'Aplicar fondo', btnReset: 'Restablecer', btnSnapshot: 'Captura', btnFile: 'Archivo',
-      btnAiUpscale: '✨ A 4K (IA)', aiModelAnime: 'Anime / Arte (4K IA)', aiModelPhoto: 'Foto / Realismo (4K IA)', aiDlEngine: 'Descargando motor IA', aiUpscaling: 'Escalando a 4K...', aiDoneToast: 'Guardado en 4K:',
+      btnAiUpscale: '✨ Reescalar IA', aiModelAnime: 'Anime / Arte (IA)', aiModelPhoto: 'Foto / Realismo (IA)', aiDlEngine: 'Descargando motor IA', aiUpscaling: 'Reescalando IA...', aiDoneToast: 'Guardado:',
       btnDelete: 'Eliminar', lblSceneParams: 'PARÁMETROS', inspEmpty: 'Selecciona un fondo para previsualizar y personalizar', inspNoParams: 'Este fondo no tiene parámetros editables.',
       sortDefault: 'Por defecto', sortCustom: 'Descargados primero', sortFav: '★ Favoritos primero', sortName: 'Por nombre (A–Z)', sortNameDesc: 'Por nombre (Z–A)', sortType: 'Por categoría', sortSize: 'Por tamaño',
       siteMoe: 'Anime, cyberpunk, fondos 4K MP4', siteMotion: 'Abstracto, juegos, neón, paisajes MP4', siteMylive: 'Gran colección de fondos de video gratis',
@@ -479,7 +479,7 @@
       updTabTitle: 'Novità in AuraWall', updTabSub: 'Cronologia completa di aggiornamenti, correzioni e nuove funzioni.',
       peekBtn: 'Anteprima', peekHint: 'ANTEPRIMA PULITA — RILASCIA PER L’UI', hintPeek: 'anteprima', hintCmd: 'comandi',
       importBtn: '+ Importa', btnApply: 'Applica sfondo', btnReset: 'Ripristina', btnSnapshot: 'Istantanea', btnFile: 'File',
-      btnAiUpscale: '✨ In 4K (IA)', aiModelAnime: 'Anime / Arte (4K IA)', aiModelPhoto: 'Foto / Realismo (4K IA)', aiDlEngine: 'Scaricamento motore IA', aiUpscaling: 'Upscale in 4K...', aiDoneToast: 'Salvato in 4K:',
+      btnAiUpscale: '✨ Upscale IA', aiModelAnime: 'Anime / Arte (IA)', aiModelPhoto: 'Foto / Realismo (IA)', aiDlEngine: 'Scaricamento motore IA', aiUpscaling: 'Upscale IA...', aiDoneToast: 'Salvato:',
       btnDelete: 'Elimina', lblSceneParams: 'PARAMETRI SCENA', inspEmpty: 'Seleziona uno sfondo per l’anteprima e la personalizzazione', inspNoParams: 'Questo sfondo non ha parametri modificabili.',
       sortDefault: 'Predefinito', sortCustom: 'Scaricati prima', sortFav: '★ Prima i preferiti', sortName: 'Per nome (A–Z)', sortNameDesc: 'Per nome (Z–A)', sortType: 'Per categoria', sortSize: 'Per dimensione',
       siteMoe: 'Anime, cyberpunk, sfondi 4K MP4', siteMotion: 'Astratti, gaming, neon, paesaggi MP4', siteMylive: 'Vasta raccolta di sfondi video gratuiti',
@@ -541,7 +541,7 @@
       updTabTitle: 'AuraWall の新機能', updTabSub: 'アップデート、修正、新機能の履歴。',
       peekBtn: 'プレビュー', peekHint: 'クリーン表示 — 離すとUIに戻ります', hintPeek: 'プレビュー', hintCmd: 'コマンド',
       importBtn: '+ 追加', btnApply: '壁紙を適用', btnReset: 'リセット', btnSnapshot: 'スナップ', btnFile: 'ファイル',
-      btnAiUpscale: '✨ 4K化 (AI)', aiModelAnime: 'アニメ・イラスト (4K AI)', aiModelPhoto: '写真・実写 (4K AI)', aiDlEngine: 'AIエンジン取得中', aiUpscaling: '4Kへ高画質化中...', aiDoneToast: '4K保存完了:',
+      btnAiUpscale: '✨ AI 高画質化', aiModelAnime: 'アニメ・イラスト (AI)', aiModelPhoto: '写真・実写 (AI)', aiDlEngine: 'AIエンジン取得中', aiUpscaling: 'AI高画質化中...', aiDoneToast: '保存完了:',
       btnDelete: '削除', lblSceneParams: 'シーン設定', inspEmpty: '壁紙を選択してプレビューと設定を行います', inspNoParams: 'この壁紙には調整可能なパラメータがありません。',
       sortDefault: 'デフォルト', sortCustom: 'ダウンロード優先', sortFav: '★ お気に入り優先', sortName: '名前順 (A–Z)', sortNameDesc: '名前逆順 (Z–A)', sortType: 'カテゴリ順', sortSize: 'サイズ順',
       siteMoe: 'アニメ・サイバーパンク・4K MP4壁紙', siteMotion: '抽象・ゲーム・ネオン・風景 MP4', siteMylive: '無料ライブ壁紙の大規模コレクション',
@@ -603,7 +603,7 @@
       updTabTitle: 'AuraWall 업데이트 내역', updTabSub: '모든 업데이트, 버그 수정 및 새로운 기능 기록.',
       peekBtn: '미리보기', peekHint: '깔끔한 미리보기 — 놓으면 UI로 복귀', hintPeek: '미리보기', hintCmd: '명령',
       importBtn: '+ 가져오기', btnApply: '배경화면 적용', btnReset: '초기화', btnSnapshot: '스냅샷', btnFile: '파일',
-      btnAiUpscale: '✨ 4K 변환 (AI)', aiModelAnime: '애니 / 아트 (4K AI)', aiModelPhoto: '사진 / 실사 (4K AI)', aiDlEngine: 'AI 엔진 다운로드 중', aiUpscaling: '4K 업스케일 중...', aiDoneToast: '4K 저장 완료:',
+      btnAiUpscale: '✨ AI 업스케일', aiModelAnime: '애니 / 아트 (AI)', aiModelPhoto: '사진 / 실사 (AI)', aiDlEngine: 'AI 엔진 다운로드 중', aiUpscaling: 'AI 업스케일 중...', aiDoneToast: '저장 완료:',
       btnDelete: '삭제', lblSceneParams: '씬 파라미터', inspEmpty: '라이브러리에서 배경화면을 선택해 설정하세요', inspNoParams: '이 배경화면에는 사용자 지정 옵션이 없습니다.',
       sortDefault: '기본순', sortCustom: '다운로드 우선', sortFav: '★ 즐겨찾기 우선', sortName: '이름순 (A–Z)', sortNameDesc: '이름 역순 (Z–A)', sortType: '카테고리순', sortSize: '파일 크기순',
       siteMoe: '애니, 사이버펑크, 4K MP4 라이브 배경', siteMotion: '추상, 게임, 네온, 풍경 MP4', siteMylive: '무료 비디오 배경화면 대규모 컬렉션',
@@ -713,7 +713,10 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.5.6', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Вибір роздільної здатності для ШІ-апскейлу фото:', 'тепер можна обрати будь-який формат: 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K або 8K.']
+      ]},
+      { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Нейромережевий ШІ-апскейл фото-шпалер у 4K (Real-ESRGAN):', 'кнопка «✨ В 4K (ШІ)» у правій панелі для картинок — перетворює 720p/1080p в чесний чіткий 4K-файл із режимами Аніме/Арт та Фото/Реалізм і одразу зберігає в бібліотеку.']
       ]},
       { ver: 'BETA 0.5.5', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -763,7 +766,10 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.5.6', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Выбор разрешения для ИИ-апскейла фото:', 'теперь можно выбрать любой формат: 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K или 8K.']
+      ]},
+      { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Нейросетевой ИИ-апскейл фото-обоев в 4K (Real-ESRGAN):', 'кнопка «✨ В 4K (ИИ)» в правой панели для картинок — пересчитывает 720p/1080p в настоящий чёткий 4K-файл с режимами Аниме/Арт и Фото/Реализм и сразу добавляет в библиотеку.']
       ]},
       { ver: 'BETA 0.5.5', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -813,7 +819,10 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.5.6', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Multi-Resolution AI Photo Upscaler:', 'choose any target resolution — 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K, or 8K.']
+      ]},
+      { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['AI 4K Photo Upscaler (Real-ESRGAN):', 'new "✨ AI 4K" button in the Inspector for photo wallpapers — turns 720p/1080p into crisp native 4K (Anime/Art & Photo/Realism) and saves directly to your Library.']
       ]},
       { ver: 'BETA 0.5.5', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -863,7 +872,10 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.5.6', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Wybór rozdzielczości skalowania AI:', 'dodano obsługę 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K i 8K.']
+      ]},
+      { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Skalowanie zdjęć AI do 4K (Real-ESRGAN):', 'przycisk „✨ Do 4K (AI)” dla tapet graficznych (Anime/Art oraz Foto) z automatycznym zapisem do biblioteki.']
       ]},
       { ver: 'BETA 0.5.5', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -904,7 +916,10 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.5.6', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Auflösungswahl beim KI-Upscaler:', 'jetzt wählbar zwischen 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K und 8K.']
+      ]},
+      { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['KI-4K-Upscaler für Foto-Wallpaper (Real-ESRGAN):', 'Schaltfläche „✨ Auf 4K (KI)“ im Inspektor rechnet 720p/1080p-Bilder in echtes 4K um (Anime/Art & Foto).']
       ]},
       { ver: 'BETA 0.5.5', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -945,7 +960,10 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.5.6', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Choix de résolution pour l’upscale IA :', 'prenez en charge 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K ou 8K.']
+      ]},
+      { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Upscale IA 4K pour photos (Real-ESRGAN) :', 'bouton « ✨ En 4K (IA) » pour convertir vos fonds 720p/1080p en vrai 4K net (Anime/Art ou Photo).']
       ]},
       { ver: 'BETA 0.5.5', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -986,7 +1004,10 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.5.6', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Selector de resolución para reescalado IA:', 'ahora puedes elegir 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K u 8K.']
+      ]},
+      { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Reescalado IA a 4K para fotos (Real-ESRGAN):', 'botón «✨ A 4K (IA)» para convertir imágenes 720p/1080p en 4K real (Anime/Arte o Foto) y guardarlas en tu biblioteca.']
       ]},
       { ver: 'BETA 0.5.5', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -1027,7 +1048,10 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.5.6', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Scelta risoluzione per upscale IA:', 'ora puoi scegliere tra 1080p, 2K (1440p), Ultrawide 21:9, 4K, 5K e 8K.']
+      ]},
+      { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['Upscale IA 4K per foto (Real-ESRGAN):', 'pulsante «✨ In 4K (IA)» per trasformare immagini 720p/1080p in vero 4K nitido (Anime/Art o Foto).']
       ]},
       { ver: 'BETA 0.5.5', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -1068,7 +1092,10 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.5.6', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['AI高画質化の解像度選択:', '1080p・2K (1440p)・Ultrawide 21:9・4K・5K・8Kから出力サイズを選べるようになりました。']
+      ]},
+      { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['AI 4K高画質化 (Real-ESRGAN):', '静止画壁紙に「✨ 4K化 (AI)」ボタンを追加。アニメ・写真モードで本物の4K画像を生成してライブラリに保存します。']
       ]},
       { ver: 'BETA 0.5.5', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -1109,7 +1136,10 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.5.6', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.7', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['AI 업스케일 해상도 선택:', '1080p, 2K (1440p), 울트라와이드 21:9, 4K, 5K, 8K 중 원하는 해상도로 변환할 수 있습니다.']
+      ]},
+      { ver: 'BETA 0.5.6', tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
         ['AI 4K 사진 업스케일 (Real-ESRGAN):', '사진 배경화면에 「✨ 4K 변환 (AI)」 버튼을 추가해 애니/사진 모드로 선명한 4K 파일을 생성합니다.']
       ]},
       { ver: 'BETA 0.5.5', tags: [['PERF', 'tag-engine'], ['FIX', 'tag-fix']], items: [
@@ -2002,13 +2032,15 @@
     btnAiUpscale4k.addEventListener('click', function () {
       if (!selectedWpId || btnAiUpscale4k.disabled) return;
       var mdlEl = document.getElementById('aiUpscaleModel');
+      var resEl = document.getElementById('aiUpscaleRes');
       var monEl = document.getElementById('monitorSelect');
       var monIdx = parseInt((monEl && monEl.value) || '-1', 10);
       btnAiUpscale4k.disabled = true;
-      btnAiUpscale4k.textContent = getLangDict().aiUpscaling || '4K AI...';
+      btnAiUpscale4k.textContent = getLangDict().aiUpscaling || 'AI...';
       send('aiUpscale4k', {
         id: selectedWpId,
         model: (mdlEl && mdlEl.value) || 'realesrgan-x4plus-anime',
+        resolution: (resEl && resEl.value) || '3840x2160',
         monitorIndex: isNaN(monIdx) ? -1 : monIdx
       });
     });

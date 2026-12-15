@@ -120,12 +120,26 @@ namespace AuraWall
 
         public static Task<string> UpscaleImageTo4KAsync(string inputPath, string modelName, Action<string> onStatus)
         {
+            return UpscaleImageAsync(inputPath, modelName, "3840x2160", onStatus);
+        }
+
+        public static Task<string> UpscaleImageAsync(string inputPath, string modelName, string targetRes, Action<string> onStatus)
+        {
             return Task.Run(delegate
             {
                 if (string.IsNullOrEmpty(inputPath) || !File.Exists(inputPath))
                     throw new FileNotFoundException("Source image not found");
 
                 string mdl = string.IsNullOrWhiteSpace(modelName) ? "realesrgan-x4plus-anime" : modelName.Trim();
+                int maxW = 3840, maxH = 2160;
+                string tag = "4K_AI";
+                string tr = (targetRes ?? "3840x2160").Trim().ToLowerInvariant();
+                if (tr == "1920x1080") { maxW = 1920; maxH = 1080; tag = "1080p_AI"; }
+                else if (tr == "2560x1440") { maxW = 2560; maxH = 1440; tag = "2K_AI"; }
+                else if (tr == "3440x1440") { maxW = 3440; maxH = 1440; tag = "UW_AI"; }
+                else if (tr == "5120x2880") { maxW = 5120; maxH = 2880; tag = "5K_AI"; }
+                else if (tr == "7680x4320") { maxW = 7680; maxH = 4320; tag = "8K_AI"; }
+
                 EnsureEngineInstalled(onStatus);
 
                 if (onStatus != null) onStatus("upscaling");
@@ -136,7 +150,7 @@ namespace AuraWall
                 if (string.IsNullOrEmpty(baseName)) baseName = "wallpaper";
 
                 string rawOut = Path.Combine(ConfigStore.DataDir, "upscale_raw_" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".png");
-                string finalOut = Path.Combine(ConfigStore.DownloadsDir, baseName + "_4K_AI_" + DateTime.UtcNow.ToString("HHmmss") + ".jpg");
+                string finalOut = Path.Combine(ConfigStore.DownloadsDir, baseName + "_" + tag + "_" + DateTime.UtcNow.ToString("HHmmss") + ".jpg");
 
                 try
                 {
@@ -167,19 +181,12 @@ namespace AuraWall
                         }
                     }
 
-                    // Supersample down to crisp 4K (max 3840x2160) so 1080p->8K becomes ultra-clean 4K
+                    // Fit to requested target resolution (supersampling down or scaling up cleanly while keeping aspect ratio)
                     using (Image srcImg = Image.FromFile(rawOut))
                     {
-                        int tw = srcImg.Width;
-                        int th = srcImg.Height;
-                        const int maxW = 3840;
-                        const int maxH = 2160;
-                        if (tw > maxW || th > maxH)
-                        {
-                            double ratio = Math.Min((double)maxW / tw, (double)maxH / th);
-                            tw = Math.Max(1, (int)Math.Round(tw * ratio));
-                            th = Math.Max(1, (int)Math.Round(th * ratio));
-                        }
+                        double ratio = Math.Min((double)maxW / srcImg.Width, (double)maxH / srcImg.Height);
+                        int tw = Math.Max(1, (int)Math.Round(srcImg.Width * ratio));
+                        int th = Math.Max(1, (int)Math.Round(srcImg.Height * ratio));
 
                         using (Bitmap bmp = new Bitmap(tw, th, PixelFormat.Format24bppRgb))
                         {

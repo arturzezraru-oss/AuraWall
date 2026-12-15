@@ -1031,15 +1031,23 @@
               </button>
             </div>
             <div id="aiUpscaleBox" style="display:none; margin-top:8px;">
-              <div style="display:flex; gap:6px; align-items:center;">
-                <select id="aiUpscaleModel" class="select-pill" style="flex:1; min-width:0; padding:7px 10px; font-size:11.5px;">
-                  <option value="realesrgan-x4plus-anime" data-i18n="aiModelAnime">Аниме / Арт (4K AI)</option>
-                  <option value="realesrgan-x4plus" data-i18n="aiModelPhoto">Фото / Реализм (4K AI)</option>
+              <div style="display:grid; grid-template-columns:1fr auto; gap:6px; align-items:center;">
+                <select id="aiUpscaleModel" class="select-pill" style="min-width:0; padding:7px 10px; font-size:11.5px;">
+                  <option value="realesrgan-x4plus-anime" data-i18n="aiModelAnime">Аниме / Арт (ИИ)</option>
+                  <option value="realesrgan-x4plus" data-i18n="aiModelPhoto">Фото / Реализм (ИИ)</option>
                 </select>
-                <button class="btn btn-primary" id="btnAiUpscale4k" style="white-space:nowrap; padding:7px 12px; font-size:12px;">
-                  <span data-i18n="btnAiUpscale">✨ В 4K (ИИ)</span>
-                </button>
+                <select id="aiUpscaleRes" class="select-pill" style="padding:7px 10px; font-size:11.5px;">
+                  <option value="1920x1080">1080p (FHD)</option>
+                  <option value="2560x1440">2K (1440p)</option>
+                  <option value="3440x1440">21:9 (3440×1440)</option>
+                  <option value="3840x2160" selected>4K (2160p)</option>
+                  <option value="5120x2880">5K (2880p)</option>
+                  <option value="7680x4320">8K (4320p)</option>
+                </select>
               </div>
+              <button class="btn btn-primary full-w" id="btnAiUpscale4k" style="margin-top:6px; padding:7px 12px; font-size:12px;">
+                <span data-i18n="btnAiUpscale">✨ ИИ-апскейл</span>
+              </button>
             </div>
             <button class="btn btn-danger full-w" id="btnDeleteSelected" style="display:none; margin-top:8px;" data-i18n="btnDelete">Удалить из библиотеки</button>
           </div>

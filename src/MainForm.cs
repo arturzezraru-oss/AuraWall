@@ -527,8 +527,9 @@ namespace AuraWall
                     case "aiUpscale4k":
                         string upId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
                         string upModel = msg.ContainsKey("model") ? Convert.ToString(msg["model"]) : "realesrgan-x4plus-anime";
+                        string upRes = msg.ContainsKey("resolution") ? Convert.ToString(msg["resolution"]) : "3840x2160";
                         int upMon = msg.ContainsKey("monitorIndex") ? Convert.ToInt32(msg["monitorIndex"]) : -1;
-                        HandleAiUpscale4kAsync(upId, upModel, upMon);
+                        HandleAiUpscale4kAsync(upId, upModel, upRes, upMon);
                         break;
 
                     case "saveScene":
@@ -1061,7 +1062,7 @@ namespace AuraWall
             }
         }
 
-        private async void HandleAiUpscale4kAsync(string wallpaperId, string modelName, int monIdx)
+        private async void HandleAiUpscale4kAsync(string wallpaperId, string modelName, string targetRes, int monIdx)
         {
             try
             {
@@ -1074,7 +1075,7 @@ namespace AuraWall
                 }
 
                 SendToUi(new { type = "aiUpscaleStatus", status = "starting" });
-                string outPath = await AiUpscalerService.UpscaleImageTo4KAsync(srcWp.EntryPath, modelName, delegate(string st)
+                string outPath = await AiUpscalerService.UpscaleImageAsync(srcWp.EntryPath, modelName, targetRes, delegate(string st)
                 {
                     try
                     {
@@ -1089,8 +1090,14 @@ namespace AuraWall
                     WallpaperItem newWp = _engine.ImportLocalFile(outPath);
                     if (newWp != null)
                     {
-                        string baseTitle = string.IsNullOrWhiteSpace(srcWp.Title) ? "Wallpaper" : srcWp.Title.Replace(" (4K AI)", "");
-                        _engine.RenameWallpaper(newWp.Id, baseTitle + " (4K AI)");
+                        string resLabel = "4K";
+                        if (targetRes == "1920x1080") resLabel = "1080p";
+                        else if (targetRes == "2560x1440") resLabel = "2K";
+                        else if (targetRes == "3440x1440") resLabel = "Ultrawide";
+                        else if (targetRes == "5120x2880") resLabel = "5K";
+                        else if (targetRes == "7680x4320") resLabel = "8K";
+                        string baseTitle = string.IsNullOrWhiteSpace(srcWp.Title) ? "Wallpaper" : System.Text.RegularExpressions.Regex.Replace(srcWp.Title, @"\s*\((1080p|2K|Ultrawide|4K|5K|8K) AI\)$", "");
+                        _engine.RenameWallpaper(newWp.Id, baseTitle + " (" + resLabel + " AI)");
                         _engine.ApplyWallpaper(newWp.Id, monIdx);
                         if (_uiReady)
                             SendToUi(new { type = "aiUpscaleDone", id = newWp.Id, title = newWp.Title });
