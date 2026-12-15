@@ -177,6 +177,11 @@
     'Масштабирование':          ['Масштабування', 'Масштабирование', 'Scaling', 'Skalowanie', 'Skalierung', 'Mise à l’échelle', 'Escalado', 'Ridimensionamento', 'スケーリング', '크기 조절'],
     'Зум / Кадрирование (%)':   ['Зум / Кадрування (%)', 'Зум / Кадрирование (%)', 'Zoom / Crop (%)', 'Zoom / Kadrowanie (%)', 'Zoom / Zuschnitt (%)', 'Zoom / Recadrage (%)', 'Zoom / Recorte (%)', 'Zoom / Ritaglio (%)', 'ズーム / トリミング (%)', '줌 / 자르기 (%)'],
     'Мини-часы поверх':         ['Міні-годинник поверх', 'Мини-часы поверх', 'Mini Clock Overlay', 'Mini zegar na wierzchu', 'Mini-Uhr Overlay', 'Mini horloge', 'Mini reloj', 'Mini orologio', 'ミニ時計表示', '미니 시계 표시'],
+    'GPU Апскейл (AMD CAS)':    ['GPU Апскейл (AMD CAS)', 'GPU Апскейл (AMD CAS)', 'GPU Upscale (AMD CAS)', 'Skalowanie GPU (AMD CAS)', 'GPU-Upscale (AMD CAS)', 'Upscale GPU (AMD CAS)', 'Reescalado GPU (AMD CAS)', 'Upscale GPU (AMD CAS)', 'GPUアップスケール (AMD CAS)', 'GPU 업스케일 (AMD CAS)'],
+    'Сила апскейла (%)':        ['Сила апскейлу (%)', 'Сила апскейла (%)', 'Upscale Strength (%)', 'Siła skalowania (%)', 'Upscale-Stärke (%)', 'Intensité upscale (%)', 'Fuerza de reescalado (%)', 'Intensità upscale (%)', 'アップスケール強度 (%)', '업스케일 강도 (%)'],
+    'Выкл':                     ['Вимкнено', 'Выкл', 'Off', 'Wył.', 'Aus', 'Désactivé', 'Desactivado', 'Disattivo', 'オフ', '끄기'],
+    'Чёткость (AMD CAS)':       ['Чіткість (AMD CAS)', 'Чёткость (AMD CAS)', 'Crisp (AMD CAS)', 'Ostrość (AMD CAS)', 'Schärfe (AMD CAS)', 'Netteté (AMD CAS)', 'Nitidez (AMD CAS)', 'Nitidezza (AMD CAS)', '鮮明 (AMD CAS)', '선명함 (AMD CAS)'],
+    'Ультра (Аниме / Детали)':  ['Ультра (Аніме / Деталі)', 'Ультра (Аниме / Детали)', 'Ultra (Anime / Details)', 'Ultra (Anime / Detale)', 'Ultra (Anime / Details)', 'Ultra (Anime / Détails)', 'Ultra (Anime / Detalles)', 'Ultra (Anime / Dettagli)', 'ウルトラ (アニメ・細部)', '울트라 (애니 / 디테일)'],
     'Скорость видео':           ['Швидкість відео', 'Скорость видео', 'Video Speed', 'Prędkość wideo', 'Videogeschwindigkeit', 'Vitesse vidéo', 'Velocidad de video', 'Velocità video', '動画速度', '비디오 속도'],
     'Громкость (%)':            ['Гучність (%)', 'Громкость (%)', 'Volume (%)', 'Głośność (%)', 'Lautstärke (%)', 'Volume (%)', 'Volumen (%)', 'Volume (%)', '音量 (%)', '볼륨 (%)'],
 

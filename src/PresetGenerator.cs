@@ -1588,8 +1588,9 @@ window.addEventListener('beforeunload', window.__auraDispose);
 <meta charset='utf-8'>
 <style>
   html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#000; }
-  #wrap { width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+  #wrap { width:100%; height:100%; display:flex; align-items:center; justify-content:center; position:relative; }
   #media { width:100%; height:100%; object-fit:cover; display:block; }
+  #upCanvas { position:absolute; inset:0; width:100%; height:100%; display:none; pointer-events:none; }
   #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; display:none; }
   #vignette { position:fixed; inset:0; pointer-events:none; z-index:6; transition: opacity 0.25s; opacity:0; }
   #scanlines {
@@ -1607,19 +1608,161 @@ window.addEventListener('beforeunload', window.__auraDispose);
 " + CommonBridgeScript + @"
 </head>
 <body>
-<div id='wrap'>" + tag + @"</div>
+<div id='wrap'>" + tag + @"<canvas id='upCanvas'></canvas></div>
 <canvas id='fx'></canvas>
 <div id='vignette'></div>
 <div id='scanlines'></div>
 <div id='clockOverlay'><div class='time' id='ct'></div><div class='date' id='cd'></div></div>
 <script>
 var media = document.getElementById('media');
+var upCanvas = document.getElementById('upCanvas');
 var wrap = document.getElementById('wrap');
 var fxCanvas = document.getElementById('fx');
 var fxCtx = fxCanvas.getContext('2d');
 var vigEl = document.getElementById('vignette');
 var scanEl = document.getElementById('scanlines');
 var clockEl = document.getElementById('clockOverlay');
+
+// Real-Time GPU Upscaler (AMD FidelityFX CAS + Ultra Anime/Detail Edge Reconstruction)
+var upGl = null, upProg = null, upTex = null, upLoc = {}, upActive = false, upRaf = 0, upMode = 0, upStr = 0.65, upFitMode = 0;
+function initUpscalerGl() {
+  if (upGl) return true;
+  try {
+    upGl = upCanvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+    if (!upGl) return false;
+    var vsSrc = 'attribute vec2 a;varying vec2 v;void main(){v=a*0.5+0.5;v.y=1.0-v.y;gl_Position=vec4(a,0.0,1.0);}';
+    var fsSrc =
+      'precision highp float;' +
+      'uniform sampler2D uTex;' +
+      'uniform vec2 uTexSize;' +
+      'uniform vec2 uOutSize;' +
+      'uniform float uStrength;' +
+      'uniform int uMode;' +
+      'uniform int uFit;' +
+      'varying vec2 v;' +
+      'float luma(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}' +
+      'void main(){' +
+      '  vec2 uv=v;' +
+      '  if(uFit!=2 && uTexSize.x>1.0 && uTexSize.y>1.0 && uOutSize.x>1.0 && uOutSize.y>1.0){' +
+      '    float ta=uTexSize.x/uTexSize.y, oa=uOutSize.x/uOutSize.y;' +
+      '    if(uFit==0){' +
+      '      if(oa>ta){float s=ta/oa; uv.y=(uv.y-0.5)*s+0.5;} else {float s=oa/ta; uv.x=(uv.x-0.5)*s+0.5;}' +
+      '    } else {' +
+      '      if(oa>ta){float s=oa/ta; uv.x=(uv.x-0.5)*s+0.5;} else {float s=ta/oa; uv.y=(uv.y-0.5)*s+0.5;}' +
+      '      if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0){gl_FragColor=vec4(0.0,0.0,0.0,1.0);return;}' +
+      '    }' +
+      '  }' +
+      '  vec2 px=1.0/max(uTexSize,vec2(1.0));' +
+      '  vec3 c=texture2D(uTex,uv).rgb;' +
+      '  vec3 n=texture2D(uTex,uv+vec2(0.0,-px.y)).rgb;' +
+      '  vec3 s=texture2D(uTex,uv+vec2(0.0, px.y)).rgb;' +
+      '  vec3 e=texture2D(uTex,uv+vec2( px.x,0.0)).rgb;' +
+      '  vec3 w=texture2D(uTex,uv+vec2(-px.x,0.0)).rgb;' +
+      '  vec3 mn=min(c,min(min(n,s),min(e,w)));' +
+      '  vec3 mx=max(c,max(max(n,s),max(e,w)));' +
+      '  if(uMode==2){' +
+      '    vec3 nw=texture2D(uTex,uv+vec2(-px.x,-px.y)).rgb;' +
+      '    vec3 ne=texture2D(uTex,uv+vec2( px.x,-px.y)).rgb;' +
+      '    vec3 sw=texture2D(uTex,uv+vec2(-px.x, px.y)).rgb;' +
+      '    vec3 se=texture2D(uTex,uv+vec2( px.x, px.y)).rgb;' +
+      '    vec3 mn2=min(mn,min(min(nw,ne),min(sw,se)));' +
+      '    vec3 mx2=max(mx,max(max(nw,ne),max(sw,se)));' +
+      '    mn=(mn+mn2)*0.5; mx=(mx+mx2)*0.5;' +
+      '    vec3 avg=(n+s+e+w)*0.15+(nw+ne+sw+se)*0.10;' +
+      '    vec3 amp=sqrt(clamp(min(mn,2.0-mx)/max(mx,vec3(0.0001)),0.0,1.0));' +
+      '    float peak=mix(0.28,0.62,uStrength);' +
+      '    vec3 detail=(c-avg)*(amp*peak*2.1);' +
+      '    float gx=luma(ne+2.0*e+se-nw-2.0*w-sw);' +
+      '    float gy=luma(sw+2.0*s+se-nw-2.0*n-ne);' +
+      '    float edge=clamp(sqrt(gx*gx+gy*gy),0.0,1.0);' +
+      '    vec3 outCol=clamp(c+detail,mn*0.92,min(vec3(1.0),mx*1.06));' +
+      '    float darkLine=smoothstep(0.14,0.45,edge)*(1.0-smoothstep(0.35,0.75,luma(c)));' +
+      '    outCol*=1.0-darkLine*(0.16*uStrength);' +
+      '    gl_FragColor=vec4(clamp(outCol,0.0,1.0),1.0);' +
+      '  } else {' +
+      '    vec3 amp=sqrt(clamp(min(mn,2.0-mx)/max(mx,vec3(0.0001)),0.0,1.0));' +
+      '    vec3 wt=-amp*mix(0.11,0.195,uStrength);' +
+      '    vec3 outCol=(c+(n+s+e+w)*wt)/(1.0+4.0*wt);' +
+      '    outCol=clamp(outCol,mn,mx);' +
+      '    gl_FragColor=vec4(outCol,1.0);' +
+      '  }' +
+      '}';
+    function sh(type, src){ var o=upGl.createShader(type); upGl.shaderSource(o,src); upGl.compileShader(o); return o; }
+    upProg = upGl.createProgram();
+    upGl.attachShader(upProg, sh(upGl.VERTEX_SHADER, vsSrc));
+    upGl.attachShader(upProg, sh(upGl.FRAGMENT_SHADER, fsSrc));
+    upGl.linkProgram(upProg);
+    if (!upGl.getProgramParameter(upProg, upGl.LINK_STATUS)) { upGl = null; return false; }
+    upGl.useProgram(upProg);
+    var buf = upGl.createBuffer();
+    upGl.bindBuffer(upGl.ARRAY_BUFFER, buf);
+    upGl.bufferData(upGl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), upGl.STATIC_DRAW);
+    var aLoc = upGl.getAttribLocation(upProg, 'a');
+    upGl.enableVertexAttribArray(aLoc);
+    upGl.vertexAttribPointer(aLoc, 2, upGl.FLOAT, false, 0, 0);
+    upTex = upGl.createTexture();
+    upGl.bindTexture(upGl.TEXTURE_2D, upTex);
+    upGl.texParameteri(upGl.TEXTURE_2D, upGl.TEXTURE_WRAP_S, upGl.CLAMP_TO_EDGE);
+    upGl.texParameteri(upGl.TEXTURE_2D, upGl.TEXTURE_WRAP_T, upGl.CLAMP_TO_EDGE);
+    upGl.texParameteri(upGl.TEXTURE_2D, upGl.TEXTURE_MIN_FILTER, upGl.LINEAR);
+    upGl.texParameteri(upGl.TEXTURE_2D, upGl.TEXTURE_MAG_FILTER, upGl.LINEAR);
+    upLoc = {
+      texSize: upGl.getUniformLocation(upProg, 'uTexSize'),
+      outSize: upGl.getUniformLocation(upProg, 'uOutSize'),
+      str: upGl.getUniformLocation(upProg, 'uStrength'),
+      mode: upGl.getUniformLocation(upProg, 'uMode'),
+      fit: upGl.getUniformLocation(upProg, 'uFit')
+    };
+    return true;
+  } catch(e) { upGl = null; return false; }
+}
+
+function resizeUpscaler() {
+  if (!upCanvas || !upActive) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var w = Math.max(1, Math.round(window.innerWidth * dpr));
+  var h = Math.max(1, Math.round(window.innerHeight * dpr));
+  if (upCanvas.width !== w || upCanvas.height !== h) {
+    upCanvas.width = w; upCanvas.height = h;
+  }
+}
+
+function renderUpscaleFrame() {
+  if (!upActive || !upGl) return;
+  var isVid = (media.tagName === 'VIDEO');
+  var tw = isVid ? (media.videoWidth || 0) : (media.naturalWidth || 0);
+  var th = isVid ? (media.videoHeight || 0) : (media.naturalHeight || 0);
+  if (tw < 2 || th < 2) return;
+  if (isVid && media.readyState < 2) return;
+  resizeUpscaler();
+  try {
+    upGl.viewport(0, 0, upCanvas.width, upCanvas.height);
+    upGl.bindTexture(upGl.TEXTURE_2D, upTex);
+    upGl.texImage2D(upGl.TEXTURE_2D, 0, upGl.RGBA, upGl.RGBA, upGl.UNSIGNED_BYTE, media);
+    upGl.uniform2f(upLoc.texSize, tw, th);
+    upGl.uniform2f(upLoc.outSize, upCanvas.width, upCanvas.height);
+    upGl.uniform1f(upLoc.str, upStr);
+    upGl.uniform1i(upLoc.mode, upMode);
+    upGl.uniform1i(upLoc.fit, upFitMode);
+    upGl.drawArrays(upGl.TRIANGLE_STRIP, 0, 4);
+  } catch(e) {
+    // Fallback cleanly to native media if texture upload fails
+    upActive = false;
+    upCanvas.style.display = 'none';
+    media.style.visibility = 'visible';
+  }
+}
+
+function upscaleLoop(now) {
+  if (!upActive) { upRaf = 0; return; }
+  upRaf = requestAnimationFrame(upscaleLoop);
+  if (!window.__auraShouldRender(now)) return;
+  renderUpscaleFrame();
+}
+
+window.addEventListener('resize', function(){ if (upActive) { resizeUpscaler(); renderUpscaleFrame(); } });
+if (media.tagName === 'IMG') { media.addEventListener('load', function(){ if (upActive) renderUpscaleFrame(); }); }
+else { media.addEventListener('loadeddata', function(){ if (upActive) renderUpscaleFrame(); }); }
 
 var fxLoopActive = false;
 var particles = [];
@@ -1800,10 +1943,31 @@ function applyAll() {
   var sat = p.saturation !== undefined ? p.saturation : 100;
   var blur = p.blur !== undefined ? p.blur : 0;
   var hue = p.hue !== undefined ? p.hue : 0;
-  if (br === 100 && ct === 100 && sat === 100 && hue === 0 && blur === 0) {
-    media.style.filter = 'none';
+  var filtCss = (br === 100 && ct === 100 && sat === 100 && hue === 0 && blur === 0)
+    ? 'none'
+    : ('brightness(' + br + '%) contrast(' + ct + '%) saturate(' + sat + '%) hue-rotate(' + hue + 'deg)' + (blur > 0 ? (' blur(' + blur + 'px)') : ''));
+  media.style.filter = filtCss;
+  if (upCanvas) upCanvas.style.filter = filtCss;
+
+  var upOpt = p.upscale || 'Выкл';
+  upMode = (upOpt === 'Ультра (Аниме / Детали)') ? 2 : ((upOpt !== 'Выкл') ? 1 : 0);
+  upStr = Math.max(0.15, Math.min(1.0, (p.upscaleStrength !== undefined ? p.upscaleStrength : 65) / 100));
+  var fitStr = p.fit || 'cover';
+  upFitMode = fitStr === 'contain' ? 1 : (fitStr === 'fill' ? 2 : 0);
+  if (upMode > 0 && initUpscalerGl()) {
+    upActive = true;
+    upCanvas.style.display = 'block';
+    media.style.visibility = 'hidden';
+    resizeUpscaler();
+    renderUpscaleFrame();
+    if (media.tagName === 'VIDEO' && !upRaf) {
+      upRaf = requestAnimationFrame(upscaleLoop);
+    }
   } else {
-    media.style.filter = 'brightness(' + br + '%) contrast(' + ct + '%) saturate(' + sat + '%) hue-rotate(' + hue + 'deg)' + (blur > 0 ? (' blur(' + blur + 'px)') : '');
+    upActive = false;
+    if (upRaf) { cancelAnimationFrame(upRaf); upRaf = 0; }
+    if (upCanvas) upCanvas.style.display = 'none';
+    media.style.visibility = 'visible';
   }
 
   if (media.tagName === 'VIDEO') {

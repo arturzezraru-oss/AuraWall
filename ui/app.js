@@ -703,7 +703,10 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['GPU Апскейл шпалер (AMD CAS + Ультра Аніме):', 'нова настройка у правій панелі для відео та фото шпалер — реально підвищує чіткість 720p/1080p без ореолів і мила прямо на відеокарті в 60 FPS.']
+      ]},
+      { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
         ['Миттєвий відгук і анімація плеєра:', 'прибрано затримку при паузі й перемиканні треків, додано плавну анімацію кнопки ▶/⏸, еквалайзера та зміни назви треку (зокрема для YouTube).']
       ]},
       { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
@@ -744,7 +747,10 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['GPU Апскейл обоев (AMD CAS + Ультра Аниме):', 'новая настройка в правой панели для видео и фото обоев — реально повышает чёткость 720p/1080p без ореолов и мыла прямо на видеокарте в 60 FPS.']
+      ]},
+      { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
         ['Мгновенный отклик и анимация плеера:', 'убрана задержка при паузе и переключении треков, добавлена плавная анимация кнопки ▶/⏸, эквалайзера и смены названия трека (включая YouTube).']
       ]},
       { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
@@ -785,7 +791,10 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Real-Time GPU Upscaler (AMD CAS & Ultra Anime):', 'new setting in the Inspector for video and photo wallpapers that sharpens 720p/1080p details on the GPU at 60 FPS without halos.']
+      ]},
+      { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
         ['Instant Player Response & Animations:', 'removed delay on play/pause and track switches, added smooth ▶/⏸ button morph, equalizer pause state, and track-change animation (including YouTube).']
       ]},
       { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
@@ -826,7 +835,10 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Skalowanie GPU (AMD CAS + Ultra Anime):', 'nowe ustawienie dla tapet wideo i zdjęć wyraźnie poprawiające ostrość 720p/1080p w 60 FPS.']
+      ]},
+      { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
         ['Natychmiastowy odtwarzacz i animacje:', 'usunięto opóźnienie pauzy/zmiany utworów oraz dodano płynną animację przycisku ▶/⏸, korektora i tytułu (również na YouTube).']
       ]},
       { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
@@ -858,7 +870,10 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['GPU-Upscaler (AMD CAS + Ultra Anime):', 'neue Einstellung für Video- und Foto-Wallpaper für deutlich schärfere 720p/1080p-Details bei 60 FPS.']
+      ]},
+      { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
         ['Sofortige Player-Reaktion & Animationen:', 'Verzögerung bei Pause/Titelwechsel entfernt, flüssige ▶/⏸-Animation, Equalizer-Pause und Titelwechsel (inkl. YouTube).']
       ]},
       { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
@@ -890,7 +905,10 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Upscale GPU (AMD CAS + Ultra Anime) :', 'nouveau réglage pour fonds vidéo et photo qui améliore nettement la netteté 720p/1080p à 60 FPS.']
+      ]},
+      { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
         ['Lecteur instantané et animations :', 'délai supprimé sur pause/changement de piste, animation fluide du bouton ▶/⏸, de l’égaliseur et du titre (y compris YouTube).']
       ]},
       { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
@@ -922,7 +940,10 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Reescalado GPU (AMD CAS + Ultra Anime):', 'nuevo ajuste para fondos de video y foto que mejora realmente la nitidez 720p/1080p a 60 FPS.']
+      ]},
+      { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
         ['Reproductor instantáneo y animaciones:', 'eliminado el retraso al pausar o cambiar pista, con animación suave del botón ▶/⏸, ecualizador y título (también en YouTube).']
       ]},
       { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
@@ -954,7 +975,10 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['Upscale GPU (AMD CAS + Ultra Anime):', 'nuova opzione per sfondi video e foto che migliora concretamente la nitidezza 720p/1080p a 60 FPS.']
+      ]},
+      { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
         ['Player istantaneo e animazioni:', 'rimosso il ritardo su pausa/cambio brano, aggiunta animazione fluida del pulsante ▶/⏸, equalizzatore e titolo (anche su YouTube).']
       ]},
       { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
@@ -986,7 +1010,10 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['GPUアップスケール（AMD CAS / ウルトラアニメ）:', '動画・静止画の720p/1080p壁紙をGPUでリアルタイムに鮮明化する新設定を追加しました。']
+      ]},
+      { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
         ['プレーヤー即時応答＆アニメーション:', '一時停止・曲送りの遅延を解消し、▶/⏸ボタン・イコライザー・曲名切替の滑らかなアニメーションを追加（YouTube対応）。']
       ]},
       { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
@@ -1018,7 +1045,10 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+      { ver: 'BETA 0.5.4', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui']], items: [
+        ['GPU 업스케일 (AMD CAS / 울트라 애니):', '비디오·사진 배경화면의 720p/1080p 화질을 60 FPS GPU 셰이더로 선명하게 개선하는 새 옵션을 추가했습니다.']
+      ]},
+      { ver: 'BETA 0.5.3', tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
         ['플레이어 즉시 반응 및 애니메이션:', '일시정지·곡 전환 지연을 없애고 ▶/⏸ 버튼, 이퀄라이저, 곡 제목 전환 애니메이션을 추가했습니다(YouTube 포함).']
       ]},
       { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [

@@ -120,6 +120,8 @@ namespace AuraWall
         {
             List<ParamDef> list = new List<ParamDef>
             {
+                new ParamDef { Key = "upscale", Label = "GPU Апскейл (AMD CAS)", Type = "select", DefaultValue = "Выкл", Options = new List<string> { "Выкл", "Чёткость (AMD CAS)", "Ультра (Аниме / Детали)" } },
+                new ParamDef { Key = "upscaleStrength", Label = "Сила апскейла (%)", Type = "range", Min = 15, Max = 100, Step = 5, DefaultValue = 65 },
                 new ParamDef { Key = "particleEffect", Label = "Погода / Частицы", Type = "select", DefaultValue = "Нет", Options = new List<string> { "Нет", "Снег", "Дождь", "Искры", "Светлячки", "Сакура" } },
                 new ParamDef { Key = "parallax", Label = "3D Параллакс от мыши", Type = "toggle", DefaultValue = false },
                 new ParamDef { Key = "parallaxStrength", Label = "Сила параллакса", Type = "range", Min = 5, Max = 45, Step = 1, DefaultValue = 22 },
@@ -148,6 +150,8 @@ namespace AuraWall
 
         private static void EnsureDefaultMediaParams(Dictionary<string, object> p, bool isVideo)
         {
+            if (!p.ContainsKey("upscale")) p["upscale"] = "Выкл";
+            if (!p.ContainsKey("upscaleStrength")) p["upscaleStrength"] = 65;
             if (!p.ContainsKey("particleEffect")) p["particleEffect"] = "Нет";
             if (!p.ContainsKey("parallax")) p["parallax"] = false;
             if (!p.ContainsKey("parallaxStrength")) p["parallaxStrength"] = 22;
