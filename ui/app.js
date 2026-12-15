@@ -3490,7 +3490,10 @@
     if (document.getElementById('dockRadVal')) document.getElementById('dockRadVal').textContent = (dk.CornerRadius || 20) + 'px';
     if (document.getElementById('dockGlow')) document.getElementById('dockGlow').value = dk.GlowIntensity !== undefined ? dk.GlowIntensity : 65;
     if (document.getElementById('dockGlowVal')) document.getElementById('dockGlowVal').textContent = (dk.GlowIntensity !== undefined ? dk.GlowIntensity : 65) + '%';
-    if (document.getElementById('shellAccentColor')) document.getElementById('shellAccentColor').value = dk.AccentColor || '#38bdf8';
+    if (document.getElementById('shellAccentColor')) {
+      document.getElementById('shellAccentColor').value = dk.AccentColor || '#38bdf8';
+      if (dk.AccentColor) document.documentElement.style.setProperty('--accent', dk.AccentColor);
+    }
     var dItemsEl = document.getElementById('dockItemsList');
     if (dItemsEl) {
       dItemsEl.innerHTML = '';

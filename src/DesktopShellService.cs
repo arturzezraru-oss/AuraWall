@@ -323,6 +323,29 @@ namespace AuraWall
         }
 
         [DllImport("dwmapi.dll")]
+        public static extern int DwmRegisterThumbnail(IntPtr dest, IntPtr src, out IntPtr thumb);
+
+        [DllImport("dwmapi.dll")]
+        public static extern int DwmUnregisterThumbnail(IntPtr thumb);
+
+        [DllImport("dwmapi.dll")]
+        public static extern int DwmQueryThumbnailSourceSize(IntPtr thumb, out SIZE size);
+
+        [DllImport("dwmapi.dll")]
+        public static extern int DwmUpdateThumbnailProperties(IntPtr hThumb, ref DWM_THUMBNAIL_PROPERTIES props);
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct DWM_THUMBNAIL_PROPERTIES
+        {
+            public int dwFlags;
+            public RECT rcDestination;
+            public RECT rcSource;
+            public byte opacity;
+            public bool fVisible;
+            public bool fSourceClientAreaOnly;
+        }
+
+        [DllImport("dwmapi.dll")]
         public static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
 
         public static bool IsCloaked(IntPtr hwnd)
@@ -1101,6 +1124,114 @@ namespace AuraWall
         public IntPtr Hwnd;
     }
 
+    internal class DockPreviewForm : Form
+    {
+        private IntPtr _thumb = IntPtr.Zero;
+        private Label _title;
+
+        public DockPreviewForm()
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            StartPosition = FormStartPosition.Manual;
+            BackColor = Color.FromArgb(14, 20, 34);
+            Size = new Size(228, 154);
+            _title = new Label
+            {
+                Dock = DockStyle.Top,
+                Height = 24,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Font = new Font("Segoe UI", 8.2f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(241, 245, 249),
+                BackColor = Color.FromArgb(18, 25, 42)
+            };
+            Controls.Add(_title);
+        }
+
+        protected override bool ShowWithoutActivation { get { return true; } }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ExStyle |= 0x00000080 | 0x08000000; // TOOLWINDOW | NOACTIVATE
+                return cp;
+            }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            ShellNative.ApplyWin11Glass(this.Handle, true);
+        }
+
+        public void ShowPreview(IntPtr srcHwnd, string title, Point screenPt, string dockPos)
+        {
+            ClearThumb();
+            string t = title ?? "";
+            if (t.Length > 28) t = t.Substring(0, 27) + "…";
+            _title.Text = t;
+            Screen scr = Screen.FromPoint(screenPt);
+            int x = Math.Max(scr.Bounds.Left + 10, Math.Min(scr.Bounds.Right - Width - 10, screenPt.X - Width / 2));
+            int y = dockPos == "top" ? (screenPt.Y + 6) : (screenPt.Y - Height + 24);
+            if (dockPos == "left") { x = screenPt.X; y = Math.Max(scr.Bounds.Top + 44, Math.Min(scr.Bounds.Bottom - Height - 10, screenPt.Y - Height / 2)); }
+            else if (dockPos == "right") { x = screenPt.X - Width; y = Math.Max(scr.Bounds.Top + 44, Math.Min(scr.Bounds.Bottom - Height - 10, screenPt.Y - Height / 2)); }
+            Bounds = new Rectangle(x, Math.Max(scr.Bounds.Top + 42, y), Width, Height);
+            if (!Visible) Show();
+            try
+            {
+                if (ShellNative.DwmRegisterThumbnail(this.Handle, srcHwnd, out _thumb) == 0 && _thumb != IntPtr.Zero)
+                {
+                    ShellNative.SIZE srcSz;
+                    ShellNative.DwmQueryThumbnailSourceSize(_thumb, out srcSz);
+                    int dstW = Width - 16, dstH = Height - 32;
+                    int w = dstW, h = dstH;
+                    if (srcSz.cx > 0 && srcSz.cy > 0)
+                    {
+                        double ratio = Math.Min((double)dstW / srcSz.cx, (double)dstH / srcSz.cy);
+                        w = Math.Max(32, (int)(srcSz.cx * ratio));
+                        h = Math.Max(20, (int)(srcSz.cy * ratio));
+                    }
+                    int ox = (Width - w) / 2;
+                    int oy = 26 + (dstH - h) / 2;
+                    ShellNative.DWM_THUMBNAIL_PROPERTIES props = new ShellNative.DWM_THUMBNAIL_PROPERTIES
+                    {
+                        dwFlags = 0x1 | 0x4 | 0x8 | 0x10,
+                        rcDestination = new ShellNative.RECT { Left = ox, Top = oy, Right = ox + w, Bottom = oy + h },
+                        opacity = 255,
+                        fVisible = true,
+                        fSourceClientAreaOnly = false
+                    };
+                    ShellNative.DwmUpdateThumbnailProperties(_thumb, ref props);
+                }
+            }
+            catch { }
+        }
+
+        public void HidePreview()
+        {
+            ClearThumb();
+            if (Visible) Hide();
+        }
+
+        private void ClearThumb()
+        {
+            if (_thumb != IntPtr.Zero)
+            {
+                try { ShellNative.DwmUnregisterThumbnail(_thumb); } catch { }
+                _thumb = IntPtr.Zero;
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            ClearThumb();
+            base.Dispose(disposing);
+        }
+    }
+
     internal class DockTooltipForm : Form
     {
         private string _text = "";
@@ -1301,7 +1432,7 @@ namespace AuraWall
             ShellNative.ApplyWin11Glass(this.Handle, true);
         }
 
-        public void ShowPopup(string mode, Point screenPt, List<RunningWindowInfo> wins = null, string track = "", string weather = "", int cpu = 0, int ram = 0, Action onPrev = null, Action onPlayPause = null, Action onNext = null, Action onOpenApp = null)
+        public void ShowPopup(string mode, Point screenPt, List<RunningWindowInfo> wins = null, string track = "", string weather = "", int cpu = 0, int ram = 0, Action onPrev = null, Action onPlayPause = null, Action onNext = null, Action onOpenApp = null, Action<string> onDockPos = null)
         {
             _mode = mode;
             if (mode == "calendar")
@@ -1321,8 +1452,8 @@ namespace AuraWall
             }
             else if (mode == "controlCenter")
             {
-                Size = new Size(460, 390);
-                BuildControlCenter(track, weather, cpu, ram, onPrev, onPlayPause, onNext, onOpenApp);
+                Size = new Size(460, 424);
+                BuildControlCenter(track, weather, cpu, ram, onPrev, onPlayPause, onNext, onOpenApp, onDockPos);
             }
             else
             {
@@ -1438,16 +1569,33 @@ namespace AuraWall
             _body.Controls.Add(mix);
         }
 
-        private void BuildControlCenter(string track, string weather, int cpu, int ram, Action onPrev, Action onPlayPause, Action onNext, Action onOpenApp)
+        private void BuildControlCenter(string track, string weather, int cpu, int ram, Action onPrev, Action onPlayPause, Action onNext, Action onOpenApp, Action<string> onDockPos)
         {
             _body.Controls.Clear();
             Color ac = AccentColor;
             Panel hdr = new Panel { Dock = DockStyle.Top, Height = 28 };
-            Label ttl = new Label { Text = "◈ AuraWall Control Center", Dock = DockStyle.Left, Width = 260, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = ac };
-            Button openApp = new Button { Text = "Settings", Dock = DockStyle.Right, Width = 78, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(24, 34, 58), ForeColor = Color.FromArgb(224, 242, 254), Font = new Font("Segoe UI", 8f, FontStyle.Bold), Cursor = Cursors.Hand };
+            Label ttl = new Label { Text = "◈ AuraWall Control Center", Dock = DockStyle.Left, Width = 220, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = ac };
+            Button openApp = new Button { Text = "Settings", Dock = DockStyle.Right, Width = 72, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(24, 34, 58), ForeColor = Color.FromArgb(224, 242, 254), Font = new Font("Segoe UI", 8f, FontStyle.Bold), Cursor = Cursors.Hand };
             openApp.FlatAppearance.BorderSize = 0;
             openApp.Click += delegate { Hide(); if (onOpenApp != null) onOpenApp(); };
             hdr.Controls.Add(ttl); hdr.Controls.Add(openApp);
+
+            Panel dockRow = new Panel { Dock = DockStyle.Bottom, Height = 34, Padding = new Padding(0, 4, 0, 2) };
+            FlowLayoutPanel dockFlow = new FlowLayoutPanel { Dock = DockStyle.Fill };
+            Label dockLbl = new Label { Text = "Dock:", Width = 44, Height = 26, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) };
+            dockFlow.Controls.Add(dockLbl);
+            string[] positions = new string[] { "bottom", "left", "right", "top" };
+            string[] posLabels = new string[] { "Bottom", "Left", "Right", "Top" };
+            for (int pi = 0; pi < positions.Length; pi++)
+            {
+                string pVal = positions[pi];
+                Button pb = new Button { Text = posLabels[pi], Width = 84, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(24, 34, 58), ForeColor = Color.FromArgb(226, 232, 240), Font = new Font("Segoe UI", 8f, FontStyle.Bold), Margin = new Padding(3, 0, 3, 0), Cursor = Cursors.Hand };
+                pb.FlatAppearance.BorderSize = 0;
+                pb.FlatAppearance.MouseOverBackColor = Color.FromArgb(60, ac.R, ac.G, ac.B);
+                pb.Click += delegate { if (onDockPos != null) onDockPos(pVal); };
+                dockFlow.Controls.Add(pb);
+            }
+            dockRow.Controls.Add(dockFlow);
 
             RoundedCardPanel pwrBar = new RoundedCardPanel { Dock = DockStyle.Bottom, Height = 44, CardColor = Color.FromArgb(16, 22, 38), Padding = new Padding(6) };
             FlowLayoutPanel pwrFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
@@ -1561,6 +1709,7 @@ namespace AuraWall
 
             _body.Controls.Add(bento);
             _body.Controls.Add(hdr);
+            _body.Controls.Add(dockRow);
             _body.Controls.Add(pwrBar);
         }
 
@@ -1839,6 +1988,7 @@ namespace AuraWall
         private Stopwatch _animSw = Stopwatch.StartNew();
         private long _lastAnimTicks;
         private DockTooltipForm _tipForm;
+        private DockPreviewForm _previewForm;
         private int _lastTipIdx = -1;
         private bool _autoHidden;
         private Bitmap _layerBmp;
@@ -1867,6 +2017,7 @@ namespace AuraWall
             if (!isTopBar)
             {
                 _tipForm = new DockTooltipForm();
+                _previewForm = new DockPreviewForm();
                 AllowDrop = true;
                 DragEnter += delegate(object s, DragEventArgs e)
                 {
@@ -2109,18 +2260,30 @@ namespace AuraWall
                         if (_lastTipIdx != found)
                         {
                             _lastTipIdx = found;
+                            DockRenderItem itemRef = _hitDockRefs[found];
                             RectangleF r = _hitRects[found];
                             Point pt = PointToScreen(new Point((int)(r.Left + r.Width * 0.5f), (int)r.Top));
-                            int ty = (_dockCfg != null && _dockCfg.Position == "top") ? (this.Bottom + 6) : (this.Top - 32);
-                            if (_dockCfg != null && _dockCfg.Position == "left") { pt.X = this.Right + 52; ty = pt.Y; }
-                            else if (_dockCfg != null && _dockCfg.Position == "right") { pt.X = this.Left - 52; ty = pt.Y; }
-                            _tipForm.ShowAt(_hitDockRefs[found].Title ?? "", new Point(pt.X, ty));
+                            string pos = _dockCfg != null ? (_dockCfg.Position ?? "bottom") : "bottom";
+                            int ty = pos == "top" ? (this.Bottom + 6) : (this.Top - 22);
+                            if (pos == "left") { pt.X = this.Right + 6; ty = pt.Y; }
+                            else if (pos == "right") { pt.X = this.Left - 6; ty = pt.Y; }
+                            if (itemRef.IsRunning && itemRef.Hwnd != IntPtr.Zero && _previewForm != null)
+                            {
+                                if (_tipForm.Visible) _tipForm.Hide();
+                                _previewForm.ShowPreview(itemRef.Hwnd, itemRef.Title ?? "", new Point(pt.X, ty), pos);
+                            }
+                            else
+                            {
+                                if (_previewForm != null) _previewForm.HidePreview();
+                                _tipForm.ShowAt(itemRef.Title ?? "", new Point(pt.X, ty));
+                            }
                         }
                     }
                     else
                     {
                         _lastTipIdx = -1;
                         if (_tipForm.Visible) _tipForm.Hide();
+                        if (_previewForm != null) _previewForm.HidePreview();
                     }
                 }
                 RedrawLayered();
@@ -2135,6 +2298,7 @@ namespace AuraWall
             _lastTipIdx = -1;
             Cursor = Cursors.Default;
             if (_tipForm != null && _tipForm.Visible) _tipForm.Hide();
+            if (_previewForm != null) _previewForm.HidePreview();
             if (!_animTimer.Enabled) { _lastAnimTicks = _animSw.ElapsedTicks; _animTimer.Start(); }
             RedrawLayered();
         }
@@ -2649,6 +2813,7 @@ namespace AuraWall
                 if (_fontReg != null) _fontReg.Dispose();
                 if (_sfCenter != null) _sfCenter.Dispose();
                 if (_tipForm != null) { try { _tipForm.Close(); _tipForm.Dispose(); } catch { } }
+                if (_previewForm != null) { try { _previewForm.Close(); _previewForm.Dispose(); } catch { } }
             }
             base.Dispose(disposing);
         }
@@ -3549,7 +3714,11 @@ namespace AuraWall
                 _popupForm.AccentColor = GetShellAccent();
                 int cpu, ram; double uGb, tGb;
                 Win32Desktop.GetSystemTelemetry(out cpu, out ram, out uGb, out tGb);
-                _popupForm.ShowPopup("controlCenter", new Point(_topRightForm.Right - 240, _topRightForm.Bottom + 6), null, _engine.CurrentTrack, _engine.CurrentWeatherShort, cpu, ram, _engine.MediaPrev, _engine.MediaPlayPause, _engine.MediaNext, delegate { _engine.RequestShowMainWindow(); });
+                _popupForm.ShowPopup("controlCenter", new Point(_topRightForm.Right - 240, _topRightForm.Bottom + 6), null, _engine.CurrentTrack, _engine.CurrentWeatherShort, cpu, ram, _engine.MediaPrev, _engine.MediaPlayPause, _engine.MediaNext, delegate { _engine.RequestShowMainWindow(); }, delegate(string pos)
+                {
+                    DockConfig dc = _engine.State.Settings.DesktopShell.Dock;
+                    if (dc != null) { dc.Position = pos; ConfigStore.SaveDebounced(_engine.State); SyncDock(dc); }
+                });
             }
             else if (msg == "switchLayout") ShellNative.TriggerSwitchLayout();
             else if (msg == "volMute" && _topRightForm != null) ShellNative.ToggleMuteVolume(_topRightForm.Handle);
