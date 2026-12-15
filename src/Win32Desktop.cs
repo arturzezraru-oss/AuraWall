@@ -188,6 +188,18 @@ namespace AuraWall
 
                 if (!string.IsNullOrEmpty(foundTrack))
                 {
+                    // Strip YouTube/browser unread notification count prefix like "(219) "
+                    if (foundTrack.StartsWith("("))
+                    {
+                        int closeIdx = foundTrack.IndexOf(") ");
+                        if (closeIdx > 1 && closeIdx <= 6)
+                        {
+                            bool allDigits = true;
+                            for (int ci = 1; ci < closeIdx; ci++)
+                                if (foundTrack[ci] < '0' || foundTrack[ci] > '9') { allDigits = false; break; }
+                            if (allDigits) foundTrack = foundTrack.Substring(closeIdx + 2).Trim();
+                        }
+                    }
                     track = foundTrack;
                     source = foundSource;
                     return true;

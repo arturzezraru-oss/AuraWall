@@ -703,7 +703,10 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+        ['Миттєвий відгук і анімація плеєра:', 'прибрано затримку при паузі й перемиканні треків, додано плавну анімацію кнопки ▶/⏸, еквалайзера та зміни назви треку (зокрема для YouTube).']
+      ]},
+      { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
         ['Миттєвий магазин і плавніші налаштування:', 'кешування сторінок магазину (повернення до розділу відкривається миттєво), відсутність затримок при русі повзунків та менше фонове навантаження на систему.']
       ]},
       { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
@@ -741,7 +744,10 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+        ['Мгновенный отклик и анимация плеера:', 'убрана задержка при паузе и переключении треков, добавлена плавная анимация кнопки ▶/⏸, эквалайзера и смены названия трека (включая YouTube).']
+      ]},
+      { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
         ['Мгновенный магазин и плавные настройки:', 'кэширование страниц магазина (возврат в раздел открывается мгновенно), плавная работа ползунков без задержек и ещё меньшая фоновая нагрузка на ПК.']
       ]},
       { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
@@ -779,7 +785,10 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+        ['Instant Player Response & Animations:', 'removed delay on play/pause and track switches, added smooth ▶/⏸ button morph, equalizer pause state, and track-change animation (including YouTube).']
+      ]},
+      { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
         ['Instant Store & Smoother Controls:', 'cached Store pages for instant switching, stutter-free sliders, and lower background CPU/RAM usage.']
       ]},
       { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
@@ -817,7 +826,10 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+        ['Natychmiastowy odtwarzacz i animacje:', 'usunięto opóźnienie pauzy/zmiany utworów oraz dodano płynną animację przycisku ▶/⏸, korektora i tytułu (również na YouTube).']
+      ]},
+      { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
         ['Szybszy sklep i płynniejsze suwaki:', 'pamięć podręczna stron sklepu, brak przycięć podczas regulacji ustawień oraz mniejsze zużycie zasobów w tle.']
       ]},
       { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
@@ -846,7 +858,10 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+        ['Sofortige Player-Reaktion & Animationen:', 'Verzögerung bei Pause/Titelwechsel entfernt, flüssige ▶/⏸-Animation, Equalizer-Pause und Titelwechsel (inkl. YouTube).']
+      ]},
+      { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
         ['Sofortiger Store & flüssigere Regler:', 'Zwischenspeicher für Store-Seiten, verzögerungsfreie Regler und geringere Hintergrundlast.']
       ]},
       { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
@@ -875,7 +890,10 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+        ['Lecteur instantané et animations :', 'délai supprimé sur pause/changement de piste, animation fluide du bouton ▶/⏸, de l’égaliseur et du titre (y compris YouTube).']
+      ]},
+      { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
         ['Boutique instantanée et réglages plus fluides :', 'mise en cache des pages de la boutique, curseurs sans latence et charge réduite en arrière-plan.']
       ]},
       { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
@@ -904,7 +922,10 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+        ['Reproductor instantáneo y animaciones:', 'eliminado el retraso al pausar o cambiar pista, con animación suave del botón ▶/⏸, ecualizador y título (también en YouTube).']
+      ]},
+      { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
         ['Tienda instantánea y controles más fluidos:', 'caché de páginas de la tienda, deslizadores sin tirones y menor consumo en segundo plano.']
       ]},
       { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
@@ -933,7 +954,10 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+        ['Player istantaneo e animazioni:', 'rimosso il ritardo su pausa/cambio brano, aggiunta animazione fluida del pulsante ▶/⏸, equalizzatore e titolo (anche su YouTube).']
+      ]},
+      { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
         ['Store istantaneo e controlli più fluidi:', 'cache delle pagine dello store, slider senza rallentamenti e minore carico in background.']
       ]},
       { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
@@ -962,7 +986,10 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+        ['プレーヤー即時応答＆アニメーション:', '一時停止・曲送りの遅延を解消し、▶/⏸ボタン・イコライザー・曲名切替の滑らかなアニメーションを追加（YouTube対応）。']
+      ]},
+      { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
         ['ストア高速化＆設定の滑らかさ向上:', 'ストアページのキャッシュで瞬時に表示、スライダー操作の遅延解消とバックグラウンド負荷の軽減。']
       ]},
       { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [
@@ -991,7 +1018,10 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.5.2', latest: true, tags: [['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.5.3', latest: true, tags: [['FIX', 'tag-fix'], ['UI', 'tag-ui']], items: [
+        ['플레이어 즉시 반응 및 애니메이션:', '일시정지·곡 전환 지연을 없애고 ▶/⏸ 버튼, 이퀄라이저, 곡 제목 전환 애니메이션을 추가했습니다(YouTube 포함).']
+      ]},
+      { ver: 'BETA 0.5.2', tags: [['PERF', 'tag-engine']], items: [
         ['즉시 열리는 스토어 및 부드러운 설정:', '스토어 페이지 캐싱으로 즉시 전환, 슬라이더 지연 제거 및 백그라운드 부하 감소.']
       ]},
       { ver: 'BETA 0.5.1', tags: [['FIX', 'tag-fix']], items: [

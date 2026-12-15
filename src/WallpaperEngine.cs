@@ -50,6 +50,9 @@ namespace AuraWall
         private string _lastNpTrack = "";
         private string _lastNpSource = "";
         private DateTime _lastNpSeenUtc = DateTime.MinValue;
+        private DateTime _lastAudioActiveUtc = DateTime.MinValue;
+        private bool _browserPausedHint = false;
+        private DateTime _browserHintUntilUtc = DateTime.MinValue;
         private string _lastMwJsonSent = "";
         private string _lastStatsJsonSent = "";
 
@@ -475,6 +478,7 @@ namespace AuraWall
                 {
                     AudioData data = _audio.GetLatest();
                     bool isSilent = data.Peak < 0.002f;
+                    if (!isSilent) _lastAudioActiveUtc = DateTime.UtcNow;
                     if (!isSilent || !_wasAudioSilent)
                     {
                         _wasAudioSilent = isSilent;
@@ -681,6 +685,9 @@ namespace AuraWall
                     }
                 }
 
+                // Fast 500ms Now Playing & Weather HUD broadcast (deduplicated -> 0 IPC when unchanged)
+                PollMediaAndWeather(false);
+
                 // Self-Healing Explorer.exe Watchdog (every 3 seconds)
                 _watchdogCounter++;
                 if (_watchdogCounter >= 6)
@@ -737,80 +744,8 @@ namespace AuraWall
                     }
                 }
 
-                // 0b. Live Now Playing & Weather HUD broadcast (every 2s when enabled)
-                if (State.Settings.Clock != null && (State.Settings.Clock.NowPlayingEnabled || State.Settings.Clock.WeatherEnabled))
-                {
-                    _mediaCounter++;
-                    if (_mediaCounter >= 2)
-                    {
-                        _mediaCounter = 0;
-                        string npTrack = "", npSrc = "";
-                        bool npIsPaused = false;
-                        if (State.Settings.Clock.NowPlayingEnabled)
-                        {
-                            if (Win32Desktop.GetNowPlayingTrack(out npTrack, out npSrc) && !string.IsNullOrEmpty(npTrack))
-                            {
-                                _lastNpTrack = npTrack;
-                                _lastNpSource = npSrc;
-                                _lastNpSeenUtc = DateTime.UtcNow;
-                                npIsPaused = false;
-                            }
-                            else if (!string.IsNullOrEmpty(_lastNpTrack) &&
-                                     (Win32Desktop.IsMediaPlayerRunning(_lastNpSource) || (DateTime.UtcNow - _lastNpSeenUtc).TotalMinutes < 10))
-                            {
-                                // Keep widget visible in PAUSED state so user can click Play right on the desktop widget!
-                                npTrack = _lastNpTrack;
-                                npSrc = _lastNpSource;
-                                npIsPaused = true;
-                            }
-                        }
-                        if (State.Settings.Clock.WeatherEnabled)
-                        {
-                            string reqCity = (State.Settings.Clock.WeatherCity ?? "").Trim();
-                            if (!_fetchingWeather && ((DateTime.UtcNow - _lastWeatherFetchUtc).TotalMinutes >= 30 || _cachedWeatherCity != reqCity))
-                            {
-                                FetchWeatherAsync(reqCity);
-                            }
-                        }
-                        double dispTemp = _weatherTempC;
-                        string langCode = (State.Settings != null && !string.IsNullOrEmpty(State.Settings.Language)) ? State.Settings.Language.ToLowerInvariant() : "ru";
-                        string unit = (State.Settings.Clock.WeatherUnit == "F") ? "°F" : "°C";
-                        if (unit == "°F") dispTemp = _weatherTempC * 9.0 / 5.0 + 32.0;
-                        string sign = dispTemp > 0 ? "+" : "";
-                        string locDesc = LocalizeWeatherCode(_weatherCode, langCode);
-                        string formattedWeather = _weatherHasData
-                            ? string.Format("{0} {1} · {2}{3:F0}{4} · {5}", _weatherIcon, _weatherCityResolved, sign, dispTemp, unit, locDesc).Trim()
-                            : _cachedWeatherText;
-                        string weatherDetails = _weatherHasData
-                            ? FormatWeatherDetails(_weatherWindKmh, _weatherHumidity, langCode)
-                            : "";
-
-                        string mwJson = _json.Serialize(new
-                        {
-                            lang = langCode,
-                            nowPlaying = State.Settings.Clock.NowPlayingEnabled && !string.IsNullOrEmpty(npTrack),
-                            track = npTrack,
-                            source = npSrc,
-                            isPaused = npIsPaused,
-                            weather = State.Settings.Clock.WeatherEnabled && !string.IsNullOrEmpty(formattedWeather),
-                            weatherText = formattedWeather,
-                            weatherCity = _weatherCityResolved,
-                            weatherTemp = _weatherHasData ? (sign + Math.Round(dispTemp).ToString() + unit) : "",
-                            weatherDesc = locDesc,
-                            weatherIcon = _weatherIcon,
-                            weatherDetails = weatherDetails
-                        });
-                        if (mwJson != _lastMwJsonSent)
-                        {
-                            _lastMwJsonSent = mwJson;
-                            for (int i = 0; i < Hosts.Count; i++)
-                            {
-                                WallpaperHostForm h = Hosts[i];
-                                if (h != null && !h.IsDisposed) h.PushMediaAndWeather(mwJson);
-                            }
-                        }
-                    }
-                }
+                // 0b. Weather & Now Playing is now polled every 500ms in RuleTimer_Tick for crisp responsiveness
+                // (Nothing to do here — PollMediaAndWeather handles both!)
 
                 // Idle Cinema Mode (Screensaver after N minutes of inactivity)
                 if (_cinemaForm != null && !_cinemaForm.IsDisposed)
@@ -877,27 +812,153 @@ namespace AuraWall
             catch { }
         }
 
+        private static bool IsBrowserMediaSource(string src)
+        {
+            string s = (src ?? "").ToUpperInvariant();
+            return s == "YOUTUBE" || s == "YT MUSIC" || s == "SOUNDCLOUD" || s == "SPOTIFY WEB" || s == "YANDEX MUSIC";
+        }
+
+        private void PollMediaAndWeather(bool forceSend)
+        {
+            if (State.Settings.Clock == null || (!State.Settings.Clock.NowPlayingEnabled && !State.Settings.Clock.WeatherEnabled))
+                return;
+
+            string npTrack = "", npSrc = "";
+            bool npIsPaused = false;
+            if (State.Settings.Clock.NowPlayingEnabled)
+            {
+                if (Win32Desktop.GetNowPlayingTrack(out npTrack, out npSrc) && !string.IsNullOrEmpty(npTrack))
+                {
+                    if (npTrack != _lastNpTrack)
+                    {
+                        _browserPausedHint = false;
+                        _browserHintUntilUtc = DateTime.MinValue;
+                    }
+                    _lastNpTrack = npTrack;
+                    _lastNpSource = npSrc;
+                    _lastNpSeenUtc = DateTime.UtcNow;
+
+                    if (IsBrowserMediaSource(npSrc))
+                    {
+                        // Browser window titles stay the same when paused — use optimistic toggle + real WASAPI audio activity!
+                        if (DateTime.UtcNow < _browserHintUntilUtc)
+                        {
+                            npIsPaused = _browserPausedHint;
+                        }
+                        else if (_audio != null && _audio.IsActive)
+                        {
+                            bool silentForSec = (DateTime.UtcNow - _lastAudioActiveUtc).TotalMilliseconds >= 1100;
+                            npIsPaused = silentForSec;
+                            _browserPausedHint = npIsPaused;
+                        }
+                        else
+                        {
+                            npIsPaused = _browserPausedHint;
+                        }
+                    }
+                    else
+                    {
+                        npIsPaused = false;
+                    }
+                }
+                else if (!string.IsNullOrEmpty(_lastNpTrack) &&
+                         (Win32Desktop.IsMediaPlayerRunning(_lastNpSource) || (DateTime.UtcNow - _lastNpSeenUtc).TotalMinutes < 10))
+                {
+                    npTrack = _lastNpTrack;
+                    npSrc = _lastNpSource;
+                    npIsPaused = true;
+                }
+            }
+
+            if (State.Settings.Clock.WeatherEnabled)
+            {
+                string reqCity = (State.Settings.Clock.WeatherCity ?? "").Trim();
+                if (!_fetchingWeather && ((DateTime.UtcNow - _lastWeatherFetchUtc).TotalMinutes >= 30 || _cachedWeatherCity != reqCity))
+                {
+                    FetchWeatherAsync(reqCity);
+                }
+            }
+
+            double dispTemp = _weatherTempC;
+            string langCode = (State.Settings != null && !string.IsNullOrEmpty(State.Settings.Language)) ? State.Settings.Language.ToLowerInvariant() : "ru";
+            string unit = (State.Settings.Clock.WeatherUnit == "F") ? "°F" : "°C";
+            if (unit == "°F") dispTemp = _weatherTempC * 9.0 / 5.0 + 32.0;
+            string sign = dispTemp > 0 ? "+" : "";
+            string locDesc = LocalizeWeatherCode(_weatherCode, langCode);
+            string formattedWeather = _weatherHasData
+                ? string.Format("{0} {1} · {2}{3:F0}{4} · {5}", _weatherIcon, _weatherCityResolved, sign, dispTemp, unit, locDesc).Trim()
+                : _cachedWeatherText;
+            string weatherDetails = _weatherHasData
+                ? FormatWeatherDetails(_weatherWindKmh, _weatherHumidity, langCode)
+                : "";
+
+            string mwJson = _json.Serialize(new
+            {
+                lang = langCode,
+                nowPlaying = State.Settings.Clock.NowPlayingEnabled && !string.IsNullOrEmpty(npTrack),
+                track = npTrack,
+                source = npSrc,
+                isPaused = npIsPaused,
+                weather = State.Settings.Clock.WeatherEnabled && !string.IsNullOrEmpty(formattedWeather),
+                weatherText = formattedWeather,
+                weatherCity = _weatherCityResolved,
+                weatherTemp = _weatherHasData ? (sign + Math.Round(dispTemp).ToString() + unit) : "",
+                weatherDesc = locDesc,
+                weatherIcon = _weatherIcon,
+                weatherDetails = weatherDetails
+            });
+            if (forceSend || mwJson != _lastMwJsonSent)
+            {
+                _lastMwJsonSent = mwJson;
+                for (int i = 0; i < Hosts.Count; i++)
+                {
+                    WallpaperHostForm h = Hosts[i];
+                    if (h != null && !h.IsDisposed) h.PushMediaAndWeather(mwJson);
+                }
+            }
+        }
+
+        private void ScheduleFastMediaPoll(int delayMs)
+        {
+            System.Threading.Tasks.Task.Run(delegate
+            {
+                System.Threading.Thread.Sleep(delayMs);
+                try
+                {
+                    if (Hosts.Count > 0 && Hosts[0] != null && !Hosts[0].IsDisposed)
+                        Hosts[0].BeginInvoke(new Action(delegate { PollMediaAndWeather(false); }));
+                }
+                catch { }
+            });
+        }
+
         public void MediaPrev()
         {
             string src = _lastNpSource;
-            // Double-tap Prev with 130ms gap so Spotify / YT Music skips to previous track instead of restarting from 0:00
+            _browserPausedHint = false;
+            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(1.8);
             System.Threading.Tasks.Task.Run(delegate
             {
                 Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_PREVIOUSTRACK, Win32Desktop.VK_MEDIA_PREV_TRACK);
                 System.Threading.Thread.Sleep(130);
                 Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_PREVIOUSTRACK, Win32Desktop.VK_MEDIA_PREV_TRACK);
             });
-            _mediaCounter = 2;
+            ScheduleFastMediaPoll(320);
         }
         public void MediaPlayPause()
         {
+            _browserPausedHint = !_browserPausedHint;
+            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(2.2);
             Win32Desktop.SendMediaCommand(_lastNpSource, Win32Desktop.APPCOMMAND_MEDIA_PLAY_PAUSE, Win32Desktop.VK_MEDIA_PLAY_PAUSE);
-            _mediaCounter = 2;
+            PollMediaAndWeather(true);
+            ScheduleFastMediaPoll(320);
         }
         public void MediaNext()
         {
+            _browserPausedHint = false;
+            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(1.8);
             Win32Desktop.SendMediaCommand(_lastNpSource, Win32Desktop.APPCOMMAND_MEDIA_NEXTTRACK, Win32Desktop.VK_MEDIA_NEXT_TRACK);
-            _mediaCounter = 2;
+            ScheduleFastMediaPoll(320);
         }
 
         private static string LocalizeWeatherCode(int code, string lang)
