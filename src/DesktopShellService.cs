@@ -4,17 +4,124 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using Timer = System.Windows.Forms.Timer;
 using Microsoft.Win32;
 
 namespace AuraWall
 {
+    internal static class ShellL10n
+    {
+        public static string Lang = "ru";
+
+        private static readonly Dictionary<string, Dictionary<string, string>> _d = BuildDict();
+
+        private static Dictionary<string, Dictionary<string, string>> BuildDict()
+        {
+            Dictionary<string, Dictionary<string, string>> m = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+            Action<string, string, string, string, string, string, string, string, string, string, string> add =
+                delegate(string k, string en, string ru, string uk, string pl, string de, string fr, string es, string it, string ja, string ko)
+                {
+                    Dictionary<string, string> row = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    row["en"] = en; row["ru"] = ru; row["uk"] = uk; row["pl"] = pl; row["de"] = de;
+                    row["fr"] = fr; row["es"] = es; row["it"] = it; row["ja"] = ja; row["ko"] = ko;
+                    m[k] = row;
+                };
+            add("ccTitle", "AuraWall Control Center", "Центр управления AuraWall", "Центр керування AuraWall", "Centrum sterowania AuraWall", "AuraWall Kontrollzentrum", "Centre de contrôle AuraWall", "Centro de control AuraWall", "Centro di controllo AuraWall", "AuraWall コントロールセンター", "AuraWall 제어 센터");
+            add("settings", "Settings", "Настройки", "Налаштування", "Ustawienia", "Einstellungen", "Paramètres", "Ajustes", "Impostazioni", "設定", "설정");
+            add("nowPlaying", "NOW PLAYING", "СЕЙЧАС ИГРАЕТ", "ЗАРАЗ ГРАЄ", "TERAZ ODTWARZANE", "AKTUELLES MEDIUM", "EN LECTURE", "REPRODUCIENDO", "IN RIPRODUZIONE", "再生中", "재생 중");
+            add("idle", "Idle", "Тишина", "Тиша", "Bezczynny", "Inaktiv", "Inactif", "Inactivo", "Inattivo", "待機中", "대기 중");
+            add("prev", "Prev", "Назад", "Назад", "Poprz.", "Zurück", "Préc.", "Ant.", "Prec.", "前へ", "이전");
+            add("play", "Play", "Пауза", "Пауза", "Graj", "Play", "Lire", "Play", "Play", "再生", "재생");
+            add("next", "Next", "Вперёд", "Далі", "Nast.", "Weiter", "Suiv.", "Sig.", "Succ.", "次へ", "다음");
+            add("volume", "VOLUME", "ГРОМКОСТЬ", "ГУЧНІСТЬ", "GŁOŚNOŚĆ", "LAUTSTÄRKE", "VOLUME", "VOLUMEN", "VOLUME", "音量", "볼륨");
+            add("audioVolume", "AUDIO & VOLUME", "АУДИО И ГРОМКОСТЬ", "АУДІО ТА ГУЧНІСТЬ", "AUDIO I GŁOŚNOŚĆ", "AUDIO & LAUTSTÄRKE", "AUDIO & VOLUME", "AUDIO Y VOLUMEN", "AUDIO E VOLUME", "オーディオと音量", "오디오 및 볼륨");
+            add("mute", "Mute", "Звук", "Звук", "Wycisz", "Stumm", "Muet", "Silenc.", "Muto", "消音", "음소거");
+            add("volMixer", "Open Volume Mixer", "Открыть микшер громкости", "Відкрити мікшер гучності", "Otwórz mikser głośności", "Lautstärkemixer öffnen", "Ouvrir le mélangeur", "Abrir mezclador", "Apri mixer volume", "音量ミキサーを開く", "볼륨 믹서 열기");
+            add("sysWeather", "SYSTEM & WEATHER", "СИСТЕМА И ПОГОДА", "СИСТЕМА ТА ПОГОДА", "SYSTEM I POGODA", "SYSTEM & WETTER", "SYSTÈME & MÉTÉO", "SISTEMA Y CLIMA", "SISTEMA E METEO", "システムと天気", "시스템 및 날씨");
+            add("weatherAuto", "Weather: Auto", "Погода: Авто", "Погода: Авто", "Pogoda: Auto", "Wetter: Auto", "Météo : Auto", "Clima: Auto", "Meteo: Auto", "天気: 自動", "날씨: 자동");
+            add("temp", "Temp", "Темп.", "Темп.", "Temp.", "Temp.", "Temp.", "Temp.", "Temp.", "気温", "온도");
+            add("topMem", "TOP MEMORY APPS", "ТОП ПО ПАМЯТИ", "ТОП ЗА ПАМ'ЯТТЮ", "NAJWIĘCEJ PAMIĘCI", "SPEICHER-TOP-APPS", "TOP MÉMOIRE", "TOP MEMORIA", "TOP MEMORIA", "メモリ使用上位", "메모리 상위 앱");
+            add("topProcs", "TOP PROCESSES (RAM)", "ТОП ПРОЦЕССОВ (RAM)", "ТОП ПРОЦЕСІВ (RAM)", "TOP PROCESY (RAM)", "TOP-PROZESSE (RAM)", "TOP PROCESSUS (RAM)", "TOP PROCESOS (RAM)", "TOP PROCESSI (RAM)", "上位プロセス (RAM)", "상위 프로세스 (RAM)");
+            add("network", "Network", "Сеть", "Мережа", "Sieć", "Netzwerk", "Réseau", "Red", "Rete", "ネットワーク", "네트워크");
+            add("dock", "Dock:", "Док:", "Док:", "Dok:", "Dock:", "Dock:", "Dock:", "Dock:", "ドック:", "독:");
+            add("bottom", "Bottom", "Снизу", "Знизу", "Dół", "Unten", "Bas", "Abajo", "Basso", "下", "하단");
+            add("left", "Left", "Слева", "Зліва", "Lewo", "Links", "Gauche", "Izq.", "Sinistra", "左", "좌측");
+            add("right", "Right", "Справа", "Справа", "Prawo", "Rechts", "Droite", "Der.", "Destra", "右", "우측");
+            add("top", "Top", "Сверху", "Зверху", "Góra", "Oben", "Haut", "Arriba", "Alto", "上", "상단");
+            add("lock", "Lock", "Блок.", "Блок.", "Zablok.", "Sperren", "Verr.", "Bloq.", "Blocca", "ロック", "잠금");
+            add("sleep", "Sleep", "Сон", "Сон", "Uśpij", "Schlaf", "Veille", "Susp.", "Sosp.", "スリープ", "절전");
+            add("restart", "Restart", "Перезагр.", "Перезав.", "Restart", "Neustart", "Redém.", "Reiniciar", "Riavvia", "再起動", "다시 시작");
+            add("shutdown", "Shutdown", "Выкл.", "Вимкн.", "Wyłącz", "Aus", "Éteindre", "Apagar", "Spegni", "終了", "종료");
+            add("power", "Power", "Питание", "Живлення", "Zasil.", "Strom", "Alim.", "Apagar", "Spegni", "電源", "전원");
+            add("downloads", "Downloads", "Загрузки", "Завантаж.", "Pobrane", "Downloads", "Téléch.", "Descargas", "Download", "ダウンロード", "다운로드");
+            add("confirmRestart", "Restart PC?", "Перезагрузить ПК?", "Перезавантажити ПК?", "Uruchomić ponownie PC?", "PC neu starten?", "Redémarrer le PC ?", "¿Reiniciar el PC?", "Riavviare il PC?", "PCを再起動しますか？", "PC를 다시 시작할까요?");
+            add("confirmShutdown", "Shutdown PC?", "Выключить ПК?", "Вимкнути ПК?", "Wyłączyć PC?", "PC herunterfahren?", "Éteindre le PC ?", "¿Apagar el PC?", "Spegnere il PC?", "PCをシャットダウンしますか？", "PC를 종료할까요?");
+            add("winNotif", "Windows Notifications", "Уведомления Windows", "Сповіщення Windows", "Powiadomienia Windows", "Windows-Benachrichtigungen", "Notifications Windows", "Notificaciones Windows", "Notifiche Windows", "Windows 通知", "Windows 알림");
+            add("openWindows", "OPEN WINDOWS", "ОТКРЫТЫЕ ОКНА", "ВІДКРИТІ ВІКНА", "OTWARTE OKNA", "OFFENE FENSTER", "FENÊTRES OUVERTES", "VENTANAS ABIERTAS", "FINESTRE APERTE", "開いているウィンドウ", "열린 창");
+            add("tile", "Tile", "Плитка", "Плитка", "Kafelki", "Kacheln", "Tuiles", "Mosaico", "Affianca", "タイル", "타일");
+            add("desktop", "DESKTOP", "РАБ. СТОЛ", "РОБ. СТІЛ", "PULPIT", "DESKTOP", "BUREAU", "ESCRITORIO", "DESKTOP", "デスクトップ", "바탕 화면");
+            add("focusWin", "Focus Window", "Перейти к окну", "Перейти до вікна", "Aktywuj okno", "Fenster fokussieren", "Afficher la fenêtre", "Enfocar ventana", "Attiva finestra", "ウィンドウを表示", "창으로 이동");
+            add("newWin", "New Window", "Новое окно", "Нове вікно", "Nowe okno", "Neues Fenster", "Nouvelle fenêtre", "Nueva ventana", "Nuova finestra", "新しいウィンドウ", "새 창");
+            add("unpinDock", "Unpin from Dock", "Открепить от дока", "Відкріпити від дока", "Odepnij z doku", "Vom Dock lösen", "Détacher du dock", "Desanclar del dock", "Rimuovi dal dock", "ドックから外す", "독에서 고정 해제");
+            add("pinDock", "Pin to Dock", "Закрепить в доке", "Закріпити в доку", "Przypnij do doku", "An Dock anheften", "Épingler au dock", "Anclar al dock", "Aggiungi al dock", "ドックに固定", "독에 고정");
+            add("closeWin", "Close Window", "Закрыть окно", "Закрити вікно", "Zamknij okno", "Fenster schließen", "Fermer la fenêtre", "Cerrar ventana", "Chiudi finestra", "ウィンドウを閉じる", "창 닫기");
+            add("workspaces", "WORKSPACES", "РАБОЧИЕ СТОЛЫ", "РОБОЧІ СТОЛИ", "PULPITY", "ARBEITSBEREICHE", "BUREAUX", "ESCRITORIOS", "DESKTOP VIRTUALI", "ワークスペース", "작업 공간");
+            add("desktopN", "Desktop", "Стол", "Стіл", "Pulpit", "Desktop", "Bureau", "Escritorio", "Desktop", "デスクトップ", "데스크톱");
+            add("newDesktop", "+ New", "+ Новый", "+ Новий", "+ Nowy", "+ Neu", "+ Nouveau", "+ Nuevo", "+ Nuovo", "+ 新規", "+ 새로 만들기");
+            add("closeDesktop", "Close", "Закрыть", "Закрити", "Zamknij", "Schließen", "Fermer", "Cerrar", "Chiudi", "閉じる", "닫기");
+            add("batDevices", "BATTERY & DEVICES", "БАТАРЕЯ И УСТРОЙСТВА", "БАТАРЕЯ ТА ПРИСТРОЇ", "BATERIA I URZĄDZENIA", "AKKU & GERÄTE", "BATTERIE & APPAREILS", "BATERÍA Y DISPOSITIVOS", "BATTERIA E DISPOSITIVI", "バッテリーとデバイス", "배터리 및 장치");
+            add("sysBattery", "System Battery", "Батарея ПК", "Батарея ПК", "Bateria systemu", "Systemakku", "Batterie système", "Batería del sistema", "Batteria di sistema", "システムバッテリー", "시스템 배터리");
+            add("desktopAc", "Desktop AC Power", "Питание от сети (ПК)", "Живлення від мережі (ПК)", "Zasilanie sieciowe", "Netzbetrieb (Desktop)", "Alimentation secteur", "Alimentación AC", "Alimentazione rete", "AC電源 (デスクトップ)", "AC 전원 (데스크톱)");
+            add("charging", "Charging", "Заряжается", "Заряджається", "Ładowanie", "Lädt", "En charge", "Cargando", "In carica", "充電中", "충전 중");
+            add("noWirelessBat", "No wireless devices reporting battery", "Нет беспроводных устройств с зарядом", "Немає бездротових пристроїв із зарядом", "Brak urządzeń bezprzewodowych z baterią", "Keine kabellosen Geräte mit Akkustand", "Aucun appareil sans fil détecté", "Sin dispositivos inalámbricos", "Nessun dispositivo wireless rilevato", "バッテリー対応の無線機器なし", "배터리 표시 무선 장치 없음");
+            add("btSettings", "Bluetooth & Devices", "Bluetooth и устройства", "Bluetooth та пристрої", "Bluetooth i urządzenia", "Bluetooth & Geräte", "Bluetooth et appareils", "Bluetooth y dispositivos", "Bluetooth e dispositivi", "Bluetooth とデバイス", "Bluetooth 및 장치");
+            add("weatherSys", "WEATHER & SYSTEM", "ПОГОДА И СИСТЕМА", "ПОГОДА ТА СИСТЕМА", "POGODA I SYSTEM", "WETTER & SYSTEM", "MÉTÉO & SYSTÈME", "CLIMA Y SISTEMA", "METEO E SISTEMA", "天気とシステム", "날씨 및 시스템");
+            return m;
+        }
+
+        public static string T(string key)
+        {
+            Dictionary<string, string> row;
+            if (!_d.TryGetValue(key, out row)) return key;
+            string l = string.IsNullOrEmpty(Lang) ? "en" : Lang.ToLowerInvariant();
+            string val;
+            if (row.TryGetValue(l, out val)) return val;
+            return row["en"];
+        }
+
+        public static CultureInfo GetCulture()
+        {
+            string l = string.IsNullOrEmpty(Lang) ? "en" : Lang.ToLowerInvariant();
+            string code = "en-US";
+            if (l == "uk") code = "uk-UA";
+            else if (l == "ru") code = "ru-RU";
+            else if (l == "pl") code = "pl-PL";
+            else if (l == "de") code = "de-DE";
+            else if (l == "fr") code = "fr-FR";
+            else if (l == "es") code = "es-ES";
+            else if (l == "it") code = "it-IT";
+            else if (l == "ja") code = "ja-JP";
+            else if (l == "ko") code = "ko-KR";
+            try { return new CultureInfo(code); } catch { return CultureInfo.InvariantCulture; }
+        }
+    }
+
+    internal class DeviceBatteryInfo
+    {
+        public string Name;
+        public int Percent;
+        public string Kind; // "bt", "gamepad"
+    }
+
     internal static class ShellNative
     {
         [DllImport("dwmapi.dll")]
@@ -417,6 +524,167 @@ namespace AuraWall
                 keybd_event(0x5B, 0, 2, UIntPtr.Zero); // VK_LWIN up
             }
             catch { }
+        }
+
+        public static void SwitchVirtualDesktop(bool next)
+        {
+            try
+            {
+                byte vk = next ? (byte)0x27 : (byte)0x25; // VK_RIGHT : VK_LEFT
+                keybd_event(0x5B, 0, 0, UIntPtr.Zero); // LWIN
+                keybd_event(0x11, 0, 0, UIntPtr.Zero); // CTRL
+                keybd_event(vk, 0, 0, UIntPtr.Zero);
+                keybd_event(vk, 0, 2, UIntPtr.Zero);
+                keybd_event(0x11, 0, 2, UIntPtr.Zero);
+                keybd_event(0x5B, 0, 2, UIntPtr.Zero);
+            }
+            catch { }
+        }
+
+        public static void CreateVirtualDesktop()
+        {
+            try
+            {
+                keybd_event(0x5B, 0, 0, UIntPtr.Zero); // LWIN
+                keybd_event(0x11, 0, 0, UIntPtr.Zero); // CTRL
+                keybd_event(0x44, 0, 0, UIntPtr.Zero); // 'D'
+                keybd_event(0x44, 0, 2, UIntPtr.Zero);
+                keybd_event(0x11, 0, 2, UIntPtr.Zero);
+                keybd_event(0x5B, 0, 2, UIntPtr.Zero);
+            }
+            catch { }
+        }
+
+        public static void CloseVirtualDesktop()
+        {
+            try
+            {
+                keybd_event(0x5B, 0, 0, UIntPtr.Zero); // LWIN
+                keybd_event(0x11, 0, 0, UIntPtr.Zero); // CTRL
+                keybd_event(0x73, 0, 0, UIntPtr.Zero); // F4
+                keybd_event(0x73, 0, 2, UIntPtr.Zero);
+                keybd_event(0x11, 0, 2, UIntPtr.Zero);
+                keybd_event(0x5B, 0, 2, UIntPtr.Zero);
+            }
+            catch { }
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SP_DEVINFO_DATA
+        {
+            public uint cbSize;
+            public Guid ClassGuid;
+            public uint DevInst;
+            public IntPtr Reserved;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct DEVPROPKEY
+        {
+            public Guid fmtid;
+            public uint pid;
+        }
+
+        [DllImport("setupapi.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern IntPtr SetupDiGetClassDevs(IntPtr ClassGuid, string Enumerator, IntPtr hwndParent, uint Flags);
+
+        [DllImport("setupapi.dll", SetLastError = true)]
+        private static extern bool SetupDiEnumDeviceInfo(IntPtr DeviceInfoSet, uint MemberIndex, ref SP_DEVINFO_DATA DeviceInfoData);
+
+        [DllImport("setupapi.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern bool SetupDiGetDeviceProperty(IntPtr DeviceInfoSet, ref SP_DEVINFO_DATA DeviceInfoData, ref DEVPROPKEY PropertyKey, out uint PropertyType, byte[] PropertyBuffer, uint PropertyBufferSize, out uint RequiredSize, uint Flags);
+
+        [DllImport("setupapi.dll", SetLastError = true)]
+        private static extern bool SetupDiDestroyDeviceInfoList(IntPtr DeviceInfoSet);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct XINPUT_BATTERY_INFORMATION
+        {
+            public byte BatteryType;
+            public byte BatteryLevel;
+        }
+
+        [DllImport("xinput1_4.dll")]
+        private static extern uint XInputGetBatteryInformation(uint dwUserIndex, byte devType, out XINPUT_BATTERY_INFORMATION pBatteryInformation);
+
+        private static string ReadDevStringProp(IntPtr hSet, ref SP_DEVINFO_DATA data, DEVPROPKEY key)
+        {
+            uint pType, req;
+            byte[] buf = new byte[512];
+            if (SetupDiGetDeviceProperty(hSet, ref data, ref key, out pType, buf, (uint)buf.Length, out req, 0) && req >= 2)
+            {
+                return Encoding.Unicode.GetString(buf, 0, (int)Math.Min(req, (uint)buf.Length)).TrimEnd('\0').Trim();
+            }
+            return "";
+        }
+
+        public static List<DeviceBatteryInfo> GetConnectedDeviceBatteries()
+        {
+            List<DeviceBatteryInfo> res = new List<DeviceBatteryInfo>();
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            IntPtr hSet = IntPtr.Zero;
+            try
+            {
+                // DIGCF_PRESENT (0x02) | DIGCF_ALLCLASSES (0x04)
+                hSet = SetupDiGetClassDevs(IntPtr.Zero, null, IntPtr.Zero, 0x06);
+                if (hSet != IntPtr.Zero && hSet.ToInt64() != -1)
+                {
+                    DEVPROPKEY kBat = new DEVPROPKEY { fmtid = new Guid("104EA319-6EE2-4701-BD47-8DDBF425BBE5"), pid = 2 };
+                    DEVPROPKEY kFriendly = new DEVPROPKEY { fmtid = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), pid = 14 };
+                    DEVPROPKEY kName = new DEVPROPKEY { fmtid = new Guid("B725F130-47EF-101A-A5F1-02608C9EEBAC"), pid = 10 };
+                    DEVPROPKEY kDesc = new DEVPROPKEY { fmtid = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), pid = 2 };
+                    SP_DEVINFO_DATA dev = new SP_DEVINFO_DATA { cbSize = (uint)Marshal.SizeOf(typeof(SP_DEVINFO_DATA)) };
+                    byte[] bBuf = new byte[4];
+                    for (uint idx = 0; SetupDiEnumDeviceInfo(hSet, idx, ref dev); idx++)
+                    {
+                        uint pType, req;
+                        if (SetupDiGetDeviceProperty(hSet, ref dev, ref kBat, out pType, bBuf, 4, out req, 0) && req >= 1)
+                        {
+                            int pct = bBuf[0];
+                            if (pct >= 0 && pct <= 100)
+                            {
+                                string nm = ReadDevStringProp(hSet, ref dev, kFriendly);
+                                if (string.IsNullOrEmpty(nm)) nm = ReadDevStringProp(hSet, ref dev, kName);
+                                if (string.IsNullOrEmpty(nm)) nm = ReadDevStringProp(hSet, ref dev, kDesc);
+                                if (string.IsNullOrEmpty(nm)) nm = "Bluetooth Device";
+                                nm = nm.Replace(" Hands-Free AG Audio", "").Replace(" Hands-Free", "").Replace(" Stereo", "").Trim();
+                                if (!seen.Contains(nm))
+                                {
+                                    seen.Add(nm);
+                                    res.Add(new DeviceBatteryInfo { Name = nm, Percent = pct, Kind = "bt" });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+            finally
+            {
+                if (hSet != IntPtr.Zero && hSet.ToInt64() != -1)
+                {
+                    try { SetupDiDestroyDeviceInfoList(hSet); } catch { }
+                }
+            }
+            try
+            {
+                for (uint gi = 0; gi < 4; gi++)
+                {
+                    XINPUT_BATTERY_INFORMATION bi;
+                    if (XInputGetBatteryInformation(gi, 0, out bi) == 0 && bi.BatteryType >= 2)
+                    {
+                        int gpPct = bi.BatteryLevel == 0 ? 5 : (bi.BatteryLevel == 1 ? 25 : (bi.BatteryLevel == 2 ? 65 : 100));
+                        string gName = "Gamepad #" + (gi + 1);
+                        if (!seen.Contains(gName))
+                        {
+                            seen.Add(gName);
+                            res.Add(new DeviceBatteryInfo { Name = gName, Percent = gpPct, Kind = "gamepad" });
+                        }
+                    }
+                }
+            }
+            catch { }
+            return res;
         }
 
         public static void ApplyWin11Glass(IntPtr hwnd, bool rounded)
@@ -1498,17 +1766,17 @@ namespace AuraWall
             ShellNative.ApplyWin11Glass(this.Handle, true);
         }
 
-        public void ShowPopup(string mode, Point screenPt, List<RunningWindowInfo> wins = null, string track = "", string weather = "", int cpu = 0, int ram = 0, Action onPrev = null, Action onPlayPause = null, Action onNext = null, Action onOpenApp = null, Action<string> onDockPos = null)
+        public void ShowPopup(string mode, Point screenPt, List<RunningWindowInfo> wins = null, string track = "", string weather = "", int cpu = 0, int ram = 0, Action onPrev = null, Action onPlayPause = null, Action onNext = null, Action onOpenApp = null, Action<string> onDockPos = null, List<DeviceBatteryInfo> devices = null, int activeWs = 0, int totalWs = 4, Action<int> onWsSelect = null, Action onWsPrev = null, Action onWsNext = null, Action onWsNew = null, Action onWsClose = null)
         {
             _mode = mode;
             if (mode == "calendar")
             {
-                Size = new Size(276, 272);
+                Size = new Size(276, 276);
                 BuildCalendar();
             }
             else if (mode == "volume")
             {
-                Size = new Size(268, 178);
+                Size = new Size(276, 182);
                 BuildVolume();
             }
             else if (mode == "windows")
@@ -1516,10 +1784,21 @@ namespace AuraWall
                 Size = new Size(320, 272);
                 BuildWindows(wins ?? new List<RunningWindowInfo>());
             }
+            else if (mode == "battery")
+            {
+                int devCount = devices != null ? devices.Count : 0;
+                Size = new Size(310, Math.Min(360, 178 + devCount * 52));
+                BuildBattery(devices ?? new List<DeviceBatteryInfo>());
+            }
+            else if (mode == "workspaces")
+            {
+                Size = new Size(368, 336);
+                BuildWorkspaces(activeWs, totalWs, wins ?? new List<RunningWindowInfo>(), onWsSelect, onWsPrev, onWsNext, onWsNew, onWsClose);
+            }
             else if (mode == "controlCenter")
             {
                 Size = new Size(460, 424);
-                BuildControlCenter(track, weather, cpu, ram, onPrev, onPlayPause, onNext, onOpenApp, onDockPos);
+                BuildControlCenter(track, weather, cpu, ram, onPrev, onPlayPause, onNext, onOpenApp, onDockPos, devices);
             }
             else
             {
@@ -1557,7 +1836,7 @@ namespace AuraWall
             prev.Clicked += delegate { _calMonth = _calMonth.AddMonths(-1); BuildCalendar(); };
             GlassPillButton next = new GlassPillButton { Text = "›", Dock = DockStyle.Right, Width = 30, AccentColor = ac, Radius = 10 };
             next.Clicked += delegate { _calMonth = _calMonth.AddMonths(1); BuildCalendar(); };
-            Label title = new Label { Text = _calMonth.ToString("MMMM yyyy"), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = ac };
+            Label title = new Label { Text = _calMonth.ToString("MMMM yyyy", ShellL10n.GetCulture()), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = ac };
             hdr.Controls.Add(title);
             hdr.Controls.Add(prev);
             hdr.Controls.Add(next);
@@ -1566,10 +1845,13 @@ namespace AuraWall
             for (int c = 0; c < 7; c++) grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / 7f));
             for (int r = 0; r < 7; r++) grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / 7f));
 
-            string[] days = new string[] { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" };
+            string[] abbr = ShellL10n.GetCulture().DateTimeFormat.AbbreviatedDayNames;
+            int[] monOrder = new int[] { 1, 2, 3, 4, 5, 6, 0 };
             for (int c = 0; c < 7; c++)
             {
-                grid.Controls.Add(new Label { Text = days[c], Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 8f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) }, c, 0);
+                string dn = abbr[monOrder[c]];
+                if (dn.Length > 2) dn = dn.Substring(0, 2);
+                grid.Controls.Add(new Label { Text = dn, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 8f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) }, c, 0);
             }
             int firstDow = ((int)_calMonth.DayOfWeek + 6) % 7;
             int dim = DateTime.DaysInMonth(_calMonth.Year, _calMonth.Month);
@@ -1593,7 +1875,7 @@ namespace AuraWall
                 grid.Controls.Add(dl, col, row);
             }
 
-            GlassPillButton notifBtn = new GlassPillButton { Text = "Windows Notifications", Dock = DockStyle.Bottom, Height = 30, AccentColor = AccentColor, Radius = 11 };
+            GlassPillButton notifBtn = new GlassPillButton { Text = ShellL10n.T("winNotif"), Dock = DockStyle.Bottom, Height = 30, AccentColor = AccentColor, Radius = 11 };
             notifBtn.Clicked += delegate { Hide(); ShellNative.TriggerNotificationCenter(); };
 
             _body.Controls.Add(grid);
@@ -1612,15 +1894,15 @@ namespace AuraWall
                 int pct = (int)Math.Round(((curVol & 0xFFFF) / 65535.0) * 100.0);
                 if (pct >= 0 && pct <= 100) vBar.Value = pct;
             }
-            Label hdr = new Label { Text = "AUDIO & VOLUME · " + vBar.Value + "%", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ac, UseMnemonic = false };
+            Label hdr = new Label { Text = ShellL10n.T("audioVolume") + " · " + vBar.Value + "%", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ac, UseMnemonic = false };
             vBar.ValueChanged += delegate(int nv)
             {
-                hdr.Text = "AUDIO & VOLUME · " + nv + "%";
+                hdr.Text = ShellL10n.T("audioVolume") + " · " + nv + "%";
                 uint v = (uint)((nv / 100.0) * 65535.0);
                 ShellNative.waveOutSetVolume(IntPtr.Zero, (v & 0xFFFF) | (v << 16));
             };
             FlowLayoutPanel row = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 38, Padding = new Padding(0, 4, 0, 0) };
-            GlassPillButton bMute = new GlassPillButton { Text = "Mute", Width = 72, Height = 28, AccentColor = ac, Radius = 10, Margin = new Padding(0, 0, 6, 0) };
+            GlassPillButton bMute = new GlassPillButton { Text = ShellL10n.T("mute"), Width = 74, Height = 28, AccentColor = ac, Radius = 10, Margin = new Padding(0, 0, 6, 0) };
             GlassPillButton bWifi = new GlassPillButton { Text = "Wi-Fi", Width = 72, Height = 28, AccentColor = ac, Radius = 10, Margin = new Padding(0, 0, 6, 0) };
             GlassPillButton bBt = new GlassPillButton { Text = "Bluetooth", Width = 84, Height = 28, AccentColor = ac, Radius = 10, Margin = new Padding(0) };
             bMute.Clicked += delegate { ShellNative.ToggleMuteVolume(this.Handle); };
@@ -1628,7 +1910,7 @@ namespace AuraWall
             bBt.Clicked += delegate { Hide(); try { Process.Start("ms-settings:bluetooth"); } catch { } };
             row.Controls.Add(bMute); row.Controls.Add(bWifi); row.Controls.Add(bBt);
 
-            GlassPillButton mix = new GlassPillButton { Text = "Open Volume Mixer", Dock = DockStyle.Bottom, Height = 30, AccentColor = ac, Radius = 11 };
+            GlassPillButton mix = new GlassPillButton { Text = ShellL10n.T("volMixer"), Dock = DockStyle.Bottom, Height = 30, AccentColor = ac, Radius = 11 };
             mix.Clicked += delegate { Hide(); try { Process.Start("sndvol.exe"); } catch { } };
 
             _body.Controls.Add(row);
@@ -1637,22 +1919,176 @@ namespace AuraWall
             _body.Controls.Add(mix);
         }
 
-        private void BuildControlCenter(string track, string weather, int cpu, int ram, Action onPrev, Action onPlayPause, Action onNext, Action onOpenApp, Action<string> onDockPos)
+        private void BuildBattery(List<DeviceBatteryInfo> devices)
+        {
+            _body.Controls.Clear();
+            Color ac = AccentColor;
+            Label hdr = new Label { Text = "◈ " + ShellL10n.T("batDevices"), UseMnemonic = false, Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI", 9f, FontStyle.Bold), ForeColor = ac };
+
+            GlassPillButton btBtn = new GlassPillButton { Text = ShellL10n.T("btSettings"), Dock = DockStyle.Bottom, Height = 30, AccentColor = ac, Radius = 11 };
+            btBtn.Clicked += delegate { Hide(); try { Process.Start("ms-settings:bluetooth"); } catch { } };
+
+            FlowLayoutPanel stack = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(0, 4, 0, 4) };
+
+            Action<string, int, string> addBatCard = delegate(string name, int pct, string sub)
+            {
+                int pClamped = Math.Max(0, Math.Min(100, pct));
+                Color barCol = pClamped < 20 ? Color.FromArgb(248, 113, 113) : (pClamped < 45 ? Color.FromArgb(251, 191, 36) : ac);
+                RoundedCardPanel card = new RoundedCardPanel { Width = 282, Height = 48, Radius = 12, CardColor = Color.FromArgb(20, 28, 46), Margin = new Padding(0, 0, 0, 6), Padding = new Padding(10, 6, 10, 6) };
+                card.Paint += delegate(object s, PaintEventArgs pe)
+                {
+                    Graphics g = pe.Graphics;
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    float bw = card.Width - 20f;
+                    float by = card.Height - 12f;
+                    using (GraphicsPath bp = new GraphicsPath())
+                    {
+                        bp.AddArc(10f, by, 5f, 5f, 90, 180); bp.AddArc(10f + bw - 5f, by, 5f, 5f, 270, 180); bp.CloseFigure();
+                        using (SolidBrush bg = new SolidBrush(Color.FromArgb(35, 255, 255, 255))) g.FillPath(bg, bp);
+                    }
+                    if (pClamped > 0)
+                    {
+                        float fw = Math.Max(6f, bw * (pClamped / 100f));
+                        using (GraphicsPath fp = new GraphicsPath())
+                        {
+                            fp.AddArc(10f, by, 5f, 5f, 90, 180); fp.AddArc(10f + fw - 5f, by, 5f, 5f, 270, 180); fp.CloseFigure();
+                            using (SolidBrush fg = new SolidBrush(barCol)) g.FillPath(fg, fp);
+                        }
+                    }
+                };
+                Label lblN = new Label { Text = name, Dock = DockStyle.Left, Width = 185, Height = 20, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = Color.FromArgb(241, 245, 249), BackColor = Color.Transparent, AutoEllipsis = true };
+                Label lblP = new Label { Text = sub, Dock = DockStyle.Right, Width = 75, Height = 20, TextAlign = ContentAlignment.TopRight, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = barCol, BackColor = Color.Transparent };
+                card.Controls.Add(lblN);
+                card.Controls.Add(lblP);
+                stack.Controls.Add(card);
+            };
+
+            PowerStatus ps = SystemInformation.PowerStatus;
+            bool hasSysBat = (ps.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) == 0 && ps.BatteryLifePercent <= 1.0f;
+            if (hasSysBat)
+            {
+                int spct = (int)Math.Round(ps.BatteryLifePercent * 100);
+                string sub = spct + "%" + (ps.PowerLineStatus == PowerLineStatus.Online ? (" · " + ShellL10n.T("charging")) : "");
+                addBatCard(ShellL10n.T("sysBattery"), spct, sub);
+            }
+            else
+            {
+                addBatCard(ShellL10n.T("desktopAc"), 100, "AC");
+            }
+
+            if (devices != null && devices.Count > 0)
+            {
+                foreach (DeviceBatteryInfo dev in devices)
+                {
+                    addBatCard(dev.Name, dev.Percent, dev.Percent + "%");
+                }
+            }
+            else
+            {
+                Label empty = new Label { Text = ShellL10n.T("noWirelessBat"), Width = 280, Height = 36, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 8.2f), ForeColor = Color.FromArgb(148, 163, 184) };
+                stack.Controls.Add(empty);
+            }
+
+            _body.Controls.Add(stack);
+            _body.Controls.Add(hdr);
+            _body.Controls.Add(btBtn);
+        }
+
+        private void BuildWorkspaces(int activeWs, int totalWs, List<RunningWindowInfo> wins, Action<int> onSwitchTo, Action onPrev, Action onNext, Action onNew, Action onClose)
+        {
+            _body.Controls.Clear();
+            Color ac = AccentColor;
+
+            Panel hdr = new Panel { Dock = DockStyle.Top, Height = 30 };
+            Label ttl = new Label { Text = "◈ " + ShellL10n.T("workspaces"), Dock = DockStyle.Left, Width = 176, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9.2f, FontStyle.Bold), ForeColor = ac };
+            GlassPillButton btnClose = new GlassPillButton { Text = ShellL10n.T("closeDesktop"), Dock = DockStyle.Right, Width = 72, AccentColor = Color.FromArgb(248, 113, 113), Radius = 10 };
+            btnClose.Clicked += delegate { Hide(); if (onClose != null) onClose(); };
+            Panel sp1 = new Panel { Dock = DockStyle.Right, Width = 6 };
+            GlassPillButton btnNew = new GlassPillButton { Text = ShellL10n.T("newDesktop"), Dock = DockStyle.Right, Width = 80, AccentColor = ac, Radius = 10 };
+            btnNew.Clicked += delegate { Hide(); if (onNew != null) onNew(); };
+            hdr.Controls.Add(ttl); hdr.Controls.Add(btnNew); hdr.Controls.Add(sp1); hdr.Controls.Add(btnClose);
+
+            Panel wsRow = new Panel { Dock = DockStyle.Top, Height = 74, Padding = new Padding(0, 8, 0, 6) };
+            FlowLayoutPanel cards = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = Color.Transparent };
+            int count = Math.Max(2, Math.Min(6, totalWs));
+            int cardW = Math.Max(68, (340 - (count - 1) * 6) / count);
+            for (int i = 0; i < count; i++)
+            {
+                int idx = i;
+                bool isAct = (idx == activeWs);
+                GlassPillButton db = new GlassPillButton
+                {
+                    Text = ShellL10n.T("desktopN") + " " + (idx + 1),
+                    Width = cardW,
+                    Height = 52,
+                    AccentColor = ac,
+                    BaseBg = isAct ? Color.FromArgb(52, ac.R, ac.G, ac.B) : Color.FromArgb(22, 31, 50),
+                    ForeColor = isAct ? Color.White : Color.FromArgb(203, 213, 225),
+                    Radius = 12,
+                    Margin = new Padding(0, 0, 6, 0)
+                };
+                db.Clicked += delegate { Hide(); if (onSwitchTo != null) onSwitchTo(idx); };
+                cards.Controls.Add(db);
+            }
+            wsRow.Controls.Add(cards);
+
+            Panel navRow = new Panel { Dock = DockStyle.Top, Height = 34, Padding = new Padding(0, 0, 0, 6) };
+            GlassPillButton bPrev = new GlassPillButton { Text = "‹  " + ShellL10n.T("prev"), Dock = DockStyle.Left, Width = 166, AccentColor = ac, Radius = 10 };
+            bPrev.Clicked += delegate { Hide(); if (onPrev != null) onPrev(); };
+            GlassPillButton bNext = new GlassPillButton { Text = ShellL10n.T("next") + "  ›", Dock = DockStyle.Right, Width = 166, AccentColor = ac, Radius = 10 };
+            bNext.Clicked += delegate { Hide(); if (onNext != null) onNext(); };
+            navRow.Controls.Add(bPrev); navRow.Controls.Add(bNext);
+
+            Label wHdr = new Label { Text = ShellL10n.T("openWindows") + " (" + wins.Count + ")", Dock = DockStyle.Top, Height = 22, Font = new Font("Segoe UI", 8f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) };
+            FlowLayoutPanel wList = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
+            int maxW = Math.Min(4, wins.Count);
+            for (int wi = 0; wi < maxW; wi++)
+            {
+                RunningWindowInfo wRef = wins[wi];
+                string wt = string.IsNullOrEmpty(wRef.Title) ? wRef.ProcessName : wRef.Title;
+                if (wt.Length > 36) wt = wt.Substring(0, 35) + "…";
+                GlassPillButton wb = new GlassPillButton
+                {
+                    Text = wt,
+                    Width = 340,
+                    Height = 30,
+                    AccentColor = ac,
+                    BaseBg = wRef.IsForeground ? Color.FromArgb(40, ac.R, ac.G, ac.B) : Color.FromArgb(20, 28, 46),
+                    Radius = 10,
+                    Margin = new Padding(0, 0, 0, 4)
+                };
+                wb.Clicked += delegate
+                {
+                    Hide();
+                    if (ShellNative.IsIconic(wRef.Hwnd)) ShellNative.ShowWindow(wRef.Hwnd, 9);
+                    ShellNative.SetForegroundWindow(wRef.Hwnd);
+                };
+                wList.Controls.Add(wb);
+            }
+
+            _body.Controls.Add(wList);
+            _body.Controls.Add(wHdr);
+            _body.Controls.Add(navRow);
+            _body.Controls.Add(wsRow);
+            _body.Controls.Add(hdr);
+        }
+
+        private void BuildControlCenter(string track, string weather, int cpu, int ram, Action onPrev, Action onPlayPause, Action onNext, Action onOpenApp, Action<string> onDockPos, List<DeviceBatteryInfo> devices = null)
         {
             _body.Controls.Clear();
             Color ac = AccentColor;
             Panel hdr = new Panel { Dock = DockStyle.Top, Height = 30 };
-            Label ttl = new Label { Text = "◈ AuraWall Control Center", Dock = DockStyle.Left, Width = 240, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = ac };
-            GlassPillButton openApp = new GlassPillButton { Text = "Settings", Dock = DockStyle.Right, Width = 76, AccentColor = ac, Radius = 10 };
+            Label ttl = new Label { Text = "◈ " + ShellL10n.T("ccTitle"), Dock = DockStyle.Left, Width = 300, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = ac };
+            GlassPillButton openApp = new GlassPillButton { Text = ShellL10n.T("settings"), Dock = DockStyle.Right, Width = 106, AccentColor = ac, Radius = 10 };
             openApp.Clicked += delegate { Hide(); if (onOpenApp != null) onOpenApp(); };
             hdr.Controls.Add(ttl); hdr.Controls.Add(openApp);
 
             Panel dockRow = new Panel { Dock = DockStyle.Bottom, Height = 36, Padding = new Padding(0, 4, 0, 2) };
             FlowLayoutPanel dockFlow = new FlowLayoutPanel { Dock = DockStyle.Fill };
-            Label dockLbl = new Label { Text = "Dock:", Width = 44, Height = 26, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) };
+            Label dockLbl = new Label { Text = ShellL10n.T("dock"), Width = 44, Height = 26, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) };
             dockFlow.Controls.Add(dockLbl);
             string[] positions = new string[] { "bottom", "left", "right", "top" };
-            string[] posLabels = new string[] { "Bottom", "Left", "Right", "Top" };
+            string[] posLabels = new string[] { ShellL10n.T("bottom"), ShellL10n.T("left"), ShellL10n.T("right"), ShellL10n.T("top") };
             for (int pi = 0; pi < positions.Length; pi++)
             {
                 string pVal = positions[pi];
@@ -1670,10 +2106,10 @@ namespace AuraWall
                 b.Clicked += delegate { Hide(); act(); };
                 pwrFlow.Controls.Add(b);
             };
-            addPwr("Lock", delegate { ShellNative.LockWorkStation(); });
-            addPwr("Sleep", delegate { ShellNative.SetSuspendState(false, false, false); });
-            addPwr("Restart", delegate { if (MessageBox.Show("Restart PC?", "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/r /t 0"); });
-            addPwr("Shutdown", delegate { if (MessageBox.Show("Shutdown PC?", "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/s /t 0"); });
+            addPwr(ShellL10n.T("lock"), delegate { ShellNative.LockWorkStation(); });
+            addPwr(ShellL10n.T("sleep"), delegate { ShellNative.SetSuspendState(false, false, false); });
+            addPwr(ShellL10n.T("restart"), delegate { if (MessageBox.Show(ShellL10n.T("confirmRestart"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/r /t 0"); });
+            addPwr(ShellL10n.T("shutdown"), delegate { if (MessageBox.Show(ShellL10n.T("confirmShutdown"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/s /t 0"); });
             pwrBar.Controls.Add(pwrFlow);
 
             TableLayoutPanel bento = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Padding = new Padding(0, 6, 0, 6), BackColor = Color.Transparent };
@@ -1683,16 +2119,16 @@ namespace AuraWall
             bento.RowStyles.Add(new RowStyle(SizeType.Percent, 52f));
 
             RoundedCardPanel cardMedia = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(4), Padding = new Padding(10), Radius = 14 };
-            Label mHdr = new Label { Text = "NOW PLAYING", Dock = DockStyle.Top, Height = 18, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = ac, BackColor = Color.Transparent };
-            Label mTrk = new Label { Text = string.IsNullOrEmpty(track) ? "Idle" : track, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.6f), ForeColor = Color.FromArgb(241, 245, 249), BackColor = Color.Transparent };
+            Label mHdr = new Label { Text = ShellL10n.T("nowPlaying"), Dock = DockStyle.Top, Height = 18, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = ac, BackColor = Color.Transparent };
+            Label mTrk = new Label { Text = string.IsNullOrEmpty(track) ? ShellL10n.T("idle") : track, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.6f), ForeColor = Color.FromArgb(241, 245, 249), BackColor = Color.Transparent };
             FlowLayoutPanel mBtns = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 30, BackColor = Color.Transparent };
             Action<string, Action> addM = delegate(string txt, Action act)
             {
-                GlassPillButton b = new GlassPillButton { Text = txt, Width = 54, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(2, 0, 4, 0) };
+                GlassPillButton b = new GlassPillButton { Text = txt, Width = 56, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(2, 0, 4, 0) };
                 b.Clicked += delegate { if (act != null) act(); };
                 mBtns.Controls.Add(b);
             };
-            addM("Prev", onPrev); addM("Play", onPlayPause); addM("Next", onNext);
+            addM(ShellL10n.T("prev"), onPrev); addM(ShellL10n.T("play"), onPlayPause); addM(ShellL10n.T("next"), onNext);
             cardMedia.Controls.Add(mTrk); cardMedia.Controls.Add(mHdr); cardMedia.Controls.Add(mBtns);
 
             RoundedCardPanel cardVol = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(4), Padding = new Padding(10), Radius = 14 };
@@ -1703,17 +2139,17 @@ namespace AuraWall
                 int pct = (int)Math.Round(((curVol & 0xFFFF) / 65535.0) * 100.0);
                 if (pct >= 0 && pct <= 100) vBar.Value = pct;
             }
-            Label vHdr = new Label { Text = "VOLUME · " + vBar.Value + "%", Dock = DockStyle.Top, Height = 18, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = ac, BackColor = Color.Transparent };
+            Label vHdr = new Label { Text = ShellL10n.T("volume") + " · " + vBar.Value + "%", Dock = DockStyle.Top, Height = 18, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = ac, BackColor = Color.Transparent };
             vBar.ValueChanged += delegate(int nv)
             {
-                vHdr.Text = "VOLUME · " + nv + "%";
+                vHdr.Text = ShellL10n.T("volume") + " · " + nv + "%";
                 uint v = (uint)((nv / 100.0) * 65535.0);
                 ShellNative.waveOutSetVolume(IntPtr.Zero, (v & 0xFFFF) | (v << 16));
             };
             FlowLayoutPanel vToggles = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 30, BackColor = Color.Transparent };
-            GlassPillButton bMute = new GlassPillButton { Text = "Mute", Width = 54, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(2, 0, 4, 0) };
-            GlassPillButton bWifi = new GlassPillButton { Text = "Wi-Fi", Width = 58, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(0, 0, 4, 0) };
-            GlassPillButton bBt = new GlassPillButton { Text = "BT", Width = 46, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(0) };
+            GlassPillButton bMute = new GlassPillButton { Text = ShellL10n.T("mute"), Width = 58, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(2, 0, 4, 0) };
+            GlassPillButton bWifi = new GlassPillButton { Text = "Wi-Fi", Width = 56, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(0, 0, 4, 0) };
+            GlassPillButton bBt = new GlassPillButton { Text = "BT", Width = 44, Height = 26, AccentColor = ac, Radius = 10, Margin = new Padding(0) };
             bMute.Clicked += delegate { ShellNative.ToggleMuteVolume(this.Handle); };
             bWifi.Clicked += delegate { Hide(); try { Process.Start("ms-settings:network-wifi"); } catch { } };
             bBt.Clicked += delegate { Hide(); try { Process.Start("ms-settings:bluetooth"); } catch { } };
@@ -1721,7 +2157,7 @@ namespace AuraWall
             cardVol.Controls.Add(vToggles); cardVol.Controls.Add(vBar); cardVol.Controls.Add(vHdr);
 
             RoundedCardPanel cardSys = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(4), Padding = new Padding(10), Radius = 14 };
-            Label sHdr = new Label { Text = "SYSTEM & WEATHER", UseMnemonic = false, Dock = DockStyle.Top, Height = 18, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = ac, BackColor = Color.Transparent };
+            Label sHdr = new Label { Text = ShellL10n.T("sysWeather"), UseMnemonic = false, Dock = DockStyle.Top, Height = 18, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = ac, BackColor = Color.Transparent };
             Panel bars = new Panel { Dock = DockStyle.Bottom, Height = 34, BackColor = Color.Transparent };
             bars.Paint += delegate(object s, PaintEventArgs pe)
             {
@@ -1746,15 +2182,16 @@ namespace AuraWall
                 drawBar(18f, ram, Color.FromArgb(167, 139, 250));
             };
             string cleanW = (weather ?? "").Replace("☁", "").Replace("☀", "").Replace("🌧", "").Replace("❄", "").Replace("🌫", "").Replace("🌦", "").Replace("⚡", "").Trim();
+            string devLine = (devices != null && devices.Count > 0) ? ("\n" + devices[0].Name + ": " + devices[0].Percent + "%") : "";
             Label sInfo = new Label
             {
-                Text = "CPU " + cpu + "%  ·  RAM " + ram + "%\n" + (string.IsNullOrEmpty(cleanW) ? "Weather: Auto" : ("Temp: " + cleanW)) + "\n" + ShellNative.GetNetworkSpeedShort(),
-                Dock = DockStyle.Fill, Font = new Font("Segoe UI", 8.2f), ForeColor = Color.FromArgb(226, 232, 240), BackColor = Color.Transparent
+                Text = "CPU " + cpu + "%  ·  RAM " + ram + "%\n" + (string.IsNullOrEmpty(cleanW) ? ShellL10n.T("weatherAuto") : (ShellL10n.T("temp") + ": " + cleanW)) + "\n" + ShellNative.GetNetworkSpeedShort() + devLine,
+                Dock = DockStyle.Fill, Font = new Font("Segoe UI", 8.0f), ForeColor = Color.FromArgb(226, 232, 240), BackColor = Color.Transparent
             };
             cardSys.Controls.Add(sInfo); cardSys.Controls.Add(sHdr); cardSys.Controls.Add(bars);
 
             RoundedCardPanel cardMem = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(4), Padding = new Padding(10), Radius = 14 };
-            Label pHdr = new Label { Text = "TOP MEMORY APPS", Dock = DockStyle.Top, Height = 18, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = ac, BackColor = Color.Transparent };
+            Label pHdr = new Label { Text = ShellL10n.T("topMem"), Dock = DockStyle.Top, Height = 18, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), ForeColor = ac, BackColor = Color.Transparent };
             Label pList = new Label { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 8f), ForeColor = Color.FromArgb(203, 213, 225), BackColor = Color.Transparent };
             try
             {
@@ -1781,7 +2218,7 @@ namespace AuraWall
         {
             _body.Controls.Clear();
             Color ac = AccentColor;
-            Label hdr = new Label { Text = "OPEN WINDOWS (" + wins.Count + ")", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ac };
+            Label hdr = new Label { Text = ShellL10n.T("openWindows") + " (" + wins.Count + ")", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ac };
             FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
             foreach (RunningWindowInfo rw in wins)
             {
@@ -1815,8 +2252,8 @@ namespace AuraWall
         {
             _body.Controls.Clear();
             Color ac = AccentColor;
-            Label hdr = new Label { Text = "TOP PROCESSES (RAM)", Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ac };
-            Label netLbl = new Label { Text = "Network: " + ShellNative.GetNetworkSpeedShort(), Dock = DockStyle.Bottom, Height = 24, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) };
+            Label hdr = new Label { Text = ShellL10n.T("topProcs"), Dock = DockStyle.Top, Height = 24, Font = new Font("Segoe UI", 8.5f, FontStyle.Bold), ForeColor = ac };
+            Label netLbl = new Label { Text = ShellL10n.T("network") + ": " + ShellNative.GetNetworkSpeedShort(), Dock = DockStyle.Bottom, Height = 24, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) };
             FlowLayoutPanel list = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
 
             try
@@ -2156,10 +2593,10 @@ namespace AuraWall
                 _footerBtns.Add(b);
                 pwr.Controls.Add(b);
             };
-            addBtn("Power", 64, delegate { if (MessageBox.Show("Shutdown PC?", "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/s /t 0"); });
-            addBtn("Sleep", 60, delegate { ShellNative.SetSuspendState(false, false, false); });
-            addBtn("Lock", 58, delegate { ShellNative.LockWorkStation(); });
-            addBtn("Downloads", 84, delegate { try { Process.Start("explorer.exe", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")); } catch { } });
+            addBtn(ShellL10n.T("power"), 68, delegate { if (MessageBox.Show(ShellL10n.T("confirmShutdown"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/s /t 0"); });
+            addBtn(ShellL10n.T("sleep"), 60, delegate { ShellNative.SetSuspendState(false, false, false); });
+            addBtn(ShellL10n.T("lock"), 60, delegate { ShellNative.LockWorkStation(); });
+            addBtn(ShellL10n.T("downloads"), 86, delegate { try { Process.Start("explorer.exe", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")); } catch { } });
             addBtn("AuraWall", 78, delegate { if (_onOpenSettings != null) _onOpenSettings(); });
             footer.Controls.Add(_userLbl); footer.Controls.Add(pwr);
 
@@ -2216,7 +2653,13 @@ namespace AuraWall
             if (Visible) { Hide(); return; }
             if (_allApps.Count == 0) IndexApps();
             if (_userLbl != null) _userLbl.ForeColor = AccentColor;
-            foreach (GlassPillButton b in _footerBtns) { b.AccentColor = AccentColor; b.Invalidate(); }
+            string[] lbls = new string[] { ShellL10n.T("power"), ShellL10n.T("sleep"), ShellL10n.T("lock"), ShellL10n.T("downloads"), "AuraWall" };
+            for (int bi = 0; bi < _footerBtns.Count; bi++)
+            {
+                if (bi < lbls.Length) _footerBtns[bi].Text = lbls[bi];
+                _footerBtns[bi].AccentColor = AccentColor;
+                _footerBtns[bi].Invalidate();
+            }
             _search.Text = "";
             RenderApps("");
             Screen scr = Screen.PrimaryScreen;
@@ -2262,6 +2705,9 @@ namespace AuraWall
         private int _cpu;
         private int _ram;
         private int _bat = 100;
+        private string _batText = "100%";
+        private int _activeWs;
+        private int _totalWs = 4;
 
         private readonly List<RectangleF> _hitRects = new List<RectangleF>();
         private readonly List<string> _hitActions = new List<string>();
@@ -2457,8 +2903,8 @@ namespace AuraWall
                     float w = 28f;
                     w += Math.Max(26f, g.MeasureString("@" + Environment.UserName, _fontBold).Width + 14f) + 6f;
                     w += 26f + 2f; // search
-                    if (_topCfg == null || _topCfg.ShowActiveWindow) w += Math.Max(26f, g.MeasureString(string.IsNullOrEmpty(_fg) ? "DESKTOP" : _fg, _fontReg).Width + 14f) + 8f;
-                    w += Math.Max(26f, g.MeasureString("Tile", _fontBold).Width + 28f) + 6f;
+                    if (_topCfg == null || _topCfg.ShowActiveWindow) w += Math.Max(26f, g.MeasureString(string.IsNullOrEmpty(_fg) ? ShellL10n.T("desktop") : _fg, _fontReg).Width + 14f) + 8f;
+                    w += Math.Max(26f, g.MeasureString(ShellL10n.T("tile"), _fontBold).Width + 28f) + 6f;
                     return (int)Math.Ceiling(w);
                 }
                 if (_topIsland == "center")
@@ -2471,8 +2917,8 @@ namespace AuraWall
                     float w = 32f;
                     if (_topCfg == null || _topCfg.ShowMedia)
                     {
-                        string trkTxt = string.IsNullOrEmpty(_track) ? "Idle" : (_track.Length > 20 ? _track.Substring(0, 19) + "…" : _track);
-                        if (!string.IsNullOrEmpty(_track) && _track != "Idle") w += 16f;
+                        string trkTxt = string.IsNullOrEmpty(_track) ? ShellL10n.T("idle") : (_track.Length > 20 ? _track.Substring(0, 19) + "…" : _track);
+                        if (!string.IsNullOrEmpty(_track) && _track != "Idle" && _track != ShellL10n.T("idle")) w += 16f;
                         w += Math.Min(155f, g.MeasureString(trkTxt, _fontReg).Width + 14f) + 4f;
                         w += 22f + 2f + 22f + 2f + 22f + 8f;
                     }
@@ -2486,7 +2932,7 @@ namespace AuraWall
                     {
                         w += g.MeasureString(_kbd, _fontBold).Width + 14f + 8f;
                         w += 26f + 2f + 26f + 2f; // wifi + vol
-                        w += g.MeasureString(_bat + "%", _fontReg).Width + 28f + 4f;
+                        w += g.MeasureString(_batText, _fontReg).Width + 28f + 4f;
                         w += 26f; // cc
                     }
                     return (int)Math.Ceiling(w);
@@ -2501,13 +2947,14 @@ namespace AuraWall
             _glowIntensity = Math.Max(0, Math.Min(100, glowPct));
         }
 
-        public void UpdateTelemetry(string fg, string time, string track, string weather, string net, string kbd, int cpu, int ram, int bat)
+        public void UpdateTelemetry(string fg, string time, string track, string weather, string net, string kbd, int cpu, int ram, int bat, string batText = null, int activeWs = 0, int totalWs = 4)
         {
             string w = weather ?? "";
             string n = string.IsNullOrEmpty(net) ? "📶 Wi-Fi" : net;
             string k = string.IsNullOrEmpty(kbd) ? "ENG" : kbd;
-            bool playing = !string.IsNullOrEmpty(track) && track != "Idle";
-            if (!playing && _fg == fg && _time == time && _track == track && _weather == w && _net == n && _kbd == k && _cpu == cpu && _ram == ram && _bat == bat)
+            string bt = string.IsNullOrEmpty(batText) ? (bat + "%") : batText;
+            bool playing = !string.IsNullOrEmpty(track) && track != "Idle" && track != ShellL10n.T("idle");
+            if (!playing && _fg == fg && _time == time && _track == track && _weather == w && _net == n && _kbd == k && _cpu == cpu && _ram == ram && _bat == bat && _batText == bt && _activeWs == activeWs && _totalWs == totalWs)
                 return;
             _fg = fg;
             _time = time;
@@ -2518,6 +2965,9 @@ namespace AuraWall
             _cpu = cpu;
             _ram = ram;
             _bat = bat;
+            _batText = bt;
+            _activeWs = activeWs;
+            _totalWs = Math.Max(2, Math.Min(6, totalWs));
             RedrawLayered();
         }
 
@@ -2630,7 +3080,8 @@ namespace AuraWall
             base.OnMouseWheel(e);
             if (_isTopBar && OnShellMessage != null)
             {
-                OnShellMessage(e.Delta > 0 ? "volUp" : "volDown");
+                if (_topIsland == "center") OnShellMessage(e.Delta > 0 ? "wsPrev" : "wsNext");
+                else OnShellMessage(e.Delta > 0 ? "volUp" : "volDown");
             }
         }
 
@@ -2964,11 +3415,25 @@ namespace AuraWall
                 }
                 else if (kind == "workspaces")
                 {
-                    using (GraphicsPath wp = RoundedRect(new RectangleF(r.X + 4f, cy - 2.5f, 14f, 5f), 2.5f))
-                        g.FillPath(br, wp);
+                    int cnt = Math.Max(2, Math.Min(5, _totalWs));
+                    int act = Math.Max(0, Math.Min(cnt - 1, _activeWs));
+                    float wx = r.X + 4f;
                     using (SolidBrush dotBr = new SolidBrush(Color.FromArgb(145, 226, 232, 240)))
                     {
-                        for (int di = 0; di < 4; di++) g.FillEllipse(dotBr, r.X + 23f + di * 8f, cy - 2f, 4f, 4f);
+                        for (int di = 0; di < cnt; di++)
+                        {
+                            if (di == act)
+                            {
+                                using (GraphicsPath wp = RoundedRect(new RectangleF(wx, cy - 2.5f, 14f, 5f), 2.5f))
+                                    g.FillPath(br, wp);
+                                wx += 18f;
+                            }
+                            else
+                            {
+                                g.FillEllipse(dotBr, wx, cy - 2f, 4.2f, 4.2f);
+                                wx += 8f;
+                            }
+                        }
                     }
                 }
             }
@@ -3033,17 +3498,17 @@ namespace AuraWall
                 if (_topCfg == null || _topCfg.ShowActiveWindow)
                 {
                     DrawSep(g, lx + 2f, cy); lx += 6f;
-                    lx = DrawBarItem(g, string.IsNullOrEmpty(_fg) ? "DESKTOP" : _fg, null, _fontReg, Color.FromArgb(226, 232, 240), lx, py, ph, "popupWindows") + 2f;
+                    lx = DrawBarItem(g, string.IsNullOrEmpty(_fg) ? ShellL10n.T("desktop") : _fg, null, _fontReg, Color.FromArgb(226, 232, 240), lx, py, ph, "popupWindows") + 2f;
                 }
                 DrawSep(g, lx + 2f, cy); lx += 6f;
-                DrawBarItem(g, "Tile", "tile", _fontBold, Color.FromArgb(224, 242, 254), lx, py, ph, "tileNow");
+                DrawBarItem(g, ShellL10n.T("tile"), "tile", _fontBold, Color.FromArgb(224, 242, 254), lx, py, ph, "tileNow");
                 if (_topIsland == "left") return;
             }
 
             if (_topIsland == "center" || _topIsland == "all")
             {
                 float wsX = _topIsland == "center" ? 14f : (Width * 0.5f - 84f);
-                float wsEnd = DrawBarItem(g, null, "workspaces", _fontBold, ac, wsX, py, ph, "taskView", 58f);
+                float wsEnd = DrawBarItem(g, null, "workspaces", _fontBold, ac, wsX, py, ph, "popupWorkspaces", 58f);
                 DrawSep(g, wsEnd + 3f, cy);
                 DrawBarItem(g, _time, null, _fontBold, Color.FromArgb(245, 248, 252), wsEnd + 7f, py, ph, "popupCalendar");
                 if (_topIsland == "center") return;
@@ -3053,9 +3518,9 @@ namespace AuraWall
             if (_topCfg == null || _topCfg.ShowTrayStatus)
             {
                 rx -= 26f; DrawBarItem(g, null, "cc", _fontBold, ac, rx, py, ph, "popupControlCenter", 26f); rx -= 4f;
-                string batTxt = _bat + "%";
+                string batTxt = string.IsNullOrEmpty(_batText) ? (_bat + "%") : _batText;
                 float wBat = g.MeasureString(batTxt, _fontReg).Width + 28f; rx -= wBat;
-                DrawBarItem(g, batTxt, "bat", _fontReg, Color.FromArgb(226, 232, 240), rx, py, ph, "popupControlCenter", wBat); rx -= 2f;
+                DrawBarItem(g, batTxt, "bat", _fontReg, Color.FromArgb(226, 232, 240), rx, py, ph, "popupBattery", wBat); rx -= 2f;
                 rx -= 26f; DrawBarItem(g, null, "vol", _fontReg, Color.FromArgb(226, 232, 240), rx, py, ph, "popupControlCenter", 26f); rx -= 2f;
                 rx -= 26f; DrawBarItem(g, null, "wifi", _fontReg, Color.FromArgb(186, 230, 253), rx, py, ph, "popupControlCenter", 26f); rx -= 4f;
                 DrawSep(g, rx, cy); rx -= 4f;
@@ -3423,10 +3888,16 @@ namespace AuraWall
             using (SolidBrush brDim = new SolidBrush(Color.FromArgb(148, 163, 184)))
             using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
-                g.DrawString(now.ToString("MMMM yyyy").ToUpperInvariant(), fHdr, brAcc, new RectangleF(c.X + 8, c.Y + 10, c.Width - 16, 18), sf);
-                string[] wds = new string[] { "M", "T", "W", "T", "F", "S", "S" };
+                g.DrawString(now.ToString("MMMM yyyy", ShellL10n.GetCulture()).ToUpperInvariant(), fHdr, brAcc, new RectangleF(c.X + 8, c.Y + 10, c.Width - 16, 18), sf);
+                string[] abbr = ShellL10n.GetCulture().DateTimeFormat.AbbreviatedDayNames;
+                int[] monOrder = new int[] { 1, 2, 3, 4, 5, 6, 0 };
                 float cw = (c.Width - 20f) / 7f;
-                for (int i = 0; i < 7; i++) g.DrawString(wds[i], fDayB, brDim, new RectangleF(c.X + 10 + i * cw, c.Y + 32, cw, 16), sf);
+                for (int i = 0; i < 7; i++)
+                {
+                    string wd = abbr[monOrder[i]];
+                    if (wd.Length > 2) wd = wd.Substring(0, 2);
+                    g.DrawString(wd, fDayB, brDim, new RectangleF(c.X + 10 + i * cw, c.Y + 32, cw, 16), sf);
+                }
                 for (int d = 1; d <= dim; d++)
                 {
                     int slot = dow + d - 1;
@@ -3456,7 +3927,7 @@ namespace AuraWall
             using (SolidBrush brBg = new SolidBrush(Color.FromArgb(35, 255, 255, 255)))
             using (SolidBrush brRam = new SolidBrush(Color.FromArgb(167, 139, 250)))
             {
-                g.DrawString("WEATHER & SYSTEM", fLbl, brAcc, c.X + 14, c.Y + 12);
+                g.DrawString(ShellL10n.T("weatherSys"), fLbl, brAcc, c.X + 14, c.Y + 12);
                 g.DrawString(cleanT, fBig, brW, c.X + 12, c.Y + 32);
                 float bw = c.Width - 28f;
                 g.DrawString("CPU " + _cpu + "%", fSub, brDim, c.X + 14, c.Y + 86);
@@ -3494,7 +3965,7 @@ namespace AuraWall
             using (StringFormat sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 g.DrawString(_track, fTrk, brW, new RectangleF(tx, c.Y + 18, Math.Max(60f, tw), 20f), sf);
-                g.DrawString(string.IsNullOrEmpty(_source) ? "NOW PLAYING" : _source.ToUpperInvariant(), fSrc, brDim, new RectangleF(tx, c.Y + 40, Math.Max(60f, tw), 16f), sf);
+                g.DrawString(string.IsNullOrEmpty(_source) ? ShellL10n.T("nowPlaying") : _source.ToUpperInvariant(), fSrc, brDim, new RectangleF(tx, c.Y + 40, Math.Max(60f, tw), 16f), sf);
             }
 
             float bx = c.Right - 96f;
@@ -3542,7 +4013,46 @@ namespace AuraWall
         private Rectangle _dockNormalBounds;
         private bool _dockAutoHidden;
         private bool _taskbarHiddenByUs;
+        private List<DeviceBatteryInfo> _cachedDevBats = new List<DeviceBatteryInfo>();
+        private long _lastDevBatTicks;
+        private int _devBatBusy;
+        private int _activeWs;
+        private int _totalWs = 4;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
+
+        private void RefreshDeviceBatteriesAsync(bool force)
+        {
+            long now = Environment.TickCount;
+            if (!force && _lastDevBatTicks != 0 && Math.Abs(now - _lastDevBatTicks) < 10000) return;
+            if (Interlocked.CompareExchange(ref _devBatBusy, 1, 0) != 0) return;
+            _lastDevBatTicks = now;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    List<DeviceBatteryInfo> list = ShellNative.GetConnectedDeviceBatteries();
+                    _cachedDevBats = list ?? new List<DeviceBatteryInfo>();
+                }
+                catch { }
+                finally { Interlocked.Exchange(ref _devBatBusy, 0); }
+            });
+        }
+
+        private void SwitchToWorkspace(int targetIdx)
+        {
+            int tgt = Math.Max(0, Math.Min(_totalWs - 1, targetIdx));
+            int diff = tgt - _activeWs;
+            if (diff == 0) return;
+            bool next = diff > 0;
+            int steps = Math.Abs(diff);
+            _activeWs = tgt;
+            for (int i = 0; i < steps; i++)
+            {
+                ShellNative.SwitchVirtualDesktop(next);
+                if (i + 1 < steps) Thread.Sleep(45);
+            }
+            ShellTimer_Tick(null, EventArgs.Empty);
+        }
 
         public DesktopShellService(WallpaperEngine engine)
         {
@@ -3575,6 +4085,8 @@ namespace AuraWall
 
         public void SyncAll()
         {
+            ShellL10n.Lang = _engine.State.Settings.Language;
+            RefreshDeviceBatteriesAsync(true);
             DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
             SyncFences(sh);
             SyncDock(sh.Dock);
@@ -3901,16 +4413,16 @@ namespace AuraWall
             ContextMenuStrip cms = new ContextMenuStrip { BackColor = Color.FromArgb(15, 23, 42), ForeColor = Color.FromArgb(241, 245, 249), ShowImageMargin = false };
             if (item.IsRunning && item.Hwnd != IntPtr.Zero)
             {
-                cms.Items.Add("Focus Window", null, delegate { HandleDockItemClick(item); });
+                cms.Items.Add(ShellL10n.T("focusWin"), null, delegate { HandleDockItemClick(item); });
             }
             if (!string.IsNullOrEmpty(item.Target))
             {
-                cms.Items.Add("New Window", null, delegate { try { Process.Start(new ProcessStartInfo { FileName = item.Target, UseShellExecute = true }); } catch { } });
+                cms.Items.Add(ShellL10n.T("newWin"), null, delegate { try { Process.Start(new ProcessStartInfo { FileName = item.Target, UseShellExecute = true }); } catch { } });
             }
             DockConfig dc = _engine.State.Settings.DesktopShell.Dock;
             if (item.IsPinned)
             {
-                cms.Items.Add("Unpin from Dock", null, delegate
+                cms.Items.Add(ShellL10n.T("unpinDock"), null, delegate
                 {
                     dc.Items.RemoveAll(x => x.Id == item.Id);
                     ConfigStore.SaveDebounced(_engine.State);
@@ -3919,7 +4431,7 @@ namespace AuraWall
             }
             else if (!string.IsNullOrEmpty(item.Target))
             {
-                cms.Items.Add("Pin to Dock", null, delegate
+                cms.Items.Add(ShellL10n.T("pinDock"), null, delegate
                 {
                     dc.Items.Add(new DockItemConfig { Id = "d_" + Guid.NewGuid().ToString("N").Substring(0, 6), Title = item.Title, Target = item.Target, IconGlyph = "◈" });
                     ConfigStore.SaveDebounced(_engine.State);
@@ -3928,7 +4440,7 @@ namespace AuraWall
             }
             if (item.IsRunning && item.Hwnd != IntPtr.Zero)
             {
-                cms.Items.Add("Close Window", null, delegate { ShellNative.SendMessage(item.Hwnd, 0x0010, 0, 0); }); // WM_CLOSE
+                cms.Items.Add(ShellL10n.T("closeWin"), null, delegate { ShellNative.SendMessage(item.Hwnd, 0x0010, 0, 0); }); // WM_CLOSE
             }
             cms.Show(screenPt);
         }
@@ -4005,6 +4517,42 @@ namespace AuraWall
                 _popupForm.AccentColor = GetShellAccent();
                 _popupForm.ShowPopup("windows", new Point(Cursor.Position.X, _topLeftForm.Bottom + 6), EnumRunningWindows());
             }
+            else if (msg == "wsPrev")
+            {
+                if (_activeWs > 0) _activeWs--;
+                ShellNative.SwitchVirtualDesktop(false);
+                ShellTimer_Tick(null, EventArgs.Empty);
+            }
+            else if (msg == "wsNext")
+            {
+                if (_activeWs < _totalWs - 1) _activeWs++;
+                ShellNative.SwitchVirtualDesktop(true);
+                ShellTimer_Tick(null, EventArgs.Empty);
+            }
+            else if (msg == "popupWorkspaces" && _topCenterForm != null)
+            {
+                if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
+                _popupForm.AccentColor = GetShellAccent();
+                _popupForm.ShowPopup(
+                    "workspaces",
+                    new Point(_topCenterForm.Left + 50, _topCenterForm.Bottom + 6),
+                    EnumRunningWindows(),
+                    "", "", 0, 0, null, null, null, null, null, null,
+                    _activeWs, _totalWs,
+                    delegate(int idx) { SwitchToWorkspace(idx); },
+                    delegate { if (_activeWs > 0) _activeWs--; ShellNative.SwitchVirtualDesktop(false); ShellTimer_Tick(null, EventArgs.Empty); },
+                    delegate { if (_activeWs < _totalWs - 1) _activeWs++; ShellNative.SwitchVirtualDesktop(true); ShellTimer_Tick(null, EventArgs.Empty); },
+                    delegate { if (_totalWs < 6) _totalWs++; _activeWs = _totalWs - 1; ShellNative.CreateVirtualDesktop(); ShellTimer_Tick(null, EventArgs.Empty); },
+                    delegate { if (_totalWs > 2) _totalWs--; if (_activeWs >= _totalWs) _activeWs = _totalWs - 1; ShellNative.CloseVirtualDesktop(); ShellTimer_Tick(null, EventArgs.Empty); }
+                );
+            }
+            else if (msg == "popupBattery" && _topRightForm != null)
+            {
+                RefreshDeviceBatteriesAsync(true);
+                if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
+                _popupForm.AccentColor = GetShellAccent();
+                _popupForm.ShowPopup("battery", new Point(Cursor.Position.X, _topRightForm.Bottom + 6), null, "", "", 0, 0, null, null, null, null, null, _cachedDevBats);
+            }
             else if (msg == "popupControlCenter" && _topRightForm != null)
             {
                 if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
@@ -4015,7 +4563,7 @@ namespace AuraWall
                 {
                     DockConfig dc = _engine.State.Settings.DesktopShell.Dock;
                     if (dc != null) { dc.Position = pos; ConfigStore.SaveDebounced(_engine.State); SyncDock(dc); }
-                });
+                }, _cachedDevBats);
             }
             else if (msg == "switchLayout") ShellNative.TriggerSwitchLayout();
             else if (msg == "volMute" && _topRightForm != null) ShellNative.ToggleMuteVolume(_topRightForm.Handle);
@@ -4032,20 +4580,34 @@ namespace AuraWall
         {
             try
             {
+                ShellL10n.Lang = _engine.State.Settings.Language;
+                RefreshDeviceBatteriesAsync(false);
                 DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
                 if (sh.TopBar != null && sh.TopBar.Enabled && _topLeftForm != null && !_topLeftForm.IsDisposed)
                 {
                     int cpu, ram; double usedGb, totalGb;
                     Win32Desktop.GetSystemTelemetry(out cpu, out ram, out usedGb, out totalGb);
                     string fg = Win32Desktop.GetForegroundProcessName();
-                    string fgTxt = string.IsNullOrEmpty(fg) ? "DESKTOP" : fg.ToUpperInvariant();
-                    string np = string.IsNullOrEmpty(_engine.CurrentTrack) ? "Idle" : _engine.CurrentTrack;
-                    string timeTxt = DateTime.Now.ToString("ddd dd MMM, HH:mm");
+                    string fgTxt = string.IsNullOrEmpty(fg) ? ShellL10n.T("desktop") : fg.ToUpperInvariant();
+                    string np = string.IsNullOrEmpty(_engine.CurrentTrack) ? ShellL10n.T("idle") : _engine.CurrentTrack;
+                    string timeTxt = DateTime.Now.ToString("ddd dd MMM, HH:mm", ShellL10n.GetCulture());
                     string netTxt = ShellNative.GetNetworkStatusShort();
                     string kbdTxt = ShellNative.GetForegroundKeyboardLayoutCode();
-                    int bat = SystemInformation.PowerStatus.BatteryLifePercent <= 1.0f
-                        ? (int)Math.Round(SystemInformation.PowerStatus.BatteryLifePercent * 100)
-                        : 100;
+
+                    PowerStatus ps = SystemInformation.PowerStatus;
+                    bool hasSysBat = (ps.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) == 0 && ps.BatteryLifePercent <= 1.0f;
+                    int bat = 100;
+                    string batText = "AC";
+                    if (hasSysBat)
+                    {
+                        bat = (int)Math.Round(ps.BatteryLifePercent * 100);
+                        batText = bat + "%";
+                    }
+                    else if (_cachedDevBats != null && _cachedDevBats.Count > 0)
+                    {
+                        bat = _cachedDevBats[0].Percent;
+                        batText = bat + "%";
+                    }
 
                     Screen scr = Screen.PrimaryScreen;
                     int h = Math.Max(36, sh.TopBar.HeightPx + 8);
@@ -4054,7 +4616,7 @@ namespace AuraWall
                     foreach (ShellBarForm isl in islands)
                     {
                         if (isl == null || isl.IsDisposed) continue;
-                        isl.UpdateTelemetry(fgTxt, timeTxt, np, _engine.CurrentWeatherShort, netTxt, kbdTxt, cpu, ram, bat);
+                        isl.UpdateTelemetry(fgTxt, timeTxt, np, _engine.CurrentWeatherShort, netTxt, kbdTxt, cpu, ram, bat, batText, _activeWs, _totalWs);
                     }
                     int lw = Math.Min(480, _topLeftForm.MeasureIslandWidth());
                     int cw = Math.Min(320, _topCenterForm.MeasureIslandWidth());
