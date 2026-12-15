@@ -8045,8 +8045,18 @@ namespace AuraWall
                     if (topInset > 0)
                     {
                         _topAppBar = new NativeWindow();
-                        CreateParams cp = new CreateParams { Caption = "AuraWall_TopAppBar", Style = unchecked((int)0x80000000), ExStyle = 0x00000080, X = sb.Left, Y = sb.Top, Width = sb.Width, Height = topInset };
+                        CreateParams cp = new CreateParams
+                        {
+                            Caption = "AuraWall_TopAppBar",
+                            Style = unchecked((int)(0x80000000 | 0x10000000)), // WS_POPUP | WS_VISIBLE
+                            ExStyle = 0x00080000 | 0x00000020 | 0x00000080 | 0x08000000, // LAYERED | TRANSPARENT | TOOLWINDOW | NOACTIVATE
+                            X = sb.Left,
+                            Y = sb.Top,
+                            Width = sb.Width,
+                            Height = topInset
+                        };
                         _topAppBar.CreateHandle(cp);
+                        ShellNative.SetLayeredWindowAttributes(_topAppBar.Handle, 0, 0, 2 /* LWA_ALPHA */);
                         ShellNative.RegisterAppBar(_topAppBar.Handle, 1 /* ABE_TOP */, new Rectangle(sb.Left, sb.Top, sb.Width, topInset));
                     }
                 }
@@ -8069,8 +8079,18 @@ namespace AuraWall
                         else if (dockPos == "left") { edge = 0; rc = new Rectangle(sb.Left, sb.Top, dockInset, sb.Height); }
                         else if (dockPos == "right") { edge = 2; rc = new Rectangle(sb.Right - dockInset, sb.Top, dockInset, sb.Height); }
                         _dockAppBar = new NativeWindow();
-                        CreateParams cp = new CreateParams { Caption = "AuraWall_DockAppBar", Style = unchecked((int)0x80000000), ExStyle = 0x00000080, X = rc.X, Y = rc.Y, Width = rc.Width, Height = rc.Height };
+                        CreateParams cp = new CreateParams
+                        {
+                            Caption = "AuraWall_DockAppBar",
+                            Style = unchecked((int)(0x80000000 | 0x10000000)), // WS_POPUP | WS_VISIBLE
+                            ExStyle = 0x00080000 | 0x00000020 | 0x00000080 | 0x08000000, // LAYERED | TRANSPARENT | TOOLWINDOW | NOACTIVATE
+                            X = rc.X,
+                            Y = rc.Y,
+                            Width = rc.Width,
+                            Height = rc.Height
+                        };
                         _dockAppBar.CreateHandle(cp);
+                        ShellNative.SetLayeredWindowAttributes(_dockAppBar.Handle, 0, 0, 2 /* LWA_ALPHA */);
                         ShellNative.RegisterAppBar(_dockAppBar.Handle, edge, rc);
                     }
                 }
