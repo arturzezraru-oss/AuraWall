@@ -5186,6 +5186,7 @@ namespace AuraWall
         private string _openFolderId = null;
         private bool _sortDesc = false;
         private bool _suppressDeactivate = false;
+        private int _openedAtTicks;
         public Color AccentColor = Color.FromArgb(56, 189, 248);
 
         public AuraStartMenuForm(Action onOpenSettings, Func<List<StartAppFolder>> getFolders, Action saveFolders, Action<string, string> pinToDock)
@@ -5201,7 +5202,12 @@ namespace AuraWall
             BackColor = Color.FromArgb(19, 21, 28);
             ForeColor = Color.FromArgb(241, 245, 249);
             Size = new Size(680, 560);
-            Deactivate += delegate { if (!_suppressDeactivate) AnimateClose(); };
+            Deactivate += delegate
+            {
+                if (_suppressDeactivate) return;
+                if (unchecked(Environment.TickCount - _openedAtTicks) < 240) return;
+                AnimateClose();
+            };
             BuildUi();
             IndexAppsAsync();
         }
@@ -5245,8 +5251,8 @@ namespace AuraWall
                     cn.Clicked += delegate { dlg.DialogResult = DialogResult.Cancel; dlg.Close(); };
                     tb.KeyDown += delegate(object s, KeyEventArgs e)
                     {
-                        if (e.KeyCode == Keys.Enter) { dlg.DialogResult = DialogResult.OK; dlg.Close(); }
-                        else if (e.KeyCode == Keys.Escape) { dlg.DialogResult = DialogResult.Cancel; dlg.Close(); }
+                        if (e.KeyCode == Keys.Enter) { e.Handled = true; e.SuppressKeyPress = true; dlg.DialogResult = DialogResult.OK; dlg.Close(); }
+                        else if (e.KeyCode == Keys.Escape) { e.Handled = true; e.SuppressKeyPress = true; dlg.DialogResult = DialogResult.Cancel; dlg.Close(); }
                     };
                     dlg.Controls.Add(lbl); dlg.Controls.Add(tbWrap); dlg.Controls.Add(ok); dlg.Controls.Add(cn);
                     dlg.Shown += delegate { tb.Focus(); tb.SelectAll(); };
@@ -5327,11 +5333,15 @@ namespace AuraWall
             {
                 if (e.KeyCode == Keys.Escape)
                 {
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
                     if (_openFolderId != null) { _openFolderId = null; RenderView(); }
                     else AnimateClose();
                 }
                 else if (e.KeyCode == Keys.Enter)
                 {
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
                     StartAppGrid.AppEntry first = _grid.GetFirstEntry();
                     if (first != null) HandleEntryClick(first);
                     else if (!string.IsNullOrWhiteSpace(_search.Text))
@@ -5714,7 +5724,10 @@ namespace AuraWall
             _winStartY = _winTargetY + (dockPos == "top" ? -18 : 22);
             Location = new Point(x, _winStartY);
             Opacity = 0.04;
+            _openedAtTicks = Environment.TickCount;
             Show();
+            BringToFront();
+            ShellNative.SetForegroundWindow(this.Handle);
             Activate();
             _search.Focus();
             _grid.TriggerReveal();
@@ -5736,6 +5749,12 @@ namespace AuraWall
                 }
             };
             _winAnimTimer.Start();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) StopWinAnim();
+            base.Dispose(disposing);
         }
     }
 
