@@ -1,20 +1,20 @@
 :root {
   /* === AURAWALL v5.0 "AETHER" — SPATIAL LIQUID GLASS === */
   --bg-void: #03050c;
-  --glass-island: rgba(12, 16, 30, 0.56);
-  --glass-island-strong: rgba(14, 19, 36, 0.72);
-  --glass-card: rgba(18, 24, 44, 0.54);
-  --glass-card-hover: rgba(26, 35, 64, 0.68);
+  --glass-island: rgba(12, 16, 30, 0.72);
+  --glass-island-strong: rgba(14, 19, 36, 0.84);
+  --glass-card: rgba(18, 24, 44, 0.68);
+  --glass-card-hover: rgba(26, 35, 64, 0.78);
   --scrim-spatial: radial-gradient(ellipse at 50% 0%, rgba(4, 7, 16, 0.28), rgba(3, 5, 12, 0.74) 80%);
 
-  --blur-spatial: blur(26px) saturate(175%);
-  --blur-card: blur(18px) saturate(155%);
+  --blur-spatial: blur(10px) saturate(125%);
+  --blur-card: blur(8px) saturate(120%);
 
-  /* Specular Rim & Depth */
+  /* Specular Rim & Flat-Glass Border (zero heavy DropShadow) */
   --rim-light: 1px solid rgba(255, 255, 255, 0.14);
-  --rim-subtle: 1px solid rgba(255, 255, 255, 0.08);
-  --specular-inset: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
-  --shadow-island: 0 22px 60px rgba(0, 0, 0, 0.55), 0 2px 10px rgba(0, 0, 0, 0.35);
+  --rim-subtle: 1px solid rgba(255, 255, 255, 0.09);
+  --specular-inset: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --shadow-island: none;
 
   /* Unified Obsidian & Glacial Ice Palette (zero rainbow) */
   --neon-cyan: #38bdf8;
@@ -41,23 +41,27 @@
   --radius-lg: 24px;
   --radius-pill: 999px;
 
-  /* Emil Kowalski Design Engineering Motion Tokens (NEVER ease-in on UI!) */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --spring-bounce: cubic-bezier(0.22, 1.32, 0.36, 1);
-  --spring-smooth: cubic-bezier(0.23, 1, 0.32, 1);
-  --spring-swift: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-enter: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-exit: cubic-bezier(0.23, 1, 0.32, 1);
-  --dur-fast: 150ms;
-  --dur-exit: 140ms;
+  /* CubicEase EaseOut GPU Motion Tokens (180–250ms, transform + opacity only) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-drawer: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring-bounce: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring-swift: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 180ms;
+  --dur-exit: 180ms;
   --dur-enter: 210ms;
-  --dur-med: 260ms;
-  --dur-slow: 420ms;
+  --dur-med: 230ms;
+  --dur-slow: 250ms;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+
+img {
+  image-rendering: -webkit-optimize-contrast;
+}
 
 body {
   font-family: var(--font-ui);
@@ -67,6 +71,7 @@ body {
   overflow: hidden;
   user-select: none;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 /* === LIVING SILK-AURORA MESH BACKDROP === */
@@ -84,7 +89,6 @@ body {
   background:
     radial-gradient(46% 42% at 20% 22%, rgba(56, 189, 248, 0.14), transparent 68%),
     radial-gradient(45% 45% at 82% 78%, rgba(14, 165, 233, 0.12), transparent 72%);
-  filter: blur(52px);
   animation: meshBreathe 18s ease-in-out infinite alternate;
   will-change: transform;
 }
@@ -131,10 +135,10 @@ body.peeking .ambient-scrim { opacity: 0; }
   z-index: 200;
   padding: 10px 22px;
   border-radius: var(--radius-pill);
-  background: rgba(6, 10, 22, 0.78);
+  background: rgba(6, 10, 22, 0.84);
   backdrop-filter: var(--blur-spatial);
   border: 1px solid rgba(56, 189, 248, 0.45);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 24px rgba(56, 189, 248, 0.2);
+  box-shadow: var(--specular-inset);
   font-family: var(--font-hud);
   font-size: 11px;
   letter-spacing: 1.4px;
@@ -154,7 +158,7 @@ body.peeking .peek-indicator {
   backdrop-filter: var(--blur-spatial);
   -webkit-backdrop-filter: var(--blur-spatial);
   border: var(--rim-light);
-  box-shadow: var(--specular-inset), var(--shadow-island);
+  box-shadow: var(--specular-inset);
 }
 .glass-bar {
   background: rgba(14, 19, 36, 0.52);
@@ -182,8 +186,8 @@ body.peeking .peek-indicator {
 .app-shell .inspector {
   will-change: transform, opacity;
   transition:
-    opacity 540ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 220ms var(--ease-out),
+    transform 240ms var(--ease-out);
 }
 .app-shell .topbar    { transition-delay: 0ms; }
 .app-shell .sidebar   { transition-delay: 50ms; }
@@ -251,13 +255,13 @@ body.peeking .peek-indicator {
 }
 
 #appShell {
-  transition: padding 260ms var(--spring-smooth), transform 260ms var(--spring-smooth), opacity 220ms ease;
+  transition: transform 220ms var(--ease-out), opacity 200ms var(--ease-out);
 }
 #appShell.win-maximized {
   padding: 8px;
 }
 #appShell.win-morphing {
-  animation: winMorphPulse 300ms var(--spring-smooth) both;
+  animation: winMorphPulse 220ms var(--ease-out) both;
 }
 @keyframes winMorphPulse {
   0%   { transform: scale(0.986); opacity: 0.88; }
@@ -341,13 +345,12 @@ body.peeking .peek-indicator {
   width: 15px;
   height: 15px;
   display: block;
-  transition: transform 240ms var(--spring-bounce), filter 200ms ease, color 200ms ease;
+  transition: transform 200ms var(--ease-out), color 180ms var(--ease-out);
 }
 .topbar-controls .btn-icon:hover {
   color: var(--neon-cyan);
 }
 .topbar-controls .btn-icon:hover svg {
-  filter: drop-shadow(0 0 7px rgba(56, 189, 248, 0.6));
   transform: scale(1.08);
 }
 .topbar-controls .btn-icon.active {
@@ -1089,7 +1092,7 @@ kbd {
 }
 .empty-orb {
   font-size: 36px; background: var(--grad-prism); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  margin-bottom: 12px; filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.45));
+  margin-bottom: 12px;
 }
 .inspector-body { animation: spatialReveal var(--dur-med) var(--spring-smooth) both; }
 .insp-top-row { display: flex; justify-content: space-between; align-items: center; }
@@ -1342,8 +1345,8 @@ input[type="range"]::-webkit-slider-thumb:active {
 
 .mini-aurora {
   width: 110px; height: 36px; border-radius: 50%;
-  background: var(--grad-prism);
-  filter: blur(16px); opacity: 0.72;
+  background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.65) 0%, rgba(56, 189, 248, 0.18) 55%, transparent 80%);
+  opacity: 0.82;
   animation: auroraWave 4s ease-in-out infinite alternate;
 }
 @keyframes auroraWave { from { transform: translateX(-14px) scaleX(0.9); } to { transform: translateX(14px) scaleX(1.15); } }
@@ -1369,9 +1372,9 @@ input[type="range"]::-webkit-slider-thumb:active {
 /* === DRAG & DROP OVERLAY === */
 .drop-overlay {
   position: fixed; inset: 0; z-index: 250;
-  background: rgba(3, 5, 12, 0.78); backdrop-filter: blur(14px);
+  background: rgba(3, 5, 12, 0.82); backdrop-filter: blur(8px);
   display: flex; align-items: center; justify-content: center;
-  opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) ease;
+  opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-out);
 }
 .drop-overlay.visible { opacity: 1; }
 .drop-box {
@@ -1448,19 +1451,19 @@ input[type="range"]::-webkit-slider-thumb:active {
   flex-direction: column;
   align-items: center;
   gap: 20px;
-  will-change: transform, opacity, filter;
-  transition: transform 480ms cubic-bezier(0.16, 1, 0.3, 1), opacity 360ms ease, filter 420ms ease;
+  will-change: transform, opacity;
+  transition: transform 240ms var(--ease-out), opacity 220ms var(--ease-out);
 }
 
 .boot-brand-top {
   display: flex;
   align-items: center;
   gap: 16px;
-  animation: bootSlideDown 520ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+  animation: bootSlideDown 240ms var(--ease-out) 80ms both;
 }
 @keyframes bootSlideDown {
-  0%   { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.94); filter: blur(12px); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0px); }
+  0%   { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 .boot-monogram {
@@ -1470,7 +1473,7 @@ input[type="range"]::-webkit-slider-thumb:active {
   border-radius: 16px;
   background: linear-gradient(155deg, rgba(16, 26, 48, 0.92), rgba(5, 9, 20, 0.96));
   border: 1px solid rgba(224, 242, 254, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 28px rgba(56, 189, 248, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1479,7 +1482,6 @@ input[type="range"]::-webkit-slider-thumb:active {
 .boot-logo-svg {
   width: 28px;
   height: 28px;
-  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.55));
 }
 .boot-shimmer {
   position: absolute;
@@ -1543,11 +1545,11 @@ input[type="range"]::-webkit-slider-thumb:active {
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  animation: bootSlideUp 520ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+  animation: bootSlideUp 240ms var(--ease-out) 110ms both;
 }
 @keyframes bootSlideUp {
-  0%   { opacity: 0; transform: translate3d(0, -14px, 0); filter: blur(8px); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0px); }
+  0%   { opacity: 0; transform: translate3d(0, -12px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .boot-pills {
   display: flex;
@@ -1602,8 +1604,7 @@ input[type="range"]::-webkit-slider-thumb:active {
 }
 .boot-splash.done .boot-core {
   opacity: 0;
-  transform: scale(1.08);
-  filter: blur(8px);
+  transform: scale(1.06);
 }
 .boot-splash.done .boot-glow {
   opacity: 0;
@@ -1641,8 +1642,8 @@ input[type="range"]::-webkit-slider-thumb:active {
   position: fixed;
   inset: 0;
   z-index: 400;
-  background: rgba(3, 5, 12, 0.68);
-  backdrop-filter: blur(12px);
+  background: rgba(3, 5, 12, 0.76);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -1653,8 +1654,8 @@ input[type="range"]::-webkit-slider-thumb:active {
   border-radius: 20px;
   overflow: hidden;
   border: 1px solid rgba(56, 189, 248, 0.28);
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 40px rgba(56, 189, 248, 0.14);
-  animation: spatialReveal 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  box-shadow: var(--specular-inset);
+  animation: spatialReveal 220ms var(--ease-out) both;
 }
 .cmd-input-row {
   display: flex;
@@ -2440,7 +2441,7 @@ button:active:not(:disabled),
   height: 100%;
   background: var(--neon-cyan);
   border-radius: 4px;
-  transition: width 160ms var(--ease-out);
+  transition: opacity 180ms var(--ease-out);
 }
 .conv-job-row.error .conv-job-bar > i { background: #f43f5e; }
 .conv-job-row.done .conv-job-bar > i { background: #34d399; }
