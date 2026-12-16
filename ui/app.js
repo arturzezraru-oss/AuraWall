@@ -2621,7 +2621,13 @@
         var r = data.result;
         document.getElementById('updateStatusText').textContent = r.Message || ('Версия ' + r.CurrentVersion);
         pendingRemoteUrl = r.DownloadUrl || '';
-        document.getElementById('btnRemoteUpdate').style.display = (r.HasUpdate && pendingRemoteUrl) ? 'inline-block' : 'none';
+        window.__pendingUpdateVer = r.LatestVersion || '';
+        var showUpd = !!(r.HasUpdate && pendingRemoteUrl);
+        document.getElementById('btnRemoteUpdate').style.display = showUpd ? 'inline-block' : 'none';
+        var bSnz = document.getElementById('btnSnoozeUpdate');
+        var bSkp = document.getElementById('btnSkipUpdate');
+        if (bSnz) bSnz.style.display = showUpd ? 'inline-block' : 'none';
+        if (bSkp) bSkp.style.display = showUpd ? 'inline-block' : 'none';
         if (r.HasUpdate) showToast(r.Message || 'Доступно обновление!');
       } else if (data.type === 'updateProgress') {
         document.getElementById('updateStatusText').textContent = data.message || 'Обновление...';
@@ -4282,6 +4288,19 @@
   var btnConvRegShell = document.getElementById('btnConvRegShell');
   if (btnConvRegShell) btnConvRegShell.addEventListener('click', function () {
     send('converterRegisterShellMenu', { enable: true });
+  });
+  var btnSnzUpd = document.getElementById('btnSnoozeUpdate');
+  if (btnSnzUpd) btnSnzUpd.addEventListener('click', function () {
+    send('snoozeUpdateLater');
+    btnSnzUpd.style.display = 'none';
+    var bs = document.getElementById('btnSkipUpdate');
+    if (bs) bs.style.display = 'none';
+  });
+  var btnSkpUpd = document.getElementById('btnSkipUpdate');
+  if (btnSkpUpd) btnSkpUpd.addEventListener('click', function () {
+    if (window.__pendingUpdateVer) send('skipUpdateVersion', { version: window.__pendingUpdateVer });
+    btnSkpUpd.style.display = 'none';
+    if (btnSnzUpd) btnSnzUpd.style.display = 'none';
   });
   document.querySelectorAll('.conv-dom-pill').forEach(function (btn) {
     btn.addEventListener('click', function () {
