@@ -5989,6 +5989,8 @@ namespace AuraWall
         private int _lastTipIdx = -1;
         private bool _autoHidden;
         private float _hideAnim;
+        private float _hideVel;
+        private float _hideDelayLeft;
         private Rectangle _hideNormalBounds;
         private Bitmap _layerBmp;
         private readonly Font _fontBold = new Font("Segoe UI", 8.5f, FontStyle.Bold);
@@ -6132,7 +6134,8 @@ namespace AuraWall
                     ShellNative.SIZE sz = new ShellNative.SIZE { cx = Width, cy = Height };
                     ShellNative.POINT ptSrc = new ShellNative.POINT { x = 0, y = 0 };
                     ShellNative.POINT topPos = new ShellNative.POINT { x = Left, y = Top };
-                    byte alpha = (!_isTopBar && _hideAnim > 0.005f) ? (byte)Math.Max(12, Math.Min(255, (int)(255f * (1f - _hideAnim * 0.92f)))) : (byte)255;
+                    float clampedH = Math.Max(0f, Math.Min(1f, _hideAnim));
+                    byte alpha = (clampedH > 0.005f) ? (byte)Math.Max(0, Math.Min(255, (int)(255f * (1f - clampedH * 0.96f)))) : (byte)255;
                     ShellNative.BLENDFUNCTION blend = new ShellNative.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = alpha, AlphaFormat = 1 };
                     ShellNative.UpdateLayeredWindow(this.Handle, screenDc, ref topPos, ref sz, memDc, ref ptSrc, 0, ref blend, 2);
                 }
@@ -6190,20 +6193,23 @@ namespace AuraWall
             }
         }
 
-        public void SetAutoHidden(bool hidden, Rectangle normalBounds)
+        public void SetAutoHidden(bool hidden, Rectangle normalBounds, float delaySec = 0f)
         {
             _hideNormalBounds = normalBounds;
-            if (_autoHidden == hidden && _dockCfg != null)
+            if (_autoHidden == hidden)
             {
-                if (!hidden && _hideAnim <= 0.01f && this.Bounds != normalBounds) this.Bounds = normalBounds;
+                if (!hidden && _hideAnim <= 0.01f && Math.Abs(_hideVel) < 0.02f && this.Bounds != normalBounds)
+                    this.Bounds = normalBounds;
                 return;
             }
             _autoHidden = hidden;
-            if (_dockCfg == null) return;
-            if (hidden) HideAllHoverPopups();
+            _hideDelayLeft = Math.Max(0f, delaySec);
+            if (hidden)
+            {
+                if (!_isTopBar) HideAllHoverPopups();
+            }
             else
             {
-                // Restore full window size off-screen at current _hideAnim before sliding smoothly in
                 if (this.Size != normalBounds.Size) this.Size = normalBounds.Size;
                 ApplyHideSlidePosition();
             }
@@ -6212,16 +6218,80 @@ namespace AuraWall
 
         private void ApplyHideSlidePosition()
         {
-            if (_dockCfg == null || _hideNormalBounds.Width <= 0) return;
-            int slideDist = Math.Max(68, _dockCfg.IconSize + 36);
-            int off = (int)Math.Round(slideDist * _hideAnim);
-            int x = _hideNormalBounds.X;
-            int y = _hideNormalBounds.Y;
-            if (_dockCfg.Position == "top") y -= off;
-            else if (_dockCfg.Position == "left") x -= off;
-            else if (_dockCfg.Position == "right") x += off;
-            else y += off;
-            if (this.Left != x || this.Top != y) this.Location = new Point(x, y);
+            if (_hideNormalBounds.Width <= 0) return;
+            if (_isTopBar)
+            {
+                int slideDist = _hideNormalBounds.Height + 14;
+                int off = (int)Math.Round(slideDist * _hideAnim);
+                int x = _hideNormalBounds.X;
+                int y = _hideNormalBounds.Y - off;
+                if (this.Left != x || this.Top != y) this.Location = new Point(x, y);
+                return;
+            }
+            if (_dockCfg == null) return;
+            int dDist = Math.Max(70, _dockCfg.IconSize + 38);
+            int dOff = (int)Math.Round(dDist * _hideAnim);
+            int dx = _hideNormalBounds.X;
+            int dy = _hideNormalBounds.Y;
+            if (_dockCfg.Position == "top") dy -= dOff;
+            else if (_dockCfg.Position == "left") dx -= dOff;
+            else if (_dockCfg.Position == "right") dx += dOff;
+            else dy += dOff;
+            if (this.Left != dx || this.Top != dy) this.Location = new Point(dx, dy);
+        }
+
+        private bool StepHideSpring(double dt)
+        {
+            if (_hideDelayLeft > 0f)
+            {
+                _hideDelayLeft = Math.Max(0f, _hideDelayLeft - (float)dt);
+                return true;
+            }
+            float tgt = _autoHidden ? 1f : 0f;
+            if (Math.Abs(tgt - _hideAnim) < 0.002f && Math.Abs(_hideVel) < 0.01f)
+            {
+                _hideAnim = tgt;
+                _hideVel = 0f;
+                return false;
+            }
+            // 2nd-order Damped Spring Physics (Emil Kowalski + Dynamic Island feel):
+            // Enter (!hidden): lively spring (stiffness=285, damping=25) with subtle ~3% organic overshoot
+            // Exit (hidden): crisp critically-damped fast exit (stiffness=420, damping=40, zero bounce)
+            float stiffness = _autoHidden ? 420f : 285f;
+            float damping = _autoHidden ? 40f : 25f;
+            float fdt = (float)Math.Min(0.025, dt);
+            float accel = (tgt - _hideAnim) * stiffness - _hideVel * damping;
+            _hideVel += accel * fdt;
+            _hideAnim += _hideVel * fdt;
+            if (_autoHidden && _hideAnim > 1f) { _hideAnim = 1f; _hideVel = 0f; }
+
+            if (_hideNormalBounds.Width > 0)
+            {
+                if (_autoHidden && _hideAnim >= 0.992f && Math.Abs(_hideVel) < 0.05f)
+                {
+                    _hideAnim = 1f;
+                    _hideVel = 0f;
+                    Screen scr = Screen.PrimaryScreen;
+                    if (_isTopBar)
+                    {
+                        this.Location = new Point(_hideNormalBounds.X, scr.Bounds.Top - _hideNormalBounds.Height - 4);
+                    }
+                    else if (_dockCfg != null)
+                    {
+                        if (_dockCfg.Position == "top") this.Bounds = new Rectangle(_hideNormalBounds.X, scr.Bounds.Top, _hideNormalBounds.Width, 5);
+                        else if (_dockCfg.Position == "left") this.Bounds = new Rectangle(scr.Bounds.Left, _hideNormalBounds.Y, 5, _hideNormalBounds.Height);
+                        else if (_dockCfg.Position == "right") this.Bounds = new Rectangle(scr.Bounds.Right - 5, _hideNormalBounds.Y, 5, _hideNormalBounds.Height);
+                        else this.Bounds = new Rectangle(_hideNormalBounds.X, scr.Bounds.Bottom - 5, _hideNormalBounds.Width, 5);
+                    }
+                    return false;
+                }
+                else
+                {
+                    if (this.Size != _hideNormalBounds.Size) this.Size = _hideNormalBounds.Size;
+                    ApplyHideSlidePosition();
+                }
+            }
+            return true;
         }
 
         public void SetTopBarConfig(TopBarConfig tb, string island = "all")
@@ -6543,7 +6613,7 @@ namespace AuraWall
 
             if (_isTopBar)
             {
-                bool any = false;
+                bool any = StepHideSpring(dt);
                 for (int i = 0; i < _pillAnim.Length; i++)
                 {
                     float tgt = (i == _hoverIdx) ? 1f : 0f;
@@ -6600,31 +6670,7 @@ namespace AuraWall
             }
             else _bounceIdx = -1;
 
-            float tgtHide = _autoHidden ? 1f : 0f;
-            if (Math.Abs(tgtHide - _hideAnim) > 0.004f)
-            {
-                // UI/UX Pro Max: exit-faster-than-enter (crisp 21/s exit, smooth 14/s enter)
-                float hSmooth = 1f - (float)Math.Exp(-dt * (_autoHidden ? 21.0 : 14.0));
-                _hideAnim += (tgtHide - _hideAnim) * hSmooth;
-                if (Math.Abs(tgtHide - _hideAnim) <= 0.006f) _hideAnim = tgtHide;
-                if (_hideNormalBounds.Width > 0)
-                {
-                    if (_autoHidden && _hideAnim >= 0.995f)
-                    {
-                        Screen scr = Screen.PrimaryScreen;
-                        if (_dockCfg.Position == "top") this.Bounds = new Rectangle(_hideNormalBounds.X, scr.Bounds.Top, _hideNormalBounds.Width, 5);
-                        else if (_dockCfg.Position == "left") this.Bounds = new Rectangle(scr.Bounds.Left, _hideNormalBounds.Y, 5, _hideNormalBounds.Height);
-                        else if (_dockCfg.Position == "right") this.Bounds = new Rectangle(scr.Bounds.Right - 5, _hideNormalBounds.Y, 5, _hideNormalBounds.Height);
-                        else this.Bounds = new Rectangle(_hideNormalBounds.X, scr.Bounds.Bottom - 5, _hideNormalBounds.Width, 5);
-                    }
-                    else
-                    {
-                        if (this.Size != _hideNormalBounds.Size) this.Size = _hideNormalBounds.Size;
-                        ApplyHideSlidePosition();
-                    }
-                }
-                more = true;
-            }
+            if (StepHideSpring(dt)) more = true;
             RedrawLayered();
             if (!more && !_ptrCoord.HasValue) _animTimer.Stop();
         }
@@ -8077,6 +8123,10 @@ namespace AuraWall
         private bool _winKeyDown;
         private bool _winKeyUsedCombo;
         private Rectangle _dockNormalBounds;
+        private Rectangle _topLeftNormal;
+        private Rectangle _topCenterNormal;
+        private Rectangle _topRightNormal;
+        private bool _topAutoHidden;
         private bool _barsHiddenForFs;
         private NativeWindow _topAppBar;
         private NativeWindow _dockAppBar;
@@ -8204,7 +8254,7 @@ namespace AuraWall
                 catch { }
             };
             _taskbarGuardTimer.Start();
-            _kbdPollTimer = new Timer { Interval = 180 };
+            _kbdPollTimer = new Timer { Interval = 100 };
             _kbdPollTimer.Tick += delegate
             {
                 try
@@ -8273,16 +8323,36 @@ namespace AuraWall
                         }
                     }
                     bool fs = ShellNative.IsWindowFullscreen(_lastUserFgHwnd, sb);
-                    // Guarantee maximized (non-fullscreen) windows NEVER sit under the Top Bar!
-                    if (!fs && shD != null && shD.TopBar != null && shD.TopBar.Enabled && shD.TopBar.ReserveWorkArea && !shD.TopBar.AutoHideOnMaximized && _lastUserFgHwnd != IntPtr.Zero && ShellNative.IsWindowVisible(_lastUserFgHwnd) && ShellNative.IsZoomed(_lastUserFgHwnd))
+                    // Fast 100ms Smart Auto-Hide Top Bar (all 3 islands hide smoothly when window reaches top, cascade-spring down on top edge hover!)
+                    if (!fs && shD != null && shD.TopBar != null && shD.TopBar.Enabled && _topCenterForm != null && !_topCenterForm.IsDisposed)
                     {
-                        int topClear = Math.Max(28, Math.Min(48, shD.TopBar.HeightPx)) + 12;
-                        ShellNative.RECT mwr;
-                        if (ShellNative.GetWindowRect(_lastUserFgHwnd, out mwr) && mwr.Top < sb.Top + topClear - 4 && mwr.Left >= sb.Left - 16 && mwr.Right <= sb.Right + 16)
+                        Point curPt = Cursor.Position;
+                        int topZone = Math.Max(38, shD.TopBar.HeightPx + 14);
+                        bool popupOpen = (_popupForm != null && !_popupForm.IsDisposed && _popupForm.Visible) ||
+                                         (_searchForm != null && !_searchForm.IsDisposed && _searchForm.Visible) ||
+                                         (_wsOverviewForm != null && !_wsOverviewForm.IsDisposed && _wsOverviewForm.Visible);
+                        bool nearTop = curPt.Y <= sb.Top + 6;
+                        bool onTopBar = (!_topAutoHidden && curPt.Y <= sb.Top + topZone);
+                        bool wantTopHide = false;
+                        if (!nearTop && !onTopBar && !popupOpen && _lastUserFgHwnd != IntPtr.Zero && ShellNative.IsWindowVisible(_lastUserFgHwnd))
                         {
-                            int bottomClear = (shD.Dock != null && shD.Dock.Enabled && shD.Dock.ReserveWorkArea && shD.Dock.Visibility != "smart" && (shD.Dock.Position ?? "bottom") == "bottom")
-                                ? (Math.Max(32, Math.Min(64, shD.Dock.IconSize)) + 38) : 0;
-                            ShellNative.SetWindowPos(_lastUserFgHwnd, IntPtr.Zero, sb.Left, sb.Top + topClear, sb.Width, Math.Max(300, sb.Height - topClear - bottomClear), 0x0010 | 0x0004 /* SWP_NOACTIVATE | SWP_NOZORDER */);
+                            ShellNative.RECT twr;
+                            if (ShellNative.GetWindowRect(_lastUserFgHwnd, out twr))
+                            {
+                                Rectangle wrect = Rectangle.FromLTRB(twr.Left, twr.Top, twr.Right, twr.Bottom);
+                                string fgName = (Win32Desktop.GetForegroundProcessName() ?? "").ToLowerInvariant();
+                                bool isDesktop = (fgName == "explorer" && wrect.Width >= sb.Width - 20 && wrect.Height >= sb.Height - 20);
+                                if (!isDesktop && fgName != "aurawall" && (ShellNative.IsZoomed(_lastUserFgHwnd) || wrect.Top <= sb.Top + topZone + 24))
+                                    wantTopHide = true;
+                            }
+                        }
+                        if (wantTopHide != _topAutoHidden)
+                        {
+                            _topAutoHidden = wantTopHide;
+                            float sideDelay = wantTopHide ? 0f : 0.038f; // Staggered Dynamic-Island drop-in: Center first, Left/Right 38ms later!
+                            if (_topCenterForm != null && !_topCenterForm.IsDisposed && _topCenterNormal.Width > 0) _topCenterForm.SetAutoHidden(wantTopHide, _topCenterNormal, 0f);
+                            if (_topLeftForm != null && !_topLeftForm.IsDisposed && _topLeftNormal.Width > 0) _topLeftForm.SetAutoHidden(wantTopHide, _topLeftNormal, sideDelay);
+                            if (_topRightForm != null && !_topRightForm.IsDisposed && _topRightNormal.Width > 0) _topRightForm.SetAutoHidden(wantTopHide, _topRightNormal, sideDelay);
                         }
                     }
                     if (fs != _barsHiddenForFs)
@@ -8474,11 +8544,9 @@ namespace AuraWall
                 int dockInset = 0;
                 string dockPos = (sh.Dock != null ? (sh.Dock.Position ?? "bottom") : "bottom").ToLowerInvariant();
 
-                if (sh.TopBar != null && sh.TopBar.Enabled && sh.TopBar.ReserveWorkArea && !sh.TopBar.AutoHideOnMaximized)
-                {
-                    int th = Math.Max(28, Math.Min(48, sh.TopBar.HeightPx));
-                    topInset = th + 12;
-                }
+                // Top Bar now auto-hides smoothly with spring physics whenever windows reach the top edge,
+                // keeping 100% of the display free for maximized apps!
+                topInset = 0;
                 if (sh.Dock != null && sh.Dock.Enabled && sh.Dock.ReserveWorkArea && sh.Dock.Visibility == "always")
                 {
                     int iconSz = Math.Max(32, Math.Min(64, sh.Dock.IconSize));
@@ -9367,11 +9435,12 @@ namespace AuraWall
                         int lw = Math.Min(480, _topLeftForm.MeasureIslandWidth());
                         int cw = Math.Min(320, _topCenterForm.MeasureIslandWidth());
                         int rw = Math.Min(scr.Bounds.Width - lw - cw - 48, _topRightForm.MeasureIslandWidth());
-                        if (_topLeftForm.Width != lw || _topLeftForm.Height != h) _topLeftForm.Bounds = new Rectangle(scr.Bounds.Left + 12, y, lw, h);
-                        Rectangle cb = new Rectangle(scr.Bounds.Left + (scr.Bounds.Width - cw) / 2, y, cw, h);
-                        if (_topCenterForm.Bounds != cb) _topCenterForm.Bounds = cb;
-                        Rectangle rb = new Rectangle(scr.Bounds.Right - rw - 12, y, rw, h);
-                        if (_topRightForm.Bounds != rb) _topRightForm.Bounds = rb;
+                        _topLeftNormal = new Rectangle(scr.Bounds.Left + 12, y, lw, h);
+                        _topCenterNormal = new Rectangle(scr.Bounds.Left + (scr.Bounds.Width - cw) / 2, y, cw, h);
+                        _topRightNormal = new Rectangle(scr.Bounds.Right - rw - 12, y, rw, h);
+                        _topLeftForm.SetAutoHidden(_topAutoHidden, _topLeftNormal);
+                        _topCenterForm.SetAutoHidden(_topAutoHidden, _topCenterNormal);
+                        _topRightForm.SetAutoHidden(_topAutoHidden, _topRightNormal);
                     }
                 }
 
