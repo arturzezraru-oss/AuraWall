@@ -3813,6 +3813,11 @@ namespace AuraWall
             base.Dispose(disposing);
         }
 
+        private static readonly Font _calTitleFont = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        private static readonly Font _calDowFont = new Font("Segoe UI", 8f, FontStyle.Bold);
+        private static readonly Font _calDayFont = new Font("Segoe UI", 8.5f, FontStyle.Regular);
+        private static readonly Font _calDayBoldFont = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+
         private void BuildCalendar()
         {
             ClearBody();
@@ -3822,7 +3827,12 @@ namespace AuraWall
             prev.Clicked += delegate { _calMonth = _calMonth.AddMonths(-1); BuildCalendar(); };
             GlassPillButton next = new GlassPillButton { Text = "›", Dock = DockStyle.Right, Width = 30, AccentColor = ac, Radius = 10 };
             next.Clicked += delegate { _calMonth = _calMonth.AddMonths(1); BuildCalendar(); };
-            Label title = new Label { Text = _calMonth.ToString("MMMM yyyy", ShellL10n.GetCulture()), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold), ForeColor = ac };
+            Label title = new Label { Text = _calMonth.ToString("MMMM yyyy", ShellL10n.GetCulture()), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = _calTitleFont, ForeColor = ac, Cursor = Cursors.Hand };
+            title.Click += delegate
+            {
+                DateTime cur = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+                if (_calMonth.Year != cur.Year || _calMonth.Month != cur.Month) { _calMonth = cur; BuildCalendar(); }
+            };
             hdr.Controls.Add(title);
             hdr.Controls.Add(prev);
             hdr.Controls.Add(next);
@@ -3837,7 +3847,7 @@ namespace AuraWall
             {
                 string dn = abbr[monOrder[c]];
                 if (dn.Length > 2) dn = dn.Substring(0, 2);
-                grid.Controls.Add(new Label { Text = dn, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 8f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) }, c, 0);
+                grid.Controls.Add(new Label { Text = dn, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = _calDowFont, ForeColor = Color.FromArgb(148, 163, 184) }, c, 0);
             }
             int firstDow = ((int)_calMonth.DayOfWeek + 6) % 7;
             int dim = DateTime.DaysInMonth(_calMonth.Year, _calMonth.Month);
@@ -3854,7 +3864,7 @@ namespace AuraWall
                     Text = d.ToString(),
                     Dock = DockStyle.Fill,
                     TextAlign = ContentAlignment.MiddleCenter,
-                    Font = new Font("Segoe UI", 8.5f, isToday ? FontStyle.Bold : FontStyle.Regular),
+                    Font = isToday ? _calDayBoldFont : _calDayFont,
                     BackColor = isToday ? AccentColor : Color.Transparent,
                     ForeColor = isToday ? Color.FromArgb(10, 15, 28) : Color.FromArgb(226, 232, 240)
                 };
@@ -5753,6 +5763,7 @@ namespace AuraWall
         private readonly Font _fSub = new Font("Segoe UI", 8.0f, FontStyle.Regular);
         private readonly StringFormat _sfLeft = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
 
+        private int _openedAtTicks;
         public AuraSearchForm(Action onOpenSettings)
         {
             _onOpenSettings = onOpenSettings;
@@ -5763,7 +5774,11 @@ namespace AuraWall
             BackColor = Color.FromArgb(24, 24, 28);
             DoubleBuffered = true;
             Size = new Size(560, 500);
-            Deactivate += delegate { Hide(); };
+            Deactivate += delegate
+            {
+                if (unchecked(Environment.TickCount - _openedAtTicks) < 240) return;
+                Hide();
+            };
             BuildUi();
             IndexAppsAsync();
         }
@@ -5795,10 +5810,10 @@ namespace AuraWall
             _input.TextChanged += delegate { RebuildRows(); };
             _input.KeyDown += delegate(object s, KeyEventArgs e)
             {
-                if (e.KeyCode == Keys.Escape) Hide();
-                else if (e.KeyCode == Keys.Down && _rows.Count > 0) { _selIdx = (_selIdx + 1) % _rows.Count; _listHost.Invalidate(); e.Handled = true; }
-                else if (e.KeyCode == Keys.Up && _rows.Count > 0) { _selIdx = (_selIdx - 1 + _rows.Count) % _rows.Count; _listHost.Invalidate(); e.Handled = true; }
-                else if (e.KeyCode == Keys.Enter && _selIdx >= 0 && _selIdx < _rows.Count) { LaunchRow(_rows[_selIdx]); e.Handled = true; }
+                if (e.KeyCode == Keys.Escape) { e.Handled = true; e.SuppressKeyPress = true; Hide(); }
+                else if (e.KeyCode == Keys.Down && _rows.Count > 0) { _selIdx = (_selIdx + 1) % _rows.Count; _listHost.Invalidate(); e.Handled = true; e.SuppressKeyPress = true; }
+                else if (e.KeyCode == Keys.Up && _rows.Count > 0) { _selIdx = (_selIdx - 1 + _rows.Count) % _rows.Count; _listHost.Invalidate(); e.Handled = true; e.SuppressKeyPress = true; }
+                else if (e.KeyCode == Keys.Enter && _selIdx >= 0 && _selIdx < _rows.Count) { e.Handled = true; e.SuppressKeyPress = true; LaunchRow(_rows[_selIdx]); }
             };
             box.Controls.Add(_input);
             top.Controls.Add(box);
@@ -5903,39 +5918,10 @@ namespace AuraWall
             }
         }
 
-        private Timer _popAnimTimer;
-        private bool _popClosing;
-
-        private void StopPopAnim()
-        {
-            if (_popAnimTimer != null) { try { _popAnimTimer.Stop(); _popAnimTimer.Dispose(); } catch { } _popAnimTimer = null; }
-        }
-
-        private void AnimateClose()
-        {
-            if (!Visible || _popClosing) return;
-            StopPopAnim();
-            _popClosing = true;
-            double prog = 0.0;
-            int fromY = Top;
-            _popAnimTimer = new Timer { Interval = 8 };
-            _popAnimTimer.Tick += delegate
-            {
-                if (IsDisposed) { StopPopAnim(); return; }
-                prog = Math.Min(1.0, prog + 0.16);
-                double easeIn = prog * prog;
-                Opacity = Math.Max(0.0, 0.97 * (1.0 - easeIn));
-                Top = fromY - (int)Math.Round(10.0 * easeIn);
-                if (prog >= 1.0) { StopPopAnim(); _popClosing = false; Hide(); }
-            };
-            _popAnimTimer.Start();
-        }
-
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
-                StopPopAnim();
                 _fHdr.Dispose();
                 _fTitle.Dispose();
                 _fSub.Dispose();
@@ -5947,9 +5933,8 @@ namespace AuraWall
         public void Toggle(Color accent)
         {
             // Emil Design Engineering: keyboard-initiated command search opens/closes instantly (Raycast feel, 0ms latency)
-            if (Visible) { StopPopAnim(); _popClosing = false; Hide(); return; }
-            StopPopAnim();
-            _popClosing = false;
+            if (Visible) { Hide(); return; }
+            _openedAtTicks = Environment.TickCount;
             AccentColor = accent;
             _input.Text = "";
             RebuildRows();
@@ -5959,6 +5944,8 @@ namespace AuraWall
             Location = new Point(x, targetY);
             Opacity = 0.97;
             Show();
+            BringToFront();
+            ShellNative.SetForegroundWindow(this.Handle);
             Activate();
             _input.Focus();
         }
