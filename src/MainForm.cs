@@ -29,6 +29,7 @@ namespace AuraWall
         private bool _uiHibernated;
         private bool _allowExit;
         private bool _initStarted;
+        private bool _userRequestedShow;
         private uint _wakeMsg;
         private uint _radialIpcMsg;
         private Timer _watchdogTimer;
@@ -195,13 +196,21 @@ namespace AuraWall
             SendToUi(new { type = "uiVisibility", hidden = hidden });
         }
 
+        public void BeginBackgroundInit()
+        {
+            if (!_initStarted && !IsDisposed)
+            {
+                MainForm_Shown(this, EventArgs.Empty);
+            }
+        }
+
         private async void MainForm_Shown(object sender, EventArgs e)
         {
             Win32Desktop.EnableDarkTitleBar(this.Handle);
             if (_initStarted) return;
             _initStarted = true;
 
-            if (StartMinimizedOnLaunch)
+            if (StartMinimizedOnLaunch && !_userRequestedShow)
             {
                 Hide();
             }
@@ -255,7 +264,7 @@ namespace AuraWall
                         DismissBootOverlay();
                         await dataTask;
                         SyncGlobalHotkeys();
-                        if (_engine.State.Settings.StartMinimized || StartMinimizedOnLaunch) Hide();
+                        if (StartMinimizedOnLaunch && !_userRequestedShow) Hide();
                         PushFullState();
                     }
                     else
@@ -1638,6 +1647,9 @@ namespace AuraWall
                 BeginInvoke(new Action(ShowFromTray));
                 return;
             }
+            _userRequestedShow = true;
+            StartMinimizedOnLaunch = false;
+            this.ShowInTaskbar = true;
             if (_hibernateTimer != null) _hibernateTimer.Stop();
             try
             {

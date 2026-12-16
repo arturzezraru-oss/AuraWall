@@ -162,6 +162,8 @@ namespace AuraWall
                     IntPtr h = mainForm.Handle;
                     mainForm.ShowInTaskbar = false;
                     mainForm.Hide();
+                    // Form.Load does not fire when Hide() is called before Show(), so kick off engine + UI init explicitly!
+                    mainForm.BeginBackgroundInit();
                 }
 
                 // Decouple message loop from MainForm so closing/hiding UI NEVER kills desktop wallpapers
