@@ -1984,11 +1984,30 @@ namespace AuraWall
             RefreshItems();
         }
 
+        private static readonly Font _fenceTabFont = new Font("Segoe UI", 8f, FontStyle.Regular);
+        private static readonly Font _fenceTabBoldFont = new Font("Segoe UI", 8f, FontStyle.Bold);
+        private static readonly Font _fenceTileFont = new Font("Segoe UI", 7.5f, FontStyle.Regular);
+
+        private static void DisposeChildControls(Control parent)
+        {
+            while (parent.Controls.Count > 0)
+            {
+                Control c = parent.Controls[0];
+                parent.Controls.RemoveAt(0);
+                Button b = c as Button;
+                if (b != null)
+                {
+                    if (b.Image != null) { Image old = b.Image; b.Image = null; old.Dispose(); }
+                    if (b.ContextMenuStrip != null) { ContextMenuStrip cms = b.ContextMenuStrip; b.ContextMenuStrip = null; cms.Dispose(); }
+                }
+                c.Dispose();
+            }
+        }
+
         public void RefreshItems()
         {
-            foreach (Control c in _bodyPanel.Controls) { Button b = c as Button; if (b != null && b.Image != null) { Image old = b.Image; b.Image = null; old.Dispose(); } }
-            _tabBar.Controls.Clear();
-            _bodyPanel.Controls.Clear();
+            DisposeChildControls(_tabBar);
+            DisposeChildControls(_bodyPanel);
             if (Config.Tabs == null || Config.Tabs.Count == 0)
             {
                 Config.Tabs = new List<ContainerTab> { new ContainerTab { Title = "Основная", Mode = "manual" } };
@@ -2008,7 +2027,7 @@ namespace AuraWall
                     Text = t.Title,
                     AutoSize = true,
                     FlatStyle = FlatStyle.Flat,
-                    Font = new Font("Segoe UI", 8f, t.Id == activeTab.Id ? FontStyle.Bold : FontStyle.Regular),
+                    Font = t.Id == activeTab.Id ? _fenceTabBoldFont : _fenceTabFont,
                     ForeColor = t.Id == activeTab.Id ? fenceAcc : Color.FromArgb(148, 163, 184),
                     BackColor = t.Id == activeTab.Id ? Color.FromArgb(24, 38, 68) : Color.Transparent,
                     Margin = new Padding(2, 0, 2, 0),
@@ -2048,7 +2067,7 @@ namespace AuraWall
                     FlatStyle = FlatStyle.Flat,
                     BackColor = Color.Transparent,
                     ForeColor = Color.FromArgb(226, 232, 240),
-                    Font = new Font("Segoe UI", 7.5f),
+                    Font = _fenceTileFont,
                     TextAlign = ContentAlignment.BottomCenter,
                     ImageAlign = ContentAlignment.TopCenter,
                     Margin = new Padding(4),
@@ -5986,6 +6005,7 @@ namespace AuraWall
         private long _lastAnimTicks;
         private DockTooltipForm _tipForm;
         private DockPreviewForm _previewForm;
+        public bool IsPreviewVisible { get { return _previewForm != null && !_previewForm.IsDisposed && _previewForm.Visible; } }
         private int _lastTipIdx = -1;
         private bool _autoHidden;
         private float _hideAnim;
@@ -8279,17 +8299,40 @@ namespace AuraWall
                         _prevFgForDock = _lastUserFgHwnd;
                         if (_dockForm != null && !_dockForm.IsDisposed) _dockForm.UpdateForegroundHwnd(_lastUserFgHwnd);
                     }
-                    // Fast 180ms Smart Auto-Hide Dock check (auto-hides smoothly whenever any active window reaches Dock area unless Visibility=="always")
+                    // Fast 100ms Smart Auto-Hide Dock & Top Bar check (multi-monitor aware, single Win32 query per tick)
                     DesktopShellSettings shD = _engine.State.Settings.DesktopShell;
+                    Point curPt = Cursor.Position;
+                    bool curOnPrimary = curPt.X >= sb.Left && curPt.X < sb.Right && curPt.Y >= sb.Top && curPt.Y < sb.Bottom;
+                    Rectangle fgRect = Rectangle.Empty;
+                    bool hasFgOnPrimary = false;
+                    string fgNameCached = "";
+                    bool fgIsDesktop = false;
+                    bool fgIsZoomed = false;
+                    if (_lastUserFgHwnd != IntPtr.Zero && ShellNative.IsWindowVisible(_lastUserFgHwnd))
+                    {
+                        ShellNative.RECT wr;
+                        if (ShellNative.GetWindowRect(_lastUserFgHwnd, out wr))
+                        {
+                            fgRect = Rectangle.FromLTRB(wr.Left, wr.Top, wr.Right, wr.Bottom);
+                            if (fgRect.IntersectsWith(sb))
+                            {
+                                hasFgOnPrimary = true;
+                                fgNameCached = (Win32Desktop.GetForegroundProcessName() ?? "").ToLowerInvariant();
+                                fgIsDesktop = (fgNameCached == "explorer" && fgRect.Width >= sb.Width - 20 && fgRect.Height >= sb.Height - 20);
+                                fgIsZoomed = ShellNative.IsZoomed(_lastUserFgHwnd);
+                            }
+                        }
+                    }
                     if (shD != null && shD.Dock != null && shD.Dock.Enabled && shD.Dock.Visibility != "always" && _dockForm != null && !_dockForm.IsDisposed && !_barsHiddenForFs)
                     {
-                        Point curPt = Cursor.Position;
                         string dPos = (shD.Dock.Position ?? "bottom").ToLowerInvariant();
-                        bool nearEdge = (dPos == "bottom" && curPt.Y >= sb.Bottom - 8) ||
+                        bool nearEdge = curOnPrimary && (
+                                        (dPos == "bottom" && curPt.Y >= sb.Bottom - 8) ||
                                         (dPos == "top" && curPt.Y <= sb.Top + 8) ||
                                         (dPos == "left" && curPt.X <= sb.Left + 8) ||
-                                        (dPos == "right" && curPt.X >= sb.Right - 8);
-                        bool onDock = (!_dockAutoHidden && _dockNormalBounds.Contains(curPt)) ||
+                                        (dPos == "right" && curPt.X >= sb.Right - 8));
+                        bool onDock = (curOnPrimary && !_dockAutoHidden && _dockNormalBounds.Contains(curPt)) ||
+                                      _dockForm.IsPreviewVisible ||
                                       (_dockCtxMenu != null && !_dockCtxMenu.IsDisposed && _dockCtxMenu.Visible) ||
                                       (_startMenuForm != null && !_startMenuForm.IsDisposed && _startMenuForm.Visible);
                         if (nearEdge || onDock)
@@ -8300,25 +8343,19 @@ namespace AuraWall
                                 _dockForm.SetAutoHidden(false, _dockNormalBounds);
                             }
                         }
-                        else if (_lastUserFgHwnd != IntPtr.Zero && ShellNative.IsWindowVisible(_lastUserFgHwnd))
+                        else
                         {
-                            ShellNative.RECT wr;
-                            if (ShellNative.GetWindowRect(_lastUserFgHwnd, out wr))
+                            bool reachesDock = hasFgOnPrimary && (
+                                               (dPos == "bottom" && fgRect.Bottom >= sb.Bottom - 90) ||
+                                               (dPos == "top" && fgRect.Top <= sb.Top + 90) ||
+                                               (dPos == "left" && fgRect.Left <= sb.Left + 90) ||
+                                               (dPos == "right" && fgRect.Right >= sb.Right - 90) ||
+                                               fgRect.IntersectsWith(_dockNormalBounds));
+                            bool overlap = hasFgOnPrimary && !fgIsDesktop && fgNameCached != "aurawall" && (fgIsZoomed || reachesDock);
+                            if (overlap != _dockAutoHidden)
                             {
-                                Rectangle wrect = Rectangle.FromLTRB(wr.Left, wr.Top, wr.Right, wr.Bottom);
-                                string fgName = (Win32Desktop.GetForegroundProcessName() ?? "").ToLowerInvariant();
-                                bool isDesktop = (fgName == "explorer" && wrect.Width >= sb.Width - 20 && wrect.Height >= sb.Height - 20);
-                                bool reachesDock = (dPos == "bottom" && wrect.Bottom >= sb.Bottom - 90) ||
-                                                   (dPos == "top" && wrect.Top <= sb.Top + 90) ||
-                                                   (dPos == "left" && wrect.Left <= sb.Left + 90) ||
-                                                   (dPos == "right" && wrect.Right >= sb.Right - 90) ||
-                                                   wrect.IntersectsWith(_dockNormalBounds);
-                                bool overlap = (!isDesktop && fgName != "aurawall" && (ShellNative.IsZoomed(_lastUserFgHwnd) || reachesDock));
-                                if (overlap != _dockAutoHidden)
-                                {
-                                    _dockAutoHidden = overlap;
-                                    _dockForm.SetAutoHidden(overlap, _dockNormalBounds);
-                                }
+                                _dockAutoHidden = overlap;
+                                _dockForm.SetAutoHidden(overlap, _dockNormalBounds);
                             }
                         }
                     }
@@ -8326,25 +8363,17 @@ namespace AuraWall
                     // Fast 100ms Smart Auto-Hide Top Bar (all 3 islands hide smoothly when window reaches top, cascade-spring down on top edge hover!)
                     if (!fs && shD != null && shD.TopBar != null && shD.TopBar.Enabled && _topCenterForm != null && !_topCenterForm.IsDisposed)
                     {
-                        Point curPt = Cursor.Position;
                         int topZone = Math.Max(38, shD.TopBar.HeightPx + 14);
                         bool popupOpen = (_popupForm != null && !_popupForm.IsDisposed && _popupForm.Visible) ||
                                          (_searchForm != null && !_searchForm.IsDisposed && _searchForm.Visible) ||
                                          (_wsOverviewForm != null && !_wsOverviewForm.IsDisposed && _wsOverviewForm.Visible);
-                        bool nearTop = curPt.Y <= sb.Top + 6;
-                        bool onTopBar = (!_topAutoHidden && curPt.Y <= sb.Top + topZone);
+                        bool nearTop = curOnPrimary && curPt.Y <= sb.Top + 6;
+                        bool onTopBar = curOnPrimary && !_topAutoHidden && curPt.Y <= sb.Top + topZone;
                         bool wantTopHide = false;
-                        if (!nearTop && !onTopBar && !popupOpen && _lastUserFgHwnd != IntPtr.Zero && ShellNative.IsWindowVisible(_lastUserFgHwnd))
+                        if (!nearTop && !onTopBar && !popupOpen && hasFgOnPrimary && !fgIsDesktop && fgNameCached != "aurawall")
                         {
-                            ShellNative.RECT twr;
-                            if (ShellNative.GetWindowRect(_lastUserFgHwnd, out twr))
-                            {
-                                Rectangle wrect = Rectangle.FromLTRB(twr.Left, twr.Top, twr.Right, twr.Bottom);
-                                string fgName = (Win32Desktop.GetForegroundProcessName() ?? "").ToLowerInvariant();
-                                bool isDesktop = (fgName == "explorer" && wrect.Width >= sb.Width - 20 && wrect.Height >= sb.Height - 20);
-                                if (!isDesktop && fgName != "aurawall" && (ShellNative.IsZoomed(_lastUserFgHwnd) || wrect.Top <= sb.Top + topZone + 24))
-                                    wantTopHide = true;
-                            }
+                            if (fgIsZoomed || fgRect.Top <= sb.Top + topZone + 24)
+                                wantTopHide = true;
                         }
                         if (wantTopHide != _topAutoHidden)
                         {
