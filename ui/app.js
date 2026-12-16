@@ -44,7 +44,7 @@
       deskFencesTitle: 'Розумні контейнери (Fences) та Портали папок', fenceNamePh: 'Назва контейнера...', btnCreateFence: '+ Контейнер', btnCreatePortal: '+ Портал папки', btnQuickHide: '👁 Сховати / Показати (Ctrl+Alt+H)',
       ruleExtLbl: 'Розширення (.exe,.pdf,.png)', ruleKwLbl: 'Ключове слово у назві', ruleTargetLbl: 'Цільовий контейнер', btnAddSortRule: '+ Правило автосортування', btnRunAutoSort: '⚡ Відсортувати робочий стіл',
       dockTitle: 'Просунутий док (Fancy Dock) та Верхня панель', dockEnable: 'Увімкнути Fancy Dock (із фізикою збільшення)', topBarEnable: 'Увімкнути верхню статус-панель (Top Bar)',
-      dockPosLbl: 'Позиція дока', posLeft: 'Зліва', posRight: 'Справа', dockVisLbl: 'Режим видимості', dockFloating: 'Плаваючий острів', dockAlways: 'Завжди поверх вікон', dockSmart: 'Розумне автоприховування', dockShowRunning: 'Показувати відкриті вікна', dockHideTaskbar: 'Приховати панель завдань Windows', dockAddApp: '+ Додати програму в док', dockSizeLbl: 'Розмір іконок дока', shellAccentLbl: 'Акцентний колір оболонки', dockOpLbl: 'Прозорість скла', dockRadLbl: 'Заокруглення кутів', dockGlowLbl: 'Сила світіння (Glow)', wgtSectionTitle: 'Скляні віджети робочого столу', wgtCalLbl: 'Міні-календар місяця', wgtWthLbl: 'Погода + CPU/RAM + Мережа', wgtMedLbl: 'Скляний медіа-плеєр', shellPresetsLbl: 'Швидкі теми:', dockMagLbl: 'Збільшення при наведенні',
+      dockPosLbl: 'Позиція дока', posLeft: 'Зліва', posRight: 'Справа', dockVisLbl: 'Режим видимості', dockFloating: 'Плаваючий острів', dockAlways: 'Завжди поверх вікон', dockSmart: 'Розумне автоприховування', dockShowRunning: 'Показувати відкриті вікна', dockHideTaskbar: 'Приховати панель завдань Windows', dockReserveWorkArea: 'Резервувати робочу область (вікна не перекриваються)', dockAddApp: '+ Додати програму в док', dockSizeLbl: 'Розмір іконок дока', shellAccentLbl: 'Акцентний колір оболонки', dockOpLbl: 'Прозорість скла', dockRadLbl: 'Заокруглення кутів', dockGlowLbl: 'Сила світіння (Glow)', wgtSectionTitle: 'Скляні віджети робочого столу', wgtCalLbl: 'Міні-календар місяця', wgtWthLbl: 'Погода + CPU/RAM + Мережа', wgtMedLbl: 'Скляний медіа-плеєр', shellPresetsLbl: 'Швидкі теми:', dockMagLbl: 'Збільшення при наведенні',
       twmTitle: 'Тайлінговий менеджер вікон (TWM) та Пресети (.auradesk)', twmLayoutLbl: 'Сітка тайлінгу', twmGapLbl: 'Відступи (Gaps px)', btnTileNow: '⊞ Впорядкувати вікна (Ctrl+Alt+T)', btnSaveShell: '💾 Зберегти параметри оболонки', btnExportWs: '📤 Експорт .auradesk', btnImportWs: '📥 Імпорт .auradesk',
       brushHint: 'Намалюйте маску блюру (біле = розмито, гумка = у фокусі)', btnBrushPaint: '🖌 Блюр', btnBrushErase: '🧽 Фокус', btnBrushClear: 'Очистити',
       navEditor: 'Редактор сцен', navPlaylists: 'Плейлисти', navSettings: 'Налаштування', navUpdates: 'Що нового',
@@ -112,7 +112,7 @@
       deskFencesTitle: 'Умные контейнеры (Fences) и Порталы папок', fenceNamePh: 'Название контейнера...', btnCreateFence: '+ Контейнер', btnCreatePortal: '+ Портал папки', btnQuickHide: '👁 Скрыть / Показать (Ctrl+Alt+H)',
       ruleExtLbl: 'Расширения (.exe,.pdf,.png)', ruleKwLbl: 'Ключевое слово в названии', ruleTargetLbl: 'Целевой контейнер', btnAddSortRule: '+ Правило автосортировки', btnRunAutoSort: '⚡ Отсортировать рабочий стол',
       dockTitle: 'Продвинутый док (Fancy Dock) и Верхняя панель', dockEnable: 'Включить Fancy Dock (с физикой увеличения)', topBarEnable: 'Включить верхнюю статус-панель (Top Bar)',
-      dockPosLbl: 'Позиция дока', posLeft: 'Слева', posRight: 'Справа', dockVisLbl: 'Режим видимости', dockFloating: 'Плавающий остров', dockAlways: 'Всегда поверх окон', dockSmart: 'Умное автоскрытие', dockShowRunning: 'Показывать открытые окна', dockHideTaskbar: 'Скрыть панель задач Windows', dockAddApp: '+ Добавить приложение в док', dockSizeLbl: 'Размер иконок дока', shellAccentLbl: 'Акцентный цвет оболочки', dockOpLbl: 'Прозрачность стекла', dockRadLbl: 'Скругление углов', dockGlowLbl: 'Сила свечения (Glow)', wgtSectionTitle: 'Стеклянные виджеты рабочего стола', wgtCalLbl: 'Мини-календарь месяца', wgtWthLbl: 'Погода + CPU/RAM + Сеть', wgtMedLbl: 'Стеклянный медиа-плеер', shellPresetsLbl: 'Быстрые темы:', dockMagLbl: 'Увеличение при наведении',
+      dockPosLbl: 'Позиция дока', posLeft: 'Слева', posRight: 'Справа', dockVisLbl: 'Режим видимости', dockFloating: 'Плавающий остров', dockAlways: 'Всегда поверх окон', dockSmart: 'Умное автоскрытие', dockShowRunning: 'Показывать открытые окна', dockHideTaskbar: 'Скрыть панель задач Windows', dockReserveWorkArea: 'Резервировать рабочую область (окна не перекрываются)', dockAddApp: '+ Добавить приложение в док', dockSizeLbl: 'Размер иконок дока', shellAccentLbl: 'Акцентный цвет оболочки', dockOpLbl: 'Прозрачность стекла', dockRadLbl: 'Скругление углов', dockGlowLbl: 'Сила свечения (Glow)', wgtSectionTitle: 'Стеклянные виджеты рабочего стола', wgtCalLbl: 'Мини-календарь месяца', wgtWthLbl: 'Погода + CPU/RAM + Сеть', wgtMedLbl: 'Стеклянный медиа-плеер', shellPresetsLbl: 'Быстрые темы:', dockMagLbl: 'Увеличение при наведении',
       twmTitle: 'Тайлинговый менеджер окон и Пресеты (.auradesk)', twmLayoutLbl: 'Сетка тайлинга', twmGapLbl: 'Отступы (Gaps px)', btnTileNow: '⊞ Упорядочить окна (Ctrl+Alt+T)', btnSaveShell: '💾 Сохранить параметры оболочки', btnExportWs: '📤 Экспорт .auradesk', btnImportWs: '📥 Импорт .auradesk',
       brushHint: 'Нарисуйте маску блюра (белое = размыто, ластик = в фокусе)', btnBrushPaint: '🖌 Блюр', btnBrushErase: '🧽 Фокус', btnBrushClear: 'Очистить',
       navEditor: 'Редактор сцен', navPlaylists: 'Плейлисты', navSettings: 'Настройки', navUpdates: 'Что нового',
@@ -180,7 +180,7 @@
       deskFencesTitle: 'Smart Containers (Fences) & Folder Portals', fenceNamePh: 'Container name...', btnCreateFence: '+ Container', btnCreatePortal: '+ Folder Portal', btnQuickHide: '👁 Quick Hide (Ctrl+Alt+H)',
       ruleExtLbl: 'Extensions (.exe,.pdf,.png)', ruleKwLbl: 'Title keyword', ruleTargetLbl: 'Target container', btnAddSortRule: '+ Auto-Sort Rule', btnRunAutoSort: '⚡ Sort Desktop Now',
       dockTitle: 'Fancy Dock & Top Status Bar', dockEnable: 'Enable Fancy Dock (Mac-style magnification)', topBarEnable: 'Enable Top Status Bar (Waybar-style)',
-      dockPosLbl: 'Dock Position', posLeft: 'Left', posRight: 'Right', dockVisLbl: 'Visibility Mode', dockFloating: 'Floating Island', dockAlways: 'Always on Top', dockSmart: 'Smart Auto-Hide', dockShowRunning: 'Show running windows', dockHideTaskbar: 'Hide Windows Taskbar', dockAddApp: '+ Add App to Dock', dockSizeLbl: 'Dock Icon Size', shellAccentLbl: 'Shell Accent Color', dockOpLbl: 'Glass Opacity', dockRadLbl: 'Corner Radius', dockGlowLbl: 'Outer Glow Intensity', wgtSectionTitle: 'Glass Desktop Widgets', wgtCalLbl: 'Month Calendar Widget', wgtWthLbl: 'Weather + CPU/RAM + Net', wgtMedLbl: 'Glass Media Player Card', shellPresetsLbl: 'Quick Themes:', dockMagLbl: 'Hover Magnification',
+      dockPosLbl: 'Dock Position', posLeft: 'Left', posRight: 'Right', dockVisLbl: 'Visibility Mode', dockFloating: 'Floating Island', dockAlways: 'Always on Top', dockSmart: 'Smart Auto-Hide', dockShowRunning: 'Show running windows', dockHideTaskbar: 'Hide Windows Taskbar', dockReserveWorkArea: 'Reserve work area (prevent window overlap)', dockAddApp: '+ Add App to Dock', dockSizeLbl: 'Dock Icon Size', shellAccentLbl: 'Shell Accent Color', dockOpLbl: 'Glass Opacity', dockRadLbl: 'Corner Radius', dockGlowLbl: 'Outer Glow Intensity', wgtSectionTitle: 'Glass Desktop Widgets', wgtCalLbl: 'Month Calendar Widget', wgtWthLbl: 'Weather + CPU/RAM + Net', wgtMedLbl: 'Glass Media Player Card', shellPresetsLbl: 'Quick Themes:', dockMagLbl: 'Hover Magnification',
       twmTitle: 'Tiling Window Manager (TWM) & Presets (.auradesk)', twmLayoutLbl: 'Tiling Layout', twmGapLbl: 'Window Gaps (px)', btnTileNow: '⊞ Tile Windows (Ctrl+Alt+T)', btnSaveShell: '💾 Save Shell Settings', btnExportWs: '📤 Export .auradesk', btnImportWs: '📥 Import .auradesk',
       brushHint: 'Paint blur mask (white = blurred, eraser = sharp focus)', btnBrushPaint: '🖌 Blur', btnBrushErase: '🧽 Focus', btnBrushClear: 'Clear',
       navEditor: 'Scene Editor', navPlaylists: 'Playlists', navSettings: 'Settings', navUpdates: 'What\'s New',
@@ -248,7 +248,7 @@
       deskFencesTitle: 'Inteligentne kontenery (Fences) i Portale folderów', fenceNamePh: 'Nazwa kontenera...', btnCreateFence: '+ Kontener', btnCreatePortal: '+ Portal folderu', btnQuickHide: '👁 Ukryj / Pokaż (Ctrl+Alt+H)',
       ruleExtLbl: 'Rozszerzenia (.exe,.pdf,.png)', ruleKwLbl: 'Słowo kluczowe', ruleTargetLbl: 'Docelowy kontener', btnAddSortRule: '+ Reguła sortowania', btnRunAutoSort: '⚡ Sortuj pulpit',
       dockTitle: 'Fancy Dock i Górny pasek stanu', dockEnable: 'Włącz Fancy Dock (efekt powiększenia)', topBarEnable: 'Włącz górny pasek stanu (Top Bar)',
-      dockPosLbl: 'Pozycja doku', posLeft: 'Po lewej', posRight: 'Po prawej', dockVisLbl: 'Tryb widoczności', dockFloating: 'Pływająca wyspa', dockAlways: 'Zawsze na wierzchu', dockSmart: 'Inteligentne ukrywanie', dockShowRunning: 'Pokaż otwarte okna', dockHideTaskbar: 'Ukryj pasek zadań Windows', dockAddApp: '+ Dodaj aplikację do docka', dockSizeLbl: 'Rozmiar ikon doku', shellAccentLbl: 'Kolor akcentu powłoki', dockOpLbl: 'Przezroczystość szkła', dockRadLbl: 'Zaokrąglenie rogów', dockGlowLbl: 'Siła poświaty (Glow)', wgtSectionTitle: 'Szklane widżety pulpitu', wgtCalLbl: 'Mini-kalendarz miesiąca', wgtWthLbl: 'Pogoda + CPU/RAM + Sieć', wgtMedLbl: 'Szklany odtwarzacz mediów', shellPresetsLbl: 'Szybkie motywy:', dockMagLbl: 'Powiększenie po najechaniu',
+      dockPosLbl: 'Pozycja doku', posLeft: 'Po lewej', posRight: 'Po prawej', dockVisLbl: 'Tryb widoczności', dockFloating: 'Pływająca wyspa', dockAlways: 'Zawsze na wierzchu', dockSmart: 'Inteligentne ukrywanie', dockShowRunning: 'Pokaż otwarte okna', dockHideTaskbar: 'Ukryj pasek zadań Windows', dockReserveWorkArea: 'Rezerwuj obszar roboczy (bez nakładania okien)', dockAddApp: '+ Dodaj aplikację do docka', dockSizeLbl: 'Rozmiar ikon doku', shellAccentLbl: 'Kolor akcentu powłoki', dockOpLbl: 'Przezroczystość szkła', dockRadLbl: 'Zaokrąglenie rogów', dockGlowLbl: 'Siła poświaty (Glow)', wgtSectionTitle: 'Szklane widżety pulpitu', wgtCalLbl: 'Mini-kalendarz miesiąca', wgtWthLbl: 'Pogoda + CPU/RAM + Sieć', wgtMedLbl: 'Szklany odtwarzacz mediów', shellPresetsLbl: 'Szybkie motywy:', dockMagLbl: 'Powiększenie po najechaniu',
       twmTitle: 'Kafelkowy menedżer okien (TWM) i Presety (.auradesk)', twmLayoutLbl: 'Układ kafelków', twmGapLbl: 'Odstępy (px)', btnTileNow: '⊞ Ułóż okna (Ctrl+Alt+T)', btnSaveShell: '💾 Zapisz ustawienia powłoki', btnExportWs: '📤 Eksport .auradesk', btnImportWs: '📥 Import .auradesk',
       brushHint: 'Namaluj maskę rozmycia (białe = rozmyte, gumka = ostrość)', btnBrushPaint: '🖌 Rozmycie', btnBrushErase: '🧽 Ostrość', btnBrushClear: 'Wyczyść',
       navEditor: 'Edytor scen', navPlaylists: 'Playlisty', navSettings: 'Ustawienia', navUpdates: 'Co nowego',
@@ -316,7 +316,7 @@
       deskFencesTitle: 'Smarte Container (Fences) & Ordner-Portale', fenceNamePh: 'Containername...', btnCreateFence: '+ Container', btnCreatePortal: '+ Ordner-Portal', btnQuickHide: '👁 Ausblenden (Ctrl+Alt+H)',
       ruleExtLbl: 'Erweiterungen (.exe,.pdf,.png)', ruleKwLbl: 'Schlüsselwort', ruleTargetLbl: 'Ziel-Container', btnAddSortRule: '+ Sortierregel', btnRunAutoSort: '⚡ Desktop sortieren',
       dockTitle: 'Fancy Dock & Obere Statusleiste', dockEnable: 'Fancy Dock aktivieren (Vergrößerungseffekt)', topBarEnable: 'Obere Statusleiste (Top Bar) aktivieren',
-      dockPosLbl: 'Dock-Position', posLeft: 'Links', posRight: 'Rechts', dockVisLbl: 'Sichtbarkeit', dockFloating: 'Schwebende Insel', dockAlways: 'Immer im Vordergrund', dockSmart: 'Smart Auto-Hide', dockShowRunning: 'Geöffnete Fenster anzeigen', dockHideTaskbar: 'Windows-Taskleiste ausblenden', dockAddApp: '+ App zum Dock hinzufügen', dockSizeLbl: 'Dock-Symbolgröße', shellAccentLbl: 'Shell-Akzentfarbe', dockOpLbl: 'Glas-Deckkraft', dockRadLbl: 'Eckenradius', dockGlowLbl: 'Leuchtintensität (Glow)', wgtSectionTitle: 'Glas-Desktop-Widgets', wgtCalLbl: 'Monatskalender-Widget', wgtWthLbl: 'Wetter + CPU/RAM + Netz', wgtMedLbl: 'Glas-Mediaplayer-Karte', shellPresetsLbl: 'Schnell-Themes:', dockMagLbl: 'Vergrößerung',
+      dockPosLbl: 'Dock-Position', posLeft: 'Links', posRight: 'Rechts', dockVisLbl: 'Sichtbarkeit', dockFloating: 'Schwebende Insel', dockAlways: 'Immer im Vordergrund', dockSmart: 'Smart Auto-Hide', dockShowRunning: 'Geöffnete Fenster anzeigen', dockHideTaskbar: 'Windows-Taskleiste ausblenden', dockReserveWorkArea: 'Arbeitsbereich reservieren (Fenster nicht überdecken)', dockAddApp: '+ App zum Dock hinzufügen', dockSizeLbl: 'Dock-Symbolgröße', shellAccentLbl: 'Shell-Akzentfarbe', dockOpLbl: 'Glas-Deckkraft', dockRadLbl: 'Eckenradius', dockGlowLbl: 'Leuchtintensität (Glow)', wgtSectionTitle: 'Glas-Desktop-Widgets', wgtCalLbl: 'Monatskalender-Widget', wgtWthLbl: 'Wetter + CPU/RAM + Netz', wgtMedLbl: 'Glas-Mediaplayer-Karte', shellPresetsLbl: 'Schnell-Themes:', dockMagLbl: 'Vergrößerung',
       twmTitle: 'Tiling Window Manager (TWM) & Presets (.auradesk)', twmLayoutLbl: 'Tiling-Layout', twmGapLbl: 'Abstände (px)', btnTileNow: '⊞ Fenster anordnen (Ctrl+Alt+T)', btnSaveShell: '💾 Shell speichern', btnExportWs: '📤 Export .auradesk', btnImportWs: '📥 Import .auradesk',
       brushHint: 'Unschärfe-Maske malen (Weiß = unscharf, Radierer = scharf)', btnBrushPaint: '🖌 Unschärfe', btnBrushErase: '🧽 Fokus', btnBrushClear: 'Leeren',
       navEditor: 'Szenen-Editor', navPlaylists: 'Playlists', navSettings: 'Einstellungen', navUpdates: 'Neuigkeiten',
@@ -384,7 +384,7 @@
       deskFencesTitle: 'Conteneurs intelligents (Fences) & Portails', fenceNamePh: 'Nom du conteneur...', btnCreateFence: '+ Conteneur', btnCreatePortal: '+ Portail dossier', btnQuickHide: '👁 Masquer / Afficher (Ctrl+Alt+H)',
       ruleExtLbl: 'Extensions (.exe,.pdf,.png)', ruleKwLbl: 'Mot-clé', ruleTargetLbl: 'Conteneur cible', btnAddSortRule: '+ Règle de tri', btnRunAutoSort: '⚡ Trier le bureau',
       dockTitle: 'Fancy Dock & Barre supérieure', dockEnable: 'Activer Fancy Dock (grossissement Mac)', topBarEnable: 'Activer la barre d’état supérieure',
-      dockPosLbl: 'Position du dock', posLeft: 'Gauche', posRight: 'Droite', dockVisLbl: 'Visibilité', dockFloating: 'Île flottante', dockAlways: 'Toujours visible', dockSmart: 'Masquage intelligent', dockShowRunning: 'Afficher les fenêtres ouvertes', dockHideTaskbar: 'Masquer la barre des tâches Windows', dockAddApp: '+ Ajouter une app au Dock', dockSizeLbl: 'Taille des icônes', shellAccentLbl: 'Couleur d’accentuation', dockOpLbl: 'Opacité du verre', dockRadLbl: 'Rayon des coins', dockGlowLbl: 'Intensité de lueur (Glow)', wgtSectionTitle: 'Widgets verre du bureau', wgtCalLbl: 'Mini-calendrier mensuel', wgtWthLbl: 'Météo + CPU/RAM + Réseau', wgtMedLbl: 'Carte lecteur média verre', shellPresetsLbl: 'Thèmes rapides:', dockMagLbl: 'Grossissement',
+      dockPosLbl: 'Position du dock', posLeft: 'Gauche', posRight: 'Droite', dockVisLbl: 'Visibilité', dockFloating: 'Île flottante', dockAlways: 'Toujours visible', dockSmart: 'Masquage intelligent', dockShowRunning: 'Afficher les fenêtres ouvertes', dockHideTaskbar: 'Masquer la barre des tâches Windows', dockReserveWorkArea: 'Réserver la zone de travail (sans chevauchement)', dockAddApp: '+ Ajouter une app au Dock', dockSizeLbl: 'Taille des icônes', shellAccentLbl: 'Couleur d’accentuation', dockOpLbl: 'Opacité du verre', dockRadLbl: 'Rayon des coins', dockGlowLbl: 'Intensité de lueur (Glow)', wgtSectionTitle: 'Widgets verre du bureau', wgtCalLbl: 'Mini-calendrier mensuel', wgtWthLbl: 'Météo + CPU/RAM + Réseau', wgtMedLbl: 'Carte lecteur média verre', shellPresetsLbl: 'Thèmes rapides:', dockMagLbl: 'Grossissement',
       twmTitle: 'Gestionnaire de fenêtres (TWM) & Préréglages (.auradesk)', twmLayoutLbl: 'Disposition', twmGapLbl: 'Espacement (px)', btnTileNow: '⊞ Organiser (Ctrl+Alt+T)', btnSaveShell: '💾 Enregistrer', btnExportWs: '📤 Exporter .auradesk', btnImportWs: '📥 Importer .auradesk',
       brushHint: 'Peindre le masque (blanc = flou, gomme = netteté)', btnBrushPaint: '🖌 Flou', btnBrushErase: '🧽 Netteté', btnBrushClear: 'Effacer',
       navEditor: 'Éditeur', navPlaylists: 'Playlists', navSettings: 'Paramètres', navUpdates: 'Nouveautés',
@@ -452,7 +452,7 @@
       deskFencesTitle: 'Contenedores inteligentes (Fences) y Portales', fenceNamePh: 'Nombre del contenedor...', btnCreateFence: '+ Contenedor', btnCreatePortal: '+ Portal carpeta', btnQuickHide: '👁 Ocultar / Mostrar (Ctrl+Alt+H)',
       ruleExtLbl: 'Extensiones (.exe,.pdf,.png)', ruleKwLbl: 'Palabra clave', ruleTargetLbl: 'Contenedor destino', btnAddSortRule: '+ Regla de orden', btnRunAutoSort: '⚡ Ordenar escritorio',
       dockTitle: 'Fancy Dock y Barra superior', dockEnable: 'Activar Fancy Dock (ampliación física)', topBarEnable: 'Activar barra superior (Top Bar)',
-      dockPosLbl: 'Posición del dock', posLeft: 'Izquierda', posRight: 'Derecha', dockVisLbl: 'Visibilidad', dockFloating: 'Isla flotante', dockAlways: 'Siempre visible', dockSmart: 'Ocultación inteligente', dockShowRunning: 'Mostrar ventanas abiertas', dockHideTaskbar: 'Ocultar barra de tareas de Windows', dockAddApp: '+ Añadir app al Dock', dockSizeLbl: 'Tamaño de iconos', shellAccentLbl: 'Color de acento', dockOpLbl: 'Opacidad del vidrio', dockRadLbl: 'Radio de esquinas', dockGlowLbl: 'Intensidad de brillo (Glow)', wgtSectionTitle: 'Widgets de cristal en escritorio', wgtCalLbl: 'Mini-calendario mensual', wgtWthLbl: 'Clima + CPU/RAM + Red', wgtMedLbl: 'Reproductor multimedia de cristal', shellPresetsLbl: 'Temas rápidos:', dockMagLbl: 'Ampliación',
+      dockPosLbl: 'Posición del dock', posLeft: 'Izquierda', posRight: 'Derecha', dockVisLbl: 'Visibilidad', dockFloating: 'Isla flotante', dockAlways: 'Siempre visible', dockSmart: 'Ocultación inteligente', dockShowRunning: 'Mostrar ventanas abiertas', dockHideTaskbar: 'Ocultar barra de tareas de Windows', dockReserveWorkArea: 'Reservar área de trabajo (sin superposición)', dockAddApp: '+ Añadir app al Dock', dockSizeLbl: 'Tamaño de iconos', shellAccentLbl: 'Color de acento', dockOpLbl: 'Opacidad del vidrio', dockRadLbl: 'Radio de esquinas', dockGlowLbl: 'Intensidad de brillo (Glow)', wgtSectionTitle: 'Widgets de cristal en escritorio', wgtCalLbl: 'Mini-calendario mensual', wgtWthLbl: 'Clima + CPU/RAM + Red', wgtMedLbl: 'Reproductor multimedia de cristal', shellPresetsLbl: 'Temas rápidos:', dockMagLbl: 'Ampliación',
       twmTitle: 'Gestor de ventanas (TWM) y Perfiles (.auradesk)', twmLayoutLbl: 'Diseño TWM', twmGapLbl: 'Márgenes (px)', btnTileNow: '⊞ Organizar ventanas (Ctrl+Alt+T)', btnSaveShell: '💾 Guardar entorno', btnExportWs: '📤 Exportar .auradesk', btnImportWs: '📥 Importar .auradesk',
       brushHint: 'Pinta la máscara (blanco = desenfoque, borrador = enfoque)', btnBrushPaint: '🖌 Desenfoque', btnBrushErase: '🧽 Enfoque', btnBrushClear: 'Limpiar',
       navEditor: 'Editor', navPlaylists: 'Listas', navSettings: 'Ajustes', navUpdates: 'Novedades',
@@ -520,7 +520,7 @@
       deskFencesTitle: 'Contenitori intelligenti (Fences) e Portali', fenceNamePh: 'Nome contenitore...', btnCreateFence: '+ Contenitore', btnCreatePortal: '+ Portale cartella', btnQuickHide: '👁 Nascondi / Mostra (Ctrl+Alt+H)',
       ruleExtLbl: 'Estensioni (.exe,.pdf,.png)', ruleKwLbl: 'Parola chiave', ruleTargetLbl: 'Contenitore target', btnAddSortRule: '+ Regola ordine', btnRunAutoSort: '⚡ Ordina desktop',
       dockTitle: 'Fancy Dock e Barra superiore', dockEnable: 'Attiva Fancy Dock (ingrandimento fisico)', topBarEnable: 'Attiva barra di stato superiore',
-      dockPosLbl: 'Posizione dock', posLeft: 'Sinistra', posRight: 'Destra', dockVisLbl: 'Visibilità', dockFloating: 'Isola flottante', dockAlways: 'Sempre in primo piano', dockSmart: 'Auto-nascondi smart', dockShowRunning: 'Mostra finestre aperte', dockHideTaskbar: 'Nascondi barra delle applicazioni Windows', dockAddApp: '+ Aggiungi app al Dock', dockSizeLbl: 'Dimensione icone', shellAccentLbl: 'Colore accento shell', dockOpLbl: 'Opacità vetro', dockRadLbl: 'Raggio angoli', dockGlowLbl: 'Intensità bagliore (Glow)', wgtSectionTitle: 'Widget vetro sul desktop', wgtCalLbl: 'Mini-calendario mensile', wgtWthLbl: 'Meteo + CPU/RAM + Rete', wgtMedLbl: 'Player multimediale vetro', shellPresetsLbl: 'Temi rapidi:', dockMagLbl: 'Ingrandimento',
+      dockPosLbl: 'Posizione dock', posLeft: 'Sinistra', posRight: 'Destra', dockVisLbl: 'Visibilità', dockFloating: 'Isola flottante', dockAlways: 'Sempre in primo piano', dockSmart: 'Auto-nascondi smart', dockShowRunning: 'Mostra finestre aperte', dockHideTaskbar: 'Nascondi barra delle applicazioni Windows', dockReserveWorkArea: 'Riserva area di lavoro (nessuna sovrapposizione)', dockAddApp: '+ Aggiungi app al Dock', dockSizeLbl: 'Dimensione icone', shellAccentLbl: 'Colore accento shell', dockOpLbl: 'Opacità vetro', dockRadLbl: 'Raggio angoli', dockGlowLbl: 'Intensità bagliore (Glow)', wgtSectionTitle: 'Widget vetro sul desktop', wgtCalLbl: 'Mini-calendario mensile', wgtWthLbl: 'Meteo + CPU/RAM + Rete', wgtMedLbl: 'Player multimediale vetro', shellPresetsLbl: 'Temi rapidi:', dockMagLbl: 'Ingrandimento',
       twmTitle: 'Tiling Window Manager (TWM) e Profili (.auradesk)', twmLayoutLbl: 'Layout TWM', twmGapLbl: 'Spazi (px)', btnTileNow: '⊞ Affianca finestre (Ctrl+Alt+T)', btnSaveShell: '💾 Salva shell', btnExportWs: '📤 Esporta .auradesk', btnImportWs: '📥 Importa .auradesk',
       brushHint: 'Dipingi maschera (bianco = sfocato, gomma = nitido)', btnBrushPaint: '🖌 Sfocatura', btnBrushErase: '🧽 Fuoco', btnBrushClear: 'Pulisci',
       navEditor: 'Editor', navPlaylists: 'Playlist', navSettings: 'Impostazioni', navUpdates: 'Novità',
@@ -588,7 +588,7 @@
       deskFencesTitle: 'スマートコンテナ (Fences) ＆ フォルダポータル', fenceNamePh: 'コンテナ名...', btnCreateFence: '+ コンテナ', btnCreatePortal: '+ フォルダポータル', btnQuickHide: '👁 表示切替 (Ctrl+Alt+H)',
       ruleExtLbl: '拡張子 (.exe,.pdf,.png)', ruleKwLbl: 'キーワード', ruleTargetLbl: '対象コンテナ', btnAddSortRule: '+ 自動仕分けルール', btnRunAutoSort: '⚡ デスクトップを整理',
       dockTitle: 'Fancy Dock ＆ 上部ステータスバー', dockEnable: 'Fancy Dockを有効化（拡大アニメーション）', topBarEnable: '上部ステータスバー (Top Bar) を有効化',
-      dockPosLbl: 'ドック位置', posLeft: '左', posRight: '右', dockVisLbl: '表示モード', dockFloating: 'フローティング', dockAlways: '常に最前面', dockSmart: 'スマート自動非表示', dockShowRunning: '実行中のウィンドウを表示', dockHideTaskbar: 'Windowsタスクバーを非表示', dockAddApp: '+ ドックにアプリを追加', dockSizeLbl: 'ドックアイコンサイズ', shellAccentLbl: 'シェルアクセントカラー', dockOpLbl: 'ガラスの不透明度', dockRadLbl: '角丸の半径', dockGlowLbl: '発光強度 (Glow)', wgtSectionTitle: 'ガラスデスクトップウィジェット', wgtCalLbl: '月間カレンダー', wgtWthLbl: '天気 + CPU/RAM + 通信', wgtMedLbl: 'ガラスメディアプレーヤー', shellPresetsLbl: 'クイックテーマ:', dockMagLbl: 'ホバー拡大率',
+      dockPosLbl: 'ドック位置', posLeft: '左', posRight: '右', dockVisLbl: '表示モード', dockFloating: 'フローティング', dockAlways: '常に最前面', dockSmart: 'スマート自動非表示', dockShowRunning: '実行中のウィンドウを表示', dockHideTaskbar: 'Windowsタスクバーを非表示', dockReserveWorkArea: '作業領域を確保（ウィンドウの重なりを防止）', dockAddApp: '+ ドックにアプリを追加', dockSizeLbl: 'ドックアイコンサイズ', shellAccentLbl: 'シェルアクセントカラー', dockOpLbl: 'ガラスの不透明度', dockRadLbl: '角丸の半径', dockGlowLbl: '発光強度 (Glow)', wgtSectionTitle: 'ガラスデスクトップウィジェット', wgtCalLbl: '月間カレンダー', wgtWthLbl: '天気 + CPU/RAM + 通信', wgtMedLbl: 'ガラスメディアプレーヤー', shellPresetsLbl: 'クイックテーマ:', dockMagLbl: 'ホバー拡大率',
       twmTitle: 'タイリングウィンドウ管理 (TWM) ＆ プリセット (.auradesk)', twmLayoutLbl: 'レイアウト', twmGapLbl: '余白 (px)', btnTileNow: '⊞ ウィンドウ整列 (Ctrl+Alt+T)', btnSaveShell: '💾 シェル設定を保存', btnExportWs: '📤 .auradesk書出', btnImportWs: '📥 .auradesk読込',
       brushHint: 'ぼかしマスクを描画（白＝ぼかし、消しゴム＝鮮明）', btnBrushPaint: '🖌 ぼかし', btnBrushErase: '🧽 フォーカス', btnBrushClear: 'クリア',
       navEditor: 'シーン編集', navPlaylists: 'プレイリスト', navSettings: '設定', navUpdates: '更新情報',
@@ -656,7 +656,7 @@
       deskFencesTitle: '스마트 컨테이너 (Fences) 및 폴더 포털', fenceNamePh: '컨테이너 이름...', btnCreateFence: '+ 컨테이너', btnCreatePortal: '+ 폴더 포털', btnQuickHide: '👁 숨기기 / 표시 (Ctrl+Alt+H)',
       ruleExtLbl: '확장자 (.exe,.pdf,.png)', ruleKwLbl: '제목 키워드', ruleTargetLbl: '대상 컨테이너', btnAddSortRule: '+ 자동 정렬 규칙', btnRunAutoSort: '⚡ 바탕화면 정리 실행',
       dockTitle: 'Fancy Dock 및 상단 상태 바', dockEnable: 'Fancy Dock 활성화 (확대 애니메이션)', topBarEnable: '상단 상태 바 (Top Bar) 활성화',
-      dockPosLbl: '독 위치', posLeft: '왼쪽', posRight: '오른쪽', dockVisLbl: '표시 모드', dockFloating: '플로팅 아일랜드', dockAlways: '항상 위에 표시', dockSmart: '스마트 자동 숨김', dockShowRunning: '실행 중인 창 표시', dockHideTaskbar: 'Windows 작업 표시줄 숨기기', dockAddApp: '+ 독에 앱 추가', dockSizeLbl: '독 아이콘 크기', shellAccentLbl: '셸 강조 색상', dockOpLbl: '유리 투명도', dockRadLbl: '모서리 둥글기', dockGlowLbl: '발광 강도 (Glow)', wgtSectionTitle: '글래스 데스크톱 위젯', wgtCalLbl: '월간 미니 달력', wgtWthLbl: '날씨 + CPU/RAM + 네트워크', wgtMedLbl: '글래스 미디어 플레이어', shellPresetsLbl: '빠른 테마:', dockMagLbl: '호버 확대',
+      dockPosLbl: '독 위치', posLeft: '왼쪽', posRight: '오른쪽', dockVisLbl: '표시 모드', dockFloating: '플로팅 아일랜드', dockAlways: '항상 위에 표시', dockSmart: '스마트 자동 숨김', dockShowRunning: '실행 중인 창 표시', dockHideTaskbar: 'Windows 작업 표시줄 숨기기', dockReserveWorkArea: '작업 영역 예약 (창 겹침 방지)', dockAddApp: '+ 독에 앱 추가', dockSizeLbl: '독 아이콘 크기', shellAccentLbl: '셸 강조 색상', dockOpLbl: '유리 투명도', dockRadLbl: '모서리 둥글기', dockGlowLbl: '발광 강도 (Glow)', wgtSectionTitle: '글래스 데스크톱 위젯', wgtCalLbl: '월간 미니 달력', wgtWthLbl: '날씨 + CPU/RAM + 네트워크', wgtMedLbl: '글래스 미디어 플레이어', shellPresetsLbl: '빠른 테마:', dockMagLbl: '호버 확대',
       twmTitle: '타일링 창 관리자 (TWM) 및 프리셋 (.auradesk)', twmLayoutLbl: '타일링 레이아웃', twmGapLbl: '여백 (px)', btnTileNow: '⊞ 창 정렬 (Ctrl+Alt+T)', btnSaveShell: '💾 셸 설정 저장', btnExportWs: '📤 .auradesk 내보내기', btnImportWs: '📥 .auradesk 가져오기',
       brushHint: '블러 마스크 그리기 (흰색 = 블러, 지우개 = 선명)', btnBrushPaint: '🖌 블러', btnBrushErase: '🧽 포커스', btnBrushClear: '지우기',
       navEditor: '씬 에디터', navPlaylists: '재생목록', navSettings: '설정', navUpdates: '새로운 기능',
@@ -773,7 +773,13 @@
 
   var CHANGELOG_I18N = {
     uk: [
-      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.7.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Повне меню «Пуск» і клавіша Win:', 'знаходить усі програми Windows включно з Microsoft Store / UWP (ChatGPT, Clipchamp, WhatsApp тощо), відкривається по клавіші Win із плавним каскадом іконок.'],
+        ['Живий звук, пристрої та миттєвий плеєр:', 'реальне керування гучністю й мікрофоном, прокручуваний список динаміків і мікрофонів, вибір активного плеєра та миттєвий Play/Pause без затримки.'],
+        ['Пряме перемикання функцій та робоча область:', 'Wi-Fi, Bluetooth, Точка доступу, HDR, Темний режим і Нічне світло перемикаються в 1 клік; розгорнуті вікна більше не заходять під верхню панель, а док плавно ховається й виїжджає від курсора.'],
+        ['Оновлений дизайн і плавні анімації:', 'перероблено списки відкритих вікон, кастомні темні скролбари, плавне закриття всіх меню та морфінг індикаторів дока.']
+      ]},
+      { ver: 'BETA 0.6.1', tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
         ['Скляний Dock і 3 острови Top Bar (Per-Pixel Alpha):', 'плавна 60 FPS фізика розсування й відскоку іконок, чіткі 256×256 системні іконки, власне меню «Пуск», Bento Control Center із живим повзунком гучності, календарем та перемикачем вікон.'],
         ['Гнучке налаштування скла та оптимізація:', 'регулювання прозорості, заокруглення, сили світіння (Glow), акцентного кольору оболонки та автоматичне приховування панелі завдань Windows 11.']
       ]},
@@ -835,7 +841,13 @@
       ]}
     ],
     ru: [
-      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.7.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Полное меню «Пуск» и клавиша Win:', 'находит все программы Windows, включая Microsoft Store / UWP (ChatGPT, Clipchamp, WhatsApp и др.), открывается по клавише Win с плавным каскадом иконок.'],
+        ['Живой звук, устройства и мгновенный плеер:', 'реальная регулировка громкости и микрофона, прокручиваемый список колонок и микрофонов, выбор активного плеера и мгновенный Play/Pause без задержки.'],
+        ['Прямое переключение функций и рабочая область:', 'Wi-Fi, Bluetooth, Точка доступа, HDR, Тёмный режим и Ночной свет переключаются в 1 клик; развёрнутые окна больше не заходят под верхнюю панель, а док плавно скрывается и выезжает от курсора.'],
+        ['Обновлённый дизайн и плавные анимации:', 'переработаны списки открытых окон, кастомные тёмные скроллбары, плавное закрытие всех меню и морфинг индикаторов дока.']
+      ]},
+      { ver: 'BETA 0.6.1', tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
         ['Стеклянный Dock и 3 острова Top Bar (Per-Pixel Alpha):', 'плавная 60 FPS физика раздвигания и отскока иконок, чёткие 256×256 системные иконки, собственное меню «Пуск», Bento Control Center с ползунком громкости, календарём и переключателем окон.'],
         ['Гибкая настройка стекла и оптимизация:', 'регулировка прозрачности, скругления, силы свечения (Glow), акцентного цвета оболочки и автоматическое скрытие панели задач Windows 11.']
       ]},
@@ -897,7 +909,13 @@
       ]}
     ],
     en: [
-      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.7.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Full Start Menu & Win Key Launch:', 'indexes all Windows apps including Microsoft Store / UWP (ChatGPT, Clipchamp, WhatsApp, etc.), opens via the Win key with smooth staggered tile animations.'],
+        ['Live Audio, Device Scroll & Instant Media:', 'real-time volume & mic sliders, scrollable output/input device switcher, active media player selector, and zero-lag Optimistic Play/Pause.'],
+        ['Direct Quick Toggles & Window Clearance:', '1-click toggles for Wi-Fi, Bluetooth, Hotspot, HDR, Dark Mode, and Night Light; maximized windows stay cleanly below the Top Bar while the Dock smoothly auto-hides and reveals on hover.'],
+        ['Refined UI & Fluid Motion:', 'redesigned open windows list, sleek dark scrollbars, smooth enter/exit transitions on all popups, and morphing Dock indicators.']
+      ]},
+      { ver: 'BETA 0.6.1', tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
         ['Per-Pixel Alpha Glass Dock & 3-Island Top Bar:', 'silky 60 FPS neighbor-pushing & click-bounce physics, crisp 256×256 system icons, custom glass Start Menu, and Bento Control Center with volume slider, calendar, and window switcher.'],
         ['Flexible Glass Styling & Optimization:', 'live sliders for opacity, corner radius, outer glow, shell accent color, and automatic Windows 11 taskbar replacement.']
       ]},
@@ -959,7 +977,12 @@
       ]}
     ],
     pl: [
-      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.7.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Pełne menu Start i klawisz Win:', 'indeksuje wszystkie aplikacje Windows w tym Microsoft Store / UWP, otwiera się klawiszem Win z płynną animacją kafelków.'],
+        ['Dźwięk, przewijana lista urządzeń i szybki odtwarzacz:', 'działające suwaki głośności i mikrofonu, przewijana lista urządzeń audio, wybór odtwarzacza i natychmiastowe Play/Pause.'],
+        ['Bezpośrednie przełączniki i obszar roboczy:', 'Wi-Fi, Bluetooth, Hotspot, HDR, Tryb ciemny i Nocne światło jednym kliknięciem; zmaksymalizowane okna nie chowają się pod górnym paskiem, a dok płynnie się ukrywa.']
+      ]},
+      { ver: 'BETA 0.6.1', tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
         ['Szklany Dock i 3-wyspowy Top Bar:', 'płynna fizyka 60 FPS, ostre ikony 256×256, własne menu Start oraz Bento Control Center z suwakiem głośności, kalendarzem i przełącznikiem okien.'],
         ['Elastyczne ustawienia szkła:', 'suwaki przezroczystości, zaokrąglenia, poświaty (Glow), koloru akcentu oraz automatyczne ukrywanie paska zadań Windows 11.']
       ]},
@@ -1011,7 +1034,12 @@
       ]}
     ],
     de: [
-      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.7.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Vollständiges Startmenü & Win-Taste:', 'findet alle Windows-Apps inkl. Microsoft Store / UWP und öffnet sich per Win-Taste mit flüssiger Kachel-Animation.'],
+        ['Echtzeit-Audio, Geräte-Scroll & Sofort-Media:', 'funktionierende Lautstärke-/Mikrofonregler, scrollbare Audiogeräteliste, Player-Auswahl und verzögerungsfreies Play/Pause.'],
+        ['Direkte Schnellumschalter & Arbeitsbereich:', '1-Klick-Umschaltung für WLAN, Bluetooth, Hotspot, HDR, Dunkelmodus & Nachtmodus; maximierte Fenster bleiben sauber unter der Top-Leiste, das Dock blendet sich sanft aus.']
+      ]},
+      { ver: 'BETA 0.6.1', tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
         ['Per-Pixel-Alpha Glas-Dock & 3-Insel-TopBar:', 'flüssige 60-FPS-Physik, scharfe 256×256-Icons, eigenes Startmenü sowie Bento Control Center mit Lautstärkeregler, Kalender und Fensterwechsel.'],
         ['Flexible Glas-Optik & Optimierung:', 'Regler für Deckkraft, Eckenradius, Glow-Intensität, Akzentfarbe und automatisches Ausblenden der Windows-11-Taskleiste.']
       ]},
@@ -1063,7 +1091,12 @@
       ]}
     ],
     fr: [
-      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.7.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Menu Démarrer complet & touche Win :', 'détecte toutes les apps Windows dont Microsoft Store / UWP et s’ouvre avec la touche Win avec une animation fluide.'],
+        ['Audio en direct, appareils & lecteur instantané :', 'curseurs volume/micro fonctionnels, liste défilante des périphériques audio, sélecteur de lecteur et Play/Pause sans latence.'],
+        ['Boutons directs & espace de travail :', 'Wi-Fi, Bluetooth, Point d’accès, HDR, Mode sombre et Éclairage nocturne en 1 clic ; les fenêtres maximisées ne chevauchent plus la barre supérieure et le Dock se masque en douceur.']
+      ]},
+      { ver: 'BETA 0.6.1', tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
         ['Dock verre & Top Bar à 3 îlots:', 'physique fluide 60 FPS, icônes 256×256 nettes, menu Démarrer personnalisé et Bento Control Center avec volume, calendrier et sélecteur de fenêtres.'],
         ['Personnalisation du verre:', 'curseurs d’opacité, rayon des coins, lueur (Glow), couleur d’accentuation et masquage automatique de la barre des tâches Windows 11.']
       ]},
@@ -1115,7 +1148,12 @@
       ]}
     ],
     es: [
-      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.7.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Menú Inicio completo y tecla Win:', 'indexa todas las apps de Windows incluidas Microsoft Store / UWP y se abre con la tecla Win con animación fluida.'],
+        ['Audio real, lista desplazable y reproductor instantáneo:', 'controles reales de volumen/micrófono, lista desplazable de dispositivos de audio, selector de reproductor y Play/Pause sin retraso.'],
+        ['Interruptores directos y área de trabajo:', 'Wi-Fi, Bluetooth, Zona Wi-Fi, HDR, Modo oscuro y Luz nocturna en 1 clic; las ventanas maximizadas ya no quedan bajo la barra superior y el Dock se oculta suavemente.']
+      ]},
+      { ver: 'BETA 0.6.1', tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
         ['Dock de cristal y Top Bar de 3 islas:', 'física fluida a 60 FPS, iconos nítidos 256×256, menú Inicio propio y Bento Control Center con volumen, calendario y selector de ventanas.'],
         ['Ajustes flexibles de cristal:', 'controles de opacidad, radio de esquinas, brillo (Glow), color de acento y ocultación automática de la barra de tareas de Windows 11.']
       ]},
@@ -1167,7 +1205,12 @@
       ]}
     ],
     it: [
-      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.7.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['Menu Start completo e tasto Win:', 'trova tutte le app Windows incluse Microsoft Store / UWP e si apre con il tasto Win con animazione fluida.'],
+        ['Audio live, elenco scorrevole e player istantaneo:', 'slider volume/microfono funzionanti, elenco scorrevole dei dispositivi audio, selezione player e Play/Pause senza ritardi.'],
+        ['Interruttori diretti e area di lavoro:', 'Wi-Fi, Bluetooth, Hotspot, HDR, Modalità scura e Luce notturna in 1 clic; le finestre massimizzate restano sotto la barra superiore e il Dock si nasconde dolcemente.']
+      ]},
+      { ver: 'BETA 0.6.1', tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
         ['Dock vetro e Top Bar a 3 isole:', 'fisica fluida a 60 FPS, icone nitide 256×256, menu Start personalizzato e Bento Control Center con volume, calendario e selettore finestre.'],
         ['Personalizzazione del vetro:', 'cursori per opacità, raggio angoli, bagliore (Glow), colore accento e nascondimento automatico della barra delle applicazioni di Windows 11.']
       ]},
@@ -1219,7 +1262,12 @@
       ]}
     ],
     ja: [
-      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.7.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['完全なスタートメニュー＆Winキー起動:', 'Microsoft Store / UWPを含む全Windowsアプリを検索でき、Winキーで滑らかなアニメーション付きで開きます。'],
+        ['リアルタイム音量・デバイススクロール・即応メディア:', '音量とマイクのリアルタイム調整、オーディオ機器のスクロール切替、プレーヤー選択、遅延ゼロの再生/一時停止に対応。'],
+        ['ダイレクト切替＆作業領域の確保:', 'Wi-Fi・Bluetooth・ホットスポット・HDR・ダークモード・夜間モードを1クリックで切替。最大化ウィンドウが上部バーに重ならず、ドックも滑らかに自動非表示になります。']
+      ]},
+      { ver: 'BETA 0.6.1', tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
         ['透過ガラスDock ＆ 3アイランドTop Bar:', '滑らかな60FPS物理アニメーション、高解像度256×256アイコン、専用スタートメニュー、音量・カレンダー・ウィンドウ切替対応のBento Control Centerを搭載。'],
         ['柔軟なガラス設定と最適化:', '透明度・角丸・発光強度(Glow)・アクセントカラー調整とWindows 11タスクバーの自動非表示に対応。']
       ]},
@@ -1271,7 +1319,12 @@
       ]}
     ],
     ko: [
-      { ver: 'BETA 0.6.1', latest: true, tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
+      { ver: 'BETA 0.7.0', latest: true, tags: [['NEW', 'tag-new'], ['UI', 'tag-ui'], ['FIX', 'tag-fix']], items: [
+        ['전체 시작 메뉴 및 Win 키 실행:', 'Microsoft Store / UWP를 포함한 모든 Windows 앱을 검색하며, Win 키로 부드러운 애니메이션과 함께 열립니다.'],
+        ['실시간 오디오, 장치 스크롤 및 즉시 미디어 제어:', '볼륨/마이크 실시간 조절, 스크롤 가능한 오디오 입출력 장치 목록, 플레이어 선택 및 지연 없는 재생/일시정지.'],
+        ['직접 토글 및 작업 영역 확보:', 'Wi-Fi, Bluetooth, 핫스팟, HDR, 다크 모드, 야간 모드를 원클릭 전환하며 최대화 창이 상단 바와 겹치지 않고 독이 부드럽게 자동 숨김됩니다.']
+      ]},
+      { ver: 'BETA 0.6.1', tags: [['UI', 'tag-ui'], ['PERF', 'tag-engine']], items: [
         ['투명 글래스 Dock 및 3아일랜드 Top Bar:', '부드러운 60FPS 물리 애니메이션, 선명한 256×256 아이콘, 자체 시작 메뉴, 볼륨·달력·창 전환 기능이 있는 Bento Control Center를 추가했습니다.'],
         ['유연한 글래스 설정 및 최적화:', '투명도, 모서리 둥글기, 발광 강도(Glow), 강조 색상 조절 및 Windows 11 작업 표시줄 자동 숨기기를 지원합니다.']
       ]},
@@ -3473,6 +3526,7 @@
     if (document.getElementById('topBarEnabled')) document.getElementById('topBarEnabled').checked = !!tb.Enabled;
     if (document.getElementById('dockShowRunning')) document.getElementById('dockShowRunning').checked = dk.ShowRunningApps !== false;
     if (document.getElementById('dockHideTaskbar')) document.getElementById('dockHideTaskbar').checked = !!dk.HideWindowsTaskbar;
+    if (document.getElementById('dockReserveWorkArea')) document.getElementById('dockReserveWorkArea').checked = (tb.ReserveWorkArea !== false);
     if (document.getElementById('dockPosition')) document.getElementById('dockPosition').value = dk.Position || 'bottom';
     if (document.getElementById('dockVisibility')) document.getElementById('dockVisibility').value = dk.Visibility || 'floating';
     if (document.getElementById('dockMagnify')) document.getElementById('dockMagnify').value = dk.Magnification || 1.55;
@@ -3519,6 +3573,7 @@
       Enabled: !!(document.getElementById('dockEnabled') && document.getElementById('dockEnabled').checked),
       ShowRunningApps: !!(document.getElementById('dockShowRunning') && document.getElementById('dockShowRunning').checked),
       HideWindowsTaskbar: !!(document.getElementById('dockHideTaskbar') && document.getElementById('dockHideTaskbar').checked),
+      ReserveWorkArea: !!(document.getElementById('dockReserveWorkArea') && document.getElementById('dockReserveWorkArea').checked),
       Position: (document.getElementById('dockPosition') && document.getElementById('dockPosition').value) || 'bottom',
       Visibility: (document.getElementById('dockVisibility') && document.getElementById('dockVisibility').value) || 'floating',
       Magnification: parseFloat((document.getElementById('dockMagnify') && document.getElementById('dockMagnify').value) || '1.55') || 1.55,
@@ -3530,6 +3585,7 @@
     });
     sh.TopBar = Object.assign({}, sh.TopBar || {}, {
       Enabled: !!(document.getElementById('topBarEnabled') && document.getElementById('topBarEnabled').checked),
+      ReserveWorkArea: !!(document.getElementById('dockReserveWorkArea') && document.getElementById('dockReserveWorkArea').checked),
       AccentColor: accCol
     });
     sh.Widgets = Object.assign({}, sh.Widgets || {}, {
@@ -3579,7 +3635,7 @@
   if (btnImpWs) btnImpWs.addEventListener('click', function () { send('importWorkspacePreset'); });
   var btnAddDock = document.getElementById('btnAddDockApp');
   if (btnAddDock) btnAddDock.addEventListener('click', function () { send('addDockApp'); });
-  ['dockEnabled', 'topBarEnabled', 'dockShowRunning', 'dockHideTaskbar', 'dockPosition', 'dockVisibility', 'twmLayout', 'wgtCalendar', 'wgtWeatherSys', 'wgtMediaCard'].forEach(function (id) {
+  ['dockEnabled', 'topBarEnabled', 'dockShowRunning', 'dockHideTaskbar', 'dockReserveWorkArea', 'dockPosition', 'dockVisibility', 'twmLayout', 'wgtCalendar', 'wgtWeatherSys', 'wgtMediaCard'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('change', function () {
       if (id === 'dockEnabled' && el.checked) {

@@ -4341,7 +4341,7 @@ namespace AuraWall
                     Width = 340,
                     Height = 30,
                     AccentColor = ac,
-                    BaseBg = wRef.IsForeground ? Color.FromArgb(40, ac.R, ac.G, ac.B) : Color.FromArgb(20, 28, 46),
+                    BaseBg = wRef.IsForeground ? Color.FromArgb(40, ac.R, ac.G, ac.B) : Color.FromArgb(26, 30, 42),
                     Radius = 10,
                     Margin = new Padding(0, 0, 0, 4)
                 };
@@ -6032,7 +6032,7 @@ namespace AuraWall
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Color.FromArgb(10, 16, 30);
+            BackColor = Color.FromArgb(19, 21, 28);
             DoubleBuffered = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
 
