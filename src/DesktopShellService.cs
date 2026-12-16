@@ -2461,10 +2461,33 @@ namespace AuraWall
                     using (GraphicsPath tp = MakeR(tr, 9f))
                     using (SolidBrush tb = new SolidBrush(active ? Color.FromArgb(44, acc) : Color.FromArgb(24, 255, 255, 255)))
                         g.FillPath(tb, tp);
+                    if (active)
+                    {
+                        using (GraphicsPath tp = MakeR(tr, 9f))
+                        using (Pen rim = new Pen(Color.FromArgb(115, acc), 1f))
+                            g.DrawPath(rim, tp);
+                    }
                 }
                 using (SolidBrush fb = new SolidBrush(active ? acc : Color.FromArgb(165, 178, 200)))
                     g.DrawString(lbl, active ? _fTabBold : _fTab, fb, tr, _sfCenter);
                 x += tw + 5f;
+            }
+            // "+ Tab" quick-add pill button
+            if (x + 26f < _tabBar.Width - 6f)
+            {
+                RectangleF addR = new RectangleF(x, 4f, 24f, 22f);
+                int addIdx = _tabRects.Count;
+                _tabRects.Add(addR);
+                _tabIds.Add("__add_tab__");
+                using (GraphicsPath ap = MakeR(addR, 8f))
+                using (SolidBrush ab = new SolidBrush(addIdx == _tabHovIdx ? Color.FromArgb(40, acc) : Color.FromArgb(18, 255, 255, 255)))
+                using (Pen apen = new Pen(Color.FromArgb(45, 255, 255, 255), 1f))
+                using (SolidBrush af = new SolidBrush(addIdx == _tabHovIdx ? acc : Color.FromArgb(180, 195, 217)))
+                {
+                    g.FillPath(ab, ap);
+                    g.DrawPath(apen, ap);
+                    g.DrawString("+", _fTabBold, af, addR, _sfCenter);
+                }
             }
             using (Pen div = new Pen(Color.FromArgb(20, 255, 255, 255), 1f))
                 g.DrawLine(div, 0, _tabBar.Height - 1, _tabBar.Width, _tabBar.Height - 1);
@@ -2483,7 +2506,52 @@ namespace AuraWall
             {
                 if (_tabRects[i].Contains(e.Location))
                 {
-                    Config.ActiveTabId = _tabIds[i];
+                    string tid = _tabIds[i];
+                    if (tid == "__add_tab__")
+                    {
+                        if (e.Button != MouseButtons.Left) return;
+                        ContainerTab nt = new ContainerTab { Title = "Tab " + (Config.Tabs.Count + 1) };
+                        Config.Tabs.Add(nt);
+                        Config.ActiveTabId = nt.Id;
+                        _scrollY = 0;
+                        RefreshItems();
+                        if (_onChanged != null) _onChanged();
+                        return;
+                    }
+                    if (e.Button == MouseButtons.Right)
+                    {
+                        ContainerTab targetTab = Config.Tabs.Find(delegate(ContainerTab x) { return x.Id == tid; });
+                        if (targetTab != null)
+                        {
+                            var menuItems = new List<GlassMenuItem>
+                            {
+                                new GlassMenuItem { Text = "+ New Tab", Click = delegate
+                                {
+                                    ContainerTab nt = new ContainerTab { Title = "Tab " + (Config.Tabs.Count + 1) };
+                                    Config.Tabs.Add(nt);
+                                    Config.ActiveTabId = nt.Id;
+                                    _scrollY = 0;
+                                    RefreshItems();
+                                    if (_onChanged != null) _onChanged();
+                                }},
+                                new GlassMenuItem { Text = "✕ Delete Tab \"" + (targetTab.Title ?? "Tab") + "\"", IsDanger = true, Click = delegate
+                                {
+                                    if (Config.Tabs.Count > 1)
+                                    {
+                                        Config.Tabs.Remove(targetTab);
+                                        Config.ActiveTabId = Config.Tabs[0].Id;
+                                        _scrollY = 0;
+                                        RefreshItems();
+                                        if (_onChanged != null) _onChanged();
+                                    }
+                                }}
+                            };
+                            var menu = new GlassContextMenuForm();
+                            menu.ShowAt(Cursor.Position, GetAccent(), menuItems);
+                        }
+                        return;
+                    }
+                    Config.ActiveTabId = tid;
                     _scrollY = 0;
                     RefreshItems();
                     if (_onChanged != null) _onChanged();
