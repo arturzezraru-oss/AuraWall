@@ -5886,7 +5886,6 @@ namespace AuraWall
 
         private Timer _popAnimTimer;
         private bool _popClosing;
-        private long _openedAtTicks;
 
         private void StopPopAnim()
         {

@@ -2122,14 +2122,34 @@
   var btnWinClose = document.getElementById('btnWinClose');
   if (btnWinClose) btnWinClose.addEventListener('click', function () { send('winClose'); });
 
-  // Topbar actions
-  document.getElementById('btnImportFile').addEventListener('click', function () { send('importFiles'); });
-  document.getElementById('btnPause').addEventListener('click', function () { send('togglePause'); });
-  document.getElementById('btnMute').addEventListener('click', function () { send('toggleMute'); });
-  document.getElementById('btnNext').addEventListener('click', function () { send('nextWallpaper'); showToast('Переключено на следующие обои'); });
-  document.getElementById('btnRandom').addEventListener('click', function () { send('randomWallpaper'); showToast('🎲 Случайные обои'); });
-  document.getElementById('btnReattach').addEventListener('click', function () { send('reattach'); showToast('Слой рабочего стола обновлён'); });
-  document.getElementById('btnQuickUpdate').addEventListener('click', function () {
+  // Topbar actions (unified + Add dropdown menu)
+  var btnAddMenu = document.getElementById('btnAddMenu');
+  var addDropdown = document.getElementById('addDropdown');
+  if (btnAddMenu && addDropdown) {
+    btnAddMenu.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      addDropdown.style.display = addDropdown.style.display === 'flex' ? 'none' : 'flex';
+    });
+    document.addEventListener('click', function () {
+      if (addDropdown.style.display === 'flex') addDropdown.style.display = 'none';
+    });
+  }
+  var btnImportFileEl = document.getElementById('btnImportFile');
+  if (btnImportFileEl) btnImportFileEl.addEventListener('click', function () { if (addDropdown) addDropdown.style.display = 'none'; send('importFiles'); });
+  var btnImportFolderTop = document.getElementById('btnImportFolderTop');
+  if (btnImportFolderTop) btnImportFolderTop.addEventListener('click', function () { if (addDropdown) addDropdown.style.display = 'none'; send('importFolder'); });
+  var btnPauseEl = document.getElementById('btnPause');
+  if (btnPauseEl) btnPauseEl.addEventListener('click', function () { send('togglePause'); });
+  var btnMuteEl = document.getElementById('btnMute');
+  if (btnMuteEl) btnMuteEl.addEventListener('click', function () { send('toggleMute'); });
+  var btnNextEl = document.getElementById('btnNext');
+  if (btnNextEl) btnNextEl.addEventListener('click', function () { send('nextWallpaper'); showToast('Переключено на следующие обои'); });
+  var btnRandomEl = document.getElementById('btnRandom');
+  if (btnRandomEl) btnRandomEl.addEventListener('click', function () { send('randomWallpaper'); showToast('Случайные обои'); });
+  var btnReattachEl = document.getElementById('btnReattach');
+  if (btnReattachEl) btnReattachEl.addEventListener('click', function () { send('reattach'); showToast('Слой рабочего стола обновлён'); });
+  var btnQuickUpdateEl = document.getElementById('btnQuickUpdate');
+  if (btnQuickUpdateEl) btnQuickUpdateEl.addEventListener('click', function () {
     showToast('Проверка обновлений AuraWall...');
     send('smartUpdate');
   });
@@ -3064,6 +3084,38 @@
       return;
     }
 
+    var useGroups = schema.length > 7;
+    var groupContainers = {};
+    if (useGroups) {
+      var lCode = (appState && appState.Settings && appState.Settings.Language) || 'ru';
+      var gNames = lCode === 'uk'
+        ? { qual: 'Якість і відтворення', focus: 'Фокус і блюр', fx: 'Ефекти та аудіо', color: 'Колір і кадр' }
+        : (lCode === 'en'
+          ? { qual: 'Quality & Playback', focus: 'Focus & Blur', fx: 'Effects & Audio', color: 'Color & Framing' }
+          : { qual: 'Качество и воспроизведение', focus: 'Фокус и блюр', fx: 'Эффекты и аудио', color: 'Цвет и кадр' });
+      ['qual', 'focus', 'fx', 'color'].forEach(function (gk, idx) {
+        var det = document.createElement('details');
+        det.className = 'insp-group';
+        if (idx === 0) det.open = true;
+        var sum = document.createElement('summary');
+        sum.className = 'insp-group-title';
+        sum.textContent = gNames[gk];
+        var body = document.createElement('div');
+        body.className = 'insp-group-body';
+        det.appendChild(sum);
+        det.appendChild(body);
+        paramsEl.appendChild(det);
+        groupContainers[gk] = { det: det, body: body, count: 0 };
+      });
+    }
+
+    function pickParamGroup(key) {
+      if (key === 'upscale' || key === 'upscaleStrength' || key === 'speed' || key === 'volume' || key === 'fit' || key === 'zoom' || key === 'showClock') return 'qual';
+      if (key.indexOf('focus') === 0 || key === 'blur') return 'focus';
+      if (key === 'particleEffect' || key.indexOf('parallax') === 0 || key.indexOf('audio') === 0 || key === 'scanlines' || key === 'vignette') return 'fx';
+      return 'color';
+    }
+
     schema.forEach(function (def) {
       var val = (wp.Params && wp.Params[def.Key] !== undefined) ? wp.Params[def.Key] : def.DefaultValue;
       var wrap = document.createElement('div');
@@ -3134,8 +3186,19 @@
         wrap.appendChild(sel);
       }
 
-      paramsEl.appendChild(wrap);
+      if (useGroups) {
+        var gk = pickParamGroup(def.Key);
+        groupContainers[gk].body.appendChild(wrap);
+        groupContainers[gk].count++;
+      } else {
+        paramsEl.appendChild(wrap);
+      }
     });
+    if (useGroups) {
+      Object.keys(groupContainers).forEach(function (gk) {
+        if (groupContainers[gk].count === 0) groupContainers[gk].det.style.display = 'none';
+      });
+    }
   }
 
   function renderEditorTemplates() {
@@ -3475,12 +3538,26 @@
   var btnCreateShortcuts = document.getElementById('btnCreateShortcuts');
   if (btnCreateShortcuts) btnCreateShortcuts.addEventListener('click', function () { send('createShortcuts'); });
 
-  // Version Badge -> jump directly to "What's New" tab
+  // Version Badge & Settings button -> jump directly to "What's New" tab
   var verBadge = document.getElementById('appVersionBadge');
   if (verBadge) {
     verBadge.addEventListener('click', function () {
-      var updNav = document.querySelector('.nav-item[data-tab="updates"]');
+      var updNav = document.getElementById('navHiddenUpdates') || document.querySelector('.nav-item[data-tab="updates"]');
       if (updNav) updNav.click();
+    });
+  }
+  var btnOpenChangelogTab = document.getElementById('btnOpenChangelogTab');
+  if (btnOpenChangelogTab) {
+    btnOpenChangelogTab.addEventListener('click', function () {
+      var updNav = document.getElementById('navHiddenUpdates') || document.querySelector('.nav-item[data-tab="updates"]');
+      if (updNav) updNav.click();
+    });
+  }
+  var btnOpenSceneEditorPro = document.getElementById('btnOpenSceneEditorPro');
+  if (btnOpenSceneEditorPro) {
+    btnOpenSceneEditorPro.addEventListener('click', function () {
+      var edNav = document.getElementById('navHiddenEditor') || document.querySelector('.nav-item[data-tab="editor"]');
+      if (edNav) edNav.click();
     });
   }
   var btnUpdatesSmartSync = document.getElementById('btnUpdatesSmartSync');
