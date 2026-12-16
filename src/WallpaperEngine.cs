@@ -1133,6 +1133,20 @@ namespace AuraWall
             if (!_fetchingWeather) FetchWeatherAsync(reqCity);
         }
 
+        private sealed class TimedWebClient : System.Net.WebClient
+        {
+            private readonly int _timeoutMs;
+            public TimedWebClient(int timeoutMs) { _timeoutMs = timeoutMs; }
+            protected override System.Net.WebRequest GetWebRequest(Uri address)
+            {
+                System.Net.WebRequest req = base.GetWebRequest(address);
+                if (req != null) req.Timeout = _timeoutMs;
+                System.Net.HttpWebRequest hreq = req as System.Net.HttpWebRequest;
+                if (hreq != null) hreq.ReadWriteTimeout = _timeoutMs;
+                return req;
+            }
+        }
+
         private void FetchWeatherAsync(string cityQuery)
         {
             _fetchingWeather = true;
@@ -1142,7 +1156,7 @@ namespace AuraWall
                 try
                 {
                     System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072 | System.Net.SecurityProtocolType.Tls;
-                    using (System.Net.WebClient wc = new System.Net.WebClient())
+                    using (TimedWebClient wc = new TimedWebClient(8000))
                     {
                         wc.Encoding = Encoding.UTF8;
                         wc.Headers.Add("User-Agent", "AuraWall-Weather/10.1");
@@ -1537,7 +1551,7 @@ namespace AuraWall
         {
             if (string.IsNullOrWhiteSpace(id)) id = "scene_" + DateTime.UtcNow.Ticks;
             string filePath = Path.Combine(ConfigStore.CustomScenesDir, id + ".html");
-            File.WriteAllText(filePath, htmlContent);
+            File.WriteAllText(filePath, htmlContent, new UTF8Encoding(false));
 
             WallpaperItem existing = State.Library.FirstOrDefault(x => x.Id == id);
             if (existing == null)

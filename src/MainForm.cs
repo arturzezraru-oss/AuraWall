@@ -700,7 +700,7 @@ namespace AuraWall
                         string code = "";
                         if (found != null && File.Exists(found.EntryPath))
                         {
-                            code = File.ReadAllText(found.EntryPath);
+                            code = File.ReadAllText(found.EntryPath, Encoding.UTF8);
                         }
                         SendToUi(new { type = "sceneCode", id = lid, title = found != null ? found.Title : "", html = code });
                         break;
@@ -928,9 +928,28 @@ namespace AuraWall
                     UseShellExecute = false,
                     CreateNoWindow = true
                 };
-                System.Diagnostics.Process p = System.Diagnostics.Process.Start(psi);
-                if (p != null) p.WaitForExit(4000);
-                SendToUi(new { type = "toast", message = "Ярлыки созданы на Рабочем столе и в меню Пуск" });
+                System.Threading.Tasks.Task.Run(delegate
+                {
+                    try
+                    {
+                        using (System.Diagnostics.Process p = System.Diagnostics.Process.Start(psi))
+                        {
+                            if (p != null) p.WaitForExit(4000);
+                        }
+                        if (!IsDisposed && IsHandleCreated)
+                        {
+                            BeginInvoke((Action)delegate { SendToUi(new { type = "toast", message = "Ярлыки созданы на Рабочем столе и в меню Пуск" }); });
+                        }
+                    }
+                    catch (Exception ex2)
+                    {
+                        Program.LogError("CreateUserShortcuts: " + ex2.Message);
+                        if (!IsDisposed && IsHandleCreated)
+                        {
+                            BeginInvoke((Action)delegate { SendToUi(new { type = "toast", message = "Не удалось создать ярлыки: " + ex2.Message }); });
+                        }
+                    }
+                });
             }
             catch (Exception ex)
             {
