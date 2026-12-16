@@ -42,6 +42,7 @@
     uk: {
       navTitle: 'НАВІГАЦІЯ', navLibrary: 'Бібліотека', navCatalog: 'Сайти шпалер', navClock: 'Годинник (HUD)', navDesktop: 'Робочий стіл OS',
       deskFencesTitle: 'Розумні контейнери (Fences) та Портали папок', fenceNamePh: 'Назва контейнера...', btnCreateFence: '+ Контейнер', btnCreatePortal: '+ Портал папки', btnQuickHide: '👁 Сховати / Показати (Ctrl+Alt+H)',
+      fenceTplLbl: 'Швидкі шаблони:', tplApps: 'Програми', tplGames: 'Ігри', tplDocs: 'Документи', tplMedia: 'Медіа', tplDownloads: 'Завантаження (Портал)', autoSortTitle: 'Правила автосортування робочого столу',
       ruleExtLbl: 'Розширення (.exe,.pdf,.png)', ruleKwLbl: 'Ключове слово у назві', ruleTargetLbl: 'Цільовий контейнер', btnAddSortRule: '+ Правило автосортування', btnRunAutoSort: '⚡ Відсортувати робочий стіл',
       dockTitle: 'Просунутий док (Fancy Dock) та Верхня панель', dockEnable: 'Увімкнути Fancy Dock (із фізикою збільшення)', topBarEnable: 'Увімкнути верхню статус-панель (Top Bar)',
       dockPosLbl: 'Позиція дока', posLeft: 'Зліва', posRight: 'Справа', dockVisLbl: 'Режим видимості', dockFloating: 'Плаваючий острів', dockAlways: 'Завжди поверх вікон', dockSmart: 'Розумне автоприховування', dockShowRunning: 'Показувати відкриті вікна', dockHideTaskbar: 'Приховати панель завдань Windows', dockReserveWorkArea: 'Резервувати робочу область (вікна не перекриваються)', dockAddApp: '+ Додати програму в док', dockSizeLbl: 'Розмір іконок дока', shellAccentLbl: 'Акцентний колір оболонки', dockOpLbl: 'Прозорість скла', dockRadLbl: 'Заокруглення кутів', dockGlowLbl: 'Сила світіння (Glow)', wgtSectionTitle: 'Скляні віджети робочого столу', wgtCalLbl: 'Міні-календар місяця', wgtWthLbl: 'Погода + CPU/RAM + Мережа', wgtMedLbl: 'Скляний медіа-плеєр', shellPresetsLbl: 'Швидкі теми:', dockMagLbl: 'Збільшення при наведенні',
@@ -111,6 +112,7 @@
     ru: {
       navTitle: 'НАВИГАЦИЯ', navLibrary: 'Библиотека', navCatalog: 'Сайты обоев', navClock: 'Часы (HUD)', navDesktop: 'Рабочий стол OS',
       deskFencesTitle: 'Умные контейнеры (Fences) и Порталы папок', fenceNamePh: 'Название контейнера...', btnCreateFence: '+ Контейнер', btnCreatePortal: '+ Портал папки', btnQuickHide: '👁 Скрыть / Показать (Ctrl+Alt+H)',
+      fenceTplLbl: 'Быстрые шаблоны:', tplApps: 'Программы', tplGames: 'Игры', tplDocs: 'Документы', tplMedia: 'Медиа', tplDownloads: 'Загрузки (Портал)', autoSortTitle: 'Правила автосортировки рабочего стола',
       ruleExtLbl: 'Расширения (.exe,.pdf,.png)', ruleKwLbl: 'Ключевое слово в названии', ruleTargetLbl: 'Целевой контейнер', btnAddSortRule: '+ Правило автосортировки', btnRunAutoSort: '⚡ Отсортировать рабочий стол',
       dockTitle: 'Продвинутый док (Fancy Dock) и Верхняя панель', dockEnable: 'Включить Fancy Dock (с физикой увеличения)', topBarEnable: 'Включить верхнюю статус-панель (Top Bar)',
       dockPosLbl: 'Позиция дока', posLeft: 'Слева', posRight: 'Справа', dockVisLbl: 'Режим видимости', dockFloating: 'Плавающий остров', dockAlways: 'Всегда поверх окон', dockSmart: 'Умное автоскрытие', dockShowRunning: 'Показывать открытые окна', dockHideTaskbar: 'Скрыть панель задач Windows', dockReserveWorkArea: 'Резервировать рабочую область (окна не перекрываются)', dockAddApp: '+ Добавить приложение в док', dockSizeLbl: 'Размер иконок дока', shellAccentLbl: 'Акцентный цвет оболочки', dockOpLbl: 'Прозрачность стекла', dockRadLbl: 'Скругление углов', dockGlowLbl: 'Сила свечения (Glow)', wgtSectionTitle: 'Стеклянные виджеты рабочего стола', wgtCalLbl: 'Мини-календарь месяца', wgtWthLbl: 'Погода + CPU/RAM + Сеть', wgtMedLbl: 'Стеклянный медиа-плеер', shellPresetsLbl: 'Быстрые темы:', dockMagLbl: 'Увеличение при наведении',
@@ -180,6 +182,7 @@
     en: {
       navTitle: 'NAVIGATION', navLibrary: 'Library', navCatalog: 'Wallpaper Sites', navClock: 'Clock (HUD)', navDesktop: 'Desktop OS',
       deskFencesTitle: 'Smart Containers (Fences) & Folder Portals', fenceNamePh: 'Container name...', btnCreateFence: '+ Container', btnCreatePortal: '+ Folder Portal', btnQuickHide: '👁 Quick Hide (Ctrl+Alt+H)',
+      fenceTplLbl: 'Quick Templates:', tplApps: 'Apps', tplGames: 'Games', tplDocs: 'Documents', tplMedia: 'Media', tplDownloads: 'Downloads (Portal)', autoSortTitle: 'Desktop Auto-Sort Rules',
       ruleExtLbl: 'Extensions (.exe,.pdf,.png)', ruleKwLbl: 'Title keyword', ruleTargetLbl: 'Target container', btnAddSortRule: '+ Auto-Sort Rule', btnRunAutoSort: '⚡ Sort Desktop Now',
       dockTitle: 'Fancy Dock & Top Status Bar', dockEnable: 'Enable Fancy Dock (Mac-style magnification)', topBarEnable: 'Enable Top Status Bar (Waybar-style)',
       dockPosLbl: 'Dock Position', posLeft: 'Left', posRight: 'Right', dockVisLbl: 'Visibility Mode', dockFloating: 'Floating Island', dockAlways: 'Always on Top', dockSmart: 'Smart Auto-Hide', dockShowRunning: 'Show running windows', dockHideTaskbar: 'Hide Windows Taskbar', dockReserveWorkArea: 'Reserve work area (prevent window overlap)', dockAddApp: '+ Add App to Dock', dockSizeLbl: 'Dock Icon Size', shellAccentLbl: 'Shell Accent Color', dockOpLbl: 'Glass Opacity', dockRadLbl: 'Corner Radius', dockGlowLbl: 'Outer Glow Intensity', wgtSectionTitle: 'Glass Desktop Widgets', wgtCalLbl: 'Month Calendar Widget', wgtWthLbl: 'Weather + CPU/RAM + Net', wgtMedLbl: 'Glass Media Player Card', shellPresetsLbl: 'Quick Themes:', dockMagLbl: 'Hover Magnification',
@@ -249,6 +252,7 @@
     pl: {
       navTitle: 'NAWIGACJA', navLibrary: 'Biblioteka', navCatalog: 'Strony z tapetami', navClock: 'Zegar (HUD)', navDesktop: 'Pulpit OS',
       deskFencesTitle: 'Inteligentne kontenery (Fences) i Portale folderów', fenceNamePh: 'Nazwa kontenera...', btnCreateFence: '+ Kontener', btnCreatePortal: '+ Portal folderu', btnQuickHide: '👁 Ukryj / Pokaż (Ctrl+Alt+H)',
+      fenceTplLbl: 'Szybkie szablony:', tplApps: 'Aplikacje', tplGames: 'Gry', tplDocs: 'Dokumenty', tplMedia: 'Media', tplDownloads: 'Pobrane (Portal)', autoSortTitle: 'Reguły autosortowania pulpitu',
       ruleExtLbl: 'Rozszerzenia (.exe,.pdf,.png)', ruleKwLbl: 'Słowo kluczowe', ruleTargetLbl: 'Docelowy kontener', btnAddSortRule: '+ Reguła sortowania', btnRunAutoSort: '⚡ Sortuj pulpit',
       dockTitle: 'Fancy Dock i Górny pasek stanu', dockEnable: 'Włącz Fancy Dock (efekt powiększenia)', topBarEnable: 'Włącz górny pasek stanu (Top Bar)',
       dockPosLbl: 'Pozycja doku', posLeft: 'Po lewej', posRight: 'Po prawej', dockVisLbl: 'Tryb widoczności', dockFloating: 'Pływająca wyspa', dockAlways: 'Zawsze na wierzchu', dockSmart: 'Inteligentne ukrywanie', dockShowRunning: 'Pokaż otwarte okna', dockHideTaskbar: 'Ukryj pasek zadań Windows', dockReserveWorkArea: 'Rezerwuj obszar roboczy (bez nakładania okien)', dockAddApp: '+ Dodaj aplikację do docka', dockSizeLbl: 'Rozmiar ikon doku', shellAccentLbl: 'Kolor akcentu powłoki', dockOpLbl: 'Przezroczystość szkła', dockRadLbl: 'Zaokrąglenie rogów', dockGlowLbl: 'Siła poświaty (Glow)', wgtSectionTitle: 'Szklane widżety pulpitu', wgtCalLbl: 'Mini-kalendarz miesiąca', wgtWthLbl: 'Pogoda + CPU/RAM + Sieć', wgtMedLbl: 'Szklany odtwarzacz mediów', shellPresetsLbl: 'Szybkie motywy:', dockMagLbl: 'Powiększenie po najechaniu',
@@ -318,6 +322,7 @@
     de: {
       navTitle: 'NAVIGATION', navLibrary: 'Bibliothek', navCatalog: 'Wallpaper-Seiten', navClock: 'Uhr (HUD)', navDesktop: 'Desktop OS',
       deskFencesTitle: 'Smarte Container (Fences) & Ordner-Portale', fenceNamePh: 'Containername...', btnCreateFence: '+ Container', btnCreatePortal: '+ Ordner-Portal', btnQuickHide: '👁 Ausblenden (Ctrl+Alt+H)',
+      fenceTplLbl: 'Schnellvorlagen:', tplApps: 'Apps', tplGames: 'Spiele', tplDocs: 'Dokumente', tplMedia: 'Medien', tplDownloads: 'Downloads (Portal)', autoSortTitle: 'Desktop-Autosortierregeln',
       ruleExtLbl: 'Erweiterungen (.exe,.pdf,.png)', ruleKwLbl: 'Schlüsselwort', ruleTargetLbl: 'Ziel-Container', btnAddSortRule: '+ Sortierregel', btnRunAutoSort: '⚡ Desktop sortieren',
       dockTitle: 'Fancy Dock & Obere Statusleiste', dockEnable: 'Fancy Dock aktivieren (Vergrößerungseffekt)', topBarEnable: 'Obere Statusleiste (Top Bar) aktivieren',
       dockPosLbl: 'Dock-Position', posLeft: 'Links', posRight: 'Rechts', dockVisLbl: 'Sichtbarkeit', dockFloating: 'Schwebende Insel', dockAlways: 'Immer im Vordergrund', dockSmart: 'Smart Auto-Hide', dockShowRunning: 'Geöffnete Fenster anzeigen', dockHideTaskbar: 'Windows-Taskleiste ausblenden', dockReserveWorkArea: 'Arbeitsbereich reservieren (Fenster nicht überdecken)', dockAddApp: '+ App zum Dock hinzufügen', dockSizeLbl: 'Dock-Symbolgröße', shellAccentLbl: 'Shell-Akzentfarbe', dockOpLbl: 'Glas-Deckkraft', dockRadLbl: 'Eckenradius', dockGlowLbl: 'Leuchtintensität (Glow)', wgtSectionTitle: 'Glas-Desktop-Widgets', wgtCalLbl: 'Monatskalender-Widget', wgtWthLbl: 'Wetter + CPU/RAM + Netz', wgtMedLbl: 'Glas-Mediaplayer-Karte', shellPresetsLbl: 'Schnell-Themes:', dockMagLbl: 'Vergrößerung',
@@ -387,6 +392,7 @@
     fr: {
       navTitle: 'NAVIGATION', navLibrary: 'Bibliothèque', navCatalog: 'Sites de fonds', navClock: 'Horloge (HUD)', navDesktop: 'Bureau OS',
       deskFencesTitle: 'Conteneurs intelligents (Fences) & Portails', fenceNamePh: 'Nom du conteneur...', btnCreateFence: '+ Conteneur', btnCreatePortal: '+ Portail dossier', btnQuickHide: '👁 Masquer / Afficher (Ctrl+Alt+H)',
+      fenceTplLbl: 'Modèles rapides :', tplApps: 'Apps', tplGames: 'Jeux', tplDocs: 'Documents', tplMedia: 'Médias', tplDownloads: 'Téléchargements (Portail)', autoSortTitle: 'Règles de tri automatique',
       ruleExtLbl: 'Extensions (.exe,.pdf,.png)', ruleKwLbl: 'Mot-clé', ruleTargetLbl: 'Conteneur cible', btnAddSortRule: '+ Règle de tri', btnRunAutoSort: '⚡ Trier le bureau',
       dockTitle: 'Fancy Dock & Barre supérieure', dockEnable: 'Activer Fancy Dock (grossissement Mac)', topBarEnable: 'Activer la barre d’état supérieure',
       dockPosLbl: 'Position du dock', posLeft: 'Gauche', posRight: 'Droite', dockVisLbl: 'Visibilité', dockFloating: 'Île flottante', dockAlways: 'Toujours visible', dockSmart: 'Masquage intelligent', dockShowRunning: 'Afficher les fenêtres ouvertes', dockHideTaskbar: 'Masquer la barre des tâches Windows', dockReserveWorkArea: 'Réserver la zone de travail (sans chevauchement)', dockAddApp: '+ Ajouter une app au Dock', dockSizeLbl: 'Taille des icônes', shellAccentLbl: 'Couleur d’accentuation', dockOpLbl: 'Opacité du verre', dockRadLbl: 'Rayon des coins', dockGlowLbl: 'Intensité de lueur (Glow)', wgtSectionTitle: 'Widgets verre du bureau', wgtCalLbl: 'Mini-calendrier mensuel', wgtWthLbl: 'Météo + CPU/RAM + Réseau', wgtMedLbl: 'Carte lecteur média verre', shellPresetsLbl: 'Thèmes rapides:', dockMagLbl: 'Grossissement',
@@ -456,6 +462,7 @@
     es: {
       navTitle: 'NAVEGACIÓN', navLibrary: 'Biblioteca', navCatalog: 'Sitios web', navClock: 'Reloj (HUD)', navDesktop: 'Escritorio OS',
       deskFencesTitle: 'Contenedores inteligentes (Fences) y Portales', fenceNamePh: 'Nombre del contenedor...', btnCreateFence: '+ Contenedor', btnCreatePortal: '+ Portal carpeta', btnQuickHide: '👁 Ocultar / Mostrar (Ctrl+Alt+H)',
+      fenceTplLbl: 'Plantillas rápidas:', tplApps: 'Apps', tplGames: 'Juegos', tplDocs: 'Documentos', tplMedia: 'Medios', tplDownloads: 'Descargas (Portal)', autoSortTitle: 'Reglas de autoordenamiento',
       ruleExtLbl: 'Extensiones (.exe,.pdf,.png)', ruleKwLbl: 'Palabra clave', ruleTargetLbl: 'Contenedor destino', btnAddSortRule: '+ Regla de orden', btnRunAutoSort: '⚡ Ordenar escritorio',
       dockTitle: 'Fancy Dock y Barra superior', dockEnable: 'Activar Fancy Dock (ampliación física)', topBarEnable: 'Activar barra superior (Top Bar)',
       dockPosLbl: 'Posición del dock', posLeft: 'Izquierda', posRight: 'Derecha', dockVisLbl: 'Visibilidad', dockFloating: 'Isla flotante', dockAlways: 'Siempre visible', dockSmart: 'Ocultación inteligente', dockShowRunning: 'Mostrar ventanas abiertas', dockHideTaskbar: 'Ocultar barra de tareas de Windows', dockReserveWorkArea: 'Reservar área de trabajo (sin superposición)', dockAddApp: '+ Añadir app al Dock', dockSizeLbl: 'Tamaño de iconos', shellAccentLbl: 'Color de acento', dockOpLbl: 'Opacidad del vidrio', dockRadLbl: 'Radio de esquinas', dockGlowLbl: 'Intensidad de brillo (Glow)', wgtSectionTitle: 'Widgets de cristal en escritorio', wgtCalLbl: 'Mini-calendario mensual', wgtWthLbl: 'Clima + CPU/RAM + Red', wgtMedLbl: 'Reproductor multimedia de cristal', shellPresetsLbl: 'Temas rápidos:', dockMagLbl: 'Ampliación',
@@ -525,6 +532,7 @@
     it: {
       navTitle: 'NAVIGAZIONE', navLibrary: 'Libreria', navCatalog: 'Siti sfondi', navClock: 'Orologio (HUD)', navDesktop: 'Desktop OS',
       deskFencesTitle: 'Contenitori intelligenti (Fences) e Portali', fenceNamePh: 'Nome contenitore...', btnCreateFence: '+ Contenitore', btnCreatePortal: '+ Portale cartella', btnQuickHide: '👁 Nascondi / Mostra (Ctrl+Alt+H)',
+      fenceTplLbl: 'Modelli rapidi:', tplApps: 'App', tplGames: 'Giochi', tplDocs: 'Documenti', tplMedia: 'Media', tplDownloads: 'Download (Portale)', autoSortTitle: 'Regole di ordinamento automatico',
       ruleExtLbl: 'Estensioni (.exe,.pdf,.png)', ruleKwLbl: 'Parola chiave', ruleTargetLbl: 'Contenitore target', btnAddSortRule: '+ Regola ordine', btnRunAutoSort: '⚡ Ordina desktop',
       dockTitle: 'Fancy Dock e Barra superiore', dockEnable: 'Attiva Fancy Dock (ingrandimento fisico)', topBarEnable: 'Attiva barra di stato superiore',
       dockPosLbl: 'Posizione dock', posLeft: 'Sinistra', posRight: 'Destra', dockVisLbl: 'Visibilità', dockFloating: 'Isola flottante', dockAlways: 'Sempre in primo piano', dockSmart: 'Auto-nascondi smart', dockShowRunning: 'Mostra finestre aperte', dockHideTaskbar: 'Nascondi barra delle applicazioni Windows', dockReserveWorkArea: 'Riserva area di lavoro (nessuna sovrapposizione)', dockAddApp: '+ Aggiungi app al Dock', dockSizeLbl: 'Dimensione icone', shellAccentLbl: 'Colore accento shell', dockOpLbl: 'Opacità vetro', dockRadLbl: 'Raggio angoli', dockGlowLbl: 'Intensità bagliore (Glow)', wgtSectionTitle: 'Widget vetro sul desktop', wgtCalLbl: 'Mini-calendario mensile', wgtWthLbl: 'Meteo + CPU/RAM + Rete', wgtMedLbl: 'Player multimediale vetro', shellPresetsLbl: 'Temi rapidi:', dockMagLbl: 'Ingrandimento',
@@ -594,6 +602,7 @@
     ja: {
       navTitle: 'ナビゲーション', navLibrary: 'ライブラリ', navCatalog: '壁紙サイト', navClock: '時計 (HUD)', navDesktop: 'デスクトップ OS',
       deskFencesTitle: 'スマートコンテナ (Fences) ＆ フォルダポータル', fenceNamePh: 'コンテナ名...', btnCreateFence: '+ コンテナ', btnCreatePortal: '+ フォルダポータル', btnQuickHide: '👁 表示切替 (Ctrl+Alt+H)',
+      fenceTplLbl: 'クイックテンプレート:', tplApps: 'アプリ', tplGames: 'ゲーム', tplDocs: 'ドキュメント', tplMedia: 'メディア', tplDownloads: 'ダウンロード (ポータル)', autoSortTitle: 'デスクトップ自動整理ルール',
       ruleExtLbl: '拡張子 (.exe,.pdf,.png)', ruleKwLbl: 'キーワード', ruleTargetLbl: '対象コンテナ', btnAddSortRule: '+ 自動仕分けルール', btnRunAutoSort: '⚡ デスクトップを整理',
       dockTitle: 'Fancy Dock ＆ 上部ステータスバー', dockEnable: 'Fancy Dockを有効化（拡大アニメーション）', topBarEnable: '上部ステータスバー (Top Bar) を有効化',
       dockPosLbl: 'ドック位置', posLeft: '左', posRight: '右', dockVisLbl: '表示モード', dockFloating: 'フローティング', dockAlways: '常に最前面', dockSmart: 'スマート自動非表示', dockShowRunning: '実行中のウィンドウを表示', dockHideTaskbar: 'Windowsタスクバーを非表示', dockReserveWorkArea: '作業領域を確保（ウィンドウの重なりを防止）', dockAddApp: '+ ドックにアプリを追加', dockSizeLbl: 'ドックアイコンサイズ', shellAccentLbl: 'シェルアクセントカラー', dockOpLbl: 'ガラスの不透明度', dockRadLbl: '角丸の半径', dockGlowLbl: '発光強度 (Glow)', wgtSectionTitle: 'ガラスデスクトップウィジェット', wgtCalLbl: '月間カレンダー', wgtWthLbl: '天気 + CPU/RAM + 通信', wgtMedLbl: 'ガラスメディアプレーヤー', shellPresetsLbl: 'クイックテーマ:', dockMagLbl: 'ホバー拡大率',
@@ -663,6 +672,7 @@
     ko: {
       navTitle: '탐색', navLibrary: '라이브러리', navCatalog: '배경 사이트', navClock: '시계 (HUD)', navDesktop: '데스크톱 OS',
       deskFencesTitle: '스마트 컨테이너 (Fences) 및 폴더 포털', fenceNamePh: '컨테이너 이름...', btnCreateFence: '+ 컨테이너', btnCreatePortal: '+ 폴더 포털', btnQuickHide: '👁 숨기기 / 표시 (Ctrl+Alt+H)',
+      fenceTplLbl: '빠른 템플릿:', tplApps: '앱', tplGames: '게임', tplDocs: '문서', tplMedia: '미디어', tplDownloads: '다운로드 (포털)', autoSortTitle: '바탕화면 자동 정렬 규칙',
       ruleExtLbl: '확장자 (.exe,.pdf,.png)', ruleKwLbl: '제목 키워드', ruleTargetLbl: '대상 컨테이너', btnAddSortRule: '+ 자동 정렬 규칙', btnRunAutoSort: '⚡ 바탕화면 정리 실행',
       dockTitle: 'Fancy Dock 및 상단 상태 바', dockEnable: 'Fancy Dock 활성화 (확대 애니메이션)', topBarEnable: '상단 상태 바 (Top Bar) 활성화',
       dockPosLbl: '독 위치', posLeft: '왼쪽', posRight: '오른쪽', dockVisLbl: '표시 모드', dockFloating: '플로팅 아일랜드', dockAlways: '항상 위에 표시', dockSmart: '스마트 자동 숨김', dockShowRunning: '실행 중인 창 표시', dockHideTaskbar: 'Windows 작업 표시줄 숨기기', dockReserveWorkArea: '작업 영역 예약 (창 겹침 방지)', dockAddApp: '+ 독에 앱 추가', dockSizeLbl: '독 아이콘 크기', shellAccentLbl: '셸 강조 색상', dockOpLbl: '유리 투명도', dockRadLbl: '모서리 둥글기', dockGlowLbl: '발광 강도 (Glow)', wgtSectionTitle: '글래스 데스크톱 위젯', wgtCalLbl: '월간 미니 달력', wgtWthLbl: '날씨 + CPU/RAM + 네트워크', wgtMedLbl: '글래스 미디어 플레이어', shellPresetsLbl: '빠른 테마:', dockMagLbl: '호버 확대',
@@ -3644,29 +3654,140 @@
   }
 
   // === DESKTOP OS MODULE (FENCES, PORTALS, FANCY DOCK, TOP BAR, TWM) ===
+  var openFenceEditorId = null;
+  var FENCE_SWATCHES = ['#38bdf8', '#a78bfa', '#34d399', '#fb7185', '#fbbf24', '#f8fafc'];
+
   function renderDesktopShell() {
     var sh = (appState && appState.Settings && appState.Settings.DesktopShell) || {};
     var fList = document.getElementById('fenceList');
     var targetSel = document.getElementById('sortRuleTarget');
+    var rulesEl = document.getElementById('autoSortRulesList');
+    var containers = sh.Containers || [];
+    var boxById = {};
     if (fList) {
       fList.innerHTML = '';
       if (targetSel) targetSel.innerHTML = '';
-      (sh.Containers || []).forEach(function (c) {
+      containers.forEach(function (c) {
+        boxById[c.Id] = c;
         if (targetSel) {
           var opt = document.createElement('option');
           opt.value = c.Id; opt.textContent = c.Title;
           targetSel.appendChild(opt);
         }
-        var row = document.createElement('div');
-        row.className = 'pl-item';
-        row.style.justifyContent = 'space-between';
-        var modeTag = (c.Tabs && c.Tabs[0] && c.Tabs[0].Mode === 'portal') ? 'PORTAL' : 'FENCE';
-        row.innerHTML = '<span><b>' + escapeHtml(c.Title) + '</b> <span style="opacity:0.6;font-size:11px;">[' + modeTag + ' · ' + c.Width + '×' + c.Height + ']</span></span>' +
-          '<button class="btn btn-ghost" style="padding:3px 9px;font-size:11px;">✕</button>';
-        row.querySelector('button').addEventListener('click', function () { send('deleteFence', { id: c.Id }); });
-        fList.appendChild(row);
+        var acc = c.AccentColor || '#38bdf8';
+        var isPortal = !!(c.Tabs && c.Tabs[0] && c.Tabs[0].Mode === 'portal');
+        var modeTag = isPortal ? 'PORTAL' : 'FENCE';
+        var itemCnt = (c.Tabs && c.Tabs[0] && c.Tabs[0].Items) ? c.Tabs[0].Items.length : 0;
+        var isEditing = (openFenceEditorId === c.Id);
+
+        var card = document.createElement('div');
+        card.className = 'fence-card';
+        card.style.borderColor = isEditing ? acc : '';
+
+        var top = document.createElement('div');
+        top.className = 'fence-card-top';
+        top.innerHTML =
+          '<div class="fence-card-meta">' +
+            '<span class="fence-dot" style="background:' + escapeHtml(acc) + ';box-shadow:0 0 10px ' + escapeHtml(acc) + ';"></span>' +
+            '<span class="fence-name">' + escapeHtml(c.Title) + '</span>' +
+            '<span class="fence-badge">' + modeTag + (isPortal ? '' : (' · ' + itemCnt)) + '</span>' +
+            '<span class="fence-dims">' + (c.Width || 340) + '×' + (c.Height || 280) + '</span>' +
+          '</div>' +
+          '<div class="fence-actions">' +
+            '<button type="button" class="fence-ico-btn' + (c.ViewMode === 'list' ? ' active' : '') + '" data-act="view" title="Grid / List">' + (c.ViewMode === 'list' ? '☰' : '⊞') + '</button>' +
+            '<button type="button" class="fence-ico-btn' + (c.RolledUp ? ' active' : '') + '" data-act="roll" title="Roll Up / Expand">' + (c.RolledUp ? '▸' : '▾') + '</button>' +
+            '<button type="button" class="fence-ico-btn' + (c.Locked ? ' active' : '') + '" data-act="lock" title="Lock Position">' + (c.Locked ? '🔒' : '🔓') + '</button>' +
+            '<button type="button" class="fence-ico-btn' + (isEditing ? ' active' : '') + '" data-act="edit" title="Customize">⚙</button>' +
+            '<button type="button" class="fence-ico-btn danger" data-act="del" title="Delete">✕</button>' +
+          '</div>';
+
+        top.querySelector('[data-act="view"]').addEventListener('click', function () {
+          send('updateFence', { id: c.Id, viewMode: c.ViewMode === 'list' ? 'grid' : 'list' });
+        });
+        top.querySelector('[data-act="roll"]').addEventListener('click', function () {
+          send('updateFence', { id: c.Id, rolledUp: !c.RolledUp });
+        });
+        top.querySelector('[data-act="lock"]').addEventListener('click', function () {
+          send('updateFence', { id: c.Id, locked: !c.Locked });
+        });
+        top.querySelector('[data-act="edit"]').addEventListener('click', function () {
+          openFenceEditorId = isEditing ? null : c.Id;
+          renderDesktopShell();
+        });
+        top.querySelector('[data-act="del"]').addEventListener('click', function () {
+          if (openFenceEditorId === c.Id) openFenceEditorId = null;
+          send('deleteFence', { id: c.Id });
+        });
+        card.appendChild(top);
+
+        if (isEditing) {
+          var ed = document.createElement('div');
+          ed.className = 'fence-editor';
+          var swHtml = FENCE_SWATCHES.map(function (col) {
+            return '<button type="button" class="fence-sw' + (col.toLowerCase() === acc.toLowerCase() ? ' active' : '') + '" data-col="' + col + '" style="background:' + col + ';"></button>';
+          }).join('');
+          ed.innerHTML =
+            '<div class="fence-editor-row">' +
+              '<div class="form-group"><label>Title</label><input type="text" class="input-field f-ed-title" value="' + escapeHtml(c.Title) + '" /></div>' +
+              '<div class="form-group"><label>Accent</label><div class="fence-swatches">' + swHtml + '<input type="color" class="f-ed-col" value="' + escapeHtml(acc) + '" style="width:26px;height:22px;border:none;background:none;cursor:pointer;" /></div></div>' +
+              '<div class="form-group"><label>Sort</label><select class="select-pill f-ed-sort"><option value="custom">Manual</option><option value="name">Name A–Z</option><option value="type">Type</option><option value="date">Date</option></select></div>' +
+              '<div class="form-group"><label>Roll-Up</label><select class="select-pill f-ed-rollup"><option value="dblclick">Double Click</option><option value="hover">On Hover</option><option value="none">Off</option></select></div>' +
+            '</div>' +
+            '<div class="fence-editor-row">' +
+              '<div class="form-group"><label>Opacity <span class="f-op-v">' + (c.Opacity || 82) + '%</span></label><input type="range" class="f-ed-op" min="30" max="96" value="' + (c.Opacity || 82) + '" /></div>' +
+              '<div class="form-group"><label>Icon Size <span class="f-ico-v">' + (c.IconSize || 42) + 'px</span></label><input type="range" class="f-ed-ico" min="28" max="64" value="' + (c.IconSize || 42) + '" /></div>' +
+              '<div class="form-group"><label>Radius <span class="f-rad-v">' + (c.BorderRadius || 18) + 'px</span></label><input type="range" class="f-ed-rad" min="8" max="26" value="' + (c.BorderRadius || 18) + '" /></div>' +
+            '</div>';
+
+          ed.querySelector('.f-ed-sort').value = c.SortBy || 'custom';
+          ed.querySelector('.f-ed-rollup').value = c.RollUpMode || 'dblclick';
+
+          ed.querySelector('.f-ed-title').addEventListener('change', function (ev) {
+            var v = ev.target.value.trim();
+            if (v) send('updateFence', { id: c.Id, title: v });
+          });
+          ed.querySelectorAll('.fence-sw').forEach(function (sw) {
+            sw.addEventListener('click', function () {
+              send('updateFence', { id: c.Id, accentColor: sw.getAttribute('data-col') });
+            });
+          });
+          ed.querySelector('.f-ed-col').addEventListener('change', function (ev) {
+            send('updateFence', { id: c.Id, accentColor: ev.target.value });
+          });
+          ed.querySelector('.f-ed-sort').addEventListener('change', function (ev) {
+            send('updateFence', { id: c.Id, sortBy: ev.target.value });
+          });
+          ed.querySelector('.f-ed-rollup').addEventListener('change', function (ev) {
+            send('updateFence', { id: c.Id, rollUpMode: ev.target.value });
+          });
+          var opR = ed.querySelector('.f-ed-op'), icoR = ed.querySelector('.f-ed-ico'), radR = ed.querySelector('.f-ed-rad');
+          opR.addEventListener('input', function () { ed.querySelector('.f-op-v').textContent = opR.value + '%'; });
+          opR.addEventListener('change', function () { send('updateFence', { id: c.Id, opacity: parseInt(opR.value, 10) }); });
+          icoR.addEventListener('input', function () { ed.querySelector('.f-ico-v').textContent = icoR.value + 'px'; });
+          icoR.addEventListener('change', function () { send('updateFence', { id: c.Id, iconSize: parseInt(icoR.value, 10) }); });
+          radR.addEventListener('input', function () { ed.querySelector('.f-rad-v').textContent = radR.value + 'px'; });
+          radR.addEventListener('change', function () { send('updateFence', { id: c.Id, borderRadius: parseInt(radR.value, 10) }); });
+
+          card.appendChild(ed);
+        }
+        fList.appendChild(card);
       });
     }
+    if (rulesEl) {
+      rulesEl.innerHTML = '';
+      (sh.AutoSortRules || []).forEach(function (r) {
+        var chip = document.createElement('span');
+        chip.className = 'sort-rule-chip';
+        var tgtName = (boxById[r.TargetContainerId] && boxById[r.TargetContainerId].Title) || 'Container';
+        var cond = [r.Extensions, r.Keyword].filter(Boolean).join(' · ');
+        chip.innerHTML = '<code>' + escapeHtml(cond || '*') + '</code> → <b>' + escapeHtml(tgtName) + '</b><button type="button" class="sort-rule-del" title="Remove">✕</button>';
+        chip.querySelector('.sort-rule-del').addEventListener('click', function () {
+          send('deleteAutoSortRule', { id: r.Id });
+        });
+        rulesEl.appendChild(chip);
+      });
+    }
+    if (typeof syncAllRanges === 'function') syncAllRanges();
     var dk = sh.Dock || {};
     var tb = sh.TopBar || {};
     var tw = sh.Twm || {};
@@ -3754,13 +3875,32 @@
 
   var btnCrFence = document.getElementById('btnCreateFence');
   if (btnCrFence) btnCrFence.addEventListener('click', function () {
-    var t = (document.getElementById('fenceNewTitle') && document.getElementById('fenceNewTitle').value.trim()) || 'Apps';
+    var inp = document.getElementById('fenceNewTitle');
+    var t = (inp && inp.value.trim()) || 'Apps';
+    if (inp) inp.value = '';
     send('createFence', { title: t, mode: 'manual' });
   });
   var btnCrPortal = document.getElementById('btnCreatePortal');
   if (btnCrPortal) btnCrPortal.addEventListener('click', function () {
-    var t = (document.getElementById('fenceNewTitle') && document.getElementById('fenceNewTitle').value.trim()) || '';
+    var inp = document.getElementById('fenceNewTitle');
+    var t = (inp && inp.value.trim()) || '';
+    if (inp) inp.value = '';
     send('createFence', { title: t, mode: 'portal' });
+  });
+  document.querySelectorAll('.fence-tpl-chip').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var lbl = chip.querySelector('span');
+      var title = (lbl && lbl.textContent.trim()) || 'Apps';
+      var col = chip.getAttribute('data-col') || '#38bdf8';
+      var ext = chip.getAttribute('data-ext') || '';
+      var portal = chip.getAttribute('data-portal') || '';
+      if (portal) {
+        send('createFence', { title: title, mode: 'portal', portalPath: portal, accentColor: col, viewMode: 'list' });
+      } else {
+        send('createFence', { title: title, mode: 'manual', accentColor: col, ruleExtensions: ext });
+      }
+      showToast('+ ' + title);
+    });
   });
   var btnQHide = document.getElementById('btnToggleQuickHide');
   if (btnQHide) btnQHide.addEventListener('click', function () { send('toggleQuickHide'); });

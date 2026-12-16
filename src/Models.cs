@@ -215,6 +215,9 @@ namespace AuraWall
         public int BorderRadius { get; set; } // 8..28
         public int IconSize { get; set; } // 28..64
         public string AccentColor { get; set; }
+        public string ViewMode { get; set; } // "grid" | "list"
+        public bool Locked { get; set; }
+        public string SortBy { get; set; } // "custom" | "name" | "type" | "date"
         public string ActiveTabId { get; set; }
         public List<ContainerTab> Tabs { get; set; }
 
@@ -222,13 +225,16 @@ namespace AuraWall
         {
             Id = "box_" + Guid.NewGuid().ToString("N").Substring(0, 6);
             Title = "Приложения";
-            X = 48; Y = 84; Width = 320; Height = 260;
+            X = 48; Y = 84; Width = 340; Height = 280;
             RolledUp = false;
             RollUpMode = "dblclick";
-            Opacity = 76;
+            Opacity = 82;
             BorderRadius = 18;
             IconSize = 42;
             AccentColor = "#38bdf8";
+            ViewMode = "grid";
+            Locked = false;
+            SortBy = "custom";
             Tabs = new List<ContainerTab>();
         }
     }

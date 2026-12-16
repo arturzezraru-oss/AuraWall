@@ -1668,32 +1668,86 @@ namespace AuraWall
 
     public class FenceForm : Form
     {
+        private class FenceEntry
+        {
+            public string FilePath;
+            public string DisplayName;
+            public string ExtBadge;
+            public bool IsDir;
+            public DateTime ModifiedUtc;
+            public Bitmap Icon;
+            public RectangleF Bounds;
+            public float Hover;
+        }
+
         public DesktopContainer Config { get; private set; }
         private readonly Action _onChanged;
         private Panel _header;
-        private Label _titleLbl;
-        private Button _rollBtn;
-        private FlowLayoutPanel _tabBar;
-        private FlowLayoutPanel _bodyPanel;
+        private Panel _searchWrap;
+        private TextBox _searchBox;
+        private Panel _tabBar;
+        private Panel _canvas;
         private FileSystemWatcher _watcher;
+
+        private readonly List<FenceEntry> _entries = new List<FenceEntry>();
+        private readonly List<RectangleF> _hdrBtnRects = new List<RectangleF>();
+        private readonly List<string> _hdrBtnActs = new List<string>();
+        private int _hdrHovIdx = -1;
+
+        private readonly List<RectangleF> _tabRects = new List<RectangleF>();
+        private readonly List<string> _tabIds = new List<string>();
+        private int _tabHovIdx = -1;
+
+        private int _hovIdx = -1;
+        private int _scrollY;
+        private int _maxScrollY;
+        private bool _dragOver;
+        private bool _searchVisible;
+
         private int _expandedHeight;
         private bool _resizing;
         private Point _resizeStart;
         private Size _sizeStart;
 
+        private Timer _animTimer;
+        private Timer _rollTimer;
+        private int _rollFromH;
+        private int _rollToH;
+        private float _rollProg;
+
+        private static readonly Font _fTitle = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+        private static readonly Font _fCount = new Font("Segoe UI", 7.8f, FontStyle.Bold);
+        private static readonly Font _fHdrIco = new Font("Segoe UI Symbol", 9.5f, FontStyle.Regular);
+        private static readonly Font _fTab = new Font("Segoe UI", 8.0f, FontStyle.Regular);
+        private static readonly Font _fTabBold = new Font("Segoe UI", 8.0f, FontStyle.Bold);
+        private static readonly Font _fTile = new Font("Segoe UI", 7.8f, FontStyle.Regular);
+        private static readonly Font _fList = new Font("Segoe UI", 8.8f, FontStyle.Regular);
+        private static readonly Font _fBadge = new Font("Segoe UI", 7.0f, FontStyle.Bold);
+        private static readonly Font _fEmpty = new Font("Segoe UI", 8.6f, FontStyle.Regular);
+        private static readonly StringFormat _sfCenter = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+        private static readonly StringFormat _sfLeft = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+        private static readonly StringFormat _sfTile = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter };
+
+        private const int HeaderH = 40;
+
         public FenceForm(DesktopContainer cfg, Action onChanged)
         {
             Config = cfg;
             _onChanged = onChanged;
-            _expandedHeight = Math.Max(140, cfg.Height);
+            _expandedHeight = Math.Max(160, cfg.Height);
 
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Color.FromArgb(10, 15, 28);
+            BackColor = Color.FromArgb(19, 21, 28);
             ForeColor = Color.FromArgb(241, 245, 249);
-            Opacity = Math.Max(0.25, Math.Min(0.96, cfg.Opacity / 100.0));
-            Bounds = new Rectangle(cfg.X, cfg.Y, Math.Max(200, cfg.Width), cfg.RolledUp ? 36 : _expandedHeight);
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            Opacity = Math.Max(0.28, Math.Min(0.96, cfg.Opacity / 100.0));
+            Bounds = new Rectangle(cfg.X, cfg.Y, Math.Max(230, cfg.Width), cfg.RolledUp ? HeaderH : _expandedHeight);
+
+            _animTimer = new Timer { Interval = 12 };
+            _animTimer.Tick += AnimTick;
 
             BuildUi();
             RefreshItems();
@@ -1720,6 +1774,29 @@ namespace AuraWall
         {
             base.OnSizeChanged(e);
             ApplyFenceRegion();
+            LayoutEntries();
+            if (_canvas != null) _canvas.Invalidate();
+            if (_header != null) _header.Invalidate();
+        }
+
+        private Color GetAccent()
+        {
+            Color acc = Color.FromArgb(56, 189, 248);
+            try { if (Config != null && !string.IsNullOrEmpty(Config.AccentColor)) acc = ColorTranslator.FromHtml(Config.AccentColor); } catch { }
+            return acc;
+        }
+
+        private static GraphicsPath MakeR(RectangleF r, float rad)
+        {
+            GraphicsPath p = new GraphicsPath();
+            float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
+            if (d < 2f) d = 2f;
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
         }
 
         private void ApplyFenceRegion()
@@ -1727,15 +1804,9 @@ namespace AuraWall
             try
             {
                 if (Width <= 8 || Height <= 8) return;
-                float r = Math.Max(8f, Math.Min(24f, Config != null ? Config.BorderRadius : 16f));
-                using (GraphicsPath p = new GraphicsPath())
+                float r = Math.Max(8f, Math.Min(26f, Config != null ? Config.BorderRadius : 18f));
+                using (GraphicsPath p = MakeR(new RectangleF(0, 0, Width, Height), r))
                 {
-                    float d = Math.Min(r * 2f, Math.Min(Width, Height));
-                    p.AddArc(0, 0, d, d, 180, 90);
-                    p.AddArc(Width - d, 0, d, d, 270, 90);
-                    p.AddArc(Width - d, Height - d, d, d, 0, 90);
-                    p.AddArc(0, Height - d, d, d, 90, 90);
-                    p.CloseFigure();
                     Region oldReg = this.Region;
                     this.Region = new Region(p);
                     if (oldReg != null) oldReg.Dispose();
@@ -1744,163 +1815,124 @@ namespace AuraWall
             catch { }
         }
 
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            float r = Math.Max(8f, Math.Min(26f, Config != null ? Config.BorderRadius : 18f));
+            Color acc = GetAccent();
+            using (GraphicsPath p = MakeR(new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f), r))
+            using (Pen bp = new Pen(_dragOver ? Color.FromArgb(200, acc) : Color.FromArgb(44, 255, 255, 255), _dragOver ? 1.8f : 1f))
+                e.Graphics.DrawPath(bp, p);
+        }
+
+        private void EnableDoubleBuffer(Control c)
+        {
+            try
+            {
+                typeof(Control).InvokeMember("DoubleBuffered",
+                    System.Reflection.BindingFlags.SetProperty | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                    null, c, new object[] { true });
+            }
+            catch { }
+        }
+
         private void BuildUi()
         {
-            _header = new Panel { Dock = DockStyle.Top, Height = 36, BackColor = Color.FromArgb(16, 24, 44), Cursor = Cursors.SizeAll };
-            Color acc = Color.FromArgb(56, 189, 248);
-            try { if (!string.IsNullOrEmpty(Config.AccentColor)) acc = ColorTranslator.FromHtml(Config.AccentColor); } catch { }
-            Panel accentStrip = new Panel { Dock = DockStyle.Top, Height = 2, BackColor = acc };
-            _header.Controls.Add(accentStrip);
-            _titleLbl = new Label
+            // 1. Sleek Obsidian Glass Header (40px)
+            _header = new Panel { Dock = DockStyle.Top, Height = HeaderH, BackColor = Color.FromArgb(24, 27, 37) };
+            EnableDoubleBuffer(_header);
+            _header.Paint += PaintHeader;
+            _header.MouseMove += HeaderMouseMove;
+            _header.MouseLeave += delegate
             {
-                Text = Config.Title ?? "Container",
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Padding = new Padding(12, 0, 0, 0),
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(224, 242, 254)
+                if (_hdrHovIdx != -1) { _hdrHovIdx = -1; _header.Invalidate(); }
+                CheckHoverRollLeave();
             };
-            _rollBtn = new Button
+            _header.MouseEnter += delegate { CheckHoverRollEnter(); };
+            _header.MouseDown += HeaderMouseDown;
+            _header.DoubleClick += delegate
             {
-                Text = Config.RolledUp ? "▸" : "▾",
-                Dock = DockStyle.Right,
-                Width = 34,
-                FlatStyle = FlatStyle.Flat,
-                ForeColor = Color.FromArgb(148, 163, 184),
-                BackColor = Color.Transparent,
-                Cursor = Cursors.Hand
+                if (_hdrHovIdx < 0 && (Config.RollUpMode ?? "dblclick") != "none") ToggleRollUp();
             };
-            _rollBtn.FlatAppearance.BorderSize = 0;
-            _rollBtn.Click += delegate { ToggleRollUp(); };
 
-            MouseEventHandler dragHandler = delegate(object s, MouseEventArgs e)
+            // 2. Inline Search Bar (toggled via header search icon)
+            _searchWrap = new Panel { Dock = DockStyle.Top, Height = 34, BackColor = Color.FromArgb(21, 24, 33), Padding = new Padding(10, 4, 10, 4), Visible = false };
+            RoundedCardPanel sCard = new RoundedCardPanel { Dock = DockStyle.Fill, Radius = 9, CardColor = Color.FromArgb(30, 34, 46), BorderColor = Color.FromArgb(38, 255, 255, 255), Padding = new Padding(8, 4, 8, 2) };
+            _searchBox = new TextBox { Dock = DockStyle.Fill, BackColor = Color.FromArgb(30, 34, 46), ForeColor = Color.White, Font = new Font("Segoe UI", 8.8f), BorderStyle = BorderStyle.None };
+            _searchBox.TextChanged += delegate { _scrollY = 0; RefreshItems(); };
+            _searchBox.KeyDown += delegate(object s, KeyEventArgs e)
             {
-                if (e.Button == MouseButtons.Left)
+                if (e.KeyCode == Keys.Escape)
                 {
-                    ShellNative.ReleaseCapture();
-                    ShellNative.SendMessage(this.Handle, 0xA1, 2, 0);
-                    int sx = ((this.Left + 8) / 16) * 16;
-                    int sy = ((this.Top + 8) / 16) * 16;
-                    this.Location = new Point(sx, sy);
-                    Config.X = sx;
-                    Config.Y = sy;
-                    if (_onChanged != null) _onChanged();
+                    e.Handled = true; e.SuppressKeyPress = true;
+                    _searchBox.Text = "";
+                    _searchVisible = false;
+                    _searchWrap.Visible = false;
+                    LayoutEntries();
+                    _canvas.Invalidate();
+                }
+                else if (e.KeyCode == Keys.Enter && _entries.Count > 0)
+                {
+                    e.Handled = true; e.SuppressKeyPress = true;
+                    OpenTarget(_entries[0].FilePath);
                 }
             };
-            EventHandler dblHandler = delegate { ToggleRollUp(); };
-            _titleLbl.MouseDown += dragHandler;
-            _titleLbl.DoubleClick += dblHandler;
-            _header.MouseDown += dragHandler;
-            _header.DoubleClick += dblHandler;
-            ContextMenuStrip hdrMenu = new ContextMenuStrip { BackColor = Color.FromArgb(15, 23, 42), ForeColor = Color.FromArgb(241, 245, 249), ShowImageMargin = false };
-            hdrMenu.Items.Add("Rename", null, delegate
+            sCard.Controls.Add(_searchBox);
+            _searchWrap.Controls.Add(sCard);
+
+            // 3. Pill Tab Strip (visible when > 1 tabs)
+            _tabBar = new Panel { Dock = DockStyle.Top, Height = 30, BackColor = Color.FromArgb(21, 24, 33), Visible = false };
+            EnableDoubleBuffer(_tabBar);
+            _tabBar.Paint += PaintTabBar;
+            _tabBar.MouseMove += TabBarMouseMove;
+            _tabBar.MouseLeave += delegate { if (_tabHovIdx != -1) { _tabHovIdx = -1; _tabBar.Invalidate(); } };
+            _tabBar.MouseClick += TabBarMouseClick;
+
+            // 4. Owner-drawn GDI+ Canvas (Zero white scrollbars, Grid & List views, Drag & Drop)
+            _canvas = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(19, 21, 28), AllowDrop = true };
+            EnableDoubleBuffer(_canvas);
+            _canvas.Paint += PaintCanvas;
+            _canvas.MouseMove += CanvasMouseMove;
+            _canvas.MouseLeave += delegate
             {
-                using (Form dlg = new Form { Width = 280, Height = 105, FormBorderStyle = FormBorderStyle.FixedToolWindow, StartPosition = FormStartPosition.CenterScreen, Text = "Rename Container", BackColor = Color.FromArgb(14, 21, 38), ForeColor = Color.FromArgb(241, 245, 249) })
+                if (_hovIdx != -1) { _hovIdx = -1; if (!_animTimer.Enabled) _animTimer.Start(); }
+                CheckHoverRollLeave();
+            };
+            _canvas.MouseEnter += delegate { CheckHoverRollEnter(); };
+            _canvas.MouseDown += CanvasMouseDown;
+            _canvas.MouseUp += CanvasMouseUp;
+            _canvas.MouseWheel += delegate(object s, MouseEventArgs e)
+            {
+                if (_maxScrollY <= 0) return;
+                _scrollY = Math.Max(0, Math.Min(_maxScrollY, _scrollY - e.Delta / 2));
+                LayoutEntries();
+                _canvas.Invalidate();
+            };
+            _canvas.DragEnter += delegate(object s, DragEventArgs e)
+            {
+                if (e.Data.GetDataPresent(DataFormats.FileDrop))
                 {
-                    TextBox tb = new TextBox { Text = Config.Title ?? "", Dock = DockStyle.Top, BackColor = Color.FromArgb(22, 34, 62), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
-                    Button ok = new Button { Text = "OK", Dock = DockStyle.Bottom, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(56, 189, 248), ForeColor = Color.FromArgb(10, 15, 28) };
-                    ok.Click += delegate { dlg.DialogResult = DialogResult.OK; dlg.Close(); };
-                    dlg.Controls.Add(tb); dlg.Controls.Add(ok);
-                    dlg.AcceptButton = ok;
-                    if (dlg.ShowDialog() == DialogResult.OK && !string.IsNullOrWhiteSpace(tb.Text))
-                    {
-                        Config.Title = tb.Text.Trim();
-                        _titleLbl.Text = Config.Title;
-                        if (_onChanged != null) _onChanged();
-                    }
-                }
-            });
-            hdrMenu.Items.Add("Roll Up / Expand", null, delegate { ToggleRollUp(); });
-            hdrMenu.Items.Add("+ New Tab", null, delegate
-            {
-                if (Config.Tabs == null) Config.Tabs = new List<ContainerTab>();
-                ContainerTab nt = new ContainerTab { Title = "Tab " + (Config.Tabs.Count + 1), Mode = "manual" };
-                Config.Tabs.Add(nt);
-                Config.ActiveTabId = nt.Id;
-                RefreshItems();
-                if (_onChanged != null) _onChanged();
-            });
-            hdrMenu.Items.Add("Roll-Up: Double Click", null, delegate { Config.RollUpMode = "dblclick"; if (_onChanged != null) _onChanged(); });
-            hdrMenu.Items.Add("Roll-Up: Hover", null, delegate { Config.RollUpMode = "hover"; if (_onChanged != null) _onChanged(); });
-            hdrMenu.Items.Add("Opacity 55%", null, delegate { Config.Opacity = 55; Opacity = 0.55; if (_onChanged != null) _onChanged(); });
-            hdrMenu.Items.Add("Opacity 76%", null, delegate { Config.Opacity = 76; Opacity = 0.76; if (_onChanged != null) _onChanged(); });
-            hdrMenu.Items.Add("Opacity 92%", null, delegate { Config.Opacity = 92; Opacity = 0.92; if (_onChanged != null) _onChanged(); });
-            _header.ContextMenuStrip = hdrMenu;
-            _titleLbl.ContextMenuStrip = hdrMenu;
-            MouseEnter += delegate { if (Config.RollUpMode == "hover" && Config.RolledUp) { Config.RolledUp = false; ApplyRollState(); } };
-            _header.MouseEnter += delegate { if (Config.RollUpMode == "hover" && Config.RolledUp) { Config.RolledUp = false; ApplyRollState(); } };
-            MouseLeave += delegate
-            {
-                if (Config.RollUpMode == "hover" && !Config.RolledUp && !Bounds.Contains(Cursor.Position))
-                {
-                    Config.RolledUp = true; ApplyRollState();
+                    e.Effect = DragDropEffects.Copy;
+                    _dragOver = true;
+                    _canvas.Invalidate();
+                    Invalidate();
                 }
             };
-
-            Button addBtn = new Button
+            _canvas.DragLeave += delegate
             {
-                Text = "+",
-                Dock = DockStyle.Right,
-                Width = 30,
-                FlatStyle = FlatStyle.Flat,
-                Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(56, 189, 248),
-                BackColor = Color.Transparent,
-                Cursor = Cursors.Hand
+                _dragOver = false;
+                _canvas.Invalidate();
+                Invalidate();
             };
-            addBtn.FlatAppearance.BorderSize = 0;
-            addBtn.Click += delegate
+            _canvas.DragDrop += delegate(object s, DragEventArgs e)
             {
-                ContainerTab activeTab = (Config.Tabs != null ? Config.Tabs.FirstOrDefault(t => t.Id == Config.ActiveTabId) : null)
-                    ?? (Config.Tabs != null && Config.Tabs.Count > 0 ? Config.Tabs[0] : null);
-                if (activeTab == null || activeTab.Mode == "portal") return;
-                using (OpenFileDialog ofd = new OpenFileDialog { Multiselect = true, Filter = "All Files (*.*)|*.*" })
-                {
-                    if (ofd.ShowDialog() == DialogResult.OK)
-                    {
-                        if (activeTab.Items == null) activeTab.Items = new List<string>();
-                        foreach (string fn in ofd.FileNames)
-                        {
-                            if (!activeTab.Items.Contains(fn)) activeTab.Items.Add(fn);
-                        }
-                        RefreshItems();
-                        if (_onChanged != null) _onChanged();
-                    }
-                }
-            };
-
-            _header.Controls.Add(_titleLbl);
-            _header.Controls.Add(addBtn);
-            _header.Controls.Add(_rollBtn);
-
-            _tabBar = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                Height = 28,
-                BackColor = Color.FromArgb(13, 19, 36),
-                Padding = new Padding(6, 2, 6, 2),
-                WrapContents = false,
-                AutoScroll = true
-            };
-
-            _bodyPanel = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                AutoScroll = true,
-                AllowDrop = true,
-                Padding = new Padding(10),
-                BackColor = Color.FromArgb(10, 15, 28)
-            };
-            _bodyPanel.DragEnter += delegate(object s, DragEventArgs e)
-            {
-                if (e.Data.GetDataPresent(DataFormats.FileDrop)) e.Effect = DragDropEffects.Copy;
-            };
-            _bodyPanel.DragDrop += delegate(object s, DragEventArgs e)
-            {
+                _dragOver = false;
+                _canvas.Invalidate();
+                Invalidate();
                 string[] files = e.Data.GetData(DataFormats.FileDrop) as string[];
                 if (files == null || files.Length == 0) return;
-                ContainerTab activeTab = (Config.Tabs != null ? Config.Tabs.FirstOrDefault(t => t.Id == Config.ActiveTabId) : null)
-                    ?? (Config.Tabs != null && Config.Tabs.Count > 0 ? Config.Tabs[0] : null);
+                ContainerTab activeTab = GetActiveTab();
                 if (activeTab == null || activeTab.Mode == "portal") return;
                 if (activeTab.Items == null) activeTab.Items = new List<string>();
                 foreach (string fn in files)
@@ -1911,135 +1943,645 @@ namespace AuraWall
                 if (_onChanged != null) _onChanged();
             };
 
-            Label grip = new Label
+            Controls.Add(_canvas);
+            Controls.Add(_tabBar);
+            Controls.Add(_searchWrap);
+            Controls.Add(_header);
+
+            ApplyRollStateImmediate();
+        }
+
+        private ContainerTab GetActiveTab()
+        {
+            if (Config.Tabs == null || Config.Tabs.Count == 0)
             {
-                Text = "◢",
-                Size = new Size(16, 16),
-                Anchor = AnchorStyles.Bottom | AnchorStyles.Right,
-                Location = new Point(this.Width - 16, this.Height - 16),
-                ForeColor = Color.FromArgb(90, 56, 189, 248),
-                Cursor = Cursors.SizeNWSE,
-                TextAlign = ContentAlignment.BottomRight
+                Config.Tabs = new List<ContainerTab> { new ContainerTab { Title = "Main", Mode = "manual" } };
+                Config.ActiveTabId = Config.Tabs[0].Id;
+            }
+            ContainerTab active = Config.Tabs.FirstOrDefault(t => t.Id == Config.ActiveTabId) ?? Config.Tabs[0];
+            Config.ActiveTabId = active.Id;
+            return active;
+        }
+
+        private void CheckHoverRollEnter()
+        {
+            if (Config != null && Config.RollUpMode == "hover" && Config.RolledUp)
+            {
+                Config.RolledUp = false;
+                AnimateRollTo(false);
+            }
+        }
+
+        private void CheckHoverRollLeave()
+        {
+            if (Config != null && Config.RollUpMode == "hover" && !Config.RolledUp && !Bounds.Contains(Cursor.Position))
+            {
+                Config.RolledUp = true;
+                AnimateRollTo(true);
+            }
+        }
+
+        private void PaintHeader(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            Color acc = GetAccent();
+            int w = _header.Width, h = _header.Height;
+
+            // Subtle top-to-bottom Obsidian header gradient
+            using (LinearGradientBrush hbg = new LinearGradientBrush(new Rectangle(0, 0, Math.Max(1, w), h), Color.FromArgb(30, 34, 46), Color.FromArgb(22, 25, 34), 90f))
+                g.FillRectangle(hbg, 0, 0, w, h);
+
+            // Top accent glow hairline
+            using (LinearGradientBrush ab = new LinearGradientBrush(new Rectangle(0, 0, Math.Max(1, w), 2), Color.FromArgb(180, acc), Color.FromArgb(55, acc), 0f))
+                g.FillRectangle(ab, 0, 0, w, 2);
+
+            // Bottom subtle divider
+            using (Pen div = new Pen(Color.FromArgb(26, 255, 255, 255), 1f))
+                g.DrawLine(div, 0, h - 1, w, h - 1);
+
+            // Accent status dot
+            using (SolidBrush db = new SolidBrush(acc))
+                g.FillEllipse(db, 12f, (h - 7f) * 0.5f, 7f, 7f);
+
+            // Action buttons on right
+            _hdrBtnRects.Clear();
+            _hdrBtnActs.Clear();
+            ContainerTab tab = GetActiveTab();
+            bool isPortal = (tab != null && tab.Mode == "portal");
+            string[] acts = new string[] { "search", "view", "lock", isPortal ? "openDir" : "add", "roll" };
+            string[] glyphs = new string[]
+            {
+                "⌕",
+                (Config.ViewMode == "list") ? "⊞" : "☰",
+                Config.Locked ? "🔒" : "🔓",
+                isPortal ? "↗" : "+",
+                Config.RolledUp ? "▸" : "▾"
             };
-            grip.MouseDown += delegate(object s, MouseEventArgs e)
+            float bx = w - 10f;
+            float bsz = 24f;
+            for (int i = acts.Length - 1; i >= 0; i--)
             {
-                if (e.Button == MouseButtons.Left && !Config.RolledUp)
+                bx -= bsz;
+                RectangleF br = new RectangleF(bx, (h - bsz) * 0.5f, bsz, bsz);
+                _hdrBtnRects.Insert(0, br);
+                _hdrBtnActs.Insert(0, acts[i]);
+                bx -= 3f;
+            }
+            for (int i = 0; i < _hdrBtnRects.Count; i++)
+            {
+                RectangleF br = _hdrBtnRects[i];
+                bool hov = (i == _hdrHovIdx);
+                bool activeBtn = (acts[i] == "search" && _searchVisible) || (acts[i] == "lock" && Config.Locked);
+                if (hov || activeBtn)
                 {
-                    _resizing = true;
-                    _resizeStart = Cursor.Position;
-                    _sizeStart = this.Size;
+                    using (GraphicsPath bp = MakeR(br, 7f))
+                    using (SolidBrush bb = new SolidBrush(activeBtn ? Color.FromArgb(46, acc) : Color.FromArgb(30, 255, 255, 255)))
+                        g.FillPath(bb, bp);
                 }
-            };
-            grip.MouseMove += delegate
+                Color fg = activeBtn ? acc : (hov ? Color.White : Color.FromArgb(160, 174, 196));
+                using (SolidBrush fb = new SolidBrush(fg))
+                    g.DrawString(glyphs[i], _fHdrIco, fb, br, _sfCenter);
+            }
+
+            // Title + item count pill
+            float maxTitleW = Math.Max(40f, bx - 64f);
+            string titleStr = string.IsNullOrWhiteSpace(Config.Title) ? "Container" : Config.Title;
+            using (SolidBrush tb = new SolidBrush(Color.FromArgb(244, 247, 252)))
+                g.DrawString(titleStr, _fTitle, tb, new RectangleF(25f, 0f, maxTitleW, h), _sfLeft);
+
+            float measuredW = Math.Min(maxTitleW, g.MeasureString(titleStr, _fTitle).Width);
+            string cntStr = _entries.Count.ToString();
+            float pillW = Math.Max(20f, g.MeasureString(cntStr, _fCount).Width + 10f);
+            RectangleF pillR = new RectangleF(28f + measuredW, (h - 17f) * 0.5f, pillW, 17f);
+            if (pillR.Right < bx - 4f)
             {
-                if (_resizing)
+                using (GraphicsPath pp = MakeR(pillR, 8.5f))
+                using (SolidBrush pb = new SolidBrush(Color.FromArgb(32, acc)))
+                    g.FillPath(pb, pp);
+                using (SolidBrush cb = new SolidBrush(acc))
+                    g.DrawString(cntStr, _fCount, cb, pillR, _sfCenter);
+            }
+        }
+
+        private void HeaderMouseMove(object sender, MouseEventArgs e)
+        {
+            int hit = -1;
+            for (int i = 0; i < _hdrBtnRects.Count; i++) { if (_hdrBtnRects[i].Contains(e.Location)) { hit = i; break; } }
+            if (hit != _hdrHovIdx) { _hdrHovIdx = hit; _header.Invalidate(); }
+            _header.Cursor = hit >= 0 ? Cursors.Hand : (Config.Locked ? Cursors.Default : Cursors.SizeAll);
+        }
+
+        private void HeaderMouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Right)
+            {
+                ShowHeaderContextMenu(Cursor.Position);
+                return;
+            }
+            if (e.Button != MouseButtons.Left) return;
+            for (int i = 0; i < _hdrBtnRects.Count; i++)
+            {
+                if (_hdrBtnRects[i].Contains(e.Location))
                 {
-                    Point cur = Cursor.Position;
-                    int nw = Math.Max(220, _sizeStart.Width + (cur.X - _resizeStart.X));
-                    int nh = Math.Max(140, _sizeStart.Height + (cur.Y - _resizeStart.Y));
-                    this.Size = new Size(nw, nh);
-                    _expandedHeight = nh;
+                    ExecuteHeaderAction(_hdrBtnActs[i]);
+                    return;
                 }
-            };
-            grip.MouseUp += delegate
+            }
+            if (Config.Locked) return;
+            ShellNative.ReleaseCapture();
+            ShellNative.SendMessage(this.Handle, 0xA1, 2, 0);
+            Rectangle sb = Screen.FromPoint(Cursor.Position).Bounds;
+            int sx = Math.Max(sb.Left, Math.Min(sb.Right - Width, ((this.Left + 8) / 16) * 16));
+            int sy = Math.Max(sb.Top, Math.Min(sb.Bottom - Height, ((this.Top + 8) / 16) * 16));
+            this.Location = new Point(sx, sy);
+            Config.X = sx;
+            Config.Y = sy;
+            if (_onChanged != null) _onChanged();
+        }
+
+        private void ExecuteHeaderAction(string act)
+        {
+            if (act == "roll") { ToggleRollUp(); return; }
+            if (act == "view")
             {
-                if (_resizing)
+                Config.ViewMode = (Config.ViewMode == "list") ? "grid" : "list";
+                _scrollY = 0;
+                LayoutEntries();
+                _header.Invalidate();
+                _canvas.Invalidate();
+                if (_onChanged != null) _onChanged();
+                return;
+            }
+            if (act == "lock")
+            {
+                Config.Locked = !Config.Locked;
+                _header.Invalidate();
+                _canvas.Invalidate();
+                if (_onChanged != null) _onChanged();
+                return;
+            }
+            if (act == "search")
+            {
+                if (Config.RolledUp) { Config.RolledUp = false; ApplyRollStateImmediate(); }
+                _searchVisible = !_searchVisible;
+                _searchWrap.Visible = _searchVisible;
+                if (_searchVisible) { _searchBox.Focus(); }
+                else { _searchBox.Text = ""; }
+                _header.Invalidate();
+                LayoutEntries();
+                _canvas.Invalidate();
+                return;
+            }
+            if (act == "openDir")
+            {
+                ContainerTab tab = GetActiveTab();
+                if (tab != null && !string.IsNullOrEmpty(tab.PortalPath) && Directory.Exists(tab.PortalPath))
                 {
-                    _resizing = false;
-                    Config.Width = this.Width;
-                    Config.Height = _expandedHeight;
+                    try { Process.Start("explorer.exe", "\"" + tab.PortalPath + "\""); } catch { }
+                }
+                return;
+            }
+            if (act == "add")
+            {
+                ContainerTab tab = GetActiveTab();
+                if (tab == null || tab.Mode == "portal") return;
+                using (OpenFileDialog ofd = new OpenFileDialog { Multiselect = true, Filter = "All Files (*.*)|*.*" })
+                {
+                    if (ofd.ShowDialog() == DialogResult.OK)
+                    {
+                        if (tab.Items == null) tab.Items = new List<string>();
+                        foreach (string fn in ofd.FileNames) { if (!tab.Items.Contains(fn)) tab.Items.Add(fn); }
+                        RefreshItems();
+                        if (_onChanged != null) _onChanged();
+                    }
+                }
+            }
+        }
+
+        private void ShowHeaderContextMenu(Point pt)
+        {
+            ContextMenuStrip cms = new ContextMenuStrip { BackColor = Color.FromArgb(19, 21, 28), ForeColor = Color.FromArgb(241, 245, 249), ShowImageMargin = false };
+            cms.Closed += delegate { cms.Dispose(); };
+            cms.Items.Add("✎  Rename", null, delegate { PromptRename(); });
+            cms.Items.Add(Config.ViewMode == "list" ? "⊞  Grid View" : "☰  List View", null, delegate { ExecuteHeaderAction("view"); });
+            cms.Items.Add("+  New Tab", null, delegate
+            {
+                if (Config.Tabs == null) Config.Tabs = new List<ContainerTab>();
+                ContainerTab nt = new ContainerTab { Title = "Tab " + (Config.Tabs.Count + 1), Mode = "manual" };
+                Config.Tabs.Add(nt);
+                Config.ActiveTabId = nt.Id;
+                RefreshItems();
+                if (_onChanged != null) _onChanged();
+            });
+            cms.Items.Add(new ToolStripSeparator());
+            cms.Items.Add("Sort: Name (A–Z)", null, delegate { Config.SortBy = "name"; RefreshItems(); if (_onChanged != null) _onChanged(); });
+            cms.Items.Add("Sort: Type", null, delegate { Config.SortBy = "type"; RefreshItems(); if (_onChanged != null) _onChanged(); });
+            cms.Items.Add("Sort: Date", null, delegate { Config.SortBy = "date"; RefreshItems(); if (_onChanged != null) _onChanged(); });
+            cms.Items.Add(new ToolStripSeparator());
+            cms.Items.Add(Config.Locked ? "🔓  Unlock Position" : "🔒  Lock Position", null, delegate { ExecuteHeaderAction("lock"); });
+            cms.Items.Add("Roll-Up: Double Click", null, delegate { Config.RollUpMode = "dblclick"; if (_onChanged != null) _onChanged(); });
+            cms.Items.Add("Roll-Up: Hover", null, delegate { Config.RollUpMode = "hover"; if (_onChanged != null) _onChanged(); });
+            cms.Show(pt);
+        }
+
+        private void PromptRename()
+        {
+            using (Form dlg = new Form { Width = 300, Height = 122, FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.CenterScreen, TopMost = true, BackColor = Color.FromArgb(22, 25, 34), ForeColor = Color.FromArgb(241, 245, 249) })
+            {
+                Color acc = GetAccent();
+                ShellNative.ApplyWin11Glass(dlg.Handle, true);
+                Label lbl = new Label { Text = "Rename Container", Dock = DockStyle.Top, Height = 32, Padding = new Padding(14, 10, 14, 0), Font = _fTitle, ForeColor = acc };
+                RoundedCardPanel tbWrap = new RoundedCardPanel { Location = new Point(14, 38), Size = new Size(272, 32), Radius = 10, CardColor = Color.FromArgb(32, 36, 48), Padding = new Padding(10, 6, 10, 4) };
+                TextBox tb = new TextBox { Dock = DockStyle.Fill, Text = Config.Title ?? "", BackColor = Color.FromArgb(32, 36, 48), ForeColor = Color.White, Font = new Font("Segoe UI", 9.8f), BorderStyle = BorderStyle.None };
+                tbWrap.Controls.Add(tb);
+                GlassPillButton ok = new GlassPillButton { Text = "OK", Location = new Point(146, 80), Size = new Size(68, 28), AccentColor = acc, Radius = 10 };
+                GlassPillButton cn = new GlassPillButton { Text = "×", Location = new Point(220, 80), Size = new Size(66, 28), AccentColor = Color.FromArgb(248, 113, 113), Radius = 10 };
+                ok.Clicked += delegate { dlg.DialogResult = DialogResult.OK; dlg.Close(); };
+                cn.Clicked += delegate { dlg.DialogResult = DialogResult.Cancel; dlg.Close(); };
+                tb.KeyDown += delegate(object s, KeyEventArgs e)
+                {
+                    if (e.KeyCode == Keys.Enter) { e.Handled = true; e.SuppressKeyPress = true; dlg.DialogResult = DialogResult.OK; dlg.Close(); }
+                    else if (e.KeyCode == Keys.Escape) { e.Handled = true; e.SuppressKeyPress = true; dlg.DialogResult = DialogResult.Cancel; dlg.Close(); }
+                };
+                dlg.Controls.Add(lbl); dlg.Controls.Add(tbWrap); dlg.Controls.Add(ok); dlg.Controls.Add(cn);
+                dlg.Shown += delegate { tb.Focus(); tb.SelectAll(); };
+                if (dlg.ShowDialog() == DialogResult.OK && !string.IsNullOrWhiteSpace(tb.Text))
+                {
+                    Config.Title = tb.Text.Trim();
+                    _header.Invalidate();
                     if (_onChanged != null) _onChanged();
                 }
-            };
+            }
+        }
 
-            Controls.Add(_bodyPanel);
-            Controls.Add(_tabBar);
-            Controls.Add(_header);
-            Controls.Add(grip);
-            grip.BringToFront();
+        private void PaintTabBar(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            Color acc = GetAccent();
+            _tabRects.Clear();
+            _tabIds.Clear();
+            float x = 8f;
+            foreach (ContainerTab t in Config.Tabs)
+            {
+                bool active = (t.Id == Config.ActiveTabId);
+                string lbl = string.IsNullOrWhiteSpace(t.Title) ? "Tab" : t.Title;
+                float tw = Math.Max(46f, g.MeasureString(lbl, active ? _fTabBold : _fTab).Width + 16f);
+                RectangleF tr = new RectangleF(x, 4f, tw, 22f);
+                int idx = _tabRects.Count;
+                _tabRects.Add(tr);
+                _tabIds.Add(t.Id);
+                if (active || idx == _tabHovIdx)
+                {
+                    using (GraphicsPath tp = MakeR(tr, 9f))
+                    using (SolidBrush tb = new SolidBrush(active ? Color.FromArgb(44, acc) : Color.FromArgb(24, 255, 255, 255)))
+                        g.FillPath(tb, tp);
+                }
+                using (SolidBrush fb = new SolidBrush(active ? acc : Color.FromArgb(165, 178, 200)))
+                    g.DrawString(lbl, active ? _fTabBold : _fTab, fb, tr, _sfCenter);
+                x += tw + 5f;
+            }
+            using (Pen div = new Pen(Color.FromArgb(20, 255, 255, 255), 1f))
+                g.DrawLine(div, 0, _tabBar.Height - 1, _tabBar.Width, _tabBar.Height - 1);
+        }
 
-            ApplyRollState();
+        private void TabBarMouseMove(object sender, MouseEventArgs e)
+        {
+            int hit = -1;
+            for (int i = 0; i < _tabRects.Count; i++) { if (_tabRects[i].Contains(e.Location)) { hit = i; break; } }
+            if (hit != _tabHovIdx) { _tabHovIdx = hit; _tabBar.Cursor = hit >= 0 ? Cursors.Hand : Cursors.Default; _tabBar.Invalidate(); }
+        }
+
+        private void TabBarMouseClick(object sender, MouseEventArgs e)
+        {
+            for (int i = 0; i < _tabRects.Count; i++)
+            {
+                if (_tabRects[i].Contains(e.Location))
+                {
+                    Config.ActiveTabId = _tabIds[i];
+                    _scrollY = 0;
+                    RefreshItems();
+                    if (_onChanged != null) _onChanged();
+                    return;
+                }
+            }
+        }
+
+        private void LayoutEntries()
+        {
+            if (_canvas == null) return;
+            int cw = Math.Max(120, _canvas.Width - 14);
+            bool isList = (Config != null && Config.ViewMode == "list");
+            int totalH = 0;
+            if (isList)
+            {
+                int rowH = 34;
+                int y = 8 - _scrollY;
+                for (int i = 0; i < _entries.Count; i++)
+                {
+                    _entries[i].Bounds = new RectangleF(8f, y, cw - 8f, rowH - 3f);
+                    y += rowH;
+                }
+                totalH = _entries.Count * rowH + 16;
+            }
+            else
+            {
+                int icoSz = Math.Max(28, Math.Min(64, Config != null ? Config.IconSize : 42));
+                int cellW = icoSz + 38;
+                int cellH = icoSz + 36;
+                int cols = Math.Max(1, (cw - 12) / cellW);
+                float gapX = cols > 1 ? Math.Min(10f, Math.Max(4f, (cw - 12 - cols * cellW) / (float)(cols - 1))) : 0f;
+                float startX = 10f + Math.Max(0f, (cw - 12 - (cols * cellW + (cols - 1) * gapX)) * 0.5f);
+                for (int i = 0; i < _entries.Count; i++)
+                {
+                    int r = i / cols;
+                    int c = i % cols;
+                    _entries[i].Bounds = new RectangleF(startX + c * (cellW + gapX), 8f + r * (cellH + 6f) - _scrollY, cellW, cellH);
+                }
+                int rows = (_entries.Count + cols - 1) / cols;
+                totalH = rows * (cellH + 6) + 18;
+            }
+            _maxScrollY = Math.Max(0, totalH - _canvas.Height);
+            if (_scrollY > _maxScrollY) _scrollY = _maxScrollY;
+        }
+
+        private void PaintCanvas(object sender, PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            Color acc = GetAccent();
+            bool isList = (Config != null && Config.ViewMode == "list");
+            int icoSz = Math.Max(28, Math.Min(64, Config != null ? Config.IconSize : 42));
+
+            if (_entries.Count == 0 && !_dragOver)
+            {
+                using (SolidBrush eb = new SolidBrush(Color.FromArgb(130, 148, 163, 184)))
+                    g.DrawString("Drop files or click +", _fEmpty, eb, new RectangleF(14, 14, _canvas.Width - 28, _canvas.Height - 28), _sfCenter);
+            }
+
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                FenceEntry it = _entries[i];
+                if (it.Bounds.Bottom < -4 || it.Bounds.Top > _canvas.Height + 4) continue;
+                float ha = it.Hover;
+                if (ha > 0.02f)
+                {
+                    using (GraphicsPath hp = MakeR(it.Bounds, isList ? 9f : 12f))
+                    using (SolidBrush hb = new SolidBrush(Color.FromArgb((int)(34 * ha), acc)))
+                    using (Pen hpen = new Pen(Color.FromArgb((int)(78 * ha), acc), 1f))
+                    {
+                        g.FillPath(hb, hp);
+                        g.DrawPath(hpen, hp);
+                    }
+                }
+                if (isList)
+                {
+                    if (it.Icon != null)
+                        g.DrawImage(it.Icon, it.Bounds.X + 7f, it.Bounds.Y + (it.Bounds.Height - 20f) * 0.5f, 20f, 20f);
+                    float badgeW = string.IsNullOrEmpty(it.ExtBadge) ? 0f : 42f;
+                    using (SolidBrush tb = new SolidBrush(Color.FromArgb(236, 241, 248)))
+                        g.DrawString(it.DisplayName, _fList, tb, new RectangleF(it.Bounds.X + 34f, it.Bounds.Y, it.Bounds.Width - 42f - badgeW, it.Bounds.Height), _sfLeft);
+                    if (badgeW > 0f)
+                    {
+                        RectangleF br = new RectangleF(it.Bounds.Right - badgeW - 6f, it.Bounds.Y + (it.Bounds.Height - 16f) * 0.5f, badgeW, 16f);
+                        using (GraphicsPath bp = MakeR(br, 5f))
+                        using (SolidBrush bb = new SolidBrush(Color.FromArgb(24, 255, 255, 255)))
+                            g.FillPath(bb, bp);
+                        using (SolidBrush bf = new SolidBrush(Color.FromArgb(148, 163, 184)))
+                            g.DrawString(it.ExtBadge, _fBadge, bf, br, _sfCenter);
+                    }
+                }
+                else
+                {
+                    int drawIco = icoSz - 4;
+                    float ix = it.Bounds.X + (it.Bounds.Width - drawIco) * 0.5f;
+                    float iy = it.Bounds.Y + 6f - ha * 1.5f;
+                    if (it.Icon != null) g.DrawImage(it.Icon, ix, iy, drawIco, drawIco);
+                    RectangleF tr = new RectangleF(it.Bounds.X + 3f, it.Bounds.Y + drawIco + 9f, it.Bounds.Width - 6f, 26f);
+                    using (SolidBrush tb = new SolidBrush(ha > 0.2f ? Color.White : Color.FromArgb(222, 230, 242)))
+                        g.DrawString(it.DisplayName, _fTile, tb, tr, _sfTile);
+                }
+            }
+
+            // Custom sleek Obsidian scrollbar (zero white Windows scrollbar!)
+            if (_maxScrollY > 0)
+            {
+                float trackH = _canvas.Height - 24f;
+                float ratio = _canvas.Height / (float)(_canvas.Height + _maxScrollY);
+                float thumbH = Math.Max(26f, trackH * ratio);
+                float thumbY = 8f + (trackH - thumbH) * (_scrollY / (float)_maxScrollY);
+                RectangleF sbRect = new RectangleF(_canvas.Width - 7f, thumbY, 4f, thumbH);
+                using (GraphicsPath sp = MakeR(sbRect, 2f))
+                using (SolidBrush sb = new SolidBrush(Color.FromArgb(90, 255, 255, 255)))
+                    g.FillPath(sb, sp);
+            }
+
+            // Drag & Drop highlight overlay
+            if (_dragOver)
+            {
+                RectangleF dr = new RectangleF(8, 8, _canvas.Width - 16, _canvas.Height - 16);
+                using (GraphicsPath dp = MakeR(dr, 12f))
+                using (SolidBrush dbg = new SolidBrush(Color.FromArgb(40, acc)))
+                using (Pen dpen = new Pen(Color.FromArgb(200, acc), 1.5f) { DashStyle = DashStyle.Dash })
+                {
+                    g.FillPath(dbg, dp);
+                    g.DrawPath(dpen, dp);
+                }
+                using (SolidBrush dt = new SolidBrush(Color.White))
+                    g.DrawString("+ Drop files here", _fTitle, dt, dr, _sfCenter);
+            }
+
+            // Subtle resize grip dots in bottom-right corner (when unlocked)
+            if (!Config.Locked)
+            {
+                using (SolidBrush gb = new SolidBrush(Color.FromArgb(100, acc)))
+                {
+                    float rx = _canvas.Width - 6f, ry = _canvas.Height - 6f;
+                    g.FillEllipse(gb, rx - 3, ry - 3, 2.5f, 2.5f);
+                    g.FillEllipse(gb, rx - 8, ry - 3, 2.5f, 2.5f);
+                    g.FillEllipse(gb, rx - 3, ry - 8, 2.5f, 2.5f);
+                }
+            }
+        }
+
+        private bool IsInResizeGrip(Point pt)
+        {
+            return !Config.Locked && !Config.RolledUp && pt.X >= _canvas.Width - 18 && pt.Y >= _canvas.Height - 18;
+        }
+
+        private void CanvasMouseMove(object sender, MouseEventArgs e)
+        {
+            if (_resizing)
+            {
+                Point cur = Cursor.Position;
+                int nw = Math.Max(230, _sizeStart.Width + (cur.X - _resizeStart.X));
+                int nh = Math.Max(160, _sizeStart.Height + (cur.Y - _resizeStart.Y));
+                this.Size = new Size(nw, nh);
+                _expandedHeight = nh;
+                return;
+            }
+            if (IsInResizeGrip(e.Location))
+            {
+                _canvas.Cursor = Cursors.SizeNWSE;
+                return;
+            }
+            int hit = -1;
+            for (int i = 0; i < _entries.Count; i++) { if (_entries[i].Bounds.Contains(e.Location)) { hit = i; break; } }
+            _canvas.Cursor = hit >= 0 ? Cursors.Hand : Cursors.Default;
+            if (hit != _hovIdx)
+            {
+                _hovIdx = hit;
+                if (!_animTimer.Enabled) _animTimer.Start();
+            }
+        }
+
+        private void CanvasMouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left && IsInResizeGrip(e.Location))
+            {
+                _resizing = true;
+                _resizeStart = Cursor.Position;
+                _sizeStart = this.Size;
+                return;
+            }
+            int hit = -1;
+            for (int i = 0; i < _entries.Count; i++) { if (_entries[i].Bounds.Contains(e.Location)) { hit = i; break; } }
+            if (hit < 0) return;
+            FenceEntry it = _entries[hit];
+            if (e.Button == MouseButtons.Left)
+            {
+                OpenTarget(it.FilePath);
+            }
+            else if (e.Button == MouseButtons.Right)
+            {
+                ContainerTab tab = GetActiveTab();
+                ContextMenuStrip cms = new ContextMenuStrip { BackColor = Color.FromArgb(19, 21, 28), ForeColor = Color.FromArgb(241, 245, 249), ShowImageMargin = false };
+                cms.Closed += delegate { cms.Dispose(); };
+                cms.Items.Add("Open", null, delegate { OpenTarget(it.FilePath); });
+                cms.Items.Add("Reveal in Explorer", null, delegate
+                {
+                    try { Process.Start("explorer.exe", "/select,\"" + it.FilePath + "\""); } catch { }
+                });
+                if (tab != null && tab.Mode != "portal")
+                {
+                    cms.Items.Add(new ToolStripSeparator());
+                    cms.Items.Add("Remove from Container", null, delegate
+                    {
+                        if (tab.Items != null) tab.Items.Remove(it.FilePath);
+                        RefreshItems();
+                        if (_onChanged != null) _onChanged();
+                    });
+                }
+                cms.Show(Cursor.Position);
+            }
+        }
+
+        private void CanvasMouseUp(object sender, MouseEventArgs e)
+        {
+            if (_resizing)
+            {
+                _resizing = false;
+                Config.Width = this.Width;
+                Config.Height = _expandedHeight;
+                if (_onChanged != null) _onChanged();
+            }
+        }
+
+        private static void OpenTarget(string p)
+        {
+            try { Process.Start(new ProcessStartInfo { FileName = p, UseShellExecute = true }); } catch { }
+        }
+
+        private void AnimTick(object sender, EventArgs e)
+        {
+            bool more = false;
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                float tgt = (i == _hovIdx) ? 1f : 0f;
+                float cur = _entries[i].Hover;
+                if (Math.Abs(tgt - cur) > 0.01f)
+                {
+                    _entries[i].Hover = cur + (tgt - cur) * 0.28f;
+                    more = true;
+                }
+                else _entries[i].Hover = tgt;
+            }
+            if (_canvas != null && !_canvas.IsDisposed) _canvas.Invalidate();
+            if (!more) _animTimer.Stop();
         }
 
         private void ToggleRollUp()
         {
             Config.RolledUp = !Config.RolledUp;
-            ApplyRollState();
+            AnimateRollTo(Config.RolledUp);
             if (_onChanged != null) _onChanged();
         }
 
-        private void ApplyRollState()
+        private void StopRollAnim()
         {
-            _rollBtn.Text = Config.RolledUp ? "▸" : "▾";
+            if (_rollTimer != null) { try { _rollTimer.Stop(); _rollTimer.Dispose(); } catch { } _rollTimer = null; }
+        }
+
+        private void AnimateRollTo(bool rolledUp)
+        {
+            StopRollAnim();
+            _rollFromH = this.Height;
+            _rollToH = rolledUp ? HeaderH : _expandedHeight;
+            if (!rolledUp)
+            {
+                _tabBar.Visible = Config.Tabs != null && Config.Tabs.Count > 1;
+                _searchWrap.Visible = _searchVisible;
+                _canvas.Visible = true;
+            }
+            _header.Invalidate();
+            if (_rollFromH == _rollToH) { ApplyRollStateImmediate(); return; }
+            _rollProg = 0f;
+            _rollTimer = new Timer { Interval = 8 };
+            _rollTimer.Tick += delegate
+            {
+                if (IsDisposed) { StopRollAnim(); return; }
+                _rollProg = Math.Min(1f, _rollProg + 0.11f);
+                float ease = 1f - (float)Math.Pow(1f - _rollProg, 3f);
+                this.Height = _rollFromH + (int)Math.Round((_rollToH - _rollFromH) * ease);
+                if (_rollProg >= 1f)
+                {
+                    StopRollAnim();
+                    ApplyRollStateImmediate();
+                }
+            };
+            _rollTimer.Start();
+        }
+
+        private void ApplyRollStateImmediate()
+        {
             _tabBar.Visible = !Config.RolledUp && Config.Tabs != null && Config.Tabs.Count > 1;
-            _bodyPanel.Visible = !Config.RolledUp;
-            this.Height = Config.RolledUp ? 36 : _expandedHeight;
+            _searchWrap.Visible = !Config.RolledUp && _searchVisible;
+            _canvas.Visible = !Config.RolledUp;
+            this.Height = Config.RolledUp ? HeaderH : _expandedHeight;
+            if (_header != null) _header.Invalidate();
         }
 
         public void SyncFromConfig()
         {
-            _titleLbl.Text = Config.Title ?? "Container";
-            Opacity = Math.Max(0.25, Math.Min(0.96, Config.Opacity / 100.0));
-            _expandedHeight = Math.Max(140, Config.Height);
-            this.Bounds = new Rectangle(Config.X, Config.Y, Math.Max(200, Config.Width), Config.RolledUp ? 36 : _expandedHeight);
-            ApplyRollState();
+            Opacity = Math.Max(0.28, Math.Min(0.96, Config.Opacity / 100.0));
+            _expandedHeight = Math.Max(160, Config.Height);
+            this.Bounds = new Rectangle(Config.X, Config.Y, Math.Max(230, Config.Width), Config.RolledUp ? HeaderH : _expandedHeight);
+            ApplyFenceRegion();
+            ApplyRollStateImmediate();
             RefreshItems();
-        }
-
-        private static readonly Font _fenceTabFont = new Font("Segoe UI", 8f, FontStyle.Regular);
-        private static readonly Font _fenceTabBoldFont = new Font("Segoe UI", 8f, FontStyle.Bold);
-        private static readonly Font _fenceTileFont = new Font("Segoe UI", 7.5f, FontStyle.Regular);
-
-        private static void DisposeChildControls(Control parent)
-        {
-            while (parent.Controls.Count > 0)
-            {
-                Control c = parent.Controls[0];
-                parent.Controls.RemoveAt(0);
-                Button b = c as Button;
-                if (b != null)
-                {
-                    if (b.Image != null) { Image old = b.Image; b.Image = null; old.Dispose(); }
-                    if (b.ContextMenuStrip != null) { ContextMenuStrip cms = b.ContextMenuStrip; b.ContextMenuStrip = null; cms.Dispose(); }
-                }
-                c.Dispose();
-            }
+            Invalidate();
         }
 
         public void RefreshItems()
         {
-            DisposeChildControls(_tabBar);
-            DisposeChildControls(_bodyPanel);
-            if (Config.Tabs == null || Config.Tabs.Count == 0)
-            {
-                Config.Tabs = new List<ContainerTab> { new ContainerTab { Title = "Основная", Mode = "manual" } };
-                Config.ActiveTabId = Config.Tabs[0].Id;
-            }
-            ContainerTab activeTab = Config.Tabs.FirstOrDefault(t => t.Id == Config.ActiveTabId) ?? Config.Tabs[0];
-            Config.ActiveTabId = activeTab.Id;
+            ContainerTab activeTab = GetActiveTab();
             _tabBar.Visible = !Config.RolledUp && Config.Tabs.Count > 1;
-
-            Color fenceAcc = Color.FromArgb(56, 189, 248);
-            try { if (!string.IsNullOrEmpty(Config.AccentColor)) fenceAcc = ColorTranslator.FromHtml(Config.AccentColor); } catch { }
-            foreach (ContainerTab t in Config.Tabs)
-            {
-                ContainerTab tabRef = t;
-                Button tb = new Button
-                {
-                    Text = t.Title,
-                    AutoSize = true,
-                    FlatStyle = FlatStyle.Flat,
-                    Font = t.Id == activeTab.Id ? _fenceTabBoldFont : _fenceTabFont,
-                    ForeColor = t.Id == activeTab.Id ? fenceAcc : Color.FromArgb(148, 163, 184),
-                    BackColor = t.Id == activeTab.Id ? Color.FromArgb(24, 38, 68) : Color.Transparent,
-                    Margin = new Padding(2, 0, 2, 0),
-                    Padding = new Padding(6, 1, 6, 1),
-                    Cursor = Cursors.Hand
-                };
-                tb.FlatAppearance.BorderSize = 0;
-                tb.Click += delegate { Config.ActiveTabId = tabRef.Id; RefreshItems(); };
-                _tabBar.Controls.Add(tb);
-            }
+            _tabBar.Invalidate();
 
             List<string> paths = new List<string>();
             if (activeTab.Mode == "portal" && !string.IsNullOrEmpty(activeTab.PortalPath) && Directory.Exists(activeTab.PortalPath))
@@ -2047,8 +2589,8 @@ namespace AuraWall
                 SetupWatcher(activeTab.PortalPath);
                 try
                 {
-                    paths.AddRange(Directory.GetDirectories(activeTab.PortalPath).Take(16));
-                    paths.AddRange(Directory.GetFiles(activeTab.PortalPath).Take(32));
+                    paths.AddRange(Directory.GetDirectories(activeTab.PortalPath).Take(24));
+                    paths.AddRange(Directory.GetFiles(activeTab.PortalPath).Take(64));
                 }
                 catch { }
             }
@@ -2058,54 +2600,46 @@ namespace AuraWall
                 if (activeTab.Items != null) paths.AddRange(activeTab.Items);
             }
 
+            string q = (_searchBox != null ? _searchBox.Text : "").Trim().ToLowerInvariant();
             int icoSz = Math.Max(28, Math.Min(64, Config.IconSize));
-            if (_titleLbl != null) _titleLbl.Text = (Config.Title ?? "Container") + "  ·  " + paths.Count;
+            _entries.Clear();
             foreach (string p in paths)
             {
-                string targetPath = p;
-                Button tile = new Button
+                if (string.IsNullOrWhiteSpace(p)) continue;
+                string name = Path.GetFileName(p);
+                if (string.IsNullOrEmpty(name)) name = p;
+                if (!string.IsNullOrEmpty(q) && name.ToLowerInvariant().IndexOf(q) < 0) continue;
+                bool isDir = Directory.Exists(p);
+                string ext = isDir ? "DIR" : (Path.GetExtension(p) ?? "").TrimStart('.').ToUpperInvariant();
+                if (ext.Length > 4) ext = ext.Substring(0, 4);
+                DateTime mod = DateTime.MinValue;
+                try { mod = isDir ? Directory.GetLastWriteTimeUtc(p) : File.GetLastWriteTimeUtc(p); } catch { }
+                string disp = isDir ? name : Path.GetFileNameWithoutExtension(p);
+                if (string.IsNullOrEmpty(disp)) disp = name;
+                _entries.Add(new FenceEntry
                 {
-                    Size = new Size(icoSz + 36, icoSz + 34),
-                    FlatStyle = FlatStyle.Flat,
-                    BackColor = Color.Transparent,
-                    ForeColor = Color.FromArgb(226, 232, 240),
-                    Font = _fenceTileFont,
-                    TextAlign = ContentAlignment.BottomCenter,
-                    ImageAlign = ContentAlignment.TopCenter,
-                    Margin = new Padding(4),
-                    Cursor = Cursors.Hand,
-                    Text = TruncateName(Path.GetFileName(targetPath), 13)
-                };
-                tile.FlatAppearance.BorderSize = 0;
-                tile.FlatAppearance.MouseOverBackColor = Color.FromArgb(35, fenceAcc.R, fenceAcc.G, fenceAcc.B);
-                tile.FlatAppearance.MouseDownBackColor = Color.FromArgb(55, fenceAcc.R, fenceAcc.G, fenceAcc.B);
-                Bitmap bmp = ShellIconCache.GetIconBitmap(targetPath, icoSz - 6);
-                if (bmp != null) tile.Image = new Bitmap(bmp, new Size(icoSz - 6, icoSz - 6));
-
-                tile.Click += delegate
-                {
-                    try { Process.Start(new ProcessStartInfo { FileName = targetPath, UseShellExecute = true }); } catch { }
-                };
-                if (activeTab.Mode != "portal")
-                {
-                    ContextMenuStrip cms = new ContextMenuStrip { BackColor = Color.FromArgb(15, 23, 42), ForeColor = Color.FromArgb(241, 245, 249), ShowImageMargin = false };
-                    cms.Items.Add("Open", null, delegate { try { Process.Start(new ProcessStartInfo { FileName = targetPath, UseShellExecute = true }); } catch { } });
-                    cms.Items.Add("Remove", null, delegate
-                    {
-                        if (activeTab.Items != null) activeTab.Items.Remove(targetPath);
-                        RefreshItems();
-                        if (_onChanged != null) _onChanged();
-                    });
-                    tile.ContextMenuStrip = cms;
-                }
-                _bodyPanel.Controls.Add(tile);
+                    FilePath = p,
+                    DisplayName = disp,
+                    ExtBadge = ext,
+                    IsDir = isDir,
+                    ModifiedUtc = mod,
+                    Icon = ShellIconCache.GetIconBitmap(p, icoSz)
+                });
             }
-        }
 
-        private static string TruncateName(string s, int max)
-        {
-            if (string.IsNullOrEmpty(s)) return "";
-            return s.Length <= max ? s : (s.Substring(0, max - 1) + "…");
+            string sort = (Config.SortBy ?? "custom").ToLowerInvariant();
+            if (sort == "name") _entries.Sort((a, b) => string.Compare(a.DisplayName, b.DisplayName, StringComparison.OrdinalIgnoreCase));
+            else if (sort == "type") _entries.Sort((a, b) =>
+            {
+                int c = string.Compare(a.ExtBadge, b.ExtBadge, StringComparison.OrdinalIgnoreCase);
+                return c != 0 ? c : string.Compare(a.DisplayName, b.DisplayName, StringComparison.OrdinalIgnoreCase);
+            });
+            else if (sort == "date") _entries.Sort((a, b) => b.ModifiedUtc.CompareTo(a.ModifiedUtc));
+
+            _hovIdx = -1;
+            LayoutEntries();
+            if (_header != null) _header.Invalidate();
+            if (_canvas != null) _canvas.Invalidate();
         }
 
         private void SetupWatcher(string dir)
@@ -2138,7 +2672,20 @@ namespace AuraWall
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             ClearWatcher();
+            StopRollAnim();
+            if (_animTimer != null) _animTimer.Stop();
             base.OnFormClosing(e);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                ClearWatcher();
+                StopRollAnim();
+                if (_animTimer != null) { _animTimer.Stop(); _animTimer.Dispose(); _animTimer = null; }
+            }
+            base.Dispose(disposing);
         }
     }
 

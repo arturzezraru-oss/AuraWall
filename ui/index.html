@@ -990,32 +990,51 @@
         <section id="tab-desktop" class="tab-panel">
           <div class="card-panel glass-surface" style="max-width: 960px;">
             <div class="panel-kicker">MODULE 1 · SMART CONTAINERS & PORTALS</div>
-            <h2 data-i18n="deskFencesTitle">Умные контейнеры (Fences) и Порталы папок</h2>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
-              <input type="text" id="fenceNewTitle" class="input-field" style="flex:1; min-width:160px;" data-i18n-ph="fenceNamePh" placeholder="Название контейнера..." />
+            <div class="fence-head-row">
+              <h2 data-i18n="deskFencesTitle" style="margin:0;">Умные контейнеры (Fences) и Порталы папок</h2>
+              <button class="btn btn-ghost fence-qh-btn" id="btnToggleQuickHide" data-i18n="btnQuickHide">👁 Скрыть / Показать (Ctrl+Alt+H)</button>
+            </div>
+
+            <div class="fence-create-bar">
+              <input type="text" id="fenceNewTitle" class="input-field" style="flex:1; min-width:170px;" data-i18n-ph="fenceNamePh" placeholder="Название контейнера..." />
               <button class="btn btn-primary" id="btnCreateFence" data-i18n="btnCreateFence">+ Контейнер</button>
               <button class="btn btn-ghost" id="btnCreatePortal" data-i18n="btnCreatePortal">+ Портал папки</button>
-              <button class="btn btn-ghost" id="btnToggleQuickHide" data-i18n="btnQuickHide">👁 Скрыть / Показать (Ctrl+Alt+H)</button>
             </div>
-            <div id="fenceList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
 
-            <div class="form-grid" style="margin-top:8px;">
-              <div class="form-group">
-                <label data-i18n="ruleExtLbl">Расширения (.exe,.pdf,.png)</label>
-                <input type="text" id="sortRuleExt" class="input-field" placeholder=".exe,.lnk,.pdf" />
-              </div>
-              <div class="form-group">
-                <label data-i18n="ruleKwLbl">Ключевое слово в названии</label>
-                <input type="text" id="sortRuleKw" class="input-field" placeholder="game, work..." />
-              </div>
-              <div class="form-group">
-                <label data-i18n="ruleTargetLbl">Целевой контейнер</label>
-                <select id="sortRuleTarget" class="select-pill"></select>
-              </div>
+            <div class="fence-templates" id="fenceTemplates">
+              <span class="fence-tpl-lbl" data-i18n="fenceTplLbl">Быстрые шаблоны:</span>
+              <button type="button" class="fence-tpl-chip" data-tpl="apps" data-col="#38bdf8" data-ext=".exe,.lnk,.appref-ms"><i style="background:#38bdf8"></i><span data-i18n="tplApps">Программы</span></button>
+              <button type="button" class="fence-tpl-chip" data-tpl="games" data-col="#a78bfa" data-ext=".url,.lnk"><i style="background:#a78bfa"></i><span data-i18n="tplGames">Игры</span></button>
+              <button type="button" class="fence-tpl-chip" data-tpl="docs" data-col="#34d399" data-ext=".pdf,.doc,.docx,.xls,.xlsx,.txt,.pptx"><i style="background:#34d399"></i><span data-i18n="tplDocs">Документы</span></button>
+              <button type="button" class="fence-tpl-chip" data-tpl="media" data-col="#fb7185" data-ext=".png,.jpg,.jpeg,.webp,.gif,.mp4,.mkv,.mp3"><i style="background:#fb7185"></i><span data-i18n="tplMedia">Медиа</span></button>
+              <button type="button" class="fence-tpl-chip" data-tpl="downloads" data-col="#fbbf24" data-portal="__DOWNLOADS__"><i style="background:#fbbf24"></i><span data-i18n="tplDownloads">Загрузки (Портал)</span></button>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-              <button class="btn btn-ghost" id="btnAddSortRule" data-i18n="btnAddSortRule">+ Правило автосортировки</button>
-              <button class="btn btn-primary" id="btnRunAutoSort" data-i18n="btnRunAutoSort">⚡ Отсортировать рабочий стол</button>
+
+            <div id="fenceList" class="fence-cards-grid"></div>
+
+            <div class="sort-rules-box">
+              <div class="sort-rules-head">
+                <span class="sort-rules-title" data-i18n="autoSortTitle">Правила автосортировки рабочего стола</span>
+                <button class="btn btn-primary" id="btnRunAutoSort" style="padding:6px 14px; font-size:12px;" data-i18n="btnRunAutoSort">⚡ Отсортировать рабочий стол</button>
+              </div>
+              <div id="autoSortRulesList" class="sort-rules-chips"></div>
+              <div class="form-grid" style="margin-top:10px;">
+                <div class="form-group">
+                  <label data-i18n="ruleExtLbl">Расширения (.exe,.pdf,.png)</label>
+                  <input type="text" id="sortRuleExt" class="input-field" placeholder=".exe,.lnk,.pdf" />
+                </div>
+                <div class="form-group">
+                  <label data-i18n="ruleKwLbl">Ключевое слово в названии</label>
+                  <input type="text" id="sortRuleKw" class="input-field" placeholder="game, work..." />
+                </div>
+                <div class="form-group">
+                  <label data-i18n="ruleTargetLbl">Целевой контейнер</label>
+                  <div style="display:flex; gap:8px;">
+                    <select id="sortRuleTarget" class="select-pill" style="flex:1;"></select>
+                    <button class="btn btn-ghost" id="btnAddSortRule" style="white-space:nowrap;" data-i18n="btnAddSortRule">+ Правило</button>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <hr class="sep" />

@@ -555,6 +555,14 @@ namespace AuraWall
                         string fTitle = msg.ContainsKey("title") ? Convert.ToString(msg["title"]) : "Apps";
                         string fMode = msg.ContainsKey("mode") ? Convert.ToString(msg["mode"]) : "manual";
                         string fPath = msg.ContainsKey("portalPath") ? Convert.ToString(msg["portalPath"]) : "";
+                        string fAcc = msg.ContainsKey("accentColor") ? Convert.ToString(msg["accentColor"]) : "#38bdf8";
+                        string fView = msg.ContainsKey("viewMode") ? Convert.ToString(msg["viewMode"]) : "grid";
+                        string fRuleExt = msg.ContainsKey("ruleExtensions") ? Convert.ToString(msg["ruleExtensions"]) : "";
+                        if (fPath == "__DOWNLOADS__")
+                        {
+                            fPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+                            if (!Directory.Exists(fPath)) fPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                        }
                         if (fMode == "portal" && string.IsNullOrWhiteSpace(fPath))
                         {
                             using (FolderBrowserDialog fbd = new FolderBrowserDialog())
@@ -563,14 +571,17 @@ namespace AuraWall
                                 else break;
                             }
                         }
+                        int boxIdx = _engine.State.Settings.DesktopShell.Containers.Count;
                         DesktopContainer newBox = new DesktopContainer
                         {
                             Title = string.IsNullOrWhiteSpace(fTitle) ? (fMode == "portal" ? Path.GetFileName(fPath) : "Container") : fTitle,
-                            X = 56 + (_engine.State.Settings.DesktopShell.Containers.Count % 4) * 44,
-                            Y = 86 + (_engine.State.Settings.DesktopShell.Containers.Count % 4) * 34
+                            X = 56 + (boxIdx % 4) * 56,
+                            Y = 86 + (boxIdx % 4) * 40,
+                            AccentColor = string.IsNullOrWhiteSpace(fAcc) ? "#38bdf8" : fAcc,
+                            ViewMode = string.IsNullOrWhiteSpace(fView) ? "grid" : fView
                         };
                         ContainerTab t0 = new ContainerTab { Title = fMode == "portal" ? Path.GetFileName(fPath) : "Main", Mode = fMode, PortalPath = fPath };
-                        if (fMode == "manual")
+                        if (fMode == "manual" && string.IsNullOrWhiteSpace(fRuleExt))
                         {
                             string dDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
                             if (Directory.Exists(dDir))
@@ -582,16 +593,59 @@ namespace AuraWall
                         newBox.Tabs.Add(t0);
                         newBox.ActiveTabId = t0.Id;
                         _engine.State.Settings.DesktopShell.Containers.Add(newBox);
+                        if (!string.IsNullOrWhiteSpace(fRuleExt))
+                        {
+                            _engine.State.Settings.DesktopShell.AutoSortRules.Add(new AutoSortRule
+                            {
+                                Id = "rule_" + Guid.NewGuid().ToString("N").Substring(0, 6),
+                                Extensions = fRuleExt,
+                                Keyword = "",
+                                TargetContainerId = newBox.Id
+                            });
+                        }
                         ConfigStore.SaveDebounced(_engine.State);
-                        if (_engine.DesktopShell != null) _engine.DesktopShell.SyncAll();
+                        if (_engine.DesktopShell != null)
+                        {
+                            _engine.DesktopShell.SyncAll();
+                            if (!string.IsNullOrWhiteSpace(fRuleExt)) _engine.DesktopShell.RunAutoSort();
+                        }
                         PushFullState();
+                        break;
+
+                    case "updateFence":
+                        string upBoxId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
+                        DesktopContainer upBox = _engine.State.Settings.DesktopShell.Containers.Find(c => c.Id == upBoxId);
+                        if (upBox != null)
+                        {
+                            if (msg.ContainsKey("title")) { string nt = Convert.ToString(msg["title"]); if (!string.IsNullOrWhiteSpace(nt)) upBox.Title = nt.Trim(); }
+                            if (msg.ContainsKey("accentColor")) upBox.AccentColor = Convert.ToString(msg["accentColor"]);
+                            if (msg.ContainsKey("opacity")) upBox.Opacity = Math.Max(25, Math.Min(96, Convert.ToInt32(msg["opacity"])));
+                            if (msg.ContainsKey("iconSize")) upBox.IconSize = Math.Max(28, Math.Min(64, Convert.ToInt32(msg["iconSize"])));
+                            if (msg.ContainsKey("borderRadius")) upBox.BorderRadius = Math.Max(8, Math.Min(26, Convert.ToInt32(msg["borderRadius"])));
+                            if (msg.ContainsKey("viewMode")) upBox.ViewMode = Convert.ToString(msg["viewMode"]);
+                            if (msg.ContainsKey("rolledUp")) upBox.RolledUp = Convert.ToBoolean(msg["rolledUp"]);
+                            if (msg.ContainsKey("rollUpMode")) upBox.RollUpMode = Convert.ToString(msg["rollUpMode"]);
+                            if (msg.ContainsKey("locked")) upBox.Locked = Convert.ToBoolean(msg["locked"]);
+                            if (msg.ContainsKey("sortBy")) upBox.SortBy = Convert.ToString(msg["sortBy"]);
+                            ConfigStore.SaveDebounced(_engine.State);
+                            if (_engine.DesktopShell != null) _engine.DesktopShell.SyncAll();
+                            PushFullState();
+                        }
                         break;
 
                     case "deleteFence":
                         string delBoxId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
                         _engine.State.Settings.DesktopShell.Containers.RemoveAll(c => c.Id == delBoxId);
+                        _engine.State.Settings.DesktopShell.AutoSortRules.RemoveAll(r => r.TargetContainerId == delBoxId);
                         ConfigStore.SaveDebounced(_engine.State);
                         if (_engine.DesktopShell != null) _engine.DesktopShell.SyncAll();
+                        PushFullState();
+                        break;
+
+                    case "deleteAutoSortRule":
+                        string delRuleId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
+                        _engine.State.Settings.DesktopShell.AutoSortRules.RemoveAll(r => r.Id == delRuleId);
+                        ConfigStore.SaveDebounced(_engine.State);
                         PushFullState();
                         break;
 
