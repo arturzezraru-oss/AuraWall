@@ -1927,25 +1927,36 @@ namespace AuraWall
         public void ApplyAutostart(bool enable)
         {
             string exe = Application.ExecutablePath;
+            string workDir = Path.GetDirectoryName(exe) ?? AppDomain.CurrentDomain.BaseDirectory;
             try
             {
                 using (RegistryKey key = Registry.CurrentUser.OpenSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Run", true))
                 {
                     if (key != null)
                     {
+                        // Clean legacy key so there are no duplicate Run entries
+                        if (key.GetValue("AuraWall") != null) key.DeleteValue("AuraWall", false);
                         if (enable)
-                            key.SetValue("AuraWall", "\"" + exe + "\" --minimized");
-                        else if (key.GetValue("AuraWall") != null)
-                            key.DeleteValue("AuraWall", false);
+                            key.SetValue("00_AuraWall", "\"" + exe + "\" --minimized");
+                        else if (key.GetValue("00_AuraWall") != null)
+                            key.DeleteValue("00_AuraWall", false);
+                    }
+                }
+                if (enable)
+                {
+                    // Remove Windows Explorer's artificial 10-second logon startup delay for current user
+                    using (RegistryKey ser = Registry.CurrentUser.CreateSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize"))
+                    {
+                        if (ser != null) ser.SetValue("StartupDelayInMSec", 0, RegistryValueKind.DWord);
                     }
                 }
             }
             catch { }
 
-            // Also register/remove an immediate ONLOGON scheduled task so AuraWall launches first,
-            // bypassing Explorer's Run-key startup delay, while Run keeps it visible in Task Manager.
+            // Register a per-user ONLOGON Task Scheduler job via XML (works without Admin, Priority 4 = Above Normal, 0s delay, battery-safe)
             System.Threading.Tasks.Task.Run(delegate
             {
+                string xmlPath = Path.Combine(Path.GetTempPath(), "aurawall_faststart.xml");
                 try
                 {
                     ProcessStartInfo psi = new ProcessStartInfo();
@@ -1953,15 +1964,61 @@ namespace AuraWall
                     psi.UseShellExecute = false;
                     psi.CreateNoWindow = true;
                     psi.WindowStyle = ProcessWindowStyle.Hidden;
-                    psi.Arguments = enable
-                        ? "/Create /F /TN \"AuraWall_FastStart\" /TR \"\\\"" + exe + "\\\" --minimized\" /SC ONLOGON /RL LIMITED"
-                        : "/Delete /F /TN \"AuraWall_FastStart\"";
+
+                    if (enable)
+                    {
+                        string userId = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
+                        string xml =
+                            "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n" +
+                            "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
+                            "  <Triggers>\r\n" +
+                            "    <LogonTrigger>\r\n" +
+                            "      <Enabled>true</Enabled>\r\n" +
+                            "      <UserId>" + System.Security.SecurityElement.Escape(userId) + "</UserId>\r\n" +
+                            "      <Delay>PT0S</Delay>\r\n" +
+                            "    </LogonTrigger>\r\n" +
+                            "  </Triggers>\r\n" +
+                            "  <Principals>\r\n" +
+                            "    <Principal id=\"Author\">\r\n" +
+                            "      <UserId>" + System.Security.SecurityElement.Escape(userId) + "</UserId>\r\n" +
+                            "      <LogonType>InteractiveToken</LogonType>\r\n" +
+                            "      <RunLevel>LeastPrivilege</RunLevel>\r\n" +
+                            "    </Principal>\r\n" +
+                            "  </Principals>\r\n" +
+                            "  <Settings>\r\n" +
+                            "    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\r\n" +
+                            "    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>\r\n" +
+                            "    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>\r\n" +
+                            "    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>\r\n" +
+                            "    <Priority>4</Priority>\r\n" +
+                            "    <Enabled>true</Enabled>\r\n" +
+                            "  </Settings>\r\n" +
+                            "  <Actions Context=\"Author\">\r\n" +
+                            "    <Exec>\r\n" +
+                            "      <Command>" + System.Security.SecurityElement.Escape(exe) + "</Command>\r\n" +
+                            "      <Arguments>--minimized</Arguments>\r\n" +
+                            "      <WorkingDirectory>" + System.Security.SecurityElement.Escape(workDir) + "</WorkingDirectory>\r\n" +
+                            "    </Exec>\r\n" +
+                            "  </Actions>\r\n" +
+                            "</Task>";
+                        File.WriteAllText(xmlPath, xml, Encoding.Unicode);
+                        psi.Arguments = "/Create /F /TN \"AuraWall_FastStart\" /XML \"" + xmlPath + "\"";
+                    }
+                    else
+                    {
+                        psi.Arguments = "/Delete /F /TN \"AuraWall_FastStart\"";
+                    }
+
                     using (Process p = Process.Start(psi))
                     {
-                        if (p != null) p.WaitForExit(4000);
+                        if (p != null) p.WaitForExit(5000);
                     }
                 }
                 catch { }
+                finally
+                {
+                    try { if (File.Exists(xmlPath)) File.Delete(xmlPath); } catch { }
+                }
             });
         }
 
