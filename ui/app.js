@@ -96,7 +96,7 @@
       profTitle: 'Швидкі профілі в 1 клік', profGamingSub: 'Автопауза в іграх · 30 FPS · 0% навантаження', profFocusSub: 'Скляний годинник · 30 FPS · Мʼякий перехід', profCinemaSub: '60 FPS · Кінематографічний вхід · Чистий екран', profPartySub: '60 FPS · WASAPI Візуалізатор · Іскри курсора',
       ctxApply: 'Застосувати шпалери', ctxFav: 'Обране', ctxRename: 'Перейменувати', ctxReset: 'Скинути параметри', ctxReveal: 'Показати у Провіднику', ctxDelete: 'Видалити',
       dropTitle: 'Відпустіть файли для імпорту', urlModalTitle: 'Додати веб-сторінку як шпалери', urlNameLbl: 'Назва', urlAddrLbl: 'URL адреса', btnCancel: 'Скасувати', btnAdd: 'Додати',
-      statusActive: 'Рушій активний', maintToolsTitle: 'Обслуговування, резервні копії та Pro-інструменти', btnReattach: 'Переприв’язати шар', devUpdTitle: 'Розширені шляхи оновлень (Dev)',
+      statusActive: 'Рушій активний', maintToolsTitle: 'Обслуговування, резервні копії та Pro-інструменти', btnReattach: 'Переприв’язати шар', devUpdTitle: 'Розширені шляхи оновлень (Dev)', libEmpty: 'За вашим запитом шпалер не знайдено', libResetFilter: 'Скинути фільтри',
       cmdPh: 'Пошук шпалер або команди (пауза, 60 fps, годинник, знімок)...', changelogTitle: 'AuraWall Studio — Що нового', btnOk: 'Чудово',
       searchPh: 'Пошук шпалер, шейдерів, відео...', statusActive: 'Движок активний', statusPaused: 'На паузі', allMonitors: 'Усі монітори',
       lblUiTheme: 'Єдина тема акценту', lblTransition: 'Анімація появи шпалер',
@@ -165,7 +165,7 @@
       profTitle: 'Быстрые профили в 1 клик', profGamingSub: 'Автопауза в играх · 30 FPS · 0% нагрузки', profFocusSub: 'Стеклянные часы · 30 FPS · Мягкий переход', profCinemaSub: '60 FPS · Кинематографичный вход · Чистый экран', profPartySub: '60 FPS · WASAPI Визуализатор · Искры курсора',
       ctxApply: 'Применить обои', ctxFav: 'Избранное', ctxRename: 'Переименовать', ctxReset: 'Сбросить параметры', ctxReveal: 'Показать в Проводнике', ctxDelete: 'Удалить',
       dropTitle: 'Отпустите файлы для импорта', urlModalTitle: 'Добавить веб-страницу как обои', urlNameLbl: 'Название', urlAddrLbl: 'URL адрес', btnCancel: 'Отмена', btnAdd: 'Добавить',
-      statusActive: 'Движок активен', maintToolsTitle: 'Обслуживание, резервные копии и инструменты Pro', btnReattach: 'Перепривязать слой', devUpdTitle: 'Расширенные пути обновлений (Dev)',
+      statusActive: 'Движок активен', maintToolsTitle: 'Обслуживание, резервные копии и инструменты Pro', btnReattach: 'Перепривязать слой', devUpdTitle: 'Расширенные пути обновлений (Dev)', libEmpty: 'По вашему запросу обоев не найдено', libResetFilter: 'Сбросить фильтры',
       cmdPh: 'Поиск обоев или команды (пауза, 60 fps, часы, снимок)...', changelogTitle: 'AuraWall Studio — Что нового', btnOk: 'Отлично',
       searchPh: 'Поиск обоев, шейдеров, видео...', statusActive: 'Движок активен', statusPaused: 'На паузе', allMonitors: 'Все мониторы',
       lblUiTheme: 'Единая тема акцента', lblTransition: 'Анимация появления обоев',
@@ -234,7 +234,7 @@
       profTitle: '1-Click Quick Profiles', profGamingSub: 'Auto-pause in games · 30 FPS · 0% load', profFocusSub: 'Glass clock · 30 FPS · Soft fade', profCinemaSub: '60 FPS · Cinematic entrance · Clean screen', profPartySub: '60 FPS · WASAPI Visualizer · Cursor sparks',
       ctxApply: 'Apply Wallpaper', ctxFav: 'Favorite', ctxRename: 'Rename', ctxReset: 'Reset Parameters', ctxReveal: 'Show in Explorer', ctxDelete: 'Delete',
       dropTitle: 'Drop files to import', urlModalTitle: 'Add web page as wallpaper', urlNameLbl: 'Title', urlAddrLbl: 'URL Address', btnCancel: 'Cancel', btnAdd: 'Add',
-      statusActive: 'Engine active', maintToolsTitle: 'Maintenance, Backups & Pro Tools', btnReattach: 'Reattach Layer', devUpdTitle: 'Advanced Update Paths (Dev)',
+      statusActive: 'Engine active', maintToolsTitle: 'Maintenance, Backups & Pro Tools', btnReattach: 'Reattach Layer', devUpdTitle: 'Advanced Update Paths (Dev)', libEmpty: 'No wallpapers match your filter', libResetFilter: 'Reset filters',
       cmdPh: 'Search wallpapers or commands (pause, 60 fps, clock, snapshot)...', changelogTitle: 'AuraWall Studio — What\'s New', btnOk: 'Great',
       searchPh: 'Search wallpapers, shaders, videos...', statusActive: 'Engine Active', statusPaused: 'Paused', allMonitors: 'All Monitors',
       lblUiTheme: 'Accent Theme', lblTransition: 'Wallpaper Entrance Animation',
@@ -303,7 +303,7 @@
       profTitle: 'Szybkie profile w 1 kliknięciu', profGamingSub: 'Autopauza w grach · 30 FPS · 0% obciążenia', profFocusSub: 'Szklany zegar · 30 FPS · Miękkie przejście', profCinemaSub: '60 FPS · Kinowe wejście · Czysty ekran', profPartySub: '60 FPS · Wizualizator WASAPI · Iskry kursora',
       ctxApply: 'Zastosuj tapetę', ctxFav: 'Ulubione', ctxRename: 'Zmień nazwę', ctxReset: 'Resetuj parametry', ctxReveal: 'Pokaż w Eksploratorze', ctxDelete: 'Usuń',
       dropTitle: 'Upuść pliki, aby zaimportować', urlModalTitle: 'Dodaj stronę jako tapetę', urlNameLbl: 'Nazwa', urlAddrLbl: 'Adres URL', btnCancel: 'Anuluj', btnAdd: 'Dodaj',
-      statusActive: 'Silnik aktywny', maintToolsTitle: 'Konserwacja, kopie zapasowe i narzędzia Pro', btnReattach: 'Przypnij warstwę ponownie', devUpdTitle: 'Zaawansowane ścieżki aktualizacji (Dev)',
+      statusActive: 'Silnik aktywny', maintToolsTitle: 'Konserwacja, kopie zapasowe i narzędzia Pro', btnReattach: 'Przypnij warstwę ponownie', devUpdTitle: 'Zaawansowane ścieżki aktualizacji (Dev)', libEmpty: 'Brak tapet pasujących do filtra', libResetFilter: 'Resetuj filtry',
       cmdPh: 'Szukaj tapet lub komend (pauza, 60 fps, zegar)...', changelogTitle: 'AuraWall Studio — Co nowego', btnOk: 'Świetnie',
       searchPh: 'Szukaj tapet, shaderów, wideo...', statusActive: 'Silnik aktywny', statusPaused: 'Wstrzymano', allMonitors: 'Wszystkie monitory',
       lblUiTheme: 'Motyw akcentu', lblTransition: 'Animacja pojawiania tapety',
@@ -372,7 +372,7 @@
       profTitle: '1-Klick Schnellprofile', profGamingSub: 'Autopause in Spielen · 30 FPS · 0% Last', profFocusSub: 'Glasuhr · 30 FPS · Sanfter Übergang', profCinemaSub: '60 FPS · Kinostart · Freier Bildschirm', profPartySub: '60 FPS · WASAPI Visualizer · Mausfunken',
       ctxApply: 'Anwenden', ctxFav: 'Favorit', ctxRename: 'Umbenennen', ctxReset: 'Parameter zurücksetzen', ctxReveal: 'Im Explorer zeigen', ctxDelete: 'Löschen',
       dropTitle: 'Dateien zum Importieren ablegen', urlModalTitle: 'Webseite als Wallpaper hinzufügen', urlNameLbl: 'Titel', urlAddrLbl: 'URL-Adresse', btnCancel: 'Abbrechen', btnAdd: 'Hinzufügen',
-      statusActive: 'Engine aktiv', maintToolsTitle: 'Wartung, Backups & Pro-Tools', btnReattach: 'Ebene neu verbinden', devUpdTitle: 'Erweiterte Update-Pfade (Dev)',
+      statusActive: 'Engine aktiv', maintToolsTitle: 'Wartung, Backups & Pro-Tools', btnReattach: 'Ebene neu verbinden', devUpdTitle: 'Erweiterte Update-Pfade (Dev)', libEmpty: 'Keine Wallpaper für diesen Filter gefunden', libResetFilter: 'Filter zurücksetzen',
       cmdPh: 'Wallpaper oder Befehl suchen (Pause, 60 fps, Uhr)...', changelogTitle: 'AuraWall Studio — Neuigkeiten', btnOk: 'Super',
       searchPh: 'Wallpaper, Shader, Videos suchen...', statusActive: 'Engine aktiv', statusPaused: 'Pausiert', allMonitors: 'Alle Monitore',
       lblUiTheme: 'Akzent-Theme', lblTransition: 'Wallpaper-Übergang',
@@ -441,7 +441,7 @@
       profTitle: 'Profils rapides en 1 clic', profGamingSub: 'Pause auto en jeu · 30 FPS · 0% charge', profFocusSub: 'Horloge verre · 30 FPS · Fondu doux', profCinemaSub: '60 FPS · Entrée cinéma · Écran épuré', profPartySub: '60 FPS · Visualiseur WASAPI · Étincelles',
       ctxApply: 'Appliquer', ctxFav: 'Favori', ctxRename: 'Renommer', ctxReset: 'Réinitialiser', ctxReveal: 'Afficher dans l’Explorateur', ctxDelete: 'Supprimer',
       dropTitle: 'Déposez vos fichiers pour importer', urlModalTitle: 'Ajouter une page web comme fond', urlNameLbl: 'Titre', urlAddrLbl: 'Adresse URL', btnCancel: 'Annuler', btnAdd: 'Ajouter',
-      statusActive: 'Moteur actif', maintToolsTitle: 'Maintenance, sauvegardes et outils Pro', btnReattach: 'Rattacher la couche', devUpdTitle: 'Chemins de mise à jour avancés (Dev)',
+      statusActive: 'Moteur actif', maintToolsTitle: 'Maintenance, sauvegardes et outils Pro', btnReattach: 'Rattacher la couche', devUpdTitle: 'Chemins de mise à jour avancés (Dev)', libEmpty: 'Aucun fond ne correspond à votre filtre', libResetFilter: 'Réinitialiser les filtres',
       cmdPh: 'Rechercher un fond ou une commande (pause, 60 fps)...', changelogTitle: 'AuraWall Studio — Nouveautés', btnOk: 'Parfait',
       searchPh: 'Rechercher...', statusActive: 'Moteur actif', statusPaused: 'En pause', allMonitors: 'Tous les écrans',
       lblUiTheme: 'Thème d’accent', lblTransition: 'Animation d’apparition',
@@ -510,7 +510,7 @@
       profTitle: 'Perfiles rápidos en 1 clic', profGamingSub: 'Autopausa en juegos · 30 FPS · 0% carga', profFocusSub: 'Reloj cristal · 30 FPS · Transición suave', profCinemaSub: '60 FPS · Entrada cine · Pantalla limpia', profPartySub: '60 FPS · Visualizador WASAPI · Chispas',
       ctxApply: 'Aplicar fondo', ctxFav: 'Favorito', ctxRename: 'Renombrar', ctxReset: 'Restablecer parámetros', ctxReveal: 'Mostrar en Explorador', ctxDelete: 'Eliminar',
       dropTitle: 'Suelta archivos para importar', urlModalTitle: 'Añadir página web como fondo', urlNameLbl: 'Título', urlAddrLbl: 'Dirección URL', btnCancel: 'Cancelar', btnAdd: 'Añadir',
-      statusActive: 'Motor activo', maintToolsTitle: 'Mantenimiento, copias y herramientas Pro', btnReattach: 'Reconectar capa', devUpdTitle: 'Rutas avanzadas de actualización (Dev)',
+      statusActive: 'Motor activo', maintToolsTitle: 'Mantenimiento, copias y herramientas Pro', btnReattach: 'Reconectar capa', devUpdTitle: 'Rutas avanzadas de actualización (Dev)', libEmpty: 'No se encontraron fondos con este filtro', libResetFilter: 'Restablecer filtros',
       cmdPh: 'Buscar fondos o comandos (pausa, 60 fps, reloj)...', changelogTitle: 'AuraWall Studio — Novedades', btnOk: 'Genial',
       searchPh: 'Buscar fondos, shaders, videos...', statusActive: 'Motor activo', statusPaused: 'En pausa', allMonitors: 'Todos los monitores',
       lblUiTheme: 'Tema de acento', lblTransition: 'Animación de aparición',
@@ -579,7 +579,7 @@
       profTitle: 'Profili rapidi in 1 clic', profGamingSub: 'Autopausa nei giochi · 30 FPS · 0% carico', profFocusSub: 'Orologio vetro · 30 FPS · Dissolvenza', profCinemaSub: '60 FPS · Ingresso cinema · Schermo pulito', profPartySub: '60 FPS · Visualizzatore WASAPI · Scintille',
       ctxApply: 'Applica sfondo', ctxFav: 'Preferito', ctxRename: 'Rinomina', ctxReset: 'Ripristina parametri', ctxReveal: 'Mostra in Esplora file', ctxDelete: 'Elimina',
       dropTitle: 'Rilascia i file per importare', urlModalTitle: 'Aggiungi pagina web come sfondo', urlNameLbl: 'Titolo', urlAddrLbl: 'Indirizzo URL', btnCancel: 'Annulla', btnAdd: 'Aggiungi',
-      statusActive: 'Motore attivo', maintToolsTitle: 'Manutenzione, backup e strumenti Pro', btnReattach: 'Ricollega livello', devUpdTitle: 'Percorsi aggiornamento avanzati (Dev)',
+      statusActive: 'Motore attivo', maintToolsTitle: 'Manutenzione, backup e strumenti Pro', btnReattach: 'Ricollega livello', devUpdTitle: 'Percorsi aggiornamento avanzati (Dev)', libEmpty: 'Nessuno sfondo corrisponde al filtro', libResetFilter: 'Reimposta filtri',
       cmdPh: 'Cerca sfondi o comandi (pausa, 60 fps, orologio)...', changelogTitle: 'AuraWall Studio — Novità', btnOk: 'Perfetto',
       searchPh: 'Cerca sfondi, shader, video...', statusActive: 'Motore attivo', statusPaused: 'In pausa', allMonitors: 'Tutti i monitor',
       lblUiTheme: 'Tema accento', lblTransition: 'Animazione comparsa sfondo',
@@ -648,7 +648,7 @@
       profTitle: '1クリック・プロファイル', profGamingSub: 'ゲーム中一時停止 · 30 FPS · 負荷0%', profFocusSub: 'グラス時計 · 30 FPS · スムーズ', profCinemaSub: '60 FPS · シネマ演出 · クリーン', profPartySub: '60 FPS · WASAPI連動 · スパーク',
       ctxApply: '壁紙を適用', ctxFav: 'お気に入り', ctxRename: '名前変更', ctxReset: 'パラメータ初期化', ctxReveal: 'エクスプローラーで開く', ctxDelete: '削除',
       dropTitle: 'ファイルをドロップしてインポート', urlModalTitle: 'Webページを壁紙に追加', urlNameLbl: 'タイトル', urlAddrLbl: 'URLアドレス', btnCancel: 'キャンセル', btnAdd: '追加',
-      statusActive: 'エンジン稼働中', maintToolsTitle: 'メンテナンス・バックアップ・Proツール', btnReattach: 'レイヤー再接続', devUpdTitle: '高度な更新パス (Dev)',
+      statusActive: 'エンジン稼働中', maintToolsTitle: 'メンテナンス・バックアップ・Proツール', btnReattach: 'レイヤー再接続', devUpdTitle: '高度な更新パス (Dev)', libEmpty: '条件に一致する壁紙が見つかりません', libResetFilter: 'フィルターをリセット',
       cmdPh: '壁紙やコマンドを検索 (一時停止, 60 fps, 時計)...', changelogTitle: 'AuraWall Studio — 更新履歴', btnOk: 'OK',
       searchPh: '壁紙・シェーダーを検索...', statusActive: 'エンジン稼働中', statusPaused: '一時停止', allMonitors: 'すべてのモニター',
       lblUiTheme: 'アクセントテーマ', lblTransition: '壁紙の切り替えアニメーション',
@@ -717,7 +717,7 @@
       profTitle: '원클릭 빠른 프로필', profGamingSub: '게임 중 일시정지 · 30 FPS · 부하 0%', profFocusSub: '글래스 시계 · 30 FPS · 부드러운 전환', profCinemaSub: '60 FPS · 시네마틱 전환 · 깔끔한 화면', profPartySub: '60 FPS · WASAPI 비주얼라이저 · 스파크',
       ctxApply: '배경화면 적용', ctxFav: '즐겨찾기', ctxRename: '이름 바꾸기', ctxReset: '파라미터 초기화', ctxReveal: '탐색기에서 보기', ctxDelete: '삭제',
       dropTitle: '파일을 놓아 가져오기', urlModalTitle: '웹페이지를 배경화면으로 추가', urlNameLbl: '제목', urlAddrLbl: 'URL 주소', btnCancel: '취소', btnAdd: '추가',
-      statusActive: '엔진 활성화됨', maintToolsTitle: '유지 관리, 백업 및 Pro 도구', btnReattach: '레이어 다시 연결', devUpdTitle: '고급 업데이트 경로 (Dev)',
+      statusActive: '엔진 활성화됨', maintToolsTitle: '유지 관리, 백업 및 Pro 도구', btnReattach: '레이어 다시 연결', devUpdTitle: '고급 업데이트 경로 (Dev)', libEmpty: '필터와 일치하는 배경화면이 없습니다', libResetFilter: '필터 초기화',
       cmdPh: '배경화면 또는 명령 검색 (일시정지, 60 fps, 시계)...', changelogTitle: 'AuraWall Studio — 새로운 기능', btnOk: '확인',
       searchPh: '배경화면, 셰이더 검색...', statusActive: '엔진 실행 중', statusPaused: '일시 중지됨', allMonitors: '모든 모니터',
       lblUiTheme: '강조 테마', lblTransition: '배경화면 전환 애니메이션',
@@ -2906,7 +2906,8 @@
     }
     items = items.map(function (x) { return x.w; });
 
-    items.forEach(function (w, idx) {
+    var renderedCount = 0;
+    items.forEach(function (w) {
       if (activeCategory === '★ Избранное' && !w.IsFavorite) return;
       if (activeCategory === 'Живые' && w.Type === 'image') return;
       if (activeCategory === 'Обычные' && w.Type !== 'image') return;
@@ -2922,7 +2923,8 @@
       var activeLabel = activeMons.length > 0 && monitors.length > 1 ? activeMons.join(' · ') : 'ACTIVE';
       var card = document.createElement('div');
       card.className = 'wp-card' + (selectedWpId === w.Id ? ' selected' : '');
-      card.style.animationDelay = Math.min(idx * 35, 240) + 'ms';
+      card.style.animationDelay = Math.min(renderedCount * 22, 160) + 'ms';
+      renderedCount++;
 
       var icon = w.Type === 'video' ? '🎬' : w.Type === 'audio' ? '🎵' : w.Type === 'shader' ? '🌌' : w.Type === 'image' ? '🖼' : '✦';
       var sz = fileSizes[w.Id] || '—';
@@ -2989,15 +2991,18 @@
       }
 
       card.addEventListener('click', function () {
+        if (selectedWpId === w.Id) return;
         selectedWpId = w.Id;
-        renderGrid();
+        grid.querySelectorAll('.wp-card.selected').forEach(function (el) { el.classList.remove('selected'); });
+        card.classList.add('selected');
         renderInspector();
       });
       card.addEventListener('contextmenu', function (ev) {
         ev.preventDefault();
         ctxTargetWp = w;
         selectedWpId = w.Id;
-        renderGrid();
+        grid.querySelectorAll('.wp-card.selected').forEach(function (el) { el.classList.remove('selected'); });
+        card.classList.add('selected');
         renderInspector();
         var isLocal = !w.IsBuiltIn && w.Type !== 'url';
         document.getElementById('ctxReveal').style.display = isLocal ? 'block' : 'none';
@@ -3018,6 +3023,27 @@
 
       grid.appendChild(card);
     });
+
+    if (renderedCount === 0) {
+      var dict = getLangDict();
+      var emptyBox = document.createElement('div');
+      emptyBox.className = 'lib-empty-state';
+      emptyBox.innerHTML =
+        '<div class="lib-empty-ico">✦</div>' +
+        '<div class="lib-empty-msg">' + escapeHtml(dict.libEmpty || 'No wallpapers match your filter') + '</div>' +
+        '<button type="button" class="btn btn-ghost lib-reset-btn">' + escapeHtml(dict.libResetFilter || 'Reset filters') + '</button>';
+      var resetBtn = emptyBox.querySelector('.lib-reset-btn');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+          var si = document.getElementById('searchInput');
+          if (si) si.value = '';
+          activeCategory = 'Все';
+          renderCategories();
+          renderGrid();
+        });
+      }
+      grid.appendChild(emptyBox);
+    }
   }
 
   function renderInspector() {
