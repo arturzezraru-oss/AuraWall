@@ -1269,8 +1269,22 @@
               <button class="btn btn-ghost" id="btnConvTranslate">🌐 Ollama Translate (.SRT/.TXT)</button>
               <button class="btn btn-ghost" id="btnConvExportPreset">⬇ Export preset.json</button>
               <button class="btn btn-ghost" id="btnConvImportPreset">⬆ Import preset.json</button>
+              <button class="btn btn-ghost" id="btnConvRegShell">⊞ Explorer Context Menu</button>
             </div>
             <div id="convLocalAiStatus" style="font-family:var(--font-hud); font-size:11px; color:var(--neon-cyan); min-height:16px;"></div>
+
+            <div style="margin-top:10px;">
+              <div class="conv-section-lbl" style="margin-bottom:6px;">Фільтр категорій у круговому меню (вимкніть непотрібні):</div>
+              <div id="convDomainFilters" style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-ghost conv-dom-pill active" data-domain="image" style="padding:4px 10px; font-size:11px;">🖼 Image</button>
+                <button type="button" class="btn btn-ghost conv-dom-pill active" data-domain="video" style="padding:4px 10px; font-size:11px;">🎬 Video</button>
+                <button type="button" class="btn btn-ghost conv-dom-pill active" data-domain="audio" style="padding:4px 10px; font-size:11px;">🎵 Audio</button>
+                <button type="button" class="btn btn-ghost conv-dom-pill active" data-domain="document" style="padding:4px 10px; font-size:11px;">📄 Document</button>
+                <button type="button" class="btn btn-ghost conv-dom-pill active" data-domain="archive" style="padding:4px 10px; font-size:11px;">📦 Archive</button>
+                <button type="button" class="btn btn-ghost conv-dom-pill active" data-domain="data" style="padding:4px 10px; font-size:11px;">📊 Data</button>
+                <button type="button" class="btn btn-ghost conv-dom-pill active" data-domain="ebook" style="padding:4px 10px; font-size:11px;">📚 Ebook</button>
+              </div>
+            </div>
 
             <hr class="sep" />
             <div class="panel-kicker">ON-DEMAND ENGINES · ZERO BLOAT</div>

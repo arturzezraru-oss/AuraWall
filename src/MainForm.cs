@@ -960,6 +960,51 @@ namespace AuraWall
                         }
                         break;
 
+                    case "converterToggleDomain":
+                        string domName = msg.ContainsKey("domain") ? Convert.ToString(msg["domain"]).ToLowerInvariant() : "";
+                        if (!string.IsNullOrEmpty(domName))
+                        {
+                            if (_engine.State.Settings.Converter == null) _engine.State.Settings.Converter = new ConverterSettings();
+                            var dlist = _engine.State.Settings.Converter.DisabledDomains ?? (_engine.State.Settings.Converter.DisabledDomains = new List<string>());
+                            int idxD = dlist.FindIndex(delegate(string x) { return string.Equals(x, domName, StringComparison.OrdinalIgnoreCase); });
+                            if (idxD >= 0) dlist.RemoveAt(idxD);
+                            else dlist.Add(domName);
+                            ConfigStore.Save(_engine.State);
+                            SendToUi(new { type = "converterDomains", disabled = dlist });
+                        }
+                        break;
+
+                    case "converterRegisterShellMenu":
+                        bool regEnable = !msg.ContainsKey("enable") || Convert.ToBoolean(msg["enable"]);
+                        try
+                        {
+                            string keyPath = @"Software\Classes\*\shell\AuraWallConvert";
+                            if (regEnable)
+                            {
+                                string exePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                                using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(keyPath))
+                                {
+                                    k.SetValue("", "Convert with AuraWall");
+                                    k.SetValue("Icon", exePath);
+                                }
+                                using (var kc = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(keyPath + @"\command"))
+                                {
+                                    kc.SetValue("", "\"" + exePath + "\" --radial \"%1\"");
+                                }
+                                SendToUi(new { type = "toast", message = "✓ Added 'Convert with AuraWall' to Windows Explorer right-click menu" });
+                            }
+                            else
+                            {
+                                Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(keyPath, false);
+                                SendToUi(new { type = "toast", message = "Removed 'Convert with AuraWall' from Windows Explorer menu" });
+                            }
+                        }
+                        catch (Exception regEx)
+                        {
+                            SendToUi(new { type = "toast", message = "Shell menu error: " + regEx.Message });
+                        }
+                        break;
+
                     case "openExternalUrl":
                         string extUrl = msg.ContainsKey("url") ? Convert.ToString(msg["url"]).Trim() : "";
                         if (extUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
@@ -1473,7 +1518,12 @@ namespace AuraWall
                     acc = ColorTranslator.FromHtml(_engine.State.Settings.DesktopShell.Dock.AccentColor);
             }
             catch { }
-            _radialMenu.ShowNearCursor(files, acc, duringDrag);
+            HashSet<string> disabledDom = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (_engine.State.Settings.Converter != null && _engine.State.Settings.Converter.DisabledDomains != null)
+            {
+                foreach (string d in _engine.State.Settings.Converter.DisabledDomains) disabledDom.Add(d);
+            }
+            _radialMenu.ShowNearCursor(files, acc, duringDrag, disabledDom);
         }
 
         private void PushConverterInspection(List<string> paths)

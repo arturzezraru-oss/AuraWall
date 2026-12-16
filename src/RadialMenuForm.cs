@@ -39,6 +39,7 @@ namespace AuraWall
         private Color _accent = Color.FromArgb(56, 189, 248);
 
         private readonly List<string> _files = new List<string>();
+        private HashSet<string> _disabledDomains;
         private readonly List<RadialSector> _frontSectors = new List<RadialSector>();
         private readonly List<RadialSector> _backSectors = new List<RadialSector>();
 
@@ -151,9 +152,10 @@ namespace AuraWall
             _backSectors.Add(new RadialSector { Label = "✦ Studio", SubLabel = "Full UI", ActionId = "tool_studio" });
         }
 
-        public void ShowNearCursor(List<string> files, Color accent, bool duringDrag = false)
+        public void ShowNearCursor(List<string> files, Color accent, bool duringDrag = false, HashSet<string> disabledDomains = null)
         {
             _accent = accent;
+            _disabledDomains = disabledDomains;
             _openedDuringDrag = duringDrag;
             _isBackSide = false;
             _flipProg = 0f;
@@ -213,7 +215,7 @@ namespace AuraWall
                 return;
             }
 
-            List<FormatTargetInfo> targets = ConversionGraph.GetRelevantTargets(_files, null, _converter != null ? (Func<string, bool>)_converter.Engines.IsReady : null);
+            List<FormatTargetInfo> targets = ConversionGraph.GetRelevantTargets(_files, _disabledDomains, _converter != null ? (Func<string, bool>)_converter.Engines.IsReady : null);
             int max = Math.Min(8, targets.Count);
             for (int i = 0; i < max; i++)
             {

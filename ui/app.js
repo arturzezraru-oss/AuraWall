@@ -2649,6 +2649,14 @@
           stEl.textContent = (data.pct >= 0 && data.pct < 100 ? ('[' + data.pct + '%] ') : '') + (data.detail || '');
         }
         if (data.pct >= 100 || data.pct < 0) showToast(data.detail || 'Done');
+      } else if (data.type === 'converterDomains') {
+        var disList = (data.disabled || []).map(function (d) { return String(d).toLowerCase(); });
+        document.querySelectorAll('.conv-dom-pill').forEach(function (btn) {
+          var dm = (btn.getAttribute('data-domain') || '').toLowerCase();
+          var off = disList.indexOf(dm) >= 0;
+          btn.classList.toggle('active', !off);
+          btn.style.opacity = off ? '0.42' : '1';
+        });
       } else if (data.type === 'converterPresetImported' && data.preset) {
         var pr = data.preset;
         var qEl = document.getElementById('convQuality');
@@ -4270,6 +4278,16 @@
   var btnConvImpPreset = document.getElementById('btnConvImportPreset');
   if (btnConvImpPreset) btnConvImpPreset.addEventListener('click', function () {
     send('converterImportPreset');
+  });
+  var btnConvRegShell = document.getElementById('btnConvRegShell');
+  if (btnConvRegShell) btnConvRegShell.addEventListener('click', function () {
+    send('converterRegisterShellMenu', { enable: true });
+  });
+  document.querySelectorAll('.conv-dom-pill').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var dm = btn.getAttribute('data-domain');
+      if (dm) send('converterToggleDomain', { domain: dm });
+    });
   });
   var btnConvScan = document.getElementById('btnConvScanEngines');
   if (btnConvScan) btnConvScan.addEventListener('click', function () { send('converterScanEngines'); showToast('Engines rescanned'); });
