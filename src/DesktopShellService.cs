@@ -3859,15 +3859,30 @@ namespace AuraWall
                 int row = 1 + slot / 7;
                 if (row >= 7) break;
                 bool isToday = (_calMonth.Year == today.Year && _calMonth.Month == today.Month && d == today.Day);
+                bool isWeekend = (col >= 5);
+                Color dayFg = isToday ? Color.FromArgb(10, 15, 28) : (isWeekend ? Color.FromArgb(148, 163, 184) : Color.FromArgb(226, 232, 240));
                 Label dl = new Label
                 {
                     Text = d.ToString(),
                     Dock = DockStyle.Fill,
                     TextAlign = ContentAlignment.MiddleCenter,
                     Font = isToday ? _calDayBoldFont : _calDayFont,
-                    BackColor = isToday ? AccentColor : Color.Transparent,
-                    ForeColor = isToday ? Color.FromArgb(10, 15, 28) : Color.FromArgb(226, 232, 240)
+                    BackColor = Color.Transparent,
+                    ForeColor = dayFg
                 };
+                if (isToday)
+                {
+                    Color todayAc = AccentColor;
+                    dl.Paint += delegate(object s, PaintEventArgs pe)
+                    {
+                        pe.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                        float sz = Math.Min(dl.Width, dl.Height) - 4f;
+                        if (sz < 16f) sz = 16f;
+                        RectangleF cr = new RectangleF((dl.Width - sz) * 0.5f, (dl.Height - sz) * 0.5f, sz, sz);
+                        using (SolidBrush tb = new SolidBrush(todayAc)) pe.Graphics.FillEllipse(tb, cr);
+                        TextRenderer.DrawText(pe.Graphics, dl.Text, dl.Font, dl.ClientRectangle, Color.FromArgb(10, 15, 28), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                    };
+                }
                 grid.Controls.Add(dl, col, row);
             }
 
@@ -5790,7 +5805,7 @@ namespace AuraWall
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Color.FromArgb(24, 24, 28);
+            BackColor = Color.FromArgb(19, 21, 28);
             DoubleBuffered = true;
             Size = new Size(560, 500);
             Deactivate += delegate
@@ -5823,9 +5838,9 @@ namespace AuraWall
 
         private void BuildUi()
         {
-            Panel top = new Panel { Dock = DockStyle.Top, Height = 64, Padding = new Padding(18, 14, 18, 8), BackColor = Color.FromArgb(24, 24, 28) };
-            RoundedCardPanel box = new RoundedCardPanel { Dock = DockStyle.Fill, Radius = 12, CardColor = Color.FromArgb(34, 35, 42), BorderColor = Color.FromArgb(44, 255, 255, 255), Padding = new Padding(14, 10, 14, 6) };
-            _input = new TextBox { Dock = DockStyle.Fill, BackColor = Color.FromArgb(34, 35, 42), ForeColor = Color.White, Font = new Font("Segoe UI", 11f), BorderStyle = BorderStyle.None };
+            Panel top = new Panel { Dock = DockStyle.Top, Height = 64, Padding = new Padding(18, 14, 18, 8), BackColor = Color.FromArgb(19, 21, 28) };
+            RoundedCardPanel box = new RoundedCardPanel { Dock = DockStyle.Fill, Radius = 12, CardColor = Color.FromArgb(28, 31, 41), BorderColor = Color.FromArgb(44, 255, 255, 255), Padding = new Padding(14, 10, 14, 6) };
+            _input = new TextBox { Dock = DockStyle.Fill, BackColor = Color.FromArgb(28, 31, 41), ForeColor = Color.White, Font = new Font("Segoe UI", 11f), BorderStyle = BorderStyle.None };
             _input.TextChanged += delegate { RebuildRows(); };
             _input.KeyDown += delegate(object s, KeyEventArgs e)
             {
@@ -5837,7 +5852,7 @@ namespace AuraWall
             box.Controls.Add(_input);
             top.Controls.Add(box);
 
-            _listHost = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(24, 24, 28), Cursor = Cursors.Hand };
+            _listHost = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(19, 21, 28), Cursor = Cursors.Hand };
             typeof(Panel).InvokeMember("DoubleBuffered", System.Reflection.BindingFlags.SetProperty | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, _listHost, new object[] { true });
             _listHost.Paint += PaintRows;
             _listHost.MouseMove += delegate(object s, MouseEventArgs e)
@@ -5914,14 +5929,42 @@ namespace AuraWall
                         gp.AddArc(rr.X, rr.Y, d, d, 180, 90); gp.AddArc(rr.Right - d, rr.Y, d, d, 270, 90);
                         gp.AddArc(rr.Right - d, rr.Bottom - d, d, d, 0, 90); gp.AddArc(rr.X, rr.Bottom - d, d, d, 90, 90);
                         gp.CloseFigure();
-                        using (SolidBrush bg = new SolidBrush(Color.FromArgb(38, 255, 255, 255))) g.FillPath(bg, gp);
-                        using (Pen bp = new Pen(Color.FromArgb(60, AccentColor), 1f)) g.DrawPath(bp, gp);
+                        using (SolidBrush bg = new SolidBrush(Color.FromArgb(34, AccentColor.R, AccentColor.G, AccentColor.B))) g.FillPath(bg, gp);
+                        using (Pen bp = new Pen(Color.FromArgb(80, AccentColor), 1f)) g.DrawPath(bp, gp);
                     }
+                    // Sleek accent left bar & Enter keycap hint on active row
+                    using (GraphicsPath bar = new GraphicsPath())
+                    {
+                        float bx = rr.X + 3f, by = rr.Y + 11f, bw = 3f, bh = 22f;
+                        bar.AddArc(bx, by, bw, bw, 180, 180);
+                        bar.AddArc(bx, by + bh - bw, bw, bw, 0, 180);
+                        bar.CloseFigure();
+                        using (SolidBrush ab = new SolidBrush(AccentColor)) g.FillPath(ab, bar);
+                    }
+                    RectangleF retBox = new RectangleF(rr.Right - 34f, rr.Y + 11f, 22f, 22f);
+                    using (GraphicsPath rp = new GraphicsPath())
+                    {
+                        float rd = 10f;
+                        rp.AddArc(retBox.X, retBox.Y, rd, rd, 180, 90); rp.AddArc(retBox.Right - rd, retBox.Y, rd, rd, 270, 90);
+                        rp.AddArc(retBox.Right - rd, retBox.Bottom - rd, rd, rd, 0, 90); rp.AddArc(retBox.X, retBox.Bottom - rd, rd, rd, 90, 90);
+                        rp.CloseFigure();
+                        using (SolidBrush rb = new SolidBrush(Color.FromArgb(26, 255, 255, 255))) g.FillPath(rb, rp);
+                        using (Pen rpen = new Pen(Color.FromArgb(46, 255, 255, 255), 1f)) g.DrawPath(rpen, rp);
+                    }
+                    using (SolidBrush rtb = new SolidBrush(Color.FromArgb(200, 226, 232, 240)))
+                        g.DrawString("↵", _fSub, rtb, retBox.X + 6f, retBox.Y + 4f);
                 }
-                RectangleF icoBox = new RectangleF(rr.X + 10f, rr.Y + 6f, 32f, 32f);
-                using (SolidBrush ibg = new SolidBrush(Color.FromArgb(40, 255, 255, 255)))
-                    g.FillRectangle(ibg, icoBox);
-                if (r.Icon != null) g.DrawImage(r.Icon, icoBox.X + 3f, icoBox.Y + 3f, 26f, 26f);
+                RectangleF icoBox = new RectangleF(rr.X + 12f, rr.Y + 6f, 32f, 32f);
+                using (GraphicsPath ip = new GraphicsPath())
+                {
+                    float id = 14f;
+                    ip.AddArc(icoBox.X, icoBox.Y, id, id, 180, 90); ip.AddArc(icoBox.Right - id, icoBox.Y, id, id, 270, 90);
+                    ip.AddArc(icoBox.Right - id, icoBox.Bottom - id, id, id, 0, 90); ip.AddArc(icoBox.X, icoBox.Bottom - id, id, id, 90, 90);
+                    ip.CloseFigure();
+                    using (SolidBrush ibg = new SolidBrush(Color.FromArgb(28, 255, 255, 255))) g.FillPath(ibg, ip);
+                    using (Pen ipen = new Pen(Color.FromArgb(30, 255, 255, 255), 1f)) g.DrawPath(ipen, ip);
+                }
+                if (r.Icon != null) g.DrawImage(r.Icon, icoBox.X + 4f, icoBox.Y + 4f, 24f, 24f);
                 else
                 {
                     using (Pen sp = new Pen(Color.FromArgb(220, 230, 244), 1.8f))
@@ -5931,9 +5974,9 @@ namespace AuraWall
                     }
                 }
                 using (SolidBrush tb = new SolidBrush(Color.White))
-                    g.DrawString(r.Title, _fTitle, tb, new RectangleF(rr.X + 52f, rr.Y + 4f, rr.Width - 68f, 20f), _sfLeft);
+                    g.DrawString(r.Title, _fTitle, tb, new RectangleF(rr.X + 54f, rr.Y + 4f, rr.Width - 96f, 20f), _sfLeft);
                 using (SolidBrush sb = new SolidBrush(Color.FromArgb(155, 165, 182)))
-                    g.DrawString(r.Subtitle, _fSub, sb, new RectangleF(rr.X + 52f, rr.Y + 23f, rr.Width - 68f, 16f), _sfLeft);
+                    g.DrawString(r.Subtitle, _fSub, sb, new RectangleF(rr.X + 54f, rr.Y + 23f, rr.Width - 96f, 16f), _sfLeft);
             }
         }
 
