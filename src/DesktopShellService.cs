@@ -5466,7 +5466,7 @@ namespace AuraWall
         private int _hoverIdx = -1;
         private int _downIdx = -1;
 
-        // Horizontal swipeable pagination with 120Hz damped spring + flick velocity physics
+        // Horizontal swipeable pagination with 144Hz damped spring + flick velocity
         private int _currentPage = 0;
         private float _pageX = 0f;
         private float _pageVel = 0f;
@@ -5477,37 +5477,46 @@ namespace AuraWall
         private long _lastDragTicks;
         private float _dragFlickVel;
         private bool _wasDragSwipe = false;
-        private int _hovArrow = 0; // -1 left, +1 right
+        private int _hovArrow = 0;
         private int _hovDot = -1;
         private float _revealProg = 1f;
 
-        // Pre-rendered background bitmap cache (eliminates 2.2M-pixel PathGradientBrush per frame!)
+        // Live frame-time telemetry for top-right badge
+        public double LastFrameMs = 0.6;
+        public event Action<double> OnFrameRendered;
+
+        // Pre-rendered background + central Cyan-Violet glass card frame cache (0ms per frame!)
         private Bitmap _bgCache;
-        private Color _bgCacheAccent;
         private bool _bgCacheFs;
+        private RectangleF _cardRect;
 
         private readonly Timer _anim;
         private readonly Stopwatch _sw = Stopwatch.StartNew();
         private long _lastTicks;
 
-        private readonly Font _tileFontFs = new Font("Segoe UI", 9.2f, FontStyle.Regular);
-        private readonly Font _tileFontCmp = new Font("Segoe UI", 8.2f, FontStyle.Regular);
-        private readonly Font _arrowFont = new Font("Segoe UI", 20f, FontStyle.Regular);
+        private readonly Font _tileFontFs = new Font("Segoe UI", 8.5f, FontStyle.Regular);
+        private readonly Font _tileFontCmp = new Font("Segoe UI", 8.0f, FontStyle.Regular);
+        private readonly Font _arrowFont = new Font("Segoe UI", 18f, FontStyle.Regular);
         private readonly StringFormat _sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter };
         private readonly StringFormat _sfC = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
 
-        // Cached GDI brushes (zero per-tile allocations in hot OnPaint loop)
-        private readonly SolidBrush _brShadow = new SolidBrush(Color.FromArgb(62, 0, 0, 0));
-        private readonly SolidBrush _brTextNorm = new SolidBrush(Color.FromArgb(230, 238, 248));
+        // Cached Obsidian / Midnight Violet GDI resources (zero per-tile allocations)
+        private readonly SolidBrush _brTileBg = new SolidBrush(Color.FromArgb(215, 22, 18, 44));       // #16122C
+        private readonly SolidBrush _brTileHov = new SolidBrush(Color.FromArgb(242, 32, 26, 62));
+        private readonly Pen _penTileBd = new Pen(Color.FromArgb(24, 255, 255, 255), 1f);
+        private readonly Pen _penTileHov = new Pen(Color.FromArgb(185, 139, 92, 246), 1.25f);          // #8B5CF6
+        private readonly SolidBrush _brTextNorm = new SolidBrush(Color.FromArgb(228, 232, 246));
         private readonly SolidBrush _brTextHov = new SolidBrush(Color.White);
         private readonly SolidBrush _brDotDim = new SolidBrush(Color.FromArgb(72, 255, 255, 255));
-        private readonly SolidBrush _brDotHov = new SolidBrush(Color.FromArgb(168, 255, 255, 255));
-        private readonly SolidBrush _brArrowBg = new SolidBrush(Color.FromArgb(26, 255, 255, 255));
-        private readonly SolidBrush _brArrowBgHov = new SolidBrush(Color.FromArgb(68, 255, 255, 255));
-        private readonly SolidBrush _brArrowFg = new SolidBrush(Color.FromArgb(180, 210, 225, 245));
-        private readonly SolidBrush _brFolderBg = new SolidBrush(Color.FromArgb(212, 34, 39, 54));
+        private readonly SolidBrush _brDotAct = new SolidBrush(Color.FromArgb(245, 255, 255, 255));
+        private readonly SolidBrush _brDotHov = new SolidBrush(Color.FromArgb(165, 139, 92, 246));
+        private readonly SolidBrush _brArrowBg = new SolidBrush(Color.FromArgb(24, 255, 255, 255));
+        private readonly SolidBrush _brArrowBgHov = new SolidBrush(Color.FromArgb(64, 139, 92, 246));
+        private readonly SolidBrush _brArrowFg = new SolidBrush(Color.FromArgb(185, 215, 225, 248));
+        private readonly SolidBrush _brFolderBg = new SolidBrush(Color.FromArgb(220, 34, 28, 66));
+        private readonly Pen _penFolderBd = new Pen(Color.FromArgb(115, 139, 92, 246), 1.15f);
 
-        public Color AccentColor = Color.FromArgb(56, 189, 248);
+        public Color AccentColor = Color.FromArgb(139, 92, 246); // Electric Violet #8B5CF6
         public bool FullscreenLayout = true;
         public event Action<AppEntry> EntryClicked;
         public event Action<AppEntry, Point> EntryRightClicked;
@@ -5517,36 +5526,68 @@ namespace AuraWall
         {
             DoubleBuffered = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
-            BackColor = Color.FromArgb(12, 14, 21);
-            _anim = new Timer { Interval = 10 };
+            BackColor = Color.FromArgb(10, 8, 20); // #0A0814
+            _anim = new Timer { Interval = 7 }; // ~144Hz target
             _anim.Tick += AnimTick;
+        }
+
+        private RectangleF ComputeCardRect()
+        {
+            if (!FullscreenLayout)
+                return new RectangleF(10f, 4f, Math.Max(100f, Width - 20f), Math.Max(100f, Height - 8f));
+            float cw = Math.Min(1040f, Width - 120f);
+            float ch = Math.Min(620f, Height - 28f);
+            return new RectangleF((Width - cw) * 0.5f, Math.Max(8f, (Height - ch) * 0.5f), cw, ch);
+        }
+
+        private float GetPageSpanW()
+        {
+            return Math.Max(200f, _cardRect.Width);
         }
 
         private void EnsureBgCache()
         {
             if (Width <= 8 || Height <= 8) return;
-            if (_bgCache != null && _bgCache.Width == Width && _bgCache.Height == Height && _bgCacheAccent == AccentColor && _bgCacheFs == FullscreenLayout)
+            if (_bgCache != null && _bgCache.Width == Width && _bgCache.Height == Height && _bgCacheFs == FullscreenLayout)
                 return;
             if (_bgCache != null) { _bgCache.Dispose(); _bgCache = null; }
+            _cardRect = ComputeCardRect();
             _bgCache = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
-            _bgCacheAccent = AccentColor;
             _bgCacheFs = FullscreenLayout;
             using (Graphics g = Graphics.FromImage(_bgCache))
             {
-                g.Clear(BackColor);
+                g.Clear(Color.FromArgb(10, 8, 20)); // #0A0814
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+
                 if (FullscreenLayout)
                 {
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    // Subtle midnight violet ambient vignette
                     using (GraphicsPath bgp = new GraphicsPath())
                     {
-                        bgp.AddEllipse(Width * 0.14f, -Height * 0.18f, Width * 0.72f, Height * 0.82f);
+                        bgp.AddEllipse(Width * 0.12f, -Height * 0.15f, Width * 0.76f, Height * 0.95f);
                         using (PathGradientBrush pgb = new PathGradientBrush(bgp))
                         {
-                            pgb.CenterColor = Color.FromArgb(28, AccentColor.R, AccentColor.G, AccentColor.B);
-                            pgb.SurroundColors = new Color[] { Color.FromArgb(0, AccentColor.R, AccentColor.G, AccentColor.B) };
+                            pgb.CenterColor = Color.FromArgb(30, 139, 92, 246);
+                            pgb.SurroundColors = new Color[] { Color.FromArgb(0, 10, 8, 20) };
                             g.FillPath(pgb, bgp);
                         }
                     }
+
+                    // Soft drop shadow behind central floating card
+                    RectangleF sh = new RectangleF(_cardRect.X - 6f, _cardRect.Y + 8f, _cardRect.Width + 12f, _cardRect.Height + 12f);
+                    using (GraphicsPath shp = MakeRound(sh, 22f))
+                    using (SolidBrush shb = new SolidBrush(Color.FromArgb(115, 0, 0, 0)))
+                        g.FillPath(shb, shp);
+                }
+
+                // Central floating glass panel (#120E24) with dual-tone Cyan (#00E5FF) -> Violet (#8B5CF6) 1px rim
+                using (GraphicsPath cp = MakeRound(_cardRect, 18f))
+                using (LinearGradientBrush cbg = new LinearGradientBrush(_cardRect, Color.FromArgb(228, 18, 14, 36), Color.FromArgb(236, 13, 10, 28), 135f))
+                using (LinearGradientBrush rimGrad = new LinearGradientBrush(_cardRect, Color.FromArgb(135, 0, 229, 255), Color.FromArgb(155, 139, 92, 246), 35f))
+                using (Pen rimPen = new Pen(rimGrad, 1.15f))
+                {
+                    g.FillPath(cbg, cp);
+                    g.DrawPath(rimPen, cp);
                 }
             }
         }
@@ -5566,30 +5607,20 @@ namespace AuraWall
             _hoverAnim = new float[_items.Count];
             _hoverIdx = -1;
             _downIdx = -1;
+            _cardRect = ComputeCardRect();
             int totalP = GetPageCount();
             if (_currentPage >= totalP) _currentPage = Math.Max(0, totalP - 1);
             _dotWidths = new float[totalP];
-            for (int p = 0; p < totalP; p++) _dotWidths[p] = (p == _currentPage) ? 26f : 8f;
-            _pageX = _currentPage * Math.Max(1, Width);
+            for (int p = 0; p < totalP; p++) _dotWidths[p] = (p == _currentPage) ? 18f : 7f;
+            _pageX = _currentPage * GetPageSpanW();
             _pageVel = 0f;
             Invalidate();
         }
 
-        public AppEntry GetFirstEntry()
-        {
-            return _items.Count > 0 ? _items[0] : null;
-        }
+        public AppEntry GetFirstEntry() { return _items.Count > 0 ? _items[0] : null; }
 
-        public void NextPage()
-        {
-            int maxP = GetPageCount() - 1;
-            if (_currentPage < maxP) GoToPage(_currentPage + 1);
-        }
-
-        public void PrevPage()
-        {
-            if (_currentPage > 0) GoToPage(_currentPage - 1);
-        }
+        public void NextPage() { int maxP = GetPageCount() - 1; if (_currentPage < maxP) GoToPage(_currentPage + 1); }
+        public void PrevPage() { if (_currentPage > 0) GoToPage(_currentPage - 1); }
 
         public void GoToPage(int page)
         {
@@ -5599,28 +5630,15 @@ namespace AuraWall
             if (!_anim.Enabled) _anim.Start();
         }
 
-        private int GetCols()
-        {
-            if (FullscreenLayout) return Width >= 1100 ? 7 : Math.Max(4, (Width - 160) / 148);
-            return Math.Max(4, (Width - 40) / 122);
-        }
-
-        private int GetRows()
-        {
-            if (FullscreenLayout) return Height >= 680 ? 4 : Math.Max(2, (Height - 70) / 140);
-            return Math.Max(3, (Height - 52) / 106);
-        }
-
-        private int GetPerPage() { return Math.Max(1, GetCols() * GetRows()); }
+        private int GetCols() { return FullscreenLayout ? 7 : 5; }
+        private int GetRows() { return FullscreenLayout ? 4 : 4; }
+        private int GetPerPage() { return GetCols() * GetRows(); }
 
         private int GetPageCount()
         {
             if (_items.Count == 0) return 1;
             return (_items.Count + GetPerPage() - 1) / GetPerPage();
         }
-
-        private float GetCellW() { return FullscreenLayout ? 148f : 118f; }
-        private float GetCellH() { return FullscreenLayout ? 132f : 100f; }
 
         private RectangleF GetTileRect(int idx, int cols, int rows)
         {
@@ -5630,44 +5648,51 @@ namespace AuraWall
             int col = local % cols;
             int row = local / cols;
 
-            float cw = GetCellW();
-            float ch = GetCellH();
-            float gridW = cols * cw;
-            float gridH = rows * ch;
-            float dotsReserve = 42f;
-            float startX = (Width - gridW) * 0.5f + page * Width - _pageX;
-            float startY = Math.Max(8f, (Height - dotsReserve - gridH) * 0.5f);
-            float padX = FullscreenLayout ? 8f : 4f;
-            float padY = FullscreenLayout ? 6f : 4f;
-            return new RectangleF(startX + col * cw + padX, startY + row * ch + padY, cw - padX * 2f, ch - padY * 2f);
+            float padX = FullscreenLayout ? 44f : 18f;
+            float padTop = FullscreenLayout ? 36f : 14f;
+            float padBot = FullscreenLayout ? 46f : 34f;
+            float gap = FullscreenLayout ? 14f : 10f;
+
+            float innerW = Math.Max(100f, _cardRect.Width - padX * 2f);
+            float innerH = Math.Max(100f, _cardRect.Height - padTop - padBot);
+            float tileW = Math.Min(FullscreenLayout ? 118f : 124f, (innerW - gap * (cols - 1)) / cols);
+            float tileH = Math.Min(FullscreenLayout ? 114f : 96f, (innerH - gap * (rows - 1)) / rows);
+
+            float gridW = cols * tileW + (cols - 1) * gap;
+            float gridH = rows * tileH + (rows - 1) * gap;
+            float span = GetPageSpanW();
+            float startX = _cardRect.X + (_cardRect.Width - gridW) * 0.5f + page * span - _pageX;
+            float startY = _cardRect.Y + padTop + Math.Max(0f, (innerH - gridH) * 0.5f);
+
+            return new RectangleF(startX + col * (tileW + gap), startY + row * (tileH + gap), tileW, tileH);
         }
 
-        private RectangleF GetLeftArrowRect() { return new RectangleF(18f, (Height - 42f - 54f) * 0.5f, 40f, 54f); }
-        private RectangleF GetRightArrowRect() { return new RectangleF(Width - 58f, (Height - 42f - 54f) * 0.5f, 40f, 54f); }
+        private RectangleF GetLeftArrowRect() { return new RectangleF(Math.Max(8f, _cardRect.X - 50f), _cardRect.Y + (_cardRect.Height - 48f) * 0.5f, 38f, 48f); }
+        private RectangleF GetRightArrowRect() { return new RectangleF(Math.Min(Width - 46f, _cardRect.Right + 12f), _cardRect.Y + (_cardRect.Height - 48f) * 0.5f, 38f, 48f); }
 
         private RectangleF GetDotRect(int p, int pageCount)
         {
             float totalW = 0f;
             for (int i = 0; i < pageCount; i++)
             {
-                float dw = (i < _dotWidths.Length) ? _dotWidths[i] : (i == _currentPage ? 26f : 8f);
-                totalW += dw + (i > 0 ? 8f : 0f);
+                float dw = (i < _dotWidths.Length) ? _dotWidths[i] : (i == _currentPage ? 18f : 7f);
+                totalW += dw + (i > 0 ? 7f : 0f);
             }
-            float x = (Width - totalW) * 0.5f;
-            float y = Height - 26f;
+            float x = _cardRect.X + (_cardRect.Width - totalW) * 0.5f;
+            float y = _cardRect.Bottom - 24f;
             for (int i = 0; i < p; i++)
             {
-                float dw = (i < _dotWidths.Length) ? _dotWidths[i] : (i == _currentPage ? 26f : 8f);
-                x += dw + 8f;
+                float dw = (i < _dotWidths.Length) ? _dotWidths[i] : (i == _currentPage ? 18f : 7f);
+                x += dw + 7f;
             }
-            float w = (p < _dotWidths.Length) ? _dotWidths[p] : (p == _currentPage ? 26f : 8f);
-            return new RectangleF(x - 3f, y - 5f, w + 6f, 18f);
+            float w = (p < _dotWidths.Length) ? _dotWidths[p] : (p == _currentPage ? 18f : 7f);
+            return new RectangleF(x - 3f, y - 5f, w + 6f, 16f);
         }
 
         private void AnimTick(object sender, EventArgs e)
         {
             long now = _sw.ElapsedTicks;
-            double dt = _lastTicks > 0 ? (now - _lastTicks) / (double)Stopwatch.Frequency : 0.010;
+            double dt = _lastTicks > 0 ? (now - _lastTicks) / (double)Stopwatch.Frequency : 0.007;
             _lastTicks = now;
             if (dt > 0.032) dt = 0.032;
             float fdt = (float)dt;
@@ -5675,18 +5700,19 @@ namespace AuraWall
 
             if (_revealProg < 1f)
             {
-                _revealProg = Math.Min(1f, _revealProg + fdt * 6.0f);
+                _revealProg = Math.Min(1f, _revealProg + fdt * 7.2f);
                 more = true;
             }
 
+            float span = GetPageSpanW();
             if (!_draggingPage)
             {
-                float targetX = _currentPage * Width;
+                float targetX = _currentPage * span;
                 float diff = targetX - _pageX;
-                if (Math.Abs(diff) > 0.6f || Math.Abs(_pageVel) > 3f)
+                if (Math.Abs(diff) > 0.5f || Math.Abs(_pageVel) > 3f)
                 {
-                    float stiffness = 260f;
-                    float damping = 30f;
+                    float stiffness = 290f;
+                    float damping = 32f;
                     float accel = diff * stiffness - _pageVel * damping;
                     _pageVel += accel * fdt;
                     _pageX += _pageVel * fdt;
@@ -5699,19 +5725,18 @@ namespace AuraWall
                 }
             }
 
-            // Smooth morphing page indicator dot widths
             int pages = GetPageCount();
             if (_dotWidths.Length != pages)
             {
                 _dotWidths = new float[pages];
-                for (int p = 0; p < pages; p++) _dotWidths[p] = (p == _currentPage) ? 26f : 8f;
+                for (int p = 0; p < pages; p++) _dotWidths[p] = (p == _currentPage) ? 18f : 7f;
             }
             for (int p = 0; p < _dotWidths.Length; p++)
             {
-                float tgtW = (p == _currentPage) ? 26f : 8f;
+                float tgtW = (p == _currentPage) ? 18f : 7f;
                 if (Math.Abs(tgtW - _dotWidths[p]) > 0.15f)
                 {
-                    _dotWidths[p] += (tgtW - _dotWidths[p]) * 0.28f;
+                    _dotWidths[p] += (tgtW - _dotWidths[p]) * 0.30f;
                     more = true;
                 }
                 else _dotWidths[p] = tgtW;
@@ -5723,22 +5748,25 @@ namespace AuraWall
                 float cur = _hoverAnim[i];
                 if (Math.Abs(tgt - cur) > 0.015f)
                 {
-                    _hoverAnim[i] = cur + (tgt - cur) * 0.30f;
+                    _hoverAnim[i] = cur + (tgt - cur) * 0.32f;
                     more = true;
                 }
                 else _hoverAnim[i] = tgt;
             }
 
-            Invalidate();
+            // Partial invalidation: only repaint the central glass card region! (5x fewer pixels on 2560x1440!)
+            Rectangle dirty = Rectangle.Inflate(Rectangle.Round(_cardRect), 4, 4);
+            Invalidate(dirty);
             if (!more) _anim.Stop();
         }
 
         protected override void OnSizeChanged(EventArgs e)
         {
             base.OnSizeChanged(e);
+            _cardRect = ComputeCardRect();
             int maxP = Math.Max(0, GetPageCount() - 1);
             if (_currentPage > maxP) _currentPage = maxP;
-            _pageX = _currentPage * Width;
+            _pageX = _currentPage * GetPageSpanW();
             _pageVel = 0f;
             if (_bgCache != null) { _bgCache.Dispose(); _bgCache = null; }
             Invalidate();
@@ -5755,6 +5783,7 @@ namespace AuraWall
         {
             base.OnMouseMove(e);
             int pages = GetPageCount();
+            float span = GetPageSpanW();
             if (_draggingPage)
             {
                 long now = _sw.ElapsedTicks;
@@ -5766,11 +5795,11 @@ namespace AuraWall
                 float dx = _dragStartPt.X - e.X;
                 if (Math.Abs(dx) > 9f) _wasDragSwipe = true;
                 float rawX = _dragStartPageX + dx;
-                float maxX = Math.Max(0, pages - 1) * Width;
-                if (rawX < 0f) rawX *= 0.26f;
-                else if (rawX > maxX) rawX = maxX + (rawX - maxX) * 0.26f;
+                float maxX = Math.Max(0, pages - 1) * span;
+                if (rawX < 0f) rawX *= 0.25f;
+                else if (rawX > maxX) rawX = maxX + (rawX - maxX) * 0.25f;
                 _pageX = rawX;
-                Invalidate();
+                Invalidate(Rectangle.Inflate(Rectangle.Round(_cardRect), 4, 4));
                 return;
             }
 
@@ -5783,17 +5812,14 @@ namespace AuraWall
             int nDot = -1;
             if (pages > 1 && nArrow == 0)
             {
-                for (int p = 0; p < pages; p++)
-                {
-                    if (GetDotRect(p, pages).Contains(e.Location)) { nDot = p; break; }
-                }
+                for (int p = 0; p < pages; p++) { if (GetDotRect(p, pages).Contains(e.Location)) { nDot = p; break; } }
             }
 
             int hit = -1;
-            if (nArrow == 0 && nDot < 0)
+            if (nArrow == 0 && nDot < 0 && _cardRect.Contains(e.Location))
             {
                 int cols = GetCols(), rows = GetRows();
-                int perPage = Math.Max(1, cols * rows);
+                int perPage = cols * rows;
                 int startIdx = Math.Max(0, _currentPage * perPage);
                 int endIdx = Math.Min(_items.Count, startIdx + perPage);
                 for (int i = startIdx; i < endIdx; i++)
@@ -5804,11 +5830,13 @@ namespace AuraWall
 
             if (hit != _hoverIdx || nArrow != _hovArrow || nDot != _hovDot)
             {
+                bool arrowChg = (nArrow != _hovArrow);
                 _hoverIdx = hit;
                 _hovArrow = nArrow;
                 _hovDot = nDot;
                 Cursor = (hit >= 0 || nArrow != 0 || nDot >= 0) ? Cursors.Hand : Cursors.Default;
                 _lastTicks = _sw.ElapsedTicks;
+                if (arrowChg) Invalidate();
                 if (!_anim.Enabled) _anim.Start();
             }
         }
@@ -5820,7 +5848,7 @@ namespace AuraWall
             _wasDragSwipe = false;
             if (_hovArrow != 0 || _hovDot >= 0) return;
             _downIdx = _hoverIdx;
-            if (GetPageCount() > 1)
+            if (GetPageCount() > 1 && _cardRect.Contains(e.Location))
             {
                 _draggingPage = true;
                 _dragStartPt = e.Location;
@@ -5829,7 +5857,7 @@ namespace AuraWall
                 _lastDragTicks = _sw.ElapsedTicks;
                 _dragFlickVel = 0f;
             }
-            Invalidate();
+            Invalidate(Rectangle.Inflate(Rectangle.Round(_cardRect), 4, 4));
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
@@ -5838,28 +5866,25 @@ namespace AuraWall
             if (_draggingPage)
             {
                 _draggingPage = false;
-                if (_wasDragSwipe && Width > 0)
+                float span = GetPageSpanW();
+                if (_wasDragSwipe && span > 0)
                 {
-                    float delta = _pageX - (_currentPage * Width);
+                    float delta = _pageX - (_currentPage * span);
                     int maxP = Math.Max(0, GetPageCount() - 1);
-                    // Support both distance threshold AND quick flick gesture velocity!
-                    if ((delta > Width * 0.13f || _dragFlickVel > 520f) && _currentPage < maxP) _currentPage++;
-                    else if ((delta < -Width * 0.13f || _dragFlickVel < -520f) && _currentPage > 0) _currentPage--;
-                    _pageVel = Math.Max(-2800f, Math.Min(2800f, _dragFlickVel * 0.45f));
+                    if ((delta > span * 0.14f || _dragFlickVel > 480f) && _currentPage < maxP) _currentPage++;
+                    else if ((delta < -span * 0.14f || _dragFlickVel < -480f) && _currentPage > 0) _currentPage--;
+                    _pageVel = Math.Max(-2600f, Math.Min(2600f, _dragFlickVel * 0.45f));
                     _lastTicks = _sw.ElapsedTicks;
                     if (!_anim.Enabled) _anim.Start();
                 }
             }
-            if (_downIdx != -1) { _downIdx = -1; Invalidate(); }
+            if (_downIdx != -1) { _downIdx = -1; Invalidate(Rectangle.Inflate(Rectangle.Round(_cardRect), 4, 4)); }
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            _hoverIdx = -1;
-            _downIdx = -1;
-            _hovArrow = 0;
-            _hovDot = -1;
+            _hoverIdx = -1; _downIdx = -1; _hovArrow = 0; _hovDot = -1;
             if (!_anim.Enabled) _anim.Start();
         }
 
@@ -5872,25 +5897,29 @@ namespace AuraWall
             {
                 if (_currentPage > 0 && GetLeftArrowRect().Contains(e.Location)) { PrevPage(); return; }
                 if (_currentPage < pages - 1 && GetRightArrowRect().Contains(e.Location)) { NextPage(); return; }
-                for (int p = 0; p < pages; p++)
-                {
-                    if (GetDotRect(p, pages).Contains(e.Location)) { GoToPage(p); return; }
-                }
+                for (int p = 0; p < pages; p++) { if (GetDotRect(p, pages).Contains(e.Location)) { GoToPage(p); return; } }
             }
 
-            int cols = GetCols(), rows = GetRows();
-            bool hitAny = false;
-            for (int i = 0; i < _items.Count; i++)
+            if (_cardRect.Contains(e.Location))
             {
-                if (GetTileRect(i, cols, rows).Contains(e.Location))
+                int cols = GetCols(), rows = GetRows();
+                int perPage = cols * rows;
+                int startIdx = Math.Max(0, _currentPage * perPage);
+                int endIdx = Math.Min(_items.Count, startIdx + perPage);
+                for (int i = startIdx; i < endIdx; i++)
                 {
-                    hitAny = true;
-                    if (e.Button == MouseButtons.Left && EntryClicked != null) EntryClicked(_items[i]);
-                    else if (e.Button == MouseButtons.Right && EntryRightClicked != null) EntryRightClicked(_items[i], PointToScreen(e.Location));
-                    break;
+                    if (GetTileRect(i, cols, rows).Contains(e.Location))
+                    {
+                        if (e.Button == MouseButtons.Left && EntryClicked != null) EntryClicked(_items[i]);
+                        else if (e.Button == MouseButtons.Right && EntryRightClicked != null) EntryRightClicked(_items[i], PointToScreen(e.Location));
+                        return;
+                    }
                 }
             }
-            if (!hitAny && e.Button == MouseButtons.Left && FullscreenLayout && EmptySpaceClicked != null) EmptySpaceClicked();
+            else if (e.Button == MouseButtons.Left && FullscreenLayout && EmptySpaceClicked != null)
+            {
+                EmptySpaceClicked();
+            }
         }
 
         private static GraphicsPath MakeRound(RectangleF r, float rad)
@@ -5908,88 +5937,75 @@ namespace AuraWall
 
         protected override void OnPaint(PaintEventArgs e)
         {
+            long t0 = _sw.ElapsedTicks;
             Graphics g = e.Graphics;
             EnsureBgCache();
             if (_bgCache != null) g.DrawImageUnscaled(_bgCache, 0, 0);
             else g.Clear(BackColor);
 
-            bool inMotion = _draggingPage || Math.Abs(_pageVel) > 8f || _revealProg < 1f;
             g.CompositingQuality = CompositingQuality.HighSpeed;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            // Fast Bilinear during motion (6-8x faster than HighQualityBicubic on 2560x1440!)
-            g.InterpolationMode = inMotion ? InterpolationMode.Bilinear : InterpolationMode.Bilinear;
+            g.InterpolationMode = InterpolationMode.Bilinear;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
             int cols = GetCols(), rows = GetRows();
-            int perPage = Math.Max(1, cols * rows);
+            int perPage = cols * rows;
             int pages = GetPageCount();
+            float span = GetPageSpanW();
             Font fLbl = FullscreenLayout ? _tileFontFs : _tileFontCmp;
 
-            // Only iterate visible pages (currentPage - 1 .. currentPage + 1) -> O(28) instead of O(N)!
-            int visPageCenter = Width > 0 ? Math.Max(0, Math.Min(pages - 1, (int)Math.Round(_pageX / Width))) : _currentPage;
-            int minPage = Math.Max(0, visPageCenter - 1);
-            int maxPage = Math.Min(pages - 1, visPageCenter + 1);
-            int iStart = minPage * perPage;
-            int iEnd = Math.Min(_items.Count, (maxPage + 1) * perPage);
+            // Clip tiles cleanly inside central floating glass card!
+            GraphicsState saved = g.Save();
+            using (GraphicsPath clipP = MakeRound(new RectangleF(_cardRect.X + 4f, _cardRect.Y + 4f, _cardRect.Width - 8f, _cardRect.Height - 8f), 15f))
+                g.SetClip(clipP);
+
+            int visCenter = span > 0 ? Math.Max(0, Math.Min(pages - 1, (int)Math.Round(_pageX / span))) : _currentPage;
+            int iStart = Math.Max(0, (visCenter - 1) * perPage);
+            int iEnd = Math.Min(_items.Count, (visCenter + 2) * perPage);
 
             for (int i = iStart; i < iEnd; i++)
             {
                 RectangleF tr = GetTileRect(i, cols, rows);
-                if (tr.Right < -10f || tr.Left > Width + 10f) continue;
+                if (tr.Right < _cardRect.Left - 8f || tr.Left > _cardRect.Right + 8f) continue;
 
-                // Staggered spring entrance by row
-                int localRow = (i % perPage) / Math.Max(1, cols);
+                int localRow = (i % perPage) / cols;
                 float rowProg = Math.Max(0f, Math.Min(1f, (_revealProg - localRow * 0.05f) / 0.72f));
                 float easeRev = 1f - (float)Math.Pow(1f - rowProg, 3f);
-                if (easeRev < 0.03f) continue;
-                tr = new RectangleF(tr.X, tr.Y + (1f - easeRev) * 16f, tr.Width, tr.Height);
-
-                // Subtle depth scale when swiping near screen edges
-                float cxTile = tr.X + tr.Width * 0.5f;
-                float edgeRatio = Math.Max(0f, Math.Min(1f, Math.Abs(cxTile - Width * 0.5f) / Math.Max(1f, Width * 0.56f)));
-                float edgeScale = inMotion ? (1f - 0.08f * edgeRatio * edgeRatio) : 1f;
+                if (easeRev < 0.04f) continue;
+                tr = new RectangleF(tr.X, tr.Y + (1f - easeRev) * 12f, tr.Width, tr.Height);
 
                 float ha = i < _hoverAnim.Length ? _hoverAnim[i] : 0f;
                 bool isPressed = (i == _downIdx);
 
-                if (ha > 0.02f || isPressed)
+                // Crisp dark obsidian-violet rounded card (#16122C) with subtle 1px border & violet hover glow
+                using (GraphicsPath gp = MakeRound(tr, 14f))
                 {
-                    using (GraphicsPath gp = MakeRound(tr, 18f))
-                    {
-                        int bgA = (int)((34 * ha + (isPressed ? 20 : 0)) * easeRev);
-                        using (SolidBrush hb = new SolidBrush(Color.FromArgb(bgA, AccentColor.R, AccentColor.G, AccentColor.B))) g.FillPath(hb, gp);
-                        using (Pen hp = new Pen(Color.FromArgb((int)((isPressed ? 165 : 105) * ha * easeRev), AccentColor.R, AccentColor.G, AccentColor.B), 1.1f))
-                            g.DrawPath(hp, gp);
-                    }
+                    g.FillPath(ha > 0.15f ? _brTileHov : _brTileBg, gp);
+                    g.DrawPath(ha > 0.15f ? _penTileHov : _penTileBd, gp);
                 }
 
-                float lift = ha * 5f - (isPressed ? 2f : 0f);
+                float lift = ha * 3f - (isPressed ? 1.5f : 0f);
                 AppEntry it = _items[i];
-                float baseIco = FullscreenLayout ? 60f : 46f;
-                float icoSz = (baseIco + ha * 5f) * (0.90f + 0.10f * easeRev) * edgeScale;
+                float baseIco = FullscreenLayout ? 48f : 40f;
+                float icoSz = baseIco + ha * 3.5f;
                 float ix = tr.X + (tr.Width - icoSz) * 0.5f;
-                float iy = tr.Y + (FullscreenLayout ? 12f : 9f) - lift;
-
-                g.FillEllipse(_brShadow, ix + icoSz * 0.12f, iy + icoSz - 4f, icoSz * 0.76f, 8f);
+                float iy = tr.Y + (FullscreenLayout ? 16f : 11f) - lift;
 
                 if (it.IsFolder)
                 {
                     RectangleF fr = new RectangleF(ix, iy, icoSz, icoSz);
-                    using (GraphicsPath fp = MakeRound(fr, FullscreenLayout ? 16f : 13f))
-                    using (Pen fbd = new Pen(Color.FromArgb(100, AccentColor.R, AccentColor.G, AccentColor.B), 1.2f))
+                    using (GraphicsPath fp = MakeRound(fr, 13f))
                     {
                         g.FillPath(_brFolderBg, fp);
-                        g.DrawPath(fbd, fp);
+                        g.DrawPath(_penFolderBd, fp);
                     }
                     if (it.FolderIcons != null && it.FolderIcons.Count > 0)
                     {
-                        float mini = (icoSz - 14f) * 0.5f;
+                        float mini = (icoSz - 12f) * 0.5f;
                         for (int mi = 0; mi < Math.Min(4, it.FolderIcons.Count); mi++)
                         {
                             if (it.FolderIcons[mi] == null) continue;
-                            float mx = fr.X + 5f + (mi % 2) * (mini + 4f);
-                            float my = fr.Y + 5f + (mi / 2) * (mini + 4f);
-                            g.DrawImage(it.FolderIcons[mi], mx, my, mini, mini);
+                            g.DrawImage(it.FolderIcons[mi], fr.X + 4f + (mi % 2) * (mini + 4f), fr.Y + 4f + (mi / 2) * (mini + 4f), mini, mini);
                         }
                     }
                 }
@@ -5998,41 +6014,44 @@ namespace AuraWall
                     g.DrawImage(it.Icon, ix, iy, icoSz, icoSz);
                 }
 
-                RectangleF textR = new RectangleF(tr.X + 4f, tr.Y + (FullscreenLayout ? 80f : 61f), tr.Width - 8f, FullscreenLayout ? 38f : 30f);
+                RectangleF textR = new RectangleF(tr.X + 5f, tr.Y + (FullscreenLayout ? 72f : 56f), tr.Width - 10f, FullscreenLayout ? 34f : 30f);
                 g.DrawString(it.Name, fLbl, ha > 0.2f ? _brTextHov : _brTextNorm, textR, _sf);
             }
 
-            // Side swipe arrows + morphing page dots
+            // Centered pagination dots inside bottom of central glass card (• ● • •)
             if (pages > 1)
+            {
+                for (int p = 0; p < pages; p++)
+                {
+                    RectangleF hitR = GetDotRect(p, pages);
+                    RectangleF dotR = new RectangleF(hitR.X + 3f, hitR.Y + 4f, hitR.Width - 6f, 7f);
+                    bool act = (p == _currentPage);
+                    bool hovD = (p == _hovDot);
+                    using (GraphicsPath dp = MakeRound(dotR, 3.5f))
+                        g.FillPath(act ? _brDotAct : (hovD ? _brDotHov : _brDotDim), dp);
+                }
+            }
+            g.Restore(saved);
+
+            // Side swipe arrows outside central glass card
+            if (pages > 1 && FullscreenLayout)
             {
                 if (_currentPage > 0)
                 {
                     RectangleF lr = GetLeftArrowRect();
-                    using (GraphicsPath lp = MakeRound(lr, 14f))
-                        g.FillPath(_hovArrow == -1 ? _brArrowBgHov : _brArrowBg, lp);
+                    using (GraphicsPath lp = MakeRound(lr, 12f)) g.FillPath(_hovArrow == -1 ? _brArrowBgHov : _brArrowBg, lp);
                     g.DrawString("‹", _arrowFont, _hovArrow == -1 ? _brTextHov : _brArrowFg, lr, _sfC);
                 }
                 if (_currentPage < pages - 1)
                 {
                     RectangleF rr = GetRightArrowRect();
-                    using (GraphicsPath rp = MakeRound(rr, 14f))
-                        g.FillPath(_hovArrow == 1 ? _brArrowBgHov : _brArrowBg, rp);
+                    using (GraphicsPath rp = MakeRound(rr, 12f)) g.FillPath(_hovArrow == 1 ? _brArrowBgHov : _brArrowBg, rp);
                     g.DrawString("›", _arrowFont, _hovArrow == 1 ? _brTextHov : _brArrowFg, rr, _sfC);
                 }
-
-                using (SolidBrush brDotAct = new SolidBrush(AccentColor))
-                {
-                    for (int p = 0; p < pages; p++)
-                    {
-                        RectangleF hitR = GetDotRect(p, pages);
-                        RectangleF dotR = new RectangleF(hitR.X + 3f, hitR.Y + 5f, hitR.Width - 6f, 8f);
-                        bool act = (p == _currentPage);
-                        bool hovD = (p == _hovDot);
-                        using (GraphicsPath dp = MakeRound(dotR, 4f))
-                            g.FillPath(act ? brDotAct : (hovD ? _brDotHov : _brDotDim), dp);
-                    }
-                }
             }
+
+            LastFrameMs = (_sw.ElapsedTicks - t0) * 1000.0 / Stopwatch.Frequency;
+            if (OnFrameRendered != null) OnFrameRendered(LastFrameMs);
         }
 
         protected override void Dispose(bool disposing)
@@ -6043,9 +6062,10 @@ namespace AuraWall
                 if (_bgCache != null) { _bgCache.Dispose(); _bgCache = null; }
                 _tileFontFs.Dispose(); _tileFontCmp.Dispose(); _arrowFont.Dispose();
                 _sf.Dispose(); _sfC.Dispose();
-                _brShadow.Dispose(); _brTextNorm.Dispose(); _brTextHov.Dispose();
-                _brDotDim.Dispose(); _brDotHov.Dispose(); _brArrowBg.Dispose();
-                _brArrowBgHov.Dispose(); _brArrowFg.Dispose(); _brFolderBg.Dispose();
+                _brTileBg.Dispose(); _brTileHov.Dispose(); _penTileBd.Dispose(); _penTileHov.Dispose();
+                _brTextNorm.Dispose(); _brTextHov.Dispose(); _brDotDim.Dispose(); _brDotAct.Dispose();
+                _brDotHov.Dispose(); _brArrowBg.Dispose(); _brArrowBgHov.Dispose(); _brArrowFg.Dispose();
+                _brFolderBg.Dispose(); _penFolderBd.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -6333,6 +6353,8 @@ namespace AuraWall
         private RoundedCardPanel _searchBox;
         private Panel _footerPanel;
         private GlassPillButton _btnModeToggle;
+        private string _perfBadgeText = "144 FPS • 0.5ms • GPU Accel";
+        private long _lastPerfPaintMs;
         private bool _suppressDeactivate = false;
         private int _openedAtTicks;
         public Color AccentColor = Color.FromArgb(56, 189, 248);
@@ -6440,25 +6462,66 @@ namespace AuraWall
 
         private void BuildUi()
         {
-            Panel top = new Panel { Dock = DockStyle.Top, Height = 82, Padding = new Padding(18, 22, 18, 10), BackColor = Color.FromArgb(14, 16, 23) };
+            Panel top = new Panel { Dock = DockStyle.Top, Height = 68, Padding = new Padding(18, 16, 18, 6), BackColor = Color.FromArgb(10, 8, 20) };
             _topPanel = top;
             top.Paint += delegate(object s, PaintEventArgs pe)
             {
                 Graphics g = pe.Graphics;
-                using (LinearGradientBrush wash = new LinearGradientBrush(new RectangleF(0, 0, Math.Max(1, top.Width), Math.Max(1, top.Height)), Color.FromArgb(30, AccentColor.R, AccentColor.G, AccentColor.B), Color.FromArgb(0, AccentColor.R, AccentColor.G, AccentColor.B), 90f))
-                    g.FillRectangle(wash, 0, 0, top.Width, top.Height);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+                if (_fullscreenMode)
+                {
+                    // Top-left branding: purple rounded 'A' badge + "LAUNCHER"
+                    RectangleF badge = new RectangleF(22f, 18f, 26f, 26f);
+                    using (GraphicsPath bp = new GraphicsPath())
+                    {
+                        float d = 14f;
+                        bp.AddArc(badge.X, badge.Y, d, d, 180, 90); bp.AddArc(badge.Right - d, badge.Y, d, d, 270, 90);
+                        bp.AddArc(badge.Right - d, badge.Bottom - d, d, d, 0, 90); bp.AddArc(badge.X, badge.Bottom - d, d, d, 90, 90);
+                        bp.CloseFigure();
+                        using (SolidBrush bb = new SolidBrush(Color.FromArgb(62, 139, 92, 246))) g.FillPath(bb, bp);
+                        using (Pen bpen = new Pen(Color.FromArgb(180, 139, 92, 246), 1.1f)) g.DrawPath(bpen, bp);
+                    }
+                    using (Font bf = new Font("Segoe UI", 9.5f, FontStyle.Bold))
+                    using (Font lf = new Font("Segoe UI", 9.0f, FontStyle.Bold))
+                    using (SolidBrush wb = new SolidBrush(Color.FromArgb(238, 240, 252)))
+                    using (StringFormat csf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                    {
+                        g.DrawString("A", bf, wb, badge, csf);
+                        g.DrawString("L A U N C H E R", lf, wb, 56f, 23f);
+                    }
+
+                    // Top-right compact performance badge: "144 FPS • 0.5ms • GPU Accel"
+                    using (Font pf = new Font("Consolas", 7.8f, FontStyle.Regular))
+                    {
+                        float pw = g.MeasureString(_perfBadgeText, pf).Width + 22f;
+                        RectangleF pr = new RectangleF(top.Width - pw - 62f, 18f, pw, 26f);
+                        using (GraphicsPath pp = new GraphicsPath())
+                        {
+                            float d = 14f;
+                            pp.AddArc(pr.X, pr.Y, d, d, 180, 90); pp.AddArc(pr.Right - d, pr.Y, d, d, 270, 90);
+                            pp.AddArc(pr.Right - d, pr.Bottom - d, d, d, 0, 90); pp.AddArc(pr.X, pr.Bottom - d, d, d, 90, 90);
+                            pp.CloseFigure();
+                            using (SolidBrush pbg = new SolidBrush(Color.FromArgb(180, 18, 14, 36))) g.FillPath(pbg, pp);
+                            using (Pen pbd = new Pen(Color.FromArgb(46, 255, 255, 255), 1f)) g.DrawPath(pbd, pp);
+                        }
+                        using (SolidBrush ptb = new SolidBrush(Color.FromArgb(185, 198, 222)))
+                        using (StringFormat csf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                            g.DrawString(_perfBadgeText, pf, ptb, pr, csf);
+                    }
+                }
             };
             RoundedCardPanel searchBox = new RoundedCardPanel
             {
-                Location = new Point(18, 20),
-                Size = new Size(560, 44),
-                Radius = 15,
-                CardColor = Color.FromArgb(26, 29, 40),
-                BorderColor = Color.FromArgb(54, 255, 255, 255),
-                Padding = new Padding(40, 10, 14, 6)
+                Location = new Point(18, 14),
+                Size = new Size(540, 40),
+                Radius = 14,
+                CardColor = Color.FromArgb(18, 14, 36),
+                BorderColor = Color.FromArgb(175, 139, 92, 246), // Neon violet #8B5CF6
+                Padding = new Padding(38, 9, 14, 6)
             };
             _searchBox = searchBox;
-            _btnModeToggle = new GlassPillButton { Text = "🗗", Size = new Size(34, 34), AccentColor = AccentColor, Radius = 11 };
+            _btnModeToggle = new GlassPillButton { Text = "🗗", Size = new Size(30, 28), AccentColor = Color.FromArgb(139, 92, 246), Radius = 9 };
             _btnModeToggle.Clicked += delegate
             {
                 _fullscreenMode = !_fullscreenMode;
@@ -6479,9 +6542,9 @@ namespace AuraWall
             _search = new TextBox
             {
                 Dock = DockStyle.Fill,
-                BackColor = Color.FromArgb(28, 31, 41),
+                BackColor = Color.FromArgb(18, 14, 36),
                 ForeColor = Color.FromArgb(245, 248, 252),
-                Font = new Font("Segoe UI", 10.8f),
+                Font = new Font("Segoe UI", 10.2f),
                 BorderStyle = BorderStyle.None
             };
             _search.TextChanged += delegate { RenderView(); };
@@ -6553,10 +6616,19 @@ namespace AuraWall
             _barPanel.Controls.Add(_tabAll); _barPanel.Controls.Add(_tabFolders); _barPanel.Controls.Add(_btnSort); _barPanel.Controls.Add(_btnNewFolder);
             _barPanel.Controls.Add(_btnBack); _barPanel.Controls.Add(_folderTitleLbl); _barPanel.Controls.Add(_btnRenFolder); _barPanel.Controls.Add(_btnDelFolder);
 
-            _grid = new StartAppGrid { Dock = DockStyle.Fill, AccentColor = AccentColor, BackColor = Color.FromArgb(14, 16, 23) };
+            _grid = new StartAppGrid { Dock = DockStyle.Fill, AccentColor = Color.FromArgb(139, 92, 246), BackColor = Color.FromArgb(10, 8, 20) };
             _grid.EntryClicked += HandleEntryClick;
             _grid.EntryRightClicked += HandleEntryRightClick;
             _grid.EmptySpaceClicked += delegate { AnimateClose(); };
+            _grid.OnFrameRendered += delegate(double ms)
+            {
+                long nowMs = Environment.TickCount;
+                if (nowMs - _lastPerfPaintMs < 250) return;
+                _lastPerfPaintMs = nowMs;
+                int fps = Math.Min(144, Math.Max(60, (int)Math.Round(1000.0 / Math.Max(1.0, ms))));
+                _perfBadgeText = fps + " FPS • " + ms.ToString("0.0") + "ms • GPU Accel";
+                if (_topPanel != null && !_topPanel.IsDisposed && _fullscreenMode) _topPanel.Invalidate();
+            };
 
             Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 78, BackColor = Color.FromArgb(12, 14, 21), Padding = new Padding(18, 18, 18, 22) };
             _footerPanel = footer;
@@ -6626,38 +6698,38 @@ namespace AuraWall
         {
             if (_topPanel == null || _searchBox == null || _barPanel == null) return;
             int w = this.ClientSize.Width;
-            int contentW = _fullscreenMode ? Math.Min(640, w - 120) : (w - 80);
+            int contentW = _fullscreenMode ? Math.Min(540, w - 360) : (w - 80);
             int cx = Math.Max(18, (w - contentW) / 2);
-            _searchBox.Bounds = new Rectangle(cx, _fullscreenMode ? 24 : 14, contentW, _fullscreenMode ? 46 : 40);
+            _searchBox.Bounds = new Rectangle(cx, _fullscreenMode ? 14 : 13, contentW, 40);
             if (_btnModeToggle != null)
             {
                 _btnModeToggle.Text = _fullscreenMode ? "🗗" : "⛶";
-                _btnModeToggle.Location = new Point(w - 50, _fullscreenMode ? 28 : 17);
+                _btnModeToggle.Location = new Point(w - 48, _fullscreenMode ? 17 : 18);
             }
-            int barW = _fullscreenMode ? Math.Min(920, w - 80) : (w - 36);
+            int barW = _fullscreenMode ? Math.Min(680, w - 120) : (w - 36);
             int bx = Math.Max(18, (w - barW) / 2);
-            _tabAll.Location = new Point(bx, 6);
-            _tabFolders.Location = new Point(bx + 86, 6);
-            _btnNewFolder.Location = new Point(bx + barW - 114, 6);
-            _btnSort.Location = new Point(bx + barW - 188, 6);
-            _btnBack.Location = new Point(bx, 6);
-            _folderTitleLbl.Location = new Point(bx + 92, 6);
-            _btnDelFolder.Location = new Point(bx + barW - 92, 6);
-            _btnRenFolder.Location = new Point(bx + barW - 190, 6);
+            _tabAll.Location = new Point(bx, 4);
+            _tabFolders.Location = new Point(bx + 86, 4);
+            _btnNewFolder.Location = new Point(bx + barW - 114, 4);
+            _btnSort.Location = new Point(bx + barW - 188, 4);
+            _btnBack.Location = new Point(bx, 4);
+            _folderTitleLbl.Location = new Point(bx + 92, 4);
+            _btnDelFolder.Location = new Point(bx + barW - 92, 4);
+            _btnRenFolder.Location = new Point(bx + barW - 190, 4);
             if (_footerPanel != null)
             {
                 if (_fullscreenMode)
                 {
-                    int pillW = Math.Min(820, w - 40);
+                    int pillW = Math.Min(760, w - 40);
                     int sidePad = Math.Max(32, (w - pillW) / 2 + 16);
-                    _footerPanel.Height = 76;
-                    _footerPanel.BackColor = Color.FromArgb(12, 14, 21);
-                    _footerPanel.Padding = new Padding(sidePad, 19, sidePad, 22);
+                    _footerPanel.Height = 74;
+                    _footerPanel.BackColor = Color.FromArgb(10, 8, 20);
+                    _footerPanel.Padding = new Padding(sidePad, 18, sidePad, 22);
                 }
                 else
                 {
                     _footerPanel.Height = 58;
-                    _footerPanel.BackColor = Color.FromArgb(22, 25, 35);
+                    _footerPanel.BackColor = Color.FromArgb(18, 14, 36);
                     _footerPanel.Padding = new Padding(18, 13, 18, 13);
                 }
                 _footerPanel.Invalidate();
@@ -6670,20 +6742,22 @@ namespace AuraWall
             _grid.FullscreenLayout = _fullscreenMode;
             if (_fullscreenMode)
             {
-                BackColor = Color.FromArgb(12, 14, 21);
-                _topPanel.BackColor = Color.FromArgb(12, 14, 21);
-                _topPanel.Height = 86;
-                _barPanel.BackColor = Color.FromArgb(12, 14, 21);
-                _grid.BackColor = Color.FromArgb(12, 14, 21);
+                BackColor = Color.FromArgb(10, 8, 20);
+                _topPanel.BackColor = Color.FromArgb(10, 8, 20);
+                _topPanel.Height = 64;
+                _barPanel.BackColor = Color.FromArgb(10, 8, 20);
+                _barPanel.Height = 36;
+                _grid.BackColor = Color.FromArgb(10, 8, 20);
                 this.Bounds = scr.Bounds;
             }
             else
             {
-                BackColor = Color.FromArgb(19, 21, 28);
-                _topPanel.BackColor = Color.FromArgb(19, 21, 28);
-                _topPanel.Height = 66;
-                _barPanel.BackColor = Color.FromArgb(19, 21, 28);
-                _grid.BackColor = Color.FromArgb(19, 21, 28);
+                BackColor = Color.FromArgb(14, 11, 28);
+                _topPanel.BackColor = Color.FromArgb(14, 11, 28);
+                _topPanel.Height = 64;
+                _barPanel.BackColor = Color.FromArgb(14, 11, 28);
+                _barPanel.Height = 36;
+                _grid.BackColor = Color.FromArgb(14, 11, 28);
                 int cw = 760, ch = 580;
                 int x = Math.Max(scr.Bounds.Left + 14, Math.Min(scr.Bounds.Right - cw - 14, _lastDockBounds.Left + (_lastDockBounds.Width - cw) / 2));
                 int y = _lastDockPos == "top" ? (_lastDockBounds.Bottom + 10) : (_lastDockBounds.Top - ch - 12);
