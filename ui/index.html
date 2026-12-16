@@ -1240,6 +1240,39 @@
             </div>
 
             <hr class="sep" />
+            <div class="panel-kicker">100% LOCAL AI · ZERO CLOUD · PRIVACY FIRST</div>
+            <h2 style="font-size:16px; margin-bottom:10px;">Локальний ШІ (Whisper Субтитри + Ollama Переклад) &amp; Пресети</h2>
+            <div class="form-grid" style="margin-bottom:12px;">
+              <div class="form-group">
+                <label>Ollama / Local LLM Endpoint</label>
+                <input type="text" id="convAiEndpoint" class="input-field" value="http://127.0.0.1:11434/api/generate" />
+              </div>
+              <div class="form-group">
+                <label>Model (e.g. llama3.2, qwen2.5)</label>
+                <input type="text" id="convAiModel" class="input-field" value="llama3.2" />
+              </div>
+              <div class="form-group">
+                <label>Target Language</label>
+                <select id="convAiLang" class="select-pill">
+                  <option value="Ukrainian">Ukrainian</option>
+                  <option value="English">English</option>
+                  <option value="Russian">Russian</option>
+                  <option value="Polish">Polish</option>
+                  <option value="German">German</option>
+                  <option value="Spanish">Spanish</option>
+                  <option value="Japanese">Japanese</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+              <button class="btn btn-ghost" id="btnConvWhisper">🎙 Whisper → .SRT</button>
+              <button class="btn btn-ghost" id="btnConvTranslate">🌐 Ollama Translate (.SRT/.TXT)</button>
+              <button class="btn btn-ghost" id="btnConvExportPreset">⬇ Export preset.json</button>
+              <button class="btn btn-ghost" id="btnConvImportPreset">⬆ Import preset.json</button>
+            </div>
+            <div id="convLocalAiStatus" style="font-family:var(--font-hud); font-size:11px; color:var(--neon-cyan); min-height:16px;"></div>
+
+            <hr class="sep" />
             <div class="panel-kicker">ON-DEMAND ENGINES · ZERO BLOAT</div>
             <h2 data-i18n="convEnginesTitle" style="font-size:16px; margin-bottom:10px;">Менеджер движков (установка по требованию)</h2>
             <div id="convEnginesGrid" class="conv-engines-grid"></div>

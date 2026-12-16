@@ -18,6 +18,7 @@ namespace AuraWall
         private readonly WallpaperEngine _engine;
         private readonly EngineManager _engineMgr;
         private readonly ConverterService _converter;
+        private readonly LocalAiToolsService _localAi;
         private RadialMenuForm _radialMenu;
         private WebView2 _webView;
         private BootOverlayControl _bootOverlay;
@@ -41,6 +42,12 @@ namespace AuraWall
             _engine = engine;
             _engineMgr = new EngineManager();
             _converter = new ConverterService(_engineMgr);
+            _localAi = new LocalAiToolsService(_engineMgr);
+            _localAi.OnProgress += delegate(string key, int pct, string detail)
+            {
+                if (!IsDisposed && IsHandleCreated)
+                    try { BeginInvoke((Action)delegate { SendToUi(new { type = "localAiProgress", key = key, pct = pct, detail = detail }); }); } catch { }
+            };
             _engineMgr.OnEnginesChanged += delegate(List<EngineStatusInfo> list)
             {
                 if (!IsDisposed && IsHandleCreated)
@@ -860,6 +867,96 @@ namespace AuraWall
                             var vt = new VideoTrimForm(vidPath, _engineMgr);
                             vt.Show();
                             vt.Activate();
+                        }
+                        break;
+
+                    case "converterWhisperSrt":
+                        string wMedia = msg.ContainsKey("path") ? Convert.ToString(msg["path"]) : "";
+                        string wLang = msg.ContainsKey("lang") ? Convert.ToString(msg["lang"]) : "auto";
+                        if (string.IsNullOrEmpty(wMedia) || !File.Exists(wMedia))
+                        {
+                            using (var ofd = new OpenFileDialog { Title = "Select Video/Audio for Offline Whisper SRT", Filter = "Media|*.mp4;*.mkv;*.mov;*.webm;*.mp3;*.wav;*.m4a;*.flac;*.ogg" })
+                            {
+                                if (ofd.ShowDialog() == DialogResult.OK) wMedia = ofd.FileName;
+                            }
+                        }
+                        if (!string.IsNullOrEmpty(wMedia) && File.Exists(wMedia))
+                        {
+                            _localAi.GenerateSubtitlesWhisperAsync(wMedia, wLang).ContinueWith(delegate(System.Threading.Tasks.Task<string> t)
+                            {
+                                if (IsDisposed || !IsHandleCreated) return;
+                                BeginInvoke((Action)delegate
+                                {
+                                    if (t.IsFaulted) SendToUi(new { type = "localAiProgress", key = "whisper", pct = -1, detail = t.Exception.GetBaseException().Message });
+                                    else SendToUi(new { type = "localAiProgress", key = "whisper", pct = 100, detail = "✓ " + Path.GetFileName(t.Result), outPath = t.Result });
+                                });
+                            });
+                        }
+                        break;
+
+                    case "converterOllamaTranslate":
+                        string tDoc = msg.ContainsKey("path") ? Convert.ToString(msg["path"]) : "";
+                        string tLang = msg.ContainsKey("lang") ? Convert.ToString(msg["lang"]) : "Ukrainian";
+                        string tEndpoint = msg.ContainsKey("endpoint") ? Convert.ToString(msg["endpoint"]) : "http://127.0.0.1:11434/api/generate";
+                        string tModel = msg.ContainsKey("model") ? Convert.ToString(msg["model"]) : "llama3.2";
+                        if (string.IsNullOrEmpty(tDoc) || !File.Exists(tDoc))
+                        {
+                            using (var ofd = new OpenFileDialog { Title = "Select SRT / Text / Markdown to Translate Locally", Filter = "Subtitles & Text|*.srt;*.txt;*.md;*.html;*.vtt" })
+                            {
+                                if (ofd.ShowDialog() == DialogResult.OK) tDoc = ofd.FileName;
+                            }
+                        }
+                        if (!string.IsNullOrEmpty(tDoc) && File.Exists(tDoc))
+                        {
+                            _localAi.TranslateDocumentLocalAsync(tDoc, tLang, tEndpoint, tModel).ContinueWith(delegate(System.Threading.Tasks.Task<string> t)
+                            {
+                                if (IsDisposed || !IsHandleCreated) return;
+                                BeginInvoke((Action)delegate
+                                {
+                                    if (t.IsFaulted) SendToUi(new { type = "localAiProgress", key = "translate", pct = -1, detail = t.Exception.GetBaseException().Message });
+                                    else SendToUi(new { type = "localAiProgress", key = "translate", pct = 100, detail = "✓ " + Path.GetFileName(t.Result), outPath = t.Result });
+                                });
+                            });
+                        }
+                        break;
+
+                    case "converterExportPreset":
+                        using (var sfd = new SaveFileDialog { Title = "Export Converter Preset (preset.json)", Filter = "JSON Preset|*.json", FileName = "aurawall_preset.json" })
+                        {
+                            if (sfd.ShowDialog() == DialogResult.OK)
+                            {
+                                var preset = new ConverterSettings
+                                {
+                                    Quality = msg.ContainsKey("quality") ? Convert.ToInt32(msg["quality"]) : 88,
+                                    MaxWidth = msg.ContainsKey("maxWidth") ? Convert.ToInt32(msg["maxWidth"]) : 0,
+                                    MoveOriginalToTrash = msg.ContainsKey("moveToTrash") && Convert.ToBoolean(msg["moveToTrash"]),
+                                    PreserveModifiedDate = !msg.ContainsKey("preserveDate") || Convert.ToBoolean(msg["preserveDate"])
+                                };
+                                string presetJson = _json.Serialize(preset);
+                                ConverterSettings validated;
+                                string verr = LocalAiToolsService.ValidatePresetJson(presetJson, out validated);
+                                if (string.IsNullOrEmpty(verr))
+                                {
+                                    File.WriteAllText(sfd.FileName, presetJson, new UTF8Encoding(false));
+                                    SendToUi(new { type = "localAiProgress", key = "preset", pct = 100, detail = "Exported " + Path.GetFileName(sfd.FileName) });
+                                }
+                            }
+                        }
+                        break;
+
+                    case "converterImportPreset":
+                        using (var ofd = new OpenFileDialog { Title = "Import Converter Preset (preset.json)", Filter = "JSON Preset|*.json" })
+                        {
+                            if (ofd.ShowDialog() == DialogResult.OK && File.Exists(ofd.FileName))
+                            {
+                                string importJson = File.ReadAllText(ofd.FileName, Encoding.UTF8);
+                                ConverterSettings parsed;
+                                string verr = LocalAiToolsService.ValidatePresetJson(importJson, out parsed);
+                                if (!string.IsNullOrEmpty(verr))
+                                    SendToUi(new { type = "localAiProgress", key = "preset", pct = -1, detail = "Invalid preset: " + verr });
+                                else
+                                    SendToUi(new { type = "converterPresetImported", preset = parsed });
+                            }
                         }
                         break;
 

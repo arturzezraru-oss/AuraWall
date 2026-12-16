@@ -2642,6 +2642,25 @@
         renderConverterInspected(data.files || [], data.targets || []);
       } else if (data.type === 'converterQueue') {
         renderConverterQueue(data.jobs || []);
+      } else if (data.type === 'localAiProgress') {
+        var stEl = document.getElementById('convLocalAiStatus');
+        if (stEl) {
+          stEl.style.color = data.pct < 0 ? '#f43f5e' : (data.pct >= 100 ? '#34d399' : 'var(--neon-cyan)');
+          stEl.textContent = (data.pct >= 0 && data.pct < 100 ? ('[' + data.pct + '%] ') : '') + (data.detail || '');
+        }
+        if (data.pct >= 100 || data.pct < 0) showToast(data.detail || 'Done');
+      } else if (data.type === 'converterPresetImported' && data.preset) {
+        var pr = data.preset;
+        var qEl = document.getElementById('convQuality');
+        var qvEl = document.getElementById('convQualVal');
+        if (qEl && pr.Quality) { qEl.value = pr.Quality; if (qvEl) qvEl.textContent = pr.Quality + '%'; }
+        var mwEl = document.getElementById('convMaxWidth');
+        if (mwEl && pr.MaxWidth !== undefined) mwEl.value = pr.MaxWidth;
+        var pdEl = document.getElementById('convPreserveDate');
+        if (pdEl && pr.PreserveModifiedDate !== undefined) pdEl.checked = !!pr.PreserveModifiedDate;
+        var trEl = document.getElementById('convMoveTrash');
+        if (trEl && pr.MoveOriginalToTrash !== undefined) trEl.checked = !!pr.MoveOriginalToTrash;
+        showToast('✓ Preset imported & validated');
       } else if (data.type === 'switchTab' && data.tab) {
         var tbBtn = document.querySelector('.nav-item[data-tab="' + data.tab + '"]');
         if (tbBtn) tbBtn.click();
@@ -4230,6 +4249,27 @@
   var btnConvVidEd = document.getElementById('btnConvOpenVideoStudio');
   if (btnConvVidEd) btnConvVidEd.addEventListener('click', function () {
     send('converterOpenVideoStudio', { paths: convSelectedFiles.map(function (f) { return f.path; }) });
+  });
+  var btnConvWhisper = document.getElementById('btnConvWhisper');
+  if (btnConvWhisper) btnConvWhisper.addEventListener('click', function () {
+    var first = convSelectedFiles.length > 0 ? convSelectedFiles[0].path : '';
+    send('converterWhisperSrt', { path: first, lang: 'auto' });
+  });
+  var btnConvTranslate = document.getElementById('btnConvTranslate');
+  if (btnConvTranslate) btnConvTranslate.addEventListener('click', function () {
+    var first = convSelectedFiles.length > 0 ? convSelectedFiles[0].path : '';
+    var ep = (document.getElementById('convAiEndpoint') && document.getElementById('convAiEndpoint').value) || 'http://127.0.0.1:11434/api/generate';
+    var mdl = (document.getElementById('convAiModel') && document.getElementById('convAiModel').value) || 'llama3.2';
+    var lng = (document.getElementById('convAiLang') && document.getElementById('convAiLang').value) || 'Ukrainian';
+    send('converterOllamaTranslate', { path: first, endpoint: ep, model: mdl, lang: lng });
+  });
+  var btnConvExpPreset = document.getElementById('btnConvExportPreset');
+  if (btnConvExpPreset) btnConvExpPreset.addEventListener('click', function () {
+    send('converterExportPreset', gatherConverterPayload(''));
+  });
+  var btnConvImpPreset = document.getElementById('btnConvImportPreset');
+  if (btnConvImpPreset) btnConvImpPreset.addEventListener('click', function () {
+    send('converterImportPreset');
   });
   var btnConvScan = document.getElementById('btnConvScanEngines');
   if (btnConvScan) btnConvScan.addEventListener('click', function () { send('converterScanEngines'); showToast('Engines rescanned'); });
