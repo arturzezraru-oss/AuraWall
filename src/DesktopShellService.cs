@@ -1779,6 +1779,26 @@ namespace AuraWall
         private int _maxScrollY;
         private bool _dragOver;
         private bool _searchVisible;
+        private bool _mouseInside;
+        private float _hdrControlsAlpha;
+        private GlassContextMenuForm _ctxMenu;
+
+        public static bool IsSystemJunkFile(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return true;
+            string name = (Path.GetFileName(path) ?? "").ToLowerInvariant();
+            if (name == "desktop.ini" || name == "thumbs.db" || name == ".ds_store" || name == "ntuser.dat" || name.StartsWith("~$")) return true;
+            try
+            {
+                if (File.Exists(path) || Directory.Exists(path))
+                {
+                    FileAttributes attr = File.GetAttributes(path);
+                    if ((attr & FileAttributes.Hidden) != 0 || (attr & FileAttributes.System) != 0) return true;
+                }
+            }
+            catch { }
+            return false;
+        }
 
         private int _expandedHeight;
         private bool _resizing;
@@ -1923,9 +1943,10 @@ namespace AuraWall
             _header.MouseLeave += delegate
             {
                 if (_hdrHovIdx != -1) { _hdrHovIdx = -1; _header.Invalidate(); }
+                UpdateMouseInside();
                 CheckHoverRollLeave();
             };
-            _header.MouseEnter += delegate { CheckHoverRollEnter(); };
+            _header.MouseEnter += delegate { UpdateMouseInside(); CheckHoverRollEnter(); };
             _header.MouseDown += HeaderMouseDown;
             _header.DoubleClick += delegate
             {
@@ -1973,9 +1994,10 @@ namespace AuraWall
             _canvas.MouseLeave += delegate
             {
                 if (_hovIdx != -1) { _hovIdx = -1; if (!_animTimer.Enabled) _animTimer.Start(); }
+                UpdateMouseInside();
                 CheckHoverRollLeave();
             };
-            _canvas.MouseEnter += delegate { CheckHoverRollEnter(); };
+            _canvas.MouseEnter += delegate { UpdateMouseInside(); CheckHoverRollEnter(); };
             _canvas.MouseDown += CanvasMouseDown;
             _canvas.MouseUp += CanvasMouseUp;
             _canvas.MouseWheel += delegate(object s, MouseEventArgs e)
@@ -2039,6 +2061,16 @@ namespace AuraWall
             return active;
         }
 
+        private void UpdateMouseInside()
+        {
+            bool inside = Bounds.Contains(Cursor.Position) || _searchVisible || _dragOver;
+            if (inside != _mouseInside)
+            {
+                _mouseInside = inside;
+                if (_animTimer != null && !_animTimer.Enabled) _animTimer.Start();
+            }
+        }
+
         private void CheckHoverRollEnter()
         {
             if (Config != null && Config.RollUpMode == "hover" && Config.RolledUp)
@@ -2065,23 +2097,26 @@ namespace AuraWall
             Color acc = GetAccent();
             int w = _header.Width, h = _header.Height;
 
-            // Subtle top-to-bottom Obsidian header gradient
-            using (LinearGradientBrush hbg = new LinearGradientBrush(new Rectangle(0, 0, Math.Max(1, w), h), Color.FromArgb(30, 34, 46), Color.FromArgb(22, 25, 34), 90f))
+            // Subtle top-to-bottom Fluent Glass header gradient (clean & quiet at rest, reveals tools on hover)
+            float ha = Math.Max(0f, Math.Min(1f, _hdrControlsAlpha));
+            int hBgTop = 20 + (int)(10 * ha);
+            int hBgBot = 19 + (int)(4 * ha);
+            using (LinearGradientBrush hbg = new LinearGradientBrush(new Rectangle(0, 0, Math.Max(1, w), h), Color.FromArgb(hBgTop, hBgTop + 3, hBgTop + 12), Color.FromArgb(hBgBot, hBgBot + 3, hBgBot + 10), 90f))
                 g.FillRectangle(hbg, 0, 0, w, h);
 
-            // Top accent glow hairline
-            using (LinearGradientBrush ab = new LinearGradientBrush(new Rectangle(0, 0, Math.Max(1, w), 2), Color.FromArgb(180, acc), Color.FromArgb(55, acc), 0f))
+            // Top accent glow hairline (subtle at rest, vivid on hover)
+            using (LinearGradientBrush ab = new LinearGradientBrush(new Rectangle(0, 0, Math.Max(1, w), 2), Color.FromArgb((int)(65 + 125 * ha), acc), Color.FromArgb((int)(20 + 45 * ha), acc), 0f))
                 g.FillRectangle(ab, 0, 0, w, 2);
 
             // Bottom subtle divider
-            using (Pen div = new Pen(Color.FromArgb(26, 255, 255, 255), 1f))
+            using (Pen div = new Pen(Color.FromArgb((int)(12 + 18 * ha), 255, 255, 255), 1f))
                 g.DrawLine(div, 0, h - 1, w, h - 1);
 
             // Accent status dot
-            using (SolidBrush db = new SolidBrush(acc))
+            using (SolidBrush db = new SolidBrush(Color.FromArgb((int)(165 + 90 * ha), acc)))
                 g.FillEllipse(db, 12f, (h - 7f) * 0.5f, 7f, 7f);
 
-            // Action buttons on right
+            // Action buttons on right (fade in smoothly on hover or when rolled up/locked)
             _hdrBtnRects.Clear();
             _hdrBtnActs.Clear();
             ContainerTab tab = GetActiveTab();
@@ -2105,20 +2140,24 @@ namespace AuraWall
                 _hdrBtnActs.Insert(0, acts[i]);
                 bx -= 3f;
             }
-            for (int i = 0; i < _hdrBtnRects.Count; i++)
+            float btnVis = Config.RolledUp ? 1f : ha;
+            if (btnVis > 0.03f)
             {
-                RectangleF br = _hdrBtnRects[i];
-                bool hov = (i == _hdrHovIdx);
-                bool activeBtn = (acts[i] == "search" && _searchVisible) || (acts[i] == "lock" && Config.Locked);
-                if (hov || activeBtn)
+                for (int i = 0; i < _hdrBtnRects.Count; i++)
                 {
-                    using (GraphicsPath bp = MakeR(br, 7f))
-                    using (SolidBrush bb = new SolidBrush(activeBtn ? Color.FromArgb(46, acc) : Color.FromArgb(30, 255, 255, 255)))
-                        g.FillPath(bb, bp);
+                    RectangleF br = _hdrBtnRects[i];
+                    bool hov = (i == _hdrHovIdx);
+                    bool activeBtn = (acts[i] == "search" && _searchVisible) || (acts[i] == "lock" && Config.Locked);
+                    if (hov || activeBtn)
+                    {
+                        using (GraphicsPath bp = MakeR(br, 7f))
+                        using (SolidBrush bb = new SolidBrush(activeBtn ? Color.FromArgb((int)(46 * btnVis), acc) : Color.FromArgb((int)(30 * btnVis), 255, 255, 255)))
+                            g.FillPath(bb, bp);
+                    }
+                    Color baseFg = activeBtn ? acc : (hov ? Color.White : Color.FromArgb(165, 178, 200));
+                    using (SolidBrush fb = new SolidBrush(Color.FromArgb((int)(255 * btnVis), baseFg)))
+                        g.DrawString(glyphs[i], _fHdrIco, fb, br, _sfCenter);
                 }
-                Color fg = activeBtn ? acc : (hov ? Color.White : Color.FromArgb(160, 174, 196));
-                using (SolidBrush fb = new SolidBrush(fg))
-                    g.DrawString(glyphs[i], _fHdrIco, fb, br, _sfCenter);
             }
 
             // Title + item count pill
@@ -2238,28 +2277,32 @@ namespace AuraWall
 
         private void ShowHeaderContextMenu(Point pt)
         {
-            ContextMenuStrip cms = new ContextMenuStrip { BackColor = Color.FromArgb(19, 21, 28), ForeColor = Color.FromArgb(241, 245, 249), ShowImageMargin = false };
-            cms.Closed += delegate { cms.Dispose(); };
-            cms.Items.Add("✎  Rename", null, delegate { PromptRename(); });
-            cms.Items.Add(Config.ViewMode == "list" ? "⊞  Grid View" : "☰  List View", null, delegate { ExecuteHeaderAction("view"); });
-            cms.Items.Add("+  New Tab", null, delegate
+            if (_ctxMenu == null || _ctxMenu.IsDisposed) _ctxMenu = new GlassContextMenuForm();
+            List<GlassMenuItem> items = new List<GlassMenuItem>();
+            items.Add(new GlassMenuItem { Text = "✎  Rename", Click = delegate { PromptRename(); } });
+            items.Add(new GlassMenuItem { Text = Config.ViewMode == "list" ? "⊞  Grid View" : "☰  List View", Click = delegate { ExecuteHeaderAction("view"); } });
+            items.Add(new GlassMenuItem
             {
-                if (Config.Tabs == null) Config.Tabs = new List<ContainerTab>();
-                ContainerTab nt = new ContainerTab { Title = "Tab " + (Config.Tabs.Count + 1), Mode = "manual" };
-                Config.Tabs.Add(nt);
-                Config.ActiveTabId = nt.Id;
-                RefreshItems();
-                if (_onChanged != null) _onChanged();
+                Text = "+  New Tab",
+                Click = delegate
+                {
+                    if (Config.Tabs == null) Config.Tabs = new List<ContainerTab>();
+                    ContainerTab nt = new ContainerTab { Title = "Tab " + (Config.Tabs.Count + 1), Mode = "manual" };
+                    Config.Tabs.Add(nt);
+                    Config.ActiveTabId = nt.Id;
+                    RefreshItems();
+                    if (_onChanged != null) _onChanged();
+                }
             });
-            cms.Items.Add(new ToolStripSeparator());
-            cms.Items.Add("Sort: Name (A–Z)", null, delegate { Config.SortBy = "name"; RefreshItems(); if (_onChanged != null) _onChanged(); });
-            cms.Items.Add("Sort: Type", null, delegate { Config.SortBy = "type"; RefreshItems(); if (_onChanged != null) _onChanged(); });
-            cms.Items.Add("Sort: Date", null, delegate { Config.SortBy = "date"; RefreshItems(); if (_onChanged != null) _onChanged(); });
-            cms.Items.Add(new ToolStripSeparator());
-            cms.Items.Add(Config.Locked ? "🔓  Unlock Position" : "🔒  Lock Position", null, delegate { ExecuteHeaderAction("lock"); });
-            cms.Items.Add("Roll-Up: Double Click", null, delegate { Config.RollUpMode = "dblclick"; if (_onChanged != null) _onChanged(); });
-            cms.Items.Add("Roll-Up: Hover", null, delegate { Config.RollUpMode = "hover"; if (_onChanged != null) _onChanged(); });
-            cms.Show(pt);
+            items.Add(new GlassMenuItem { IsSeparator = true });
+            items.Add(new GlassMenuItem { Text = "Sort: Name (A–Z)", Click = delegate { Config.SortBy = "name"; RefreshItems(); if (_onChanged != null) _onChanged(); } });
+            items.Add(new GlassMenuItem { Text = "Sort: Type", Click = delegate { Config.SortBy = "type"; RefreshItems(); if (_onChanged != null) _onChanged(); } });
+            items.Add(new GlassMenuItem { Text = "Sort: Date", Click = delegate { Config.SortBy = "date"; RefreshItems(); if (_onChanged != null) _onChanged(); } });
+            items.Add(new GlassMenuItem { IsSeparator = true });
+            items.Add(new GlassMenuItem { Text = Config.Locked ? "🔓  Unlock Position" : "🔒  Lock Position", Click = delegate { ExecuteHeaderAction("lock"); } });
+            items.Add(new GlassMenuItem { Text = "Roll-Up: Double Click", Click = delegate { Config.RollUpMode = "dblclick"; if (_onChanged != null) _onChanged(); } });
+            items.Add(new GlassMenuItem { Text = "Roll-Up: Hover", Click = delegate { Config.RollUpMode = "hover"; if (_onChanged != null) _onChanged(); } });
+            _ctxMenu.ShowAt(pt, GetAccent(), items);
         }
 
         private void PromptRename()
@@ -2536,24 +2579,30 @@ namespace AuraWall
             else if (e.Button == MouseButtons.Right)
             {
                 ContainerTab tab = GetActiveTab();
-                ContextMenuStrip cms = new ContextMenuStrip { BackColor = Color.FromArgb(19, 21, 28), ForeColor = Color.FromArgb(241, 245, 249), ShowImageMargin = false };
-                cms.Closed += delegate { cms.Dispose(); };
-                cms.Items.Add("Open", null, delegate { OpenTarget(it.FilePath); });
-                cms.Items.Add("Reveal in Explorer", null, delegate
+                if (_ctxMenu == null || _ctxMenu.IsDisposed) _ctxMenu = new GlassContextMenuForm();
+                List<GlassMenuItem> items = new List<GlassMenuItem>();
+                items.Add(new GlassMenuItem { Text = "▶  Open", Click = delegate { OpenTarget(it.FilePath); } });
+                items.Add(new GlassMenuItem
                 {
-                    try { Process.Start("explorer.exe", "/select,\"" + it.FilePath + "\""); } catch { }
+                    Text = "📂  Reveal in Explorer",
+                    Click = delegate { try { Process.Start("explorer.exe", "/select,\"" + it.FilePath + "\""); } catch { } }
                 });
                 if (tab != null && tab.Mode != "portal")
                 {
-                    cms.Items.Add(new ToolStripSeparator());
-                    cms.Items.Add("Remove from Container", null, delegate
+                    items.Add(new GlassMenuItem { IsSeparator = true });
+                    items.Add(new GlassMenuItem
                     {
-                        if (tab.Items != null) tab.Items.Remove(it.FilePath);
-                        RefreshItems();
-                        if (_onChanged != null) _onChanged();
+                        Text = "✕  Remove from Container",
+                        IsDanger = true,
+                        Click = delegate
+                        {
+                            if (tab.Items != null) tab.Items.Remove(it.FilePath);
+                            RefreshItems();
+                            if (_onChanged != null) _onChanged();
+                        }
                     });
                 }
-                cms.Show(Cursor.Position);
+                _ctxMenu.ShowAt(Cursor.Position, GetAccent(), items);
             }
         }
 
@@ -2576,6 +2625,18 @@ namespace AuraWall
         private void AnimTick(object sender, EventArgs e)
         {
             bool more = false;
+            float hdrTgt = _mouseInside ? 1f : 0f;
+            if (Math.Abs(hdrTgt - _hdrControlsAlpha) > 0.015f)
+            {
+                _hdrControlsAlpha += (hdrTgt - _hdrControlsAlpha) * 0.24f;
+                more = true;
+                if (_header != null && !_header.IsDisposed) _header.Invalidate();
+            }
+            else if (_hdrControlsAlpha != hdrTgt)
+            {
+                _hdrControlsAlpha = hdrTgt;
+                if (_header != null && !_header.IsDisposed) _header.Invalidate();
+            }
             for (int i = 0; i < _entries.Count; i++)
             {
                 float tgt = (i == _hovIdx) ? 1f : 0f;
@@ -2681,7 +2742,7 @@ namespace AuraWall
             _entries.Clear();
             foreach (string p in paths)
             {
-                if (string.IsNullOrWhiteSpace(p)) continue;
+                if (IsSystemJunkFile(p)) continue;
                 string name = Path.GetFileName(p);
                 if (string.IsNullOrEmpty(name)) name = p;
                 if (!string.IsNullOrEmpty(q) && name.ToLowerInvariant().IndexOf(q) < 0) continue;
@@ -2713,9 +2774,44 @@ namespace AuraWall
             else if (sort == "date") _entries.Sort((a, b) => b.ModifiedUtc.CompareTo(a.ModifiedUtc));
 
             _hovIdx = -1;
+            AutoFitHeight();
             LayoutEntries();
             if (_header != null) _header.Invalidate();
             if (_canvas != null) _canvas.Invalidate();
+        }
+
+        private void AutoFitHeight()
+        {
+            if (_resizing || Config == null) return;
+            int cw = Math.Max(180, this.Width - 14);
+            bool isList = (Config.ViewMode == "list");
+            int contentH;
+            if (_entries.Count == 0)
+            {
+                contentH = 74;
+            }
+            else if (isList)
+            {
+                contentH = _entries.Count * 34 + 16;
+            }
+            else
+            {
+                int icoSz = Math.Max(28, Math.Min(64, Config.IconSize));
+                int cellW = icoSz + 38;
+                int cellH = icoSz + 36;
+                int cols = Math.Max(1, (cw - 12) / cellW);
+                int rows = (_entries.Count + cols - 1) / cols;
+                contentH = rows * (cellH + 6) + 16;
+            }
+            int chromeH = HeaderH + (_tabBar != null && _tabBar.Visible ? 30 : 0) + (_searchWrap != null && _searchWrap.Visible ? 34 : 0);
+            int maxH = Math.Min(560, Screen.FromControl(this).WorkingArea.Height - 120);
+            int targetH = Math.Max(114, Math.Min(maxH, chromeH + contentH));
+            _expandedHeight = targetH;
+            Config.Height = targetH;
+            if (!Config.RolledUp && this.Height != targetH)
+            {
+                this.Height = targetH;
+            }
         }
 
         private void SetupWatcher(string dir)
@@ -2760,6 +2856,7 @@ namespace AuraWall
                 ClearWatcher();
                 StopRollAnim();
                 if (_animTimer != null) { _animTimer.Stop(); _animTimer.Dispose(); _animTimer = null; }
+                if (_ctxMenu != null && !_ctxMenu.IsDisposed) { try { _ctxMenu.Close(); _ctxMenu.Dispose(); } catch { } _ctxMenu = null; }
             }
             base.Dispose(disposing);
         }
@@ -5435,16 +5532,24 @@ namespace AuraWall
             return _items.Count > 0 ? _items[0] : null;
         }
 
+        public bool FullscreenLayout;
+        public event Action EmptySpaceClicked;
+
+        private int GetCellW() { return FullscreenLayout ? 132 : 108; }
+        private int GetCellH() { return FullscreenLayout ? 114 : 96; }
+
         private int GetCols()
         {
-            return Math.Max(1, (Width - 28) / 108);
+            int cw = GetCellW();
+            int avail = FullscreenLayout ? Math.Min(1160, Width - 80) : (Width - 28);
+            return Math.Max(1, avail / cw);
         }
 
         private float GetMaxScroll()
         {
             int cols = GetCols();
             int rows = (_items.Count + cols - 1) / cols;
-            float contentH = rows * 96f + 16f;
+            float contentH = rows * GetCellH() + 24f;
             return Math.Max(0f, contentH - Height);
         }
 
@@ -5452,9 +5557,12 @@ namespace AuraWall
         {
             int col = idx % cols;
             int row = idx / cols;
-            float totalW = cols * 108f;
+            float cw = GetCellW();
+            float ch = GetCellH();
+            float totalW = cols * cw;
             float startX = Math.Max(12f, (Width - 8f - totalW) * 0.5f);
-            return new RectangleF(startX + col * 108f + 3f, 8f + row * 96f - _scrollY, 102f, 90f);
+            float pad = FullscreenLayout ? 6f : 3f;
+            return new RectangleF(startX + col * cw + pad, (FullscreenLayout ? 14f : 8f) + row * ch - _scrollY, cw - pad * 2f, ch - 8f);
         }
 
         protected override void OnMouseWheel(MouseEventArgs e)
@@ -5506,15 +5614,18 @@ namespace AuraWall
         {
             base.OnMouseClick(e);
             int cols = GetCols();
+            bool hitAny = false;
             for (int i = 0; i < _items.Count; i++)
             {
                 if (GetTileRect(i, cols).Contains(e.Location))
                 {
+                    hitAny = true;
                     if (e.Button == MouseButtons.Left && EntryClicked != null) EntryClicked(_items[i]);
                     else if (e.Button == MouseButtons.Right && EntryRightClicked != null) EntryRightClicked(_items[i], PointToScreen(e.Location));
                     break;
                 }
             }
+            if (!hitAny && e.Button == MouseButtons.Left && FullscreenLayout && EmptySpaceClicked != null) EmptySpaceClicked();
         }
 
         private static GraphicsPath MakeRound(RectangleF r, float rad)
@@ -5551,29 +5662,29 @@ namespace AuraWall
 
                 float ha = i < _hoverAnim.Length ? _hoverAnim[i] : 0f;
                 bool isPressed = (i == _downIdx);
-                using (GraphicsPath gp = MakeRound(tr, 14f))
+                // Airy Launchpad aesthetic: NO heavy gray boxes at rest — clean floating icons that glow on hover
+                if (ha > 0.02f || isPressed)
                 {
-                    int bgA = (int)((14 + 34 * ha + (isPressed ? 18 : 0)) * easeRev);
-                    Color tileBg = ha > 0.02f
-                        ? Color.FromArgb(bgA, AccentColor.R, AccentColor.G, AccentColor.B)
-                        : Color.FromArgb((int)(12 * easeRev), 255, 255, 255);
-                    using (SolidBrush hb = new SolidBrush(tileBg)) g.FillPath(hb, gp);
-                    if (ha > 0.02f)
+                    using (GraphicsPath gp = MakeRound(tr, 16f))
                     {
-                        using (Pen hp = new Pen(Color.FromArgb((int)((isPressed ? 165 : 115) * ha * easeRev), AccentColor.R, AccentColor.G, AccentColor.B), 1f))
+                        int bgA = (int)((32 * ha + (isPressed ? 22 : 0)) * easeRev);
+                        Color tileBg = Color.FromArgb(bgA, AccentColor.R, AccentColor.G, AccentColor.B);
+                        using (SolidBrush hb = new SolidBrush(tileBg)) g.FillPath(hb, gp);
+                        using (Pen hp = new Pen(Color.FromArgb((int)((isPressed ? 160 : 105) * ha * easeRev), AccentColor.R, AccentColor.G, AccentColor.B), 1f))
                             g.DrawPath(hp, gp);
                     }
                 }
 
-                float lift = ha * 3.5f - (isPressed ? 1.5f : 0f);
+                float lift = ha * 4f - (isPressed ? 1.5f : 0f);
                 AppEntry it = _items[i];
+                float baseIco = FullscreenLayout ? 52f : 44f;
                 if (it.IsFolder)
                 {
-                    float fSz = 44f + ha * 3f;
-                    RectangleF fr = new RectangleF(tr.X + (tr.Width - fSz) * 0.5f, tr.Y + 8f - lift, fSz, fSz);
-                    using (GraphicsPath fp = MakeRound(fr, 12f))
-                    using (LinearGradientBrush fbg = new LinearGradientBrush(fr, Color.FromArgb(210, 42, 47, 62), Color.FromArgb(225, 26, 29, 40), 90f))
-                    using (Pen fbd = new Pen(Color.FromArgb(85, AccentColor.R, AccentColor.G, AccentColor.B), 1.2f))
+                    float fSz = baseIco + ha * 4f;
+                    RectangleF fr = new RectangleF(tr.X + (tr.Width - fSz) * 0.5f, tr.Y + 10f - lift, fSz, fSz);
+                    using (GraphicsPath fp = MakeRound(fr, 14f))
+                    using (LinearGradientBrush fbg = new LinearGradientBrush(fr, Color.FromArgb(200, 42, 47, 64), Color.FromArgb(215, 24, 27, 38), 90f))
+                    using (Pen fbd = new Pen(Color.FromArgb(95, AccentColor.R, AccentColor.G, AccentColor.B), 1.2f))
                     {
                         g.FillPath(fbg, fp);
                         g.DrawPath(fbd, fp);
@@ -5597,12 +5708,12 @@ namespace AuraWall
                 }
                 else if (it.Icon != null)
                 {
-                    float icoSz = 42f + ha * 3.5f;
-                    RectangleF ir = new RectangleF(tr.X + (tr.Width - icoSz) * 0.5f, tr.Y + 9f - lift, icoSz, icoSz);
+                    float icoSz = baseIco + ha * 4f;
+                    RectangleF ir = new RectangleF(tr.X + (tr.Width - icoSz) * 0.5f, tr.Y + 10f - lift, icoSz, icoSz);
                     g.DrawImage(it.Icon, ir);
                 }
 
-                RectangleF textR = new RectangleF(tr.X + 4f, tr.Y + 56f, tr.Width - 8f, 30f);
+                RectangleF textR = new RectangleF(tr.X + 4f, tr.Y + baseIco + 16f, tr.Width - 8f, 32f);
                 using (SolidBrush tb = new SolidBrush(ha > 0.2f ? Color.White : Color.FromArgb(220, 230, 244)))
                 {
                     g.DrawString(it.Name, _tileFont, tb, textR, _sf);
@@ -5637,8 +5748,47 @@ namespace AuraWall
             "uninstall", "manual", "documentation", "readme", "pydoc", "release notes",
             "website", "license", "changelog", "report a bug", "online help",
             "-ssh-askpass", "-ssh-proxy", "-make-data-folder", "askpass",
+            "немає uac", "no uac", "без uac", "safe mode", "без песочницы",
             "деинстал", "удалить", "справка", "документация", "видалити"
         };
+
+        private static string CanonicalAppKey(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "";
+            StringBuilder sb = new StringBuilder(name.Length);
+            foreach (char ch in name)
+            {
+                if (char.IsLetterOrDigit(ch)) sb.Append(char.ToLowerInvariant(ch));
+            }
+            return sb.ToString();
+        }
+
+        private static int NameQualityScore(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return 0;
+            int score = 0;
+            if (name.IndexOf(' ') >= 0) score += 4;
+            if (char.IsUpper(name[0])) score += 3;
+            if (name.IndexOf('-') >= 0 || name.IndexOf('_') >= 0) score -= 3;
+            return score;
+        }
+
+        private static void AddDeduped(List<KeyValuePair<string, string>> list, Dictionary<string, int> byCanon, string name, string target)
+        {
+            string key = CanonicalAppKey(name);
+            if (string.IsNullOrEmpty(key)) return;
+            int existingIdx;
+            if (byCanon.TryGetValue(key, out existingIdx))
+            {
+                if (NameQualityScore(name) > NameQualityScore(list[existingIdx].Key))
+                {
+                    list[existingIdx] = new KeyValuePair<string, string>(name, target);
+                }
+                return;
+            }
+            byCanon[key] = list.Count;
+            list.Add(new KeyValuePair<string, string>(name, target));
+        }
 
         private static bool IsJunk(string name)
         {
@@ -5724,7 +5874,7 @@ namespace AuraWall
             ThreadPool.QueueUserWorkItem(delegate
             {
                 List<KeyValuePair<string, string>> list = new List<KeyValuePair<string, string>>();
-                HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                Dictionary<string, int> byCanon = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
                 // 1. Start Menu (User + Common) & Desktop .lnk shortcuts
                 string[] roots = new string[]
@@ -5744,7 +5894,7 @@ namespace AuraWall
                         {
                             string name = Path.GetFileNameWithoutExtension(f);
                             if (IsJunk(name)) continue;
-                            if (seen.Add(name)) list.Add(new KeyValuePair<string, string>(name, f));
+                            AddDeduped(list, byCanon, name, f);
                         }
                     }
                     catch { }
@@ -5778,7 +5928,7 @@ namespace AuraWall
                                             if (!exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(exe)) continue;
                                             string dn = Path.GetFileNameWithoutExtension(kn);
                                             if (IsJunk(dn)) continue;
-                                            if (seen.Add(dn)) list.Add(new KeyValuePair<string, string>(dn, exe));
+                                            AddDeduped(list, byCanon, dn, exe);
                                         }
                                     }
                                     catch { }
@@ -5816,11 +5966,8 @@ namespace AuraWall
                                     string nm = ln.Substring(0, sep).Trim();
                                     string aid = ln.Substring(sep + 1).Trim();
                                     if (IsJunk(nm) || string.IsNullOrEmpty(aid)) continue;
-                                    if (seen.Add(nm))
-                                    {
-                                        string target = (aid.IndexOf('\\') >= 0 && File.Exists(aid)) ? aid : ("uwp:" + aid);
-                                        list.Add(new KeyValuePair<string, string>(nm, target));
-                                    }
+                                    string target = (aid.IndexOf('\\') >= 0 && File.Exists(aid)) ? aid : ("uwp:" + aid);
+                                    AddDeduped(list, byCanon, nm, target);
                                 }
                             }
                         }
@@ -5864,6 +6011,13 @@ namespace AuraWall
         private string _viewMode = "all"; // "all" | "folders"
         private string _openFolderId = null;
         private bool _sortDesc = false;
+        private bool _fullscreenMode = true; // Fullscreen Launchpad by default!
+        private Rectangle _lastDockBounds;
+        private string _lastDockPos = "bottom";
+        private Panel _topPanel;
+        private RoundedCardPanel _searchBox;
+        private Panel _footerPanel;
+        private GlassPillButton _btnModeToggle;
         private bool _suppressDeactivate = false;
         private int _openedAtTicks;
         public Color AccentColor = Color.FromArgb(56, 189, 248);
@@ -5971,23 +6125,31 @@ namespace AuraWall
 
         private void BuildUi()
         {
-            Panel top = new Panel { Dock = DockStyle.Top, Height = 66, Padding = new Padding(18, 16, 18, 8), BackColor = Color.FromArgb(19, 21, 28) };
+            Panel top = new Panel { Dock = DockStyle.Top, Height = 82, Padding = new Padding(18, 22, 18, 10), BackColor = Color.FromArgb(14, 16, 23) };
+            _topPanel = top;
             top.Paint += delegate(object s, PaintEventArgs pe)
             {
                 Graphics g = pe.Graphics;
-                using (LinearGradientBrush wash = new LinearGradientBrush(new RectangleF(0, 0, top.Width, 38f), Color.FromArgb(26, AccentColor.R, AccentColor.G, AccentColor.B), Color.FromArgb(0, AccentColor.R, AccentColor.G, AccentColor.B), 90f))
-                    g.FillRectangle(wash, 0, 0, top.Width, 38);
-                using (Pen rim = new Pen(Color.FromArgb(32, 255, 255, 255), 1f))
-                    g.DrawLine(rim, 0, 0, top.Width, 0);
+                using (LinearGradientBrush wash = new LinearGradientBrush(new RectangleF(0, 0, Math.Max(1, top.Width), Math.Max(1, top.Height)), Color.FromArgb(30, AccentColor.R, AccentColor.G, AccentColor.B), Color.FromArgb(0, AccentColor.R, AccentColor.G, AccentColor.B), 90f))
+                    g.FillRectangle(wash, 0, 0, top.Width, top.Height);
             };
             RoundedCardPanel searchBox = new RoundedCardPanel
             {
-                Dock = DockStyle.Fill,
-                Radius = 14,
-                CardColor = Color.FromArgb(28, 31, 41),
-                BorderColor = Color.FromArgb(46, 255, 255, 255),
-                Padding = new Padding(38, 9, 12, 6)
+                Location = new Point(18, 20),
+                Size = new Size(560, 44),
+                Radius = 15,
+                CardColor = Color.FromArgb(26, 29, 40),
+                BorderColor = Color.FromArgb(54, 255, 255, 255),
+                Padding = new Padding(40, 10, 14, 6)
             };
+            _searchBox = searchBox;
+            _btnModeToggle = new GlassPillButton { Text = "🗗", Size = new Size(34, 34), AccentColor = AccentColor, Radius = 11 };
+            _btnModeToggle.Clicked += delegate
+            {
+                _fullscreenMode = !_fullscreenMode;
+                ApplyLayoutMode();
+            };
+            top.Controls.Add(_btnModeToggle);
             searchBox.Paint += delegate(object s, PaintEventArgs pe)
             {
                 Graphics g = pe.Graphics;
@@ -6066,19 +6228,21 @@ namespace AuraWall
             _barPanel.Controls.Add(_tabAll); _barPanel.Controls.Add(_tabFolders); _barPanel.Controls.Add(_btnSort); _barPanel.Controls.Add(_btnNewFolder);
             _barPanel.Controls.Add(_btnBack); _barPanel.Controls.Add(_folderTitleLbl); _barPanel.Controls.Add(_btnRenFolder); _barPanel.Controls.Add(_btnDelFolder);
 
-            _grid = new StartAppGrid { Dock = DockStyle.Fill, AccentColor = AccentColor };
+            _grid = new StartAppGrid { Dock = DockStyle.Fill, AccentColor = AccentColor, BackColor = Color.FromArgb(14, 16, 23) };
             _grid.EntryClicked += HandleEntryClick;
             _grid.EntryRightClicked += HandleEntryRightClick;
+            _grid.EmptySpaceClicked += delegate { AnimateClose(); };
 
-            Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 56, BackColor = Color.FromArgb(23, 25, 34), Padding = new Padding(18, 12, 18, 12) };
+            Panel footer = new Panel { Dock = DockStyle.Bottom, Height = 64, BackColor = Color.FromArgb(14, 16, 23), Padding = new Padding(18, 14, 18, 14) };
+            _footerPanel = footer;
             footer.Paint += delegate(object s, PaintEventArgs e)
             {
                 Graphics g = e.Graphics;
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 using (Pen p = new Pen(Color.FromArgb(28, 255, 255, 255), 1f))
                     g.DrawLine(p, 0, 0, footer.Width, 0);
-                // User avatar circle
-                RectangleF av = new RectangleF(16f, 12f, 30f, 30f);
+                // User avatar circle (aligned to footer horizontal padding in both Fullscreen & Compact)
+                RectangleF av = new RectangleF(footer.Padding.Left, (footer.Height - 30f) * 0.5f, 30f, 30f);
                 using (SolidBrush ab = new SolidBrush(Color.FromArgb(55, AccentColor))) g.FillEllipse(ab, av);
                 using (Pen ap = new Pen(AccentColor, 1.4f)) g.DrawEllipse(ap, av);
                 string init = string.IsNullOrEmpty(Environment.UserName) ? "A" : Environment.UserName.Substring(0, 1).ToUpperInvariant();
@@ -6109,6 +6273,65 @@ namespace AuraWall
             Controls.Add(_barPanel);
             Controls.Add(top);
             Controls.Add(footer);
+            Resize += delegate { RepositionChrome(); };
+        }
+
+        private void RepositionChrome()
+        {
+            if (_topPanel == null || _searchBox == null || _barPanel == null) return;
+            int w = this.ClientSize.Width;
+            int contentW = _fullscreenMode ? Math.Min(640, w - 120) : (w - 80);
+            int cx = Math.Max(18, (w - contentW) / 2);
+            _searchBox.Bounds = new Rectangle(cx, _fullscreenMode ? 24 : 14, contentW, _fullscreenMode ? 46 : 40);
+            if (_btnModeToggle != null)
+            {
+                _btnModeToggle.Text = _fullscreenMode ? "🗗" : "⛶";
+                _btnModeToggle.Location = new Point(w - 50, _fullscreenMode ? 28 : 17);
+            }
+            int barW = _fullscreenMode ? Math.Min(920, w - 80) : (w - 36);
+            int bx = Math.Max(18, (w - barW) / 2);
+            _tabAll.Location = new Point(bx, 6);
+            _tabFolders.Location = new Point(bx + 86, 6);
+            _btnNewFolder.Location = new Point(bx + barW - 114, 6);
+            _btnSort.Location = new Point(bx + barW - 188, 6);
+            _btnBack.Location = new Point(bx, 6);
+            _folderTitleLbl.Location = new Point(bx + 92, 6);
+            _btnDelFolder.Location = new Point(bx + barW - 92, 6);
+            _btnRenFolder.Location = new Point(bx + barW - 190, 6);
+            if (_footerPanel != null)
+            {
+                int sidePad = _fullscreenMode ? Math.Max(24, (w - 820) / 2) : 18;
+                _footerPanel.Padding = new Padding(sidePad, 12, sidePad, 12);
+                _footerPanel.Invalidate();
+            }
+        }
+
+        private void ApplyLayoutMode()
+        {
+            Screen scr = Screen.PrimaryScreen;
+            _grid.FullscreenLayout = _fullscreenMode;
+            if (_fullscreenMode)
+            {
+                BackColor = Color.FromArgb(14, 16, 23);
+                _topPanel.Height = 84;
+                _barPanel.BackColor = Color.FromArgb(14, 16, 23);
+                this.Bounds = scr.Bounds;
+            }
+            else
+            {
+                BackColor = Color.FromArgb(19, 21, 28);
+                _topPanel.Height = 66;
+                _barPanel.BackColor = Color.FromArgb(19, 21, 28);
+                int cw = 680, ch = 560;
+                int x = Math.Max(scr.Bounds.Left + 14, Math.Min(scr.Bounds.Right - cw - 14, _lastDockBounds.Left + (_lastDockBounds.Width - cw) / 2));
+                int y = _lastDockPos == "top" ? (_lastDockBounds.Bottom + 10) : (_lastDockBounds.Top - ch - 12);
+                if (_lastDockPos == "left") { x = _lastDockBounds.Right + 10; y = scr.Bounds.Top + (scr.Bounds.Height - ch) / 2; }
+                else if (_lastDockPos == "right") { x = _lastDockBounds.Left - cw - 10; y = scr.Bounds.Top + (scr.Bounds.Height - ch) / 2; }
+                y = Math.Max(scr.Bounds.Top + 46, Math.Min(scr.Bounds.Bottom - ch - 14, y));
+                this.Bounds = new Rectangle(x, y, cw, ch);
+            }
+            RepositionChrome();
+            _grid.Invalidate();
         }
 
         private List<StartAppFolder> Folders()
@@ -6367,8 +6590,8 @@ namespace AuraWall
                 if (IsDisposed) { StopWinAnim(); return; }
                 _winAnimProg = Math.Min(1f, _winAnimProg + 0.16f); // Emil ease-out exit (~100ms, instant response)
                 float easeOut = 1f - (float)Math.Pow(1f - _winAnimProg, 3f);
-                Opacity = Math.Max(0.0, 0.97 * (1f - easeOut));
-                Top = fromY + (int)(14f * easeOut);
+                Opacity = Math.Max(0.0, (_fullscreenMode ? 0.94 : 0.97) * (1f - easeOut));
+                if (!_fullscreenMode) Top = fromY + (int)(14f * easeOut);
                 if (_winAnimProg >= 1f)
                 {
                     StopWinAnim();
@@ -6391,17 +6614,15 @@ namespace AuraWall
                 _footerBtns[bi].AccentColor = AccentColor;
                 _footerBtns[bi].Invalidate();
             }
+            _lastDockBounds = dockBounds;
+            _lastDockPos = dockPos ?? "bottom";
             _openFolderId = null;
             _search.Text = "";
             RenderView();
-            Screen scr = Screen.PrimaryScreen;
-            int x = Math.Max(scr.Bounds.Left + 14, Math.Min(scr.Bounds.Right - Width - 14, dockBounds.Left + (dockBounds.Width - Width) / 2));
-            int y = dockPos == "top" ? (dockBounds.Bottom + 10) : (dockBounds.Top - Height - 12);
-            if (dockPos == "left") { x = dockBounds.Right + 10; y = scr.Bounds.Top + (scr.Bounds.Height - Height) / 2; }
-            else if (dockPos == "right") { x = dockBounds.Left - Width - 10; y = scr.Bounds.Top + (scr.Bounds.Height - Height) / 2; }
-            _winTargetY = Math.Max(scr.Bounds.Top + 46, Math.Min(scr.Bounds.Bottom - Height - 14, y));
-            _winStartY = _winTargetY + (dockPos == "top" ? -18 : 22);
-            Location = new Point(x, _winStartY);
+            ApplyLayoutMode();
+            _winTargetY = this.Top;
+            _winStartY = _fullscreenMode ? this.Top : (_winTargetY + (dockPos == "top" ? -18 : 22));
+            Location = new Point(this.Left, _winStartY);
             Opacity = 0.04;
             _openedAtTicks = Environment.TickCount;
             Show();
@@ -6411,18 +6632,19 @@ namespace AuraWall
             _search.Focus();
             _grid.TriggerReveal();
 
+            double targetOp = _fullscreenMode ? 0.94 : 0.97;
             _winAnimProg = 0f;
             _winAnimTimer = new Timer { Interval = 8 };
             _winAnimTimer.Tick += delegate
             {
                 if (IsDisposed || !Visible) { StopWinAnim(); return; }
-                _winAnimProg = Math.Min(1f, _winAnimProg + 0.085f); // smooth ~200ms cubic ease-out
+                _winAnimProg = Math.Min(1f, _winAnimProg + 0.09f); // smooth ~185ms cubic ease-out
                 float ease = 1f - (float)Math.Pow(1f - _winAnimProg, 3f);
-                Opacity = 0.04 + 0.93 * ease;
-                Top = _winStartY + (int)((_winTargetY - _winStartY) * ease);
+                Opacity = 0.04 + (targetOp - 0.04) * ease;
+                if (!_fullscreenMode) Top = _winStartY + (int)((_winTargetY - _winStartY) * ease);
                 if (_winAnimProg >= 1f)
                 {
-                    Opacity = 0.97;
+                    Opacity = targetOp;
                     Top = _winTargetY;
                     StopWinAnim();
                 }
@@ -10539,6 +10761,7 @@ namespace AuraWall
             int moved = 0;
             foreach (string file in Directory.GetFiles(desktopDir))
             {
+                if (FenceForm.IsSystemJunkFile(file)) continue;
                 string ext = Path.GetExtension(file).ToLowerInvariant();
                 string name = Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
                 foreach (AutoSortRule rule in sh.AutoSortRules)

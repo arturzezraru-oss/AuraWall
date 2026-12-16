@@ -25,6 +25,7 @@ namespace AuraWall
         private DesktopShellService _desktopShell;
         public DesktopShellService DesktopShell { get { return _desktopShell; } }
         private NotifyIcon _trayIcon;
+        private ContextMenuStrip _trayMenu;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
         private readonly Random _rng = new Random();
 
@@ -442,6 +443,16 @@ namespace AuraWall
 
         private void SetupTray()
         {
+            if (_trayIcon != null)
+            {
+                try { _trayIcon.Visible = false; _trayIcon.ContextMenuStrip = null; _trayIcon.Dispose(); } catch { }
+                _trayIcon = null;
+            }
+            if (_trayMenu != null && !_trayMenu.IsDisposed)
+            {
+                try { _trayMenu.Dispose(); } catch { }
+                _trayMenu = null;
+            }
             _trayIcon = new NotifyIcon();
             _trayIcon.Text = "AuraWall";
             try { _trayIcon.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
@@ -465,16 +476,22 @@ namespace AuraWall
             _trayIcon.DoubleClick += delegate { triggerShow(); };
 
             ContextMenuStrip menu = new ContextMenuStrip();
+            _trayMenu = menu;
             menu.ShowImageMargin = false;
             menu.BackColor = Color.FromArgb(11, 17, 32);
             menu.ForeColor = Color.FromArgb(241, 245, 249);
             menu.Font = new Font("Segoe UI", 9.5f);
             menu.Padding = new Padding(4, 6, 4, 6);
             menu.Renderer = new DarkTrayRenderer();
-            menu.Opening += delegate
+            menu.Opening += delegate(object s, System.ComponentModel.CancelEventArgs ce)
             {
-                Win32Desktop.EnableDarkTitleBar(menu.Handle);
-                Win32Desktop.EnableRoundedCorners(menu.Handle);
+                if (menu.IsDisposed || menu.Disposing) { ce.Cancel = true; return; }
+                try
+                {
+                    Win32Desktop.EnableDarkTitleBar(menu.Handle);
+                    Win32Desktop.EnableRoundedCorners(menu.Handle);
+                }
+                catch { }
             };
 
             ToolStripMenuItem miOpen = new ToolStripMenuItem("◈  Открыть AuraWall", null, delegate { if (OnShowMainWindow != null) OnShowMainWindow(); });
@@ -1960,8 +1977,19 @@ namespace AuraWall
             if (_audio != null) _audio.Dispose();
             if (_trayIcon != null)
             {
-                _trayIcon.Visible = false;
-                _trayIcon.Dispose();
+                try
+                {
+                    _trayIcon.Visible = false;
+                    _trayIcon.ContextMenuStrip = null;
+                    _trayIcon.Dispose();
+                }
+                catch { }
+                _trayIcon = null;
+            }
+            if (_trayMenu != null)
+            {
+                try { if (!_trayMenu.IsDisposed) _trayMenu.Dispose(); } catch { }
+                _trayMenu = null;
             }
             ConfigStore.Flush();
             foreach (WallpaperHostForm h in Hosts)

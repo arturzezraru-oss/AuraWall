@@ -607,7 +607,10 @@ namespace AuraWall
                             if (Directory.Exists(dDir))
                             {
                                 string[] dFiles = Directory.GetFiles(dDir);
-                                for (int di = 0; di < dFiles.Length && di < 6; di++) t0.Items.Add(dFiles[di]);
+                                for (int di = 0; di < dFiles.Length && t0.Items.Count < 6; di++)
+                                {
+                                    if (!FenceForm.IsSystemJunkFile(dFiles[di])) t0.Items.Add(dFiles[di]);
+                                }
                             }
                         }
                         newBox.Tabs.Add(t0);
