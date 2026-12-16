@@ -1151,6 +1151,8 @@
                 <h2 data-i18n="convTitle" style="margin:0;">Офлайн-конвертер файлов</h2>
               </div>
               <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <button class="btn btn-ghost" id="btnConvOpenImageStudio" title="Crop [A] & Annotate">✂ Crop / Annotate</button>
+                <button class="btn btn-ghost" id="btnConvOpenVideoStudio" title="Trim, Auto-Crop & Keyframes">🎬 Video Trim</button>
                 <button class="btn btn-ghost" id="btnConvOpenRadial" title="Alt+C">🎯 Radial (Alt+C)</button>
                 <button class="btn btn-ghost" id="btnConvScanEngines" data-i18n="convScanBtn">↻ Обновить движки</button>
                 <button class="btn btn-primary" id="btnConvPickFiles" data-i18n="convPickBtn">+ Выбрать файлы</button>
@@ -1198,6 +1200,20 @@
                         <option value="180">180°</option>
                         <option value="270">270°</option>
                       </select>
+                    </div>
+                    <div class="form-group">
+                      <label>PDF N-up</label>
+                      <select id="convPdfNUp" class="select-pill">
+                        <option value="0">1 (Off)</option>
+                        <option value="2">2-up</option>
+                        <option value="4">4-up</option>
+                        <option value="6">6-up</option>
+                        <option value="9">9-up</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label>🔐 Archive Password</label>
+                      <input type="password" id="convArchivePass" class="input-field" placeholder="Optional (cleared after run)" autocomplete="off" />
                     </div>
                   </div>
                   <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:10px;">

@@ -4195,6 +4195,9 @@
 
   function gatherConverterPayload(aggMode) {
     var paths = convSelectedFiles.map(function (f) { return f.path; });
+    var pwdEl = document.getElementById('convArchivePass');
+    var pwdVal = pwdEl ? pwdEl.value : '';
+    if (pwdEl && pwdVal) pwdEl.value = ''; // clear immediately from UI memory
     return {
       paths: paths,
       targetFormat: convChosenTarget,
@@ -4202,6 +4205,8 @@
       quality: parseInt((document.getElementById('convQuality') && document.getElementById('convQuality').value) || '88', 10) || 88,
       maxWidth: parseInt((document.getElementById('convMaxWidth') && document.getElementById('convMaxWidth').value) || '0', 10) || 0,
       rotateDeg: parseInt((document.getElementById('convRotate') && document.getElementById('convRotate').value) || '0', 10) || 0,
+      pdfNUp: parseInt((document.getElementById('convPdfNUp') && document.getElementById('convPdfNUp').value) || '0', 10) || 0,
+      archivePassword: pwdVal,
       grayscale: !!(document.getElementById('convGray') && document.getElementById('convGray').checked),
       flipH: !!(document.getElementById('convFlipH') && document.getElementById('convFlipH').checked),
       stripMetadata: !!(document.getElementById('convStripMeta') && document.getElementById('convStripMeta').checked),
@@ -4217,6 +4222,14 @@
   var btnConvRad = document.getElementById('btnConvOpenRadial');
   if (btnConvRad) btnConvRad.addEventListener('click', function () {
     send('converterOpenRadial', { paths: convSelectedFiles.map(function (f) { return f.path; }) });
+  });
+  var btnConvImgEd = document.getElementById('btnConvOpenImageStudio');
+  if (btnConvImgEd) btnConvImgEd.addEventListener('click', function () {
+    send('converterOpenImageStudio', { paths: convSelectedFiles.map(function (f) { return f.path; }) });
+  });
+  var btnConvVidEd = document.getElementById('btnConvOpenVideoStudio');
+  if (btnConvVidEd) btnConvVidEd.addEventListener('click', function () {
+    send('converterOpenVideoStudio', { paths: convSelectedFiles.map(function (f) { return f.path; }) });
   });
   var btnConvScan = document.getElementById('btnConvScanEngines');
   if (btnConvScan) btnConvScan.addEventListener('click', function () { send('converterScanEngines'); showToast('Engines rescanned'); });

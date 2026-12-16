@@ -70,6 +70,8 @@ namespace AuraWall
         public bool PreserveModifiedDate { get; set; }
         public string OutputDir { get; set; }
         public string AggregateMode { get; set; } // "" | "merge_pdf" | "merge_zip"
+        public string ArchivePassword { get; set; } // wiped from memory right after archive op
+        public int PdfNUp { get; set; } // 0 = off, 2 / 4 / 6 / 9 pages per sheet
 
         public ConvertJobOptions()
         {
@@ -77,6 +79,8 @@ namespace AuraWall
             PreserveModifiedDate = true;
             OutputDir = "";
             AggregateMode = "";
+            ArchivePassword = "";
+            PdfNUp = 0;
         }
     }
 

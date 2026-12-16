@@ -761,7 +761,9 @@ namespace AuraWall
                             FlipH = msg.ContainsKey("flipH") && Convert.ToBoolean(msg["flipH"]),
                             StripMetadata = msg.ContainsKey("stripMetadata") && Convert.ToBoolean(msg["stripMetadata"]),
                             MoveOriginalToTrash = msg.ContainsKey("moveToTrash") && Convert.ToBoolean(msg["moveToTrash"]),
-                            PreserveModifiedDate = !msg.ContainsKey("preserveDate") || Convert.ToBoolean(msg["preserveDate"])
+                            PreserveModifiedDate = !msg.ContainsKey("preserveDate") || Convert.ToBoolean(msg["preserveDate"]),
+                            ArchivePassword = msg.ContainsKey("archivePassword") ? Convert.ToString(msg["archivePassword"]) : "",
+                            PdfNUp = msg.ContainsKey("pdfNUp") ? Convert.ToInt32(msg["pdfNUp"]) : 0
                         };
                         _converter.EnqueueBatch(startFiles, cOpts);
                         break;
@@ -799,6 +801,64 @@ namespace AuraWall
                             }
                         }
                         OpenRadialConverterNearCursor(radFiles);
+                        break;
+
+                    case "converterOpenImageStudio":
+                        object[] imgRaw = msg.ContainsKey("paths") ? msg["paths"] as object[] : null;
+                        List<string> imgList = new List<string>();
+                        if (imgRaw != null)
+                        {
+                            foreach (object rp in imgRaw)
+                            {
+                                string sp = Convert.ToString(rp);
+                                if (!string.IsNullOrWhiteSpace(sp) && File.Exists(sp) && ConversionGraph.GetDomain(ConversionGraph.NormalizeExt(sp)) == "image")
+                                    imgList.Add(sp);
+                            }
+                        }
+                        if (imgList.Count == 0)
+                        {
+                            using (var ofd = new OpenFileDialog { Title = "Select Images for Crop & Annotate Studio", Multiselect = true, Filter = "Images|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif" })
+                            {
+                                if (ofd.ShowDialog() == DialogResult.OK && ofd.FileNames.Length > 0)
+                                    imgList.AddRange(ofd.FileNames);
+                            }
+                        }
+                        if (imgList.Count > 0)
+                        {
+                            var ed = new ImageEditorForm(imgList, ImageEditorForm.EditorTool.Crop);
+                            ed.Show();
+                            ed.Activate();
+                        }
+                        break;
+
+                    case "converterOpenVideoStudio":
+                        object[] vidRaw = msg.ContainsKey("paths") ? msg["paths"] as object[] : null;
+                        string vidPath = "";
+                        if (vidRaw != null)
+                        {
+                            foreach (object rp in vidRaw)
+                            {
+                                string sp = Convert.ToString(rp);
+                                if (!string.IsNullOrWhiteSpace(sp) && File.Exists(sp) && ConversionGraph.GetDomain(ConversionGraph.NormalizeExt(sp)) == "video")
+                                {
+                                    vidPath = sp;
+                                    break;
+                                }
+                            }
+                        }
+                        if (string.IsNullOrEmpty(vidPath))
+                        {
+                            using (var ofd = new OpenFileDialog { Title = "Select Video for Trim & Crop Studio", Filter = "Videos|*.mp4;*.mkv;*.mov;*.webm;*.avi" })
+                            {
+                                if (ofd.ShowDialog() == DialogResult.OK) vidPath = ofd.FileName;
+                            }
+                        }
+                        if (!string.IsNullOrEmpty(vidPath))
+                        {
+                            var vt = new VideoTrimForm(vidPath, _engineMgr);
+                            vt.Show();
+                            vt.Activate();
+                        }
                         break;
 
                     case "openExternalUrl":

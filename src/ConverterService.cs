@@ -293,7 +293,7 @@ namespace AuraWall
             }
             if (step.EngineId == "7zip")
             {
-                Run7ZipStep(inPath, outPath, step.ToExt);
+                Run7ZipStep(inPath, outPath, step.ToExt, opts);
                 onProgress(100);
                 return;
             }
@@ -317,7 +317,7 @@ namespace AuraWall
             }
             if (step.EngineId == "ghostscript")
             {
-                RunGhostscriptStep(inPath, outPath, step.ToExt);
+                RunGhostscriptStep(inPath, outPath, step.ToExt, opts);
                 onProgress(100);
                 return;
             }
@@ -792,20 +792,25 @@ namespace AuraWall
             onProgress(100);
         }
 
-        private void Run7ZipStep(string inPath, string outPath, string toExt)
+        private void Run7ZipStep(string inPath, string outPath, string toExt, ConvertJobOptions opts)
         {
             string exe = _engines.GetExecutable("7zip");
             if (string.IsNullOrEmpty(exe)) throw new Exception("7-Zip is not installed");
             string tmpDir = Path.Combine(Path.GetTempPath(), "aw_7z_" + Guid.NewGuid().ToString("N").Substring(0, 8));
             Directory.CreateDirectory(tmpDir);
+            string pwd = (opts != null && !string.IsNullOrEmpty(opts.ArchivePassword)) ? opts.ArchivePassword : "";
+            string pFlag = string.IsNullOrEmpty(pwd) ? "" : (" -p\"" + pwd.Replace("\"", "") + "\"");
             try
             {
-                RunExternalCli(exe, "x \"" + inPath + "\" -o\"" + tmpDir + "\" -y", 120000);
+                RunExternalCli(exe, "x \"" + inPath + "\" -o\"" + tmpDir + "\"" + pFlag + " -y", 120000);
                 string tFlag = toExt == "7z" ? "-t7z" : (toExt == "tar" ? "-ttar" : (toExt == "gz" ? "-tgzip" : "-tzip"));
-                RunExternalCli(exe, "a " + tFlag + " \"" + outPath + "\" \"" + tmpDir + "\\*\" -y", 120000);
+                RunExternalCli(exe, "a " + tFlag + pFlag + " \"" + outPath + "\" \"" + tmpDir + "\\*\" -y", 120000);
             }
             finally
             {
+                pwd = "";
+                pFlag = "";
+                if (opts != null) opts.ArchivePassword = "";
                 try { Directory.Delete(tmpDir, true); } catch { }
             }
         }
@@ -830,12 +835,24 @@ namespace AuraWall
             }
         }
 
-        private void RunGhostscriptStep(string inPath, string outPath, string toExt)
+        private void RunGhostscriptStep(string inPath, string outPath, string toExt, ConvertJobOptions opts)
         {
             string exe = _engines.GetExecutable("ghostscript");
             if (string.IsNullOrEmpty(exe)) throw new Exception("Ghostscript is not installed");
             string dev = toExt == "jpg" ? "jpeg" : (toExt == "tif" ? "tiff24nc" : (toExt == "pdf" ? "pdfwrite" : "png16m"));
             string extra = toExt == "pdf" ? "-dPDFSETTINGS=/ebook " : "-r150 -dFirstPage=1 -dLastPage=1 ";
+            if (toExt == "pdf" && opts != null && opts.Grayscale)
+                extra += "-sColorConversionStrategy=Gray -dProcessColorModel=/DeviceGray ";
+            if (toExt == "pdf" && opts != null && (opts.PdfNUp == 2 || opts.PdfNUp == 4 || opts.PdfNUp == 6 || opts.PdfNUp == 9))
+            {
+                int cols = opts.PdfNUp == 2 ? 2 : (opts.PdfNUp == 4 ? 2 : (opts.PdfNUp == 6 ? 3 : 3));
+                int rows = opts.PdfNUp == 2 ? 1 : (opts.PdfNUp == 4 ? 2 : (opts.PdfNUp == 6 ? 2 : 3));
+                string ps = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "-c \"<< /PageSize [595 842] /BeginPage {{ {0} mod dup {1} mod 595 {1} div mul exch {1} idiv {2} sub neg 1 sub 842 {2} div mul translate {3:0.###} {4:0.###} scale }} /EndPage {{ exch pop 2 ne exch 1 add {0} mod 0 eq and }} >> setpagedevice\" -f ",
+                    opts.PdfNUp, cols, rows, 1.0 / cols, 1.0 / rows);
+                extra += ps;
+            }
             RunExternalCli(exe, "-dNOPAUSE -dBATCH -sDEVICE=" + dev + " " + extra + "-sOutputFile=\"" + outPath + "\" \"" + inPath + "\"", 120000);
         }
 
