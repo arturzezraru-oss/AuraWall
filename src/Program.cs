@@ -59,6 +59,33 @@ namespace AuraWall
 
         static void RunApp(string[] args)
         {
+            // Phase 4A: Headless CLI batch conversion mode (AuraWall.exe --convert <files...> --to <ext> [options])
+            if (args != null && args.Contains("--convert"))
+            {
+                Environment.ExitCode = RunHeadlessCliConvert(args);
+                return;
+            }
+
+            // Phase 4A: Explorer context-menu / shell IPC (--radial <files...>)
+            bool isRadialLaunch = args != null && args.Contains("--radial");
+            if (isRadialLaunch)
+            {
+                try
+                {
+                    var rFiles = new System.Collections.Generic.List<string>();
+                    for (int i = 0; i < args.Length; i++)
+                    {
+                        if (args[i] != "--radial" && File.Exists(args[i])) rFiles.Add(args[i]);
+                    }
+                    if (rFiles.Count > 0)
+                    {
+                        Directory.CreateDirectory(ConfigStore.DataDir);
+                        File.WriteAllLines(Path.Combine(ConfigStore.DataDir, "radial_ipc.txt"), rFiles.ToArray(), System.Text.Encoding.UTF8);
+                    }
+                }
+                catch { }
+            }
+
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e)
             {
@@ -75,8 +102,12 @@ namespace AuraWall
                 _mutex = new Mutex(true, "AuraWall_SingleInstance_Mutex_V1", out createdNew);
                 if (!createdNew)
                 {
-                    // If launched silently (e.g. fallback Run key after fast-logon task), exit quietly without popping up UI
-                    if (!args.Contains("--minimized"))
+                    if (isRadialLaunch)
+                    {
+                        uint radMsg = Win32Desktop.RegisterWindowMessage("AuraWall_OpenRadial_V1");
+                        Win32Desktop.PostMessage(Win32Desktop.HWND_BROADCAST, radMsg, IntPtr.Zero, IntPtr.Zero);
+                    }
+                    else if (!args.Contains("--minimized"))
                     {
                         uint wakeMsg = Win32Desktop.RegisterWindowMessage("AuraWall_ShowMainWindow_V1");
                         Win32Desktop.PostMessage(Win32Desktop.HWND_BROADCAST, wakeMsg, IntPtr.Zero, IntPtr.Zero);
@@ -142,6 +173,59 @@ namespace AuraWall
             {
                 LogError("Main fatal: " + ex);
                 MessageBox.Show("Ошибка запуска AuraWall:\n" + ex.Message, "AuraWall", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private static int RunHeadlessCliConvert(string[] args)
+        {
+            try
+            {
+                var files = new System.Collections.Generic.List<string>();
+                var opts = new ConvertJobOptions();
+                for (int i = 0; i < args.Length; i++)
+                {
+                    string a = args[i];
+                    if (a == "--convert") continue;
+                    if (a == "--to" && i + 1 < args.Length) { opts.TargetFormat = args[++i].TrimStart('.').ToLowerInvariant(); continue; }
+                    if (a == "--quality" && i + 1 < args.Length) { int q; if (int.TryParse(args[++i], out q)) opts.Quality = q; continue; }
+                    if (a == "--max-width" && i + 1 < args.Length) { int mw; if (int.TryParse(args[++i], out mw)) opts.MaxWidth = mw; continue; }
+                    if (a == "--rotate" && i + 1 < args.Length) { int rot; if (int.TryParse(args[++i], out rot)) opts.RotateDeg = rot; continue; }
+                    if (a == "--nup" && i + 1 < args.Length) { int nup; if (int.TryParse(args[++i], out nup)) opts.PdfNUp = nup; continue; }
+                    if (a == "--out" && i + 1 < args.Length) { opts.OutputDir = args[++i]; continue; }
+                    if (a == "--aggregate" && i + 1 < args.Length) { opts.AggregateMode = args[++i]; continue; }
+                    if (a == "--gray") { opts.Grayscale = true; continue; }
+                    if (a == "--flip") { opts.FlipH = true; continue; }
+                    if (a == "--strip") { opts.StripMetadata = true; continue; }
+                    if (a == "--trash") { opts.MoveOriginalToTrash = true; continue; }
+                    if (File.Exists(a)) files.Add(a);
+                }
+                if (files.Count == 0 || (string.IsNullOrEmpty(opts.TargetFormat) && string.IsNullOrEmpty(opts.AggregateMode)))
+                    return 2;
+
+                var eng = new EngineManager();
+                var svc = new ConverterService(eng);
+                var doneEvt = new ManualResetEventSlim(false);
+                int errCount = 0;
+                svc.OnQueueChanged += delegate(System.Collections.Generic.List<ConvertJobItem> jobs)
+                {
+                    if (jobs == null || jobs.Count == 0) return;
+                    bool allDone = true;
+                    int errs = 0;
+                    for (int j = 0; j < jobs.Count; j++)
+                    {
+                        if (jobs[j].Status == "queued" || jobs[j].Status == "running") allDone = false;
+                        else if (jobs[j].Status == "error") errs++;
+                    }
+                    if (allDone) { errCount = errs; doneEvt.Set(); }
+                };
+                svc.EnqueueBatch(files, opts);
+                doneEvt.Wait(TimeSpan.FromMinutes(10));
+                return errCount == 0 ? 0 : 1;
+            }
+            catch (Exception ex)
+            {
+                LogError("CLI Convert error: " + ex);
+                return 1;
             }
         }
 

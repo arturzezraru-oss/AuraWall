@@ -29,6 +29,7 @@ namespace AuraWall
         private bool _allowExit;
         private bool _initStarted;
         private uint _wakeMsg;
+        private uint _radialIpcMsg;
         private Timer _watchdogTimer;
         private Timer _telemetryTimer;
         private Timer _hibernateTimer;
@@ -110,6 +111,7 @@ namespace AuraWall
                 Win32Desktop.EnableDarkTitleBar(this.Handle);
                 Win32Desktop.EnableRoundedCorners(this.Handle);
                 _wakeMsg = Win32Desktop.RegisterWindowMessage("AuraWall_ShowMainWindow_V1");
+            _radialIpcMsg = Win32Desktop.RegisterWindowMessage("AuraWall_OpenRadial_V1");
                 SyncGlobalHotkeys();
             };
             this.Load += MainForm_Shown;
@@ -1703,6 +1705,25 @@ namespace AuraWall
             if (_wakeMsg != 0 && m.Msg == (int)_wakeMsg)
             {
                 ShowFromTray();
+                return;
+            }
+            if (_radialIpcMsg != 0 && m.Msg == (int)_radialIpcMsg)
+            {
+                try
+                {
+                    string ipcFile = Path.Combine(ConfigStore.DataDir, "radial_ipc.txt");
+                    List<string> rFiles = new List<string>();
+                    if (File.Exists(ipcFile))
+                    {
+                        foreach (string line in File.ReadAllLines(ipcFile, Encoding.UTF8))
+                        {
+                            if (!string.IsNullOrWhiteSpace(line) && File.Exists(line.Trim())) rFiles.Add(line.Trim());
+                        }
+                        try { File.Delete(ipcFile); } catch { }
+                    }
+                    OpenRadialConverterNearCursor(rFiles);
+                }
+                catch { }
                 return;
             }
             if (m.Msg == Win32Desktop.WM_HOTKEY)
