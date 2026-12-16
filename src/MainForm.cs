@@ -66,20 +66,17 @@ namespace AuraWall
                     catch { }
                 }
             });
-            if (_engine.DesktopShell != null)
+            DesktopShellService.GlobalIsRadialMenuOpen = delegate { return _radialMenu != null && _radialMenu.IsRadialVisible; };
+            DesktopShellService.GlobalFlipRadialConverter = delegate
             {
-                _engine.DesktopShell.IsRadialMenuOpen = delegate { return _radialMenu != null && _radialMenu.IsRadialVisible; };
-                _engine.DesktopShell.OnFlipRadialConverter += delegate
-                {
-                    if (!IsDisposed && IsHandleCreated && _radialMenu != null)
-                        try { BeginInvoke((Action)delegate { _radialMenu.TriggerFlipFromHook(); }); } catch { }
-                };
-                _engine.DesktopShell.OnOpenRadialConverter += delegate(bool duringDrag)
-                {
-                    if (!IsDisposed && IsHandleCreated)
-                        try { BeginInvoke((Action)delegate { OpenRadialConverterNearCursor(null, duringDrag); }); } catch { }
-                };
-            }
+                if (!IsDisposed && IsHandleCreated && _radialMenu != null)
+                    try { BeginInvoke((Action)delegate { _radialMenu.TriggerFlipFromHook(); }); } catch { }
+            };
+            DesktopShellService.GlobalOpenRadialConverter = delegate(bool duringDrag)
+            {
+                if (!IsDisposed && IsHandleCreated)
+                    try { BeginInvoke((Action)delegate { OpenRadialConverterNearCursor(null, duringDrag); }); } catch { }
+            };
             Text = "AuraWall — Live Wallpaper Studio";
             FormBorderStyle = FormBorderStyle.Sizable;
             ControlBox = true;
