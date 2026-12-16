@@ -2496,6 +2496,68 @@ button:active:not(:disabled),
   color: var(--text-secondary);
 }
 
+/* === CURSOR WORKSHOP CARDS === */
+.cursor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+.cursor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(16, 21, 36, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: transform 200ms var(--ease-out), border-color 200ms var(--ease-out);
+}
+.cursor-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.45);
+}
+.cursor-card.active {
+  border-color: var(--neon-cyan);
+  background: rgba(56, 189, 248, 0.1);
+}
+.cursor-preview-box {
+  height: 76px;
+  border-radius: 10px;
+  background: rgba(6, 10, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 6px;
+}
+.cursor-preview-box img {
+  max-width: 100%;
+  max-height: 64px;
+  object-fit: contain;
+}
+.cursor-card-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cursor-card-meta {
+  font-family: var(--font-hud);
+  font-size: 10px;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cursor-card-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
 /* === VOLUNTARY DONATE / SUPPORT MODAL === */
 .donate-rail-btn {
   width: 100%;

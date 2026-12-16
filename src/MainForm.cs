@@ -19,6 +19,7 @@ namespace AuraWall
         private readonly EngineManager _engineMgr;
         private readonly ConverterService _converter;
         private readonly LocalAiToolsService _localAi;
+        private readonly CursorManagerService _cursorMgr;
         private RadialMenuForm _radialMenu;
         private WebView2 _webView;
         private BootOverlayControl _bootOverlay;
@@ -44,6 +45,7 @@ namespace AuraWall
             _engineMgr = new EngineManager();
             _converter = new ConverterService(_engineMgr);
             _localAi = new LocalAiToolsService(_engineMgr);
+            _cursorMgr = new CursorManagerService();
             _localAi.OnProgress += delegate(string key, int pct, string detail)
             {
                 if (!IsDisposed && IsHandleCreated)
@@ -1036,6 +1038,139 @@ namespace AuraWall
                         _engine.State.Settings.SnoozedUpdateUntilUtc = DateTime.UtcNow.AddHours(24).ToString("o");
                         ConfigStore.Save(_engine.State);
                         SendToUi(new { type = "toast", message = "✓ Update reminder snoozed for 24 hours" });
+                        break;
+
+                    case "cursorsGetInstalled":
+                        SendToUi(new
+                        {
+                            type = "cursorsInstalled",
+                            packs = _cursorMgr.GetLocalAndBuiltinPacks(),
+                            activeId = _cursorMgr.GetActivePackId(),
+                            cursorSize = _cursorMgr.GetCursorBaseSize()
+                        });
+                        break;
+
+                    case "cursorsSearchOnline":
+                        string cQuery = msg.ContainsKey("query") ? Convert.ToString(msg["query"]) : "";
+                        int cPage = msg.ContainsKey("page") ? Convert.ToInt32(msg["page"]) : 0;
+                        _cursorMgr.SearchOnlineAsync(cQuery, cPage).ContinueWith(delegate(System.Threading.Tasks.Task<List<CursorPackInfo>> t)
+                        {
+                            if (IsDisposed || !IsHandleCreated) return;
+                            BeginInvoke((Action)delegate
+                            {
+                                var list = t.IsFaulted ? new List<CursorPackInfo>() : t.Result;
+                                SendToUi(new { type = "cursorsOnlineResults", query = cQuery, page = cPage, packs = list });
+                            });
+                        });
+                        break;
+
+                    case "cursorsDownloadApply":
+                        string dlId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
+                        string dlName = msg.ContainsKey("name") ? Convert.ToString(msg["name"]) : "";
+                        string dlPrev = msg.ContainsKey("previewUrl") ? Convert.ToString(msg["previewUrl"]) : "";
+                        string curDlUrl = msg.ContainsKey("downloadUrl") ? Convert.ToString(msg["downloadUrl"]) : "";
+                        SendToUi(new { type = "toast", message = "↓ Скачивание курсора «" + dlName + "»..." });
+                        _cursorMgr.DownloadAndApplyOnlineAsync(dlId, dlName, dlPrev, curDlUrl).ContinueWith(delegate(System.Threading.Tasks.Task<CursorPackInfo> t)
+                        {
+                            if (IsDisposed || !IsHandleCreated) return;
+                            BeginInvoke((Action)delegate
+                            {
+                                if (t.IsFaulted)
+                                {
+                                    SendToUi(new { type = "toast", message = "Ошибка установки курсора: " + t.Exception.GetBaseException().Message });
+                                }
+                                else
+                                {
+                                    SendToUi(new { type = "toast", message = "✓ Курсор «" + t.Result.Name + "» установлен и применён!" });
+                                    SendToUi(new
+                                    {
+                                        type = "cursorsInstalled",
+                                        packs = _cursorMgr.GetLocalAndBuiltinPacks(),
+                                        activeId = _cursorMgr.GetActivePackId(),
+                                        cursorSize = _cursorMgr.GetCursorBaseSize()
+                                    });
+                                }
+                            });
+                        });
+                        break;
+
+                    case "cursorsApplyLocal":
+                        string apId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
+                        try
+                        {
+                            _cursorMgr.ApplyPack(apId);
+                            SendToUi(new { type = "toast", message = "✓ Курсор применён!" });
+                            SendToUi(new
+                            {
+                                type = "cursorsInstalled",
+                                packs = _cursorMgr.GetLocalAndBuiltinPacks(),
+                                activeId = _cursorMgr.GetActivePackId(),
+                                cursorSize = _cursorMgr.GetCursorBaseSize()
+                            });
+                        }
+                        catch (Exception cex)
+                        {
+                            SendToUi(new { type = "toast", message = "Ошибка курсора: " + cex.Message });
+                        }
+                        break;
+
+                    case "cursorsImportLocal":
+                        using (var ofd = new OpenFileDialog { Title = "Импорт курсоров (.zip / .cur / .ani)", Multiselect = true, Filter = "Cursor Packs|*.zip;*.cur;*.ani|All Files|*.*" })
+                        {
+                            if (ofd.ShowDialog() == DialogResult.OK && ofd.FileNames.Length > 0)
+                            {
+                                try
+                                {
+                                    var imp = _cursorMgr.ImportLocalFiles(ofd.FileNames);
+                                    if (imp != null)
+                                    {
+                                        SendToUi(new { type = "toast", message = "✓ Импортирован курсор «" + imp.Name + "»!" });
+                                        SendToUi(new
+                                        {
+                                            type = "cursorsInstalled",
+                                            packs = _cursorMgr.GetLocalAndBuiltinPacks(),
+                                            activeId = _cursorMgr.GetActivePackId(),
+                                            cursorSize = _cursorMgr.GetCursorBaseSize()
+                                        });
+                                    }
+                                }
+                                catch (Exception iex)
+                                {
+                                    SendToUi(new { type = "toast", message = "Ошибка импорта: " + iex.Message });
+                                }
+                            }
+                        }
+                        break;
+
+                    case "cursorsDeletePack":
+                        string delCid = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
+                        _cursorMgr.DeleteInstalledPack(delCid);
+                        SendToUi(new
+                        {
+                            type = "cursorsInstalled",
+                            packs = _cursorMgr.GetLocalAndBuiltinPacks(),
+                            activeId = _cursorMgr.GetActivePackId(),
+                            cursorSize = _cursorMgr.GetCursorBaseSize()
+                        });
+                        SendToUi(new { type = "toast", message = "Курсор удалён" });
+                        break;
+
+                    case "cursorsResetDefault":
+                        _cursorMgr.ResetToWindowsDefault();
+                        SendToUi(new
+                        {
+                            type = "cursorsInstalled",
+                            packs = _cursorMgr.GetLocalAndBuiltinPacks(),
+                            activeId = _cursorMgr.GetActivePackId(),
+                            cursorSize = _cursorMgr.GetCursorBaseSize()
+                        });
+                        SendToUi(new { type = "toast", message = "↺ Восстановлен стандартный курсор Windows" });
+                        break;
+
+                    case "cursorsSetSize":
+                        int cSz = msg.ContainsKey("size") ? Convert.ToInt32(msg["size"]) : 32;
+                        _cursorMgr.SetCursorBaseSize(cSz);
+                        SendToUi(new { type = "toast", message = "Размер курсора: " + cSz + "px" });
                         break;
 
                     case "addDockApp":

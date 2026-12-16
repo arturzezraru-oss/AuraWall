@@ -165,6 +165,10 @@
             <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
             <span data-i18n="navConverter">Конвертер</span>
           </button>
+          <button class="nav-item" data-tab="cursors">
+            <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l7.2 18 2.6-6.6L20.5 12 4 3z"/></svg></span>
+            <span>Курсоры</span>
+          </button>
           <button class="nav-item" data-tab="clock">
             <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
             <span data-i18n="navClock">Виджеты и HUD</span>
@@ -1292,6 +1296,51 @@
             <div class="panel-kicker">ON-DEMAND ENGINES · ZERO BLOAT</div>
             <h2 data-i18n="convEnginesTitle" style="font-size:16px; margin-bottom:10px;">Менеджер движков (установка по требованию)</h2>
             <div id="convEnginesGrid" class="conv-engines-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB: CURSOR WORKSHOP & MANAGER -->
+        <section id="tab-cursors" class="tab-panel">
+          <div class="card-panel glass-surface" style="max-width: 1020px;">
+            <div class="conv-head">
+              <div>
+                <div class="panel-kicker">CURSOR WORKSHOP · 1-CLICK ONLINE INSTALL · ZERO BROWSER</div>
+                <h2 style="margin:0;">Мастерская курсоров Windows</h2>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select id="cursorSizeSelect" class="select-pill" title="Размер курсора">
+                  <option value="32">Размер: 32px</option>
+                  <option value="40">Размер: 40px</option>
+                  <option value="48">Размер: 48px</option>
+                  <option value="64">Размер: 64px</option>
+                </select>
+                <button class="btn btn-ghost" id="btnCursorImport">+ Импорт (.zip/.cur/.ani)</button>
+                <button class="btn btn-ghost" id="btnCursorReset">↺ Стандартный Windows</button>
+              </div>
+            </div>
+
+            <div class="conv-section-lbl" style="margin-top:12px;">Встроенные и установленные наборы</div>
+            <div id="cursorLocalGrid" class="cursor-grid"></div>
+
+            <hr class="sep" />
+            <div class="panel-kicker">ONLINE CURSOR LIBRARY · ПРЯМОЕ СКАЧИВАНИЕ В 1 КЛИК</div>
+            <h2 style="font-size:16px; margin-bottom:10px;">Каталог курсоров из интернета</h2>
+            <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+              <input type="text" id="cursorSearchInput" class="input-field" style="flex:1; min-width:220px;" placeholder="Поиск курсоров (например: neon, macos, anime, gaming, minimal, dark)..." />
+              <button class="btn btn-primary" id="btnCursorSearch">🔍 Найти</button>
+            </div>
+            <div id="cursorQuickTags" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;">
+              <button type="button" class="btn btn-ghost cur-tag-btn active" data-q="" style="padding:4px 10px; font-size:11px;">🔥 Популярные</button>
+              <button type="button" class="btn btn-ghost cur-tag-btn" data-q="neon" style="padding:4px 10px; font-size:11px;">✨ Neon</button>
+              <button type="button" class="btn btn-ghost cur-tag-btn" data-q="macos" style="padding:4px 10px; font-size:11px;"> macOS</button>
+              <button type="button" class="btn btn-ghost cur-tag-btn" data-q="minimal" style="padding:4px 10px; font-size:11px;">◻ Minimal</button>
+              <button type="button" class="btn btn-ghost cur-tag-btn" data-q="gaming" style="padding:4px 10px; font-size:11px;">🎮 Gaming</button>
+              <button type="button" class="btn btn-ghost cur-tag-btn" data-q="anime" style="padding:4px 10px; font-size:11px;">🌸 Anime</button>
+              <button type="button" class="btn btn-ghost cur-tag-btn" data-q="glass" style="padding:4px 10px; font-size:11px;">💎 Glass</button>
+              <button type="button" class="btn btn-ghost cur-tag-btn" data-q="dark" style="padding:4px 10px; font-size:11px;">🌙 Dark</button>
+            </div>
+            <div id="cursorOnlineStatus" style="font-family:var(--font-hud); font-size:11px; color:var(--text-secondary); margin-bottom:10px;"></div>
+            <div id="cursorOnlineGrid" class="cursor-grid"></div>
           </div>
         </section>
 

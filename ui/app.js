@@ -2655,6 +2655,10 @@
           stEl.textContent = (data.pct >= 0 && data.pct < 100 ? ('[' + data.pct + '%] ') : '') + (data.detail || '');
         }
         if (data.pct >= 100 || data.pct < 0) showToast(data.detail || 'Done');
+      } else if (data.type === 'cursorsInstalled') {
+        renderLocalCursors(data.packs || [], data.activeId || '', data.cursorSize || 32);
+      } else if (data.type === 'cursorsOnlineResults') {
+        renderOnlineCursors(data.packs || [], data.query || '');
       } else if (data.type === 'converterDomains') {
         var disList = (data.disabled || []).map(function (d) { return String(d).toLowerCase(); });
         document.querySelectorAll('.conv-dom-pill').forEach(function (btn) {
@@ -4334,6 +4338,104 @@
     if (convSelectedFiles.length === 0) return;
     send('converterStart', gatherConverterPayload('merge_zip'));
   });
+
+  // === CURSOR WORKSHOP (BUILT-IN + ONLINE DIRECT INSTALL) ===
+  var cursorsLoadedOnce = false;
+  function renderLocalCursors(packs, activeId, cursorSize) {
+    var szSel = document.getElementById('cursorSizeSelect');
+    if (szSel && cursorSize) szSel.value = String(cursorSize);
+    var grid = document.getElementById('cursorLocalGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    packs.forEach(function (p) {
+      var card = document.createElement('div');
+      card.className = 'cursor-card' + (p.IsActive ? ' active' : '');
+      var previewHtml = p.PreviewUrl
+        ? ('<img src="' + escapeHtml(p.PreviewUrl) + '" loading="lazy" />')
+        : ('<svg width="34" height="34" viewBox="0 0 24 24" fill="' + escapeHtml(p.AccentHex || '#38bdf8') + '" stroke="#f8fafc" stroke-width="1.6"><path d="M4 2l7.2 18 2.6-6.6L20.5 11 4 2z"/></svg>');
+      var delBtn = p.Source === 'installed'
+        ? '<button type="button" class="btn btn-ghost cur-del-btn" style="padding:5px 9px; font-size:11px;">✕</button>'
+        : '';
+      card.innerHTML =
+        '<div class="cursor-preview-box">' + previewHtml + '</div>' +
+        '<div class="cursor-card-title">' + escapeHtml(p.Name || p.Id) + '</div>' +
+        '<div class="cursor-card-meta"><span>' + escapeHtml(p.Source === 'builtin' ? 'Built-in HD' : (p.Author || 'Installed')) + '</span><span>' + (p.CursorCount || 1) + ' cur</span></div>' +
+        '<div class="cursor-card-actions">' +
+          '<button type="button" class="btn ' + (p.IsActive ? 'btn-ghost' : 'btn-primary') + ' cur-apply-btn" style="flex:1; padding:5px 10px; font-size:11.5px;">' + (p.IsActive ? '✓ Активен' : 'Применить') + '</button>' +
+          delBtn +
+        '</div>';
+      var ab = card.querySelector('.cur-apply-btn');
+      if (ab) ab.addEventListener('click', function () { send('cursorsApplyLocal', { id: p.Id }); });
+      var db = card.querySelector('.cur-del-btn');
+      if (db) db.addEventListener('click', function () { send('cursorsDeletePack', { id: p.Id }); });
+      grid.appendChild(card);
+    });
+  }
+
+  function renderOnlineCursors(packs, query) {
+    var st = document.getElementById('cursorOnlineStatus');
+    var grid = document.getElementById('cursorOnlineGrid');
+    if (!grid) return;
+    if (st) st.textContent = packs.length > 0
+      ? ('Найдено наборов: ' + packs.length + (query ? (' · Запрос: «' + query + '»') : ' · Популярные'))
+      : 'Ничего не найдено. Попробуйте другой запрос (например: neon, macos, dark).';
+    grid.innerHTML = '';
+    packs.forEach(function (p) {
+      var card = document.createElement('div');
+      card.className = 'cursor-card' + (p.IsActive ? ' active' : '');
+      card.innerHTML =
+        '<div class="cursor-preview-box"><img src="' + escapeHtml(p.PreviewUrl || '') + '" loading="lazy" /></div>' +
+        '<div class="cursor-card-title" title="' + escapeHtml(p.Name) + '">' + escapeHtml(p.Name) + '</div>' +
+        '<div class="cursor-card-meta"><span>ONLINE PACK</span><span>ZIP · .CUR/.ANI</span></div>' +
+        '<div class="cursor-card-actions">' +
+          '<button type="button" class="btn btn-primary cur-dl-btn" style="flex:1; padding:6px 10px; font-size:11.5px;">↓ Скачать и применить</button>' +
+        '</div>';
+      var dlb = card.querySelector('.cur-dl-btn');
+      if (dlb) dlb.addEventListener('click', function () {
+        dlb.disabled = true;
+        dlb.textContent = '⏳ Загрузка...';
+        send('cursorsDownloadApply', { id: p.Id, name: p.Name, previewUrl: p.PreviewUrl, downloadUrl: p.DownloadUrl });
+        setTimeout(function () { dlb.disabled = false; dlb.textContent = '✓ Установлен'; }, 2600);
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  function triggerCursorSearch(q) {
+    var st = document.getElementById('cursorOnlineStatus');
+    if (st) st.textContent = '⏳ Загрузка каталога курсоров...';
+    send('cursorsSearchOnline', { query: q || '', page: 0 });
+  }
+
+  var navCurBtn = document.querySelector('.nav-item[data-tab="cursors"]');
+  if (navCurBtn) {
+    navCurBtn.addEventListener('click', function () {
+      send('cursorsGetInstalled');
+      if (!cursorsLoadedOnce) {
+        cursorsLoadedOnce = true;
+        triggerCursorSearch('');
+      }
+    });
+  }
+  var btnCurSearch = document.getElementById('btnCursorSearch');
+  var curSearchInp = document.getElementById('cursorSearchInput');
+  if (btnCurSearch) btnCurSearch.addEventListener('click', function () { triggerCursorSearch(curSearchInp ? curSearchInp.value : ''); });
+  if (curSearchInp) curSearchInp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') triggerCursorSearch(curSearchInp.value); });
+  document.querySelectorAll('.cur-tag-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.cur-tag-btn').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      var q = btn.getAttribute('data-q') || '';
+      if (curSearchInp) curSearchInp.value = q;
+      triggerCursorSearch(q);
+    });
+  });
+  var btnCurImp = document.getElementById('btnCursorImport');
+  if (btnCurImp) btnCurImp.addEventListener('click', function () { send('cursorsImportLocal'); });
+  var btnCurReset = document.getElementById('btnCursorReset');
+  if (btnCurReset) btnCurReset.addEventListener('click', function () { send('cursorsResetDefault'); });
+  var curSzSel = document.getElementById('cursorSizeSelect');
+  if (curSzSel) curSzSel.addEventListener('change', function () { send('cursorsSetSize', { size: parseInt(curSzSel.value, 10) || 32 }); });
 
   // === VOLUNTARY SUPPORT / DONATE MODAL (Donatello) ===
   var DONATE_URL = 'https://share.google/EtGgv57HnqbqXptAz';

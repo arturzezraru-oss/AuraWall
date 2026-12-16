@@ -1,0 +1,611 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+using System.IO.Compression;
+using System.Net;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using Microsoft.Win32;
+
+namespace AuraWall
+{
+    public class CursorPackInfo
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Author { get; set; }
+        public string Source { get; set; } // "builtin" | "installed" | "online"
+        public string PreviewUrl { get; set; }
+        public string DownloadUrl { get; set; }
+        public int CursorCount { get; set; }
+        public bool IsActive { get; set; }
+        public string AccentHex { get; set; }
+    }
+
+    /// <summary>
+    /// Full Windows Cursor Workshop & System Manager:
+    /// - Searches online cursor packs directly inside AuraWall (rw-designer.com cursor library, zero browser needed)
+    /// - 1-click ZIP download, extraction, smart role mapping (.cur / .ani), and instant system-wide apply via SPI_SETCURSORS
+    /// - Built-in HD vector-generated signature packs (Glacial Cyan, Obsidian Violet, macOS Dark, Cyberpunk Emerald, Crimson)
+    /// - Safe automatic backup & 1-click restore of original Windows cursors + live cursor size control
+    /// </summary>
+    public class CursorManagerService
+    {
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SystemParametersInfo(uint uiAction, uint uiParam, IntPtr pvParam, uint fWinIni);
+
+        private const uint SPI_SETCURSORS = 0x0057;
+        private const uint SPIF_UPDATEINIFILE = 0x01;
+        private const uint SPIF_SENDCHANGE = 0x02;
+
+        public static readonly string CursorsDir = Path.Combine(ConfigStore.DataDir, "cursors");
+        private static readonly string BackupFile = Path.Combine(CursorsDir, "original_cursors_backup.json");
+        private static readonly string ActiveMetaFile = Path.Combine(CursorsDir, "active_pack.txt");
+
+        private static readonly string[] WinRoles = new string[]
+        {
+            "Arrow", "Help", "AppStarting", "Wait", "Crosshair", "IBeam",
+            "NWPen", "No", "SizeNS", "SizeWE", "SizeNWSE", "SizeNESW",
+            "SizeAll", "UpArrow", "Hand"
+        };
+
+        private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
+
+        public CursorManagerService()
+        {
+            try
+            {
+                if (!Directory.Exists(CursorsDir)) Directory.CreateDirectory(CursorsDir);
+            }
+            catch { }
+        }
+
+        public string GetActivePackId()
+        {
+            try
+            {
+                if (File.Exists(ActiveMetaFile)) return File.ReadAllText(ActiveMetaFile, Encoding.UTF8).Trim();
+            }
+            catch { }
+            return "";
+        }
+
+        public int GetCursorBaseSize()
+        {
+            try
+            {
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Cursors", false))
+                {
+                    if (k != null)
+                    {
+                        object v = k.GetValue("CursorBaseSize");
+                        if (v != null)
+                        {
+                            int sz = Convert.ToInt32(v);
+                            if (sz >= 32 && sz <= 96) return sz;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return 32;
+        }
+
+        public void SetCursorBaseSize(int px)
+        {
+            int clamped = Math.Max(32, Math.Min(64, px));
+            try
+            {
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Cursors", true))
+                {
+                    if (k != null) k.SetValue("CursorBaseSize", clamped, RegistryValueKind.DWord);
+                }
+                SystemParametersInfo(SPI_SETCURSORS, 0, IntPtr.Zero, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+            }
+            catch { }
+        }
+
+        public List<CursorPackInfo> GetLocalAndBuiltinPacks()
+        {
+            string activeId = GetActivePackId();
+            var list = new List<CursorPackInfo>();
+
+            // 1. Built-in HD procedural packs (always available offline!)
+            list.Add(new CursorPackInfo { Id = "builtin_glacial", Name = "Glacial Cyan Glass", Author = "AuraWall", Source = "builtin", AccentHex = "#38bdf8", CursorCount = 3, IsActive = activeId == "builtin_glacial" });
+            list.Add(new CursorPackInfo { Id = "builtin_violet", Name = "Obsidian Neon Violet", Author = "AuraWall", Source = "builtin", AccentHex = "#8b5cf6", CursorCount = 3, IsActive = activeId == "builtin_violet" });
+            list.Add(new CursorPackInfo { Id = "builtin_macos", Name = "macOS Crisp Dark", Author = "AuraWall", Source = "builtin", AccentHex = "#111827", CursorCount = 3, IsActive = activeId == "builtin_macos" });
+            list.Add(new CursorPackInfo { Id = "builtin_emerald", Name = "Cyberpunk Emerald", Author = "AuraWall", Source = "builtin", AccentHex = "#10b981", CursorCount = 3, IsActive = activeId == "builtin_emerald" });
+            list.Add(new CursorPackInfo { Id = "builtin_crimson", Name = "Crimson Esports", Author = "AuraWall", Source = "builtin", AccentHex = "#f43f5e", CursorCount = 3, IsActive = activeId == "builtin_crimson" });
+
+            // 2. Installed / Downloaded packs from disk
+            try
+            {
+                if (Directory.Exists(CursorsDir))
+                {
+                    foreach (string dir in Directory.GetDirectories(CursorsDir))
+                    {
+                        string id = Path.GetFileName(dir);
+                        if (string.IsNullOrEmpty(id) || id.StartsWith("builtin_")) continue;
+                        string[] curFiles = GetCursorFilesRecursive(dir);
+                        if (curFiles.Length == 0) continue;
+
+                        CursorPackInfo meta = null;
+                        string metaFile = Path.Combine(dir, "pack.json");
+                        if (File.Exists(metaFile))
+                        {
+                            try { meta = _json.Deserialize<CursorPackInfo>(File.ReadAllText(metaFile, Encoding.UTF8)); } catch { }
+                        }
+                        if (meta == null)
+                        {
+                            meta = new CursorPackInfo { Id = id, Name = id.Replace("-", " ").Replace("_", " "), Author = "Installed" };
+                        }
+                        meta.Id = id;
+                        meta.Source = "installed";
+                        meta.CursorCount = curFiles.Length;
+                        meta.IsActive = string.Equals(activeId, id, StringComparison.OrdinalIgnoreCase);
+                        list.Add(meta);
+                    }
+                }
+            }
+            catch { }
+
+            return list;
+        }
+
+        public Task<List<CursorPackInfo>> SearchOnlineAsync(string query, int page)
+        {
+            return Task.Run(delegate
+            {
+                var results = new List<CursorPackInfo>();
+                string activeId = GetActivePackId();
+                try
+                {
+                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                    string q = (query ?? "").Trim();
+                    string url;
+                    if (!string.IsNullOrEmpty(q))
+                    {
+                        url = "https://www.rw-designer.com/cursor-library?search=" + Uri.EscapeDataString(q);
+                        if (page > 0) url += "&page=" + page;
+                    }
+                    else
+                    {
+                        int offset = Math.Max(0, page) * 40;
+                        url = "https://www.rw-designer.com/cursor-library/set-" + offset;
+                    }
+
+                    HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
+                    req.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AuraWall/5.0";
+                    req.Timeout = 10000;
+                    string html;
+                    using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                    using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                    {
+                        html = sr.ReadToEnd();
+                    }
+
+                    MatchCollection matches = Regex.Matches(
+                        html,
+                        @"<a\s+class=""item""\s+href=""/cursor-set/([^""]+)""[^>]*>\s*<img\s+src=""([^""]+)""[^>]*>\s*<span\s+class=""setname"">([^<]+)</span>",
+                        RegexOptions.IgnoreCase | RegexOptions.Singleline);
+
+                    var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    for (int i = 0; i < matches.Count && results.Count < 36; i++)
+                    {
+                        string slug = matches[i].Groups[1].Value.Trim();
+                        string imgRel = matches[i].Groups[2].Value.Trim();
+                        string title = WebUtility.HtmlDecode(matches[i].Groups[3].Value).Trim();
+                        if (string.IsNullOrEmpty(slug) || !seen.Add(slug)) continue;
+
+                        string safeId = SanitizeId(slug);
+                        results.Add(new CursorPackInfo
+                        {
+                            Id = safeId,
+                            Name = string.IsNullOrEmpty(title) ? slug : title,
+                            Author = "Cursor Workshop",
+                            Source = "online",
+                            PreviewUrl = imgRel.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? imgRel : ("https://www.rw-designer.com" + imgRel),
+                            DownloadUrl = "https://www.rw-designer.com/cursor-downloadset/" + slug + ".zip",
+                            IsActive = string.Equals(activeId, safeId, StringComparison.OrdinalIgnoreCase)
+                        });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Program.LogError("CursorManager.SearchOnlineAsync: " + ex.Message);
+                }
+                return results;
+            });
+        }
+
+        public Task<CursorPackInfo> DownloadAndApplyOnlineAsync(string id, string name, string previewUrl, string downloadUrl)
+        {
+            return Task.Run(delegate
+            {
+                if (string.IsNullOrEmpty(downloadUrl)) throw new Exception("Missing download URL.");
+                string safeId = SanitizeId(string.IsNullOrEmpty(id) ? name : id);
+                string packDir = Path.Combine(CursorsDir, safeId);
+                string tmpZip = Path.Combine(Path.GetTempPath(), "aw_cur_" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".zip");
+
+                try
+                {
+                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                    using (WebClient wc = new WebClient())
+                    {
+                        wc.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AuraWall/5.0");
+                        wc.DownloadFile(downloadUrl, tmpZip);
+                    }
+
+                    if (!File.Exists(tmpZip) || new FileInfo(tmpZip).Length < 64)
+                        throw new Exception("Downloaded cursor archive is empty.");
+
+                    if (Directory.Exists(packDir))
+                    {
+                        try { Directory.Delete(packDir, true); } catch { }
+                    }
+                    Directory.CreateDirectory(packDir);
+                    ZipFile.ExtractToDirectory(tmpZip, packDir);
+
+                    string[] files = GetCursorFilesRecursive(packDir);
+                    if (files.Length == 0)
+                        throw new Exception("Archive contains no .cur or .ani cursor files.");
+
+                    var info = new CursorPackInfo
+                    {
+                        Id = safeId,
+                        Name = string.IsNullOrEmpty(name) ? safeId : name,
+                        Author = "Cursor Workshop",
+                        Source = "installed",
+                        PreviewUrl = previewUrl ?? "",
+                        DownloadUrl = downloadUrl,
+                        CursorCount = files.Length,
+                        IsActive = true
+                    };
+                    File.WriteAllText(Path.Combine(packDir, "pack.json"), _json.Serialize(info), new UTF8Encoding(false));
+
+                    ApplyPack(safeId);
+                    return info;
+                }
+                finally
+                {
+                    try { if (File.Exists(tmpZip)) File.Delete(tmpZip); } catch { }
+                }
+            });
+        }
+
+        public CursorPackInfo ImportLocalFiles(string[] paths)
+        {
+            if (paths == null || paths.Length == 0) return null;
+            string first = paths[0];
+            string baseName = Path.GetFileNameWithoutExtension(first);
+            string safeId = SanitizeId("local_" + baseName + "_" + DateTime.UtcNow.Ticks.ToString().Substring(10));
+            string packDir = Path.Combine(CursorsDir, safeId);
+            Directory.CreateDirectory(packDir);
+
+            foreach (string p in paths)
+            {
+                if (!File.Exists(p)) continue;
+                string ext = (Path.GetExtension(p) ?? "").ToLowerInvariant();
+                if (ext == ".zip")
+                {
+                    ZipFile.ExtractToDirectory(p, packDir);
+                }
+                else if (ext == ".cur" || ext == ".ani")
+                {
+                    File.Copy(p, Path.Combine(packDir, Path.GetFileName(p)), true);
+                }
+            }
+
+            string[] files = GetCursorFilesRecursive(packDir);
+            if (files.Length == 0)
+            {
+                try { Directory.Delete(packDir, true); } catch { }
+                throw new Exception("No .cur or .ani files found in selection.");
+            }
+
+            var info = new CursorPackInfo
+            {
+                Id = safeId,
+                Name = baseName,
+                Author = "Local Import",
+                Source = "installed",
+                CursorCount = files.Length,
+                IsActive = true
+            };
+            File.WriteAllText(Path.Combine(packDir, "pack.json"), _json.Serialize(info), new UTF8Encoding(false));
+            ApplyPack(safeId);
+            return info;
+        }
+
+        public void ApplyPack(string packId)
+        {
+            if (string.IsNullOrWhiteSpace(packId)) return;
+            BackupOriginalCursorsOnce();
+
+            string packDir = Path.Combine(CursorsDir, packId);
+            if (packId.StartsWith("builtin_"))
+            {
+                EnsureBuiltinPackFiles(packId, packDir);
+            }
+
+            if (!Directory.Exists(packDir)) throw new Exception("Cursor pack directory not found.");
+            string[] files = GetCursorFilesRecursive(packDir);
+            if (files.Length == 0) throw new Exception("No cursor files found in pack.");
+
+            Dictionary<string, string> mapped = MapCursorRoles(files);
+            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Cursors", true))
+            {
+                if (k == null) throw new Exception("Cannot open Windows Cursors registry key.");
+                foreach (string role in WinRoles)
+                {
+                    if (mapped.ContainsKey(role) && !string.IsNullOrEmpty(mapped[role]))
+                    {
+                        k.SetValue(role, mapped[role], RegistryValueKind.ExpandString);
+                    }
+                    else
+                    {
+                        // Leave unmapped secondary roles at default instead of broken path
+                        k.SetValue(role, "", RegistryValueKind.ExpandString);
+                    }
+                }
+                k.SetValue("", "AuraWall (" + packId + ")", RegistryValueKind.String);
+                k.SetValue("Scheme Source", 1, RegistryValueKind.DWord);
+            }
+
+            SystemParametersInfo(SPI_SETCURSORS, 0, IntPtr.Zero, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+            try { File.WriteAllText(ActiveMetaFile, packId, Encoding.UTF8); } catch { }
+        }
+
+        public void ResetToWindowsDefault()
+        {
+            Dictionary<string, string> backup = null;
+            try
+            {
+                if (File.Exists(BackupFile))
+                    backup = _json.Deserialize<Dictionary<string, string>>(File.ReadAllText(BackupFile, Encoding.UTF8));
+            }
+            catch { }
+
+            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Cursors", true))
+            {
+                if (k != null)
+                {
+                    foreach (string role in WinRoles)
+                    {
+                        string val = (backup != null && backup.ContainsKey(role)) ? (backup[role] ?? "") : "";
+                        k.SetValue(role, val, RegistryValueKind.ExpandString);
+                    }
+                    k.SetValue("", (backup != null && backup.ContainsKey("__Scheme")) ? backup["__Scheme"] : "Windows Default", RegistryValueKind.String);
+                    k.SetValue("CursorBaseSize", 32, RegistryValueKind.DWord);
+                }
+            }
+            SystemParametersInfo(SPI_SETCURSORS, 0, IntPtr.Zero, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+            try { if (File.Exists(ActiveMetaFile)) File.Delete(ActiveMetaFile); } catch { }
+        }
+
+        public void DeleteInstalledPack(string packId)
+        {
+            if (string.IsNullOrEmpty(packId) || packId.StartsWith("builtin_")) return;
+            if (string.Equals(GetActivePackId(), packId, StringComparison.OrdinalIgnoreCase))
+            {
+                ResetToWindowsDefault();
+            }
+            string packDir = Path.Combine(CursorsDir, packId);
+            if (Directory.Exists(packDir))
+            {
+                try { Directory.Delete(packDir, true); } catch { }
+            }
+        }
+
+        private void BackupOriginalCursorsOnce()
+        {
+            if (File.Exists(BackupFile)) return;
+            try
+            {
+                var dict = new Dictionary<string, string>();
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Cursors", false))
+                {
+                    if (k != null)
+                    {
+                        dict["__Scheme"] = Convert.ToString(k.GetValue("") ?? "Windows Default");
+                        foreach (string role in WinRoles)
+                        {
+                            dict[role] = Convert.ToString(k.GetValue(role) ?? "");
+                        }
+                    }
+                }
+                File.WriteAllText(BackupFile, _json.Serialize(dict), new UTF8Encoding(false));
+            }
+            catch { }
+        }
+
+        private static Dictionary<string, string> MapCursorRoles(string[] files)
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string fallbackArrow = "";
+
+            foreach (string f in files)
+            {
+                string n = Path.GetFileNameWithoutExtension(f).ToLowerInvariant();
+                if (string.IsNullOrEmpty(fallbackArrow) && f.EndsWith(".cur", StringComparison.OrdinalIgnoreCase))
+                    fallbackArrow = f;
+
+                if (!map.ContainsKey("Arrow") && (n.Contains("arrow") || n.Contains("normal") || n.Contains("pointer") || n.Contains("default") || n.Contains("select") && !n.Contains("link") && !n.Contains("text") && !n.Contains("help") && !n.Contains("person") && !n.Contains("alt")))
+                    map["Arrow"] = f;
+                else if (!map.ContainsKey("Hand") && (n.Contains("hand") || n.Contains("link") || n.Contains("finger")))
+                    map["Hand"] = f;
+                else if (!map.ContainsKey("IBeam") && (n.Contains("beam") || n.Contains("text") || n.Contains("ibeam")))
+                    map["IBeam"] = f;
+                else if (!map.ContainsKey("Wait") && (n.Contains("busy") || n.Contains("wait")))
+                    map["Wait"] = f;
+                else if (!map.ContainsKey("AppStarting") && (n.Contains("work") || n.Contains("appstart") || n.Contains("bg")))
+                    map["AppStarting"] = f;
+                else if (!map.ContainsKey("Help") && n.Contains("help"))
+                    map["Help"] = f;
+                else if (!map.ContainsKey("Crosshair") && (n.Contains("cross") || n.Contains("prec")))
+                    map["Crosshair"] = f;
+                else if (!map.ContainsKey("No") && (n.Contains("unavail") || n.Contains("no") && n.Length <= 6 || n.Contains("forbid") || n.Contains("not")))
+                    map["No"] = f;
+                else if (!map.ContainsKey("SizeAll") && (n.Contains("move") || n.Contains("sizeall") || n.Contains("all")))
+                    map["SizeAll"] = f;
+                else if (!map.ContainsKey("SizeNS") && (n.Contains("vert") || n.Contains("ns") || n.Contains("n_s")))
+                    map["SizeNS"] = f;
+                else if (!map.ContainsKey("SizeWE") && (n.Contains("horz") || n.Contains("horiz") || n.Contains("we") || n.Contains("e_w")))
+                    map["SizeWE"] = f;
+                else if (!map.ContainsKey("SizeNWSE") && (n.Contains("dgn1") || n.Contains("diag1") || n.Contains("nwse")))
+                    map["SizeNWSE"] = f;
+                else if (!map.ContainsKey("SizeNESW") && (n.Contains("dgn2") || n.Contains("diag2") || n.Contains("nesw")))
+                    map["SizeNESW"] = f;
+                else if (!map.ContainsKey("NWPen") && (n.Contains("pen") || n.Contains("handwrit")))
+                    map["NWPen"] = f;
+                else if (!map.ContainsKey("UpArrow") && (n.Contains("alt") || n.Contains("up")))
+                    map["UpArrow"] = f;
+            }
+
+            if (!map.ContainsKey("Arrow"))
+                map["Arrow"] = !string.IsNullOrEmpty(fallbackArrow) ? fallbackArrow : files[0];
+            if (!map.ContainsKey("Hand"))
+                map["Hand"] = map["Arrow"];
+
+            return map;
+        }
+
+        private static string[] GetCursorFilesRecursive(string dir)
+        {
+            var list = new List<string>();
+            if (!Directory.Exists(dir)) return list.ToArray();
+            foreach (string f in Directory.GetFiles(dir, "*.*", SearchOption.AllDirectories))
+            {
+                string ext = (Path.GetExtension(f) ?? "").ToLowerInvariant();
+                if (ext == ".cur" || ext == ".ani") list.Add(f);
+            }
+            return list.ToArray();
+        }
+
+        private static string SanitizeId(string raw)
+        {
+            string s = Regex.Replace((raw ?? "pack").ToLowerInvariant(), @"[^a-z0-9_\-]+", "_").Trim('_');
+            if (string.IsNullOrEmpty(s)) s = "pack_" + DateTime.UtcNow.Ticks;
+            if (s.Length > 48) s = s.Substring(0, 48);
+            return s;
+        }
+
+        // === BUILT-IN HD VECTOR .CUR GENERATOR ===
+        private void EnsureBuiltinPackFiles(string packId, string packDir)
+        {
+            Directory.CreateDirectory(packDir);
+            Color fill = Color.FromArgb(235, 56, 189, 248);
+            Color rim = Color.FromArgb(255, 240, 249, 255);
+            if (packId == "builtin_violet") { fill = Color.FromArgb(240, 139, 92, 246); rim = Color.FromArgb(255, 233, 213, 255); }
+            else if (packId == "builtin_macos") { fill = Color.FromArgb(255, 16, 18, 24); rim = Color.FromArgb(255, 255, 255, 255); }
+            else if (packId == "builtin_emerald") { fill = Color.FromArgb(240, 16, 185, 129); rim = Color.FromArgb(255, 209, 250, 229); }
+            else if (packId == "builtin_crimson") { fill = Color.FromArgb(245, 244, 63, 94); rim = Color.FromArgb(255, 255, 228, 230); }
+
+            GenerateArrowCur(Path.Combine(packDir, "normal_arrow.cur"), fill, rim);
+            GenerateHandCur(Path.Combine(packDir, "link_hand.cur"), fill, rim);
+            GenerateIBeamCur(Path.Combine(packDir, "text_ibeam.cur"), fill, rim);
+        }
+
+        private static void GenerateArrowCur(string path, Color fill, Color rim)
+        {
+            using (var bmp = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                PointF[] pts = new PointF[]
+                {
+                    new PointF(3f, 2f),
+                    new PointF(3f, 25f),
+                    new PointF(9.5f, 19.2f),
+                    new PointF(14.5f, 28.5f),
+                    new PointF(18.2f, 26.7f),
+                    new PointF(13.2f, 17.5f),
+                    new PointF(21.5f, 17.5f)
+                };
+                using (var br = new SolidBrush(fill))
+                using (var pen = new Pen(rim, 1.8f))
+                {
+                    pen.LineJoin = LineJoin.Round;
+                    g.FillPolygon(br, pts);
+                    g.DrawPolygon(pen, pts);
+                }
+                SaveBitmapAsCur(bmp, 3, 2, path);
+            }
+        }
+
+        private static void GenerateHandCur(string path, Color fill, Color rim)
+        {
+            using (var bmp = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                // Crisp modern circular ring + center dot pointer for link hover
+                using (var brOuter = new SolidBrush(Color.FromArgb(70, fill)))
+                using (var penRim = new Pen(rim, 2f))
+                using (var brCore = new SolidBrush(fill))
+                {
+                    g.FillEllipse(brOuter, 4, 4, 24, 24);
+                    g.DrawEllipse(penRim, 4, 4, 24, 24);
+                    g.FillEllipse(brCore, 12, 12, 8, 8);
+                }
+                SaveBitmapAsCur(bmp, 16, 16, path);
+            }
+        }
+
+        private static void GenerateIBeamCur(string path, Color fill, Color rim)
+        {
+            using (var bmp = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                using (var penOut = new Pen(rim, 4f))
+                using (var penIn = new Pen(fill, 2f))
+                {
+                    g.DrawLine(penOut, 16, 5, 16, 27);
+                    g.DrawLine(penOut, 11, 5, 21, 5);
+                    g.DrawLine(penOut, 11, 27, 21, 27);
+                    g.DrawLine(penIn, 16, 5, 16, 27);
+                    g.DrawLine(penIn, 11, 5, 21, 5);
+                    g.DrawLine(penIn, 11, 27, 21, 27);
+                }
+                SaveBitmapAsCur(bmp, 16, 16, path);
+            }
+        }
+
+        private static void SaveBitmapAsCur(Bitmap bmp, ushort hotX, ushort hotY, string outPath)
+        {
+            using (var msPng = new MemoryStream())
+            {
+                bmp.Save(msPng, ImageFormat.Png);
+                byte[] png = msPng.ToArray();
+                using (var fs = new FileStream(outPath, FileMode.Create, FileAccess.Write))
+                using (var bw = new BinaryWriter(fs))
+                {
+                    // ICONDIR header (type = 2 for CUR)
+                    bw.Write((ushort)0);
+                    bw.Write((ushort)2);
+                    bw.Write((ushort)1);
+                    // ICONDIRENTRY
+                    bw.Write((byte)(bmp.Width >= 256 ? 0 : bmp.Width));
+                    bw.Write((byte)(bmp.Height >= 256 ? 0 : bmp.Height));
+                    bw.Write((byte)0);
+                    bw.Write((byte)0);
+                    bw.Write(hotX);
+                    bw.Write(hotY);
+                    bw.Write((uint)png.Length);
+                    bw.Write((uint)22); // offset = 6 + 16
+                    bw.Write(png);
+                }
+            }
+        }
+    }
+}
