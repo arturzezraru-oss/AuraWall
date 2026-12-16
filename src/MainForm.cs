@@ -18,6 +18,7 @@ namespace AuraWall
         private readonly WallpaperEngine _engine;
         private readonly EngineManager _engineMgr;
         private readonly ConverterService _converter;
+        private RadialMenuForm _radialMenu;
         private WebView2 _webView;
         private BootOverlayControl _bootOverlay;
         private WebCatalogForm _catalogForm;
@@ -49,6 +50,30 @@ namespace AuraWall
                 if (!IsDisposed && IsHandleCreated)
                     try { BeginInvoke((Action)delegate { SendToUi(new { type = "converterQueue", jobs = jobs }); }); } catch { }
             };
+            _radialMenu = new RadialMenuForm(_converter, delegate(List<string> rFiles)
+            {
+                if (!IsDisposed && IsHandleCreated)
+                {
+                    try
+                    {
+                        BeginInvoke((Action)delegate
+                        {
+                            _engine.RequestShowMainWindow();
+                            SendToUi(new { type = "switchTab", tab = "converter" });
+                            if (rFiles != null && rFiles.Count > 0) PushConverterInspection(rFiles);
+                        });
+                    }
+                    catch { }
+                }
+            });
+            if (_engine.DesktopShell != null)
+            {
+                _engine.DesktopShell.OnOpenRadialConverter += delegate
+                {
+                    if (!IsDisposed && IsHandleCreated)
+                        try { BeginInvoke((Action)delegate { OpenRadialConverterNearCursor(null); }); } catch { }
+                };
+            }
             Text = "AuraWall — Live Wallpaper Studio";
             FormBorderStyle = FormBorderStyle.Sizable;
             ControlBox = true;
@@ -759,6 +784,20 @@ namespace AuraWall
                         }
                         break;
 
+                    case "converterOpenRadial":
+                        object[] radRaw = msg.ContainsKey("paths") ? msg["paths"] as object[] : null;
+                        List<string> radFiles = new List<string>();
+                        if (radRaw != null)
+                        {
+                            foreach (object rp in radRaw)
+                            {
+                                string sp = Convert.ToString(rp);
+                                if (!string.IsNullOrWhiteSpace(sp) && File.Exists(sp)) radFiles.Add(sp);
+                            }
+                        }
+                        OpenRadialConverterNearCursor(radFiles);
+                        break;
+
                     case "addDockApp":
                         using (OpenFileDialog ofd = new OpenFileDialog { Filter = "Apps & Shortcuts (*.exe;*.lnk)|*.exe;*.lnk|All Files (*.*)|*.*" })
                         {
@@ -1249,6 +1288,22 @@ namespace AuraWall
             {
                 SendToUi(new { type = "updateError", message = ex.Message });
             }
+        }
+
+        private void OpenRadialConverterNearCursor(List<string> explicitFiles)
+        {
+            if (_radialMenu == null || _radialMenu.IsDisposed) return;
+            List<string> files = (explicitFiles != null && explicitFiles.Count > 0)
+                ? explicitFiles
+                : BrowserDropHandler.GetActiveExplorerOrClipboardFiles();
+            Color acc = Color.FromArgb(56, 189, 248);
+            try
+            {
+                if (_engine.State.Settings.DesktopShell != null && _engine.State.Settings.DesktopShell.Dock != null && !string.IsNullOrEmpty(_engine.State.Settings.DesktopShell.Dock.AccentColor))
+                    acc = ColorTranslator.FromHtml(_engine.State.Settings.DesktopShell.Dock.AccentColor);
+            }
+            catch { }
+            _radialMenu.ShowNearCursor(files, acc);
         }
 
         private void PushConverterInspection(List<string> paths)

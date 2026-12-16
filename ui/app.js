@@ -2637,6 +2637,9 @@
         renderConverterInspected(data.files || [], data.targets || []);
       } else if (data.type === 'converterQueue') {
         renderConverterQueue(data.jobs || []);
+      } else if (data.type === 'switchTab' && data.tab) {
+        var tbBtn = document.querySelector('.nav-item[data-tab="' + data.tab + '"]');
+        if (tbBtn) tbBtn.click();
       } else if (data.type === 'telemetry') {
         var ramEl = document.getElementById('hudRam');
         if (ramEl && data.ramMb !== undefined) ramEl.textContent = data.ramMb + ' MB';
@@ -4206,6 +4209,10 @@
   if (convDz) convDz.addEventListener('click', function () { send('converterPickFiles'); });
   var btnConvPick = document.getElementById('btnConvPickFiles');
   if (btnConvPick) btnConvPick.addEventListener('click', function () { send('converterPickFiles'); });
+  var btnConvRad = document.getElementById('btnConvOpenRadial');
+  if (btnConvRad) btnConvRad.addEventListener('click', function () {
+    send('converterOpenRadial', { paths: convSelectedFiles.map(function (f) { return f.path; }) });
+  });
   var btnConvScan = document.getElementById('btnConvScanEngines');
   if (btnConvScan) btnConvScan.addEventListener('click', function () { send('converterScanEngines'); showToast('Engines rescanned'); });
   var btnConvClearF = document.getElementById('btnConvClearFiles');

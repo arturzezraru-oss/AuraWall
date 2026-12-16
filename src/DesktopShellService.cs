@@ -9151,6 +9151,7 @@ namespace AuraWall
         private ShellNative.LowLevelKeyboardProc _mouseProc;
         private bool _swallowDeskRUp;
         private GlassContextMenuForm _desktopCtxMenu;
+        public event Action OnOpenRadialConverter;
         private bool _winKeyDown;
         private bool _winKeyUsedCombo;
         private Rectangle _dockNormalBounds;
@@ -9613,6 +9614,7 @@ namespace AuraWall
             items.Add(new GlassMenuItem { Text = ShellL10n.T("ctxNextWp"), Click = delegate { _engine.NextWallpaper(); } });
             items.Add(new GlassMenuItem { Text = ShellL10n.T("ctxPauseWp"), Click = delegate { _engine.ToggleGlobalPause(); } });
             items.Add(new GlassMenuItem { Text = ShellL10n.T("ctxOpenStudio"), Click = delegate { _engine.RequestShowMainWindow(); } });
+            items.Add(new GlassMenuItem { Text = "⇄  Radial Converter", Shortcut = "Alt+C", Click = delegate { if (OnOpenRadialConverter != null) OnOpenRadialConverter(); } });
             items.Add(new GlassMenuItem { IsSeparator = true });
             items.Add(new GlassMenuItem
             {
@@ -9683,6 +9685,21 @@ namespace AuraWall
                         else
                         {
                             if (_winKeyDown) _winKeyUsedCombo = true;
+                            if (vk == 0x43) // 'C' -> Alt+C opens Filee-style Radial Converter near cursor (never over fullscreen games)
+                            {
+                                bool altDown = (ShellNative.GetAsyncKeyState(0x12) & 0x8000) != 0;
+                                bool ctrlDown = (ShellNative.GetAsyncKeyState(0x11) & 0x8000) != 0;
+                                bool winDown = (ShellNative.GetAsyncKeyState(0x5B) & 0x8000) != 0 || (ShellNative.GetAsyncKeyState(0x5C) & 0x8000) != 0;
+                                if (altDown && !ctrlDown && !winDown && !_barsHiddenForFs && OnOpenRadialConverter != null)
+                                {
+                                    Control inv = (_dockForm != null && !_dockForm.IsDisposed) ? (Control)_dockForm : (Control)_topLeftForm;
+                                    if (inv != null && inv.IsHandleCreated)
+                                    {
+                                        try { inv.BeginInvoke((Action)delegate { if (OnOpenRadialConverter != null) OnOpenRadialConverter(); }); } catch { }
+                                    }
+                                    return (IntPtr)1;
+                                }
+                            }
                             if (vk == 0x09) // VK_TAB
                             {
                                 bool winDown = (ShellNative.GetAsyncKeyState(0x5B) & 0x8000) != 0 || (ShellNative.GetAsyncKeyState(0x5C) & 0x8000) != 0;
