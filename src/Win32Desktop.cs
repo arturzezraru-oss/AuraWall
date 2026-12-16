@@ -873,6 +873,32 @@ namespace AuraWall
             return cls == "Progman" || cls == "WorkerW";
         }
 
+        [DllImport("shell32.dll")]
+        private static extern int SHQueryUserNotificationState(out int pquns);
+
+        /// <summary>
+        /// True when a fullscreen Direct3D/OpenGL/Vulkan game, fullscreen video, or presentation mode is active.
+        /// Used to ensure notifications and update prompts never interrupt gaming or video playback.
+        /// </summary>
+        public static bool IsUserInFullscreenMediaOrGame()
+        {
+            try
+            {
+                int state;
+                if (SHQueryUserNotificationState(out state) == 0)
+                {
+                    // 2 = QUNS_BUSY, 3 = QUNS_RUNNING_D3D_FULL_SCREEN, 4 = QUNS_PRESENTATION_MODE
+                    if (state == 2 || state == 3 || state == 4) return true;
+                }
+            }
+            catch { }
+            try
+            {
+                return IsFullscreenAppRunning(Screen.PrimaryScreen, false);
+            }
+            catch { return false; }
+        }
+
         public static bool IsFullscreenAppRunning(Screen targetScreen, bool includeMaximized)
         {
             IntPtr fg = GetForegroundWindow();

@@ -433,6 +433,8 @@ namespace AuraWall
         public string UpdateSourceDir { get; set; }
         public string UpdateManifestUrl { get; set; }
         public bool AutoUpdateEnabled { get; set; }
+        public string SkippedUpdateVersion { get; set; }
+        public string SnoozedUpdateUntilUtc { get; set; }
         public string Language { get; set; }
         public string UiTheme { get; set; } // "ice", "silver", "emerald", "amber", "crimson"
         public string TransitionStyle { get; set; } // "cinematic", "iris", "sweep", "fade", "none"
@@ -463,6 +465,8 @@ namespace AuraWall
             UpdateSourceDir = @"C:\gemini wok\AuraWall";
             UpdateManifestUrl = AppUpdater.DefaultGitHubReleaseApi;
             AutoUpdateEnabled = true;
+            SkippedUpdateVersion = "";
+            SnoozedUpdateUntilUtc = "";
             Language = "ru";
             UiTheme = "ice";
             TransitionStyle = "cinematic";

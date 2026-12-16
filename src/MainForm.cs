@@ -1013,6 +1013,22 @@ namespace AuraWall
                         }
                         break;
 
+                    case "skipUpdateVersion":
+                        string skipVer = msg.ContainsKey("version") ? Convert.ToString(msg["version"]).Trim() : "";
+                        if (!string.IsNullOrEmpty(skipVer))
+                        {
+                            _engine.State.Settings.SkippedUpdateVersion = skipVer;
+                            ConfigStore.Save(_engine.State);
+                            SendToUi(new { type = "toast", message = "✓ Skipped update v" + skipVer });
+                        }
+                        break;
+
+                    case "snoozeUpdateLater":
+                        _engine.State.Settings.SnoozedUpdateUntilUtc = DateTime.UtcNow.AddHours(24).ToString("o");
+                        ConfigStore.Save(_engine.State);
+                        SendToUi(new { type = "toast", message = "✓ Update reminder snoozed for 24 hours" });
+                        break;
+
                     case "addDockApp":
                         using (OpenFileDialog ofd = new OpenFileDialog { Filter = "Apps & Shortcuts (*.exe;*.lnk)|*.exe;*.lnk|All Files (*.*)|*.*" })
                         {
@@ -1406,11 +1422,32 @@ namespace AuraWall
 
                 if (res.HasUpdate && !string.IsNullOrWhiteSpace(res.DownloadUrl))
                 {
+                    // Respect Skip Version & Remind Later (24h snooze)
+                    if (!string.IsNullOrEmpty(_engine.State.Settings.SkippedUpdateVersion) &&
+                        string.Equals(_engine.State.Settings.SkippedUpdateVersion, res.LatestVersion, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return;
+                    }
+                    DateTime snoozeUntil;
+                    if (!string.IsNullOrEmpty(_engine.State.Settings.SnoozedUpdateUntilUtc) &&
+                        DateTime.TryParse(_engine.State.Settings.SnoozedUpdateUntilUtc, null, System.Globalization.DateTimeStyles.RoundtripKind, out snoozeUntil) &&
+                        DateTime.UtcNow < snoozeUntil)
+                    {
+                        return;
+                    }
+
+                    // Never interrupt fullscreen games, movies, or presentation mode
+                    while (!IsDisposed && !_allowExit && Win32Desktop.IsUserInFullscreenMediaOrGame())
+                    {
+                        await System.Threading.Tasks.Task.Delay(15000);
+                    }
+                    if (IsDisposed || _allowExit) return;
+
                     if (_engine.State.Settings.AutoUpdateEnabled)
                     {
                         SendToUi(new { type = "toast", message = "Найдено обновление v" + res.LatestVersion + " — автоустановка..." });
                         string stageExe = await AppUpdater.StageFromUrlAsync(res.DownloadUrl);
-                        if (!IsDisposed && !_allowExit)
+                        if (!IsDisposed && !_allowExit && !Win32Desktop.IsUserInFullscreenMediaOrGame())
                         {
                             AppUpdater.LaunchSelfSwapAndRestart(stageExe);
                             ForceExit();
