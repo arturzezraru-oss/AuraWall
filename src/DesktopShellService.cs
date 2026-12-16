@@ -1736,7 +1736,9 @@ namespace AuraWall
                     p.AddArc(Width - d, Height - d, d, d, 0, 90);
                     p.AddArc(0, Height - d, d, d, 90, 90);
                     p.CloseFigure();
+                    Region oldReg = this.Region;
                     this.Region = new Region(p);
+                    if (oldReg != null) oldReg.Dispose();
                 }
             }
             catch { }
@@ -7432,6 +7434,7 @@ namespace AuraWall
         private Bitmap _bmp;
         private readonly List<RectangleF> _btnRects = new List<RectangleF>();
         private readonly List<string> _btnActs = new List<string>();
+        private int _hovBtnIdx = -1;
 
         public DesktopWidgetForm(string kind, Action<Point> onMoved, Action<string> onAction)
         {
@@ -7499,12 +7502,18 @@ namespace AuraWall
             {
                 Point cur = Cursor.Position;
                 this.Location = new Point(_dragStartLoc.X + (cur.X - _dragStartMouse.X), _dragStartLoc.Y + (cur.Y - _dragStartMouse.Y));
-                Redraw();
                 return;
             }
-            bool overBtn = false;
-            for (int i = 0; i < _btnRects.Count; i++) { if (_btnRects[i].Contains(e.Location)) { overBtn = true; break; } }
-            Cursor = overBtn ? Cursors.Hand : Cursors.SizeAll;
+            int hit = -1;
+            for (int i = 0; i < _btnRects.Count; i++) { if (_btnRects[i].Contains(e.Location)) { hit = i; break; } }
+            Cursor = hit >= 0 ? Cursors.Hand : Cursors.SizeAll;
+            if (hit != _hovBtnIdx) { _hovBtnIdx = hit; Redraw(); }
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (_hovBtnIdx != -1) { _hovBtnIdx = -1; Redraw(); }
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
@@ -7513,10 +7522,10 @@ namespace AuraWall
             if (_dragging)
             {
                 _dragging = false;
-                int sx = ((Left + 8) / 16) * 16;
-                int sy = ((Top + 8) / 16) * 16;
+                Rectangle sb = Screen.FromPoint(Cursor.Position).Bounds;
+                int sx = Math.Max(sb.Left, Math.Min(sb.Right - Width, ((Left + 8) / 16) * 16));
+                int sy = Math.Max(sb.Top, Math.Min(sb.Bottom - Height, ((Top + 8) / 16) * 16));
                 this.Location = new Point(sx, sy);
-                Redraw();
                 if (_onMoved != null) _onMoved(this.Location);
             }
         }
@@ -7649,11 +7658,13 @@ namespace AuraWall
                 g.DrawString(cleanT, fBig, brW, c.X + 12, c.Y + 32);
                 float bw = c.Width - 28f;
                 g.DrawString("CPU " + _cpu + "%", fSub, brDim, c.X + 14, c.Y + 86);
-                g.FillRectangle(brBg, c.X + 14, c.Y + 104, bw, 6f);
-                g.FillRectangle(brAcc, c.X + 14, c.Y + 104, bw * (Math.Min(100, _cpu) / 100f), 6f);
+                using (GraphicsPath cpuBg = RRect(new RectangleF(c.X + 14, c.Y + 104, bw, 6f), 3f)) g.FillPath(brBg, cpuBg);
+                float cpuW = Math.Max(6f, bw * (Math.Min(100, _cpu) / 100f));
+                if (_cpu > 0) using (GraphicsPath cpuFg = RRect(new RectangleF(c.X + 14, c.Y + 104, cpuW, 6f), 3f)) g.FillPath(brAcc, cpuFg);
                 g.DrawString("RAM " + _ram + "%", fSub, brDim, c.X + 14, c.Y + 118);
-                g.FillRectangle(brBg, c.X + 14, c.Y + 136, bw, 6f);
-                g.FillRectangle(brRam, c.X + 14, c.Y + 136, bw * (Math.Min(100, _ram) / 100f), 6f);
+                using (GraphicsPath ramBg = RRect(new RectangleF(c.X + 14, c.Y + 136, bw, 6f), 3f)) g.FillPath(brBg, ramBg);
+                float ramW = Math.Max(6f, bw * (Math.Min(100, _ram) / 100f));
+                if (_ram > 0) using (GraphicsPath ramFg = RRect(new RectangleF(c.X + 14, c.Y + 136, ramW, 6f), 3f)) g.FillPath(brRam, ramFg);
                 g.DrawString(_net, fSub, brDim, c.X + 14, c.Y + 154);
             }
         }
@@ -7670,8 +7681,9 @@ namespace AuraWall
             for (int bi = 0; bi < 4; bi++)
             {
                 float bh = playing ? (10f + (float)(Math.Abs(Math.Sin(tSec + bi * 1.0)) * 22f)) : 6f;
+                using (GraphicsPath ep = RRect(new RectangleF(art.X + 14f + bi * 8f, art.Y + (art.Height - bh) * 0.5f, 4.5f, bh), 2.2f))
                 using (SolidBrush eb = new SolidBrush(Color.White))
-                    g.FillRectangle(eb, art.X + 14f + bi * 8f, art.Y + (art.Height - bh) * 0.5f, 4.5f, bh);
+                    g.FillPath(eb, ep);
             }
 
             float tx = art.Right + 12f;
@@ -7694,9 +7706,19 @@ namespace AuraWall
                 RectangleF br = new RectangleF(bx + i * 30f, by, 26f, 28f);
                 _btnRects.Add(br);
                 _btnActs.Add(acts[i]);
+                bool hov = (i == _hovBtnIdx);
                 using (GraphicsPath bp = RRect(br, 8f))
-                using (SolidBrush bb = new SolidBrush(i == 1 ? Color.FromArgb(60, _accent.R, _accent.G, _accent.B) : Color.FromArgb(24, 255, 255, 255)))
+                using (SolidBrush bb = new SolidBrush(i == 1
+                    ? Color.FromArgb(hov ? 95 : 60, _accent.R, _accent.G, _accent.B)
+                    : Color.FromArgb(hov ? 52 : 24, 255, 255, 255)))
+                {
                     g.FillPath(bb, bp);
+                    if (hov)
+                    {
+                        using (Pen hp = new Pen(Color.FromArgb(120, i == 1 ? _accent : Color.White), 1f))
+                            g.DrawPath(hp, bp);
+                    }
+                }
                 float cx = br.X + br.Width * 0.5f, cy = br.Y + br.Height * 0.5f;
                 using (SolidBrush ic = new SolidBrush(i == 1 ? _accent : Color.White))
                 {
