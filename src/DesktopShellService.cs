@@ -73,6 +73,20 @@ namespace AuraWall
             add("newWin", "New Window", "Новое окно", "Нове вікно", "Nowe okno", "Neues Fenster", "Nouvelle fenêtre", "Nueva ventana", "Nuova finestra", "新しいウィンドウ", "새 창");
             add("unpinDock", "Unpin from Dock", "Открепить от дока", "Відкріпити від дока", "Odepnij z doku", "Vom Dock lösen", "Détacher du dock", "Desanclar del dock", "Rimuovi dal dock", "ドックから外す", "독에서 고정 해제");
             add("pinDock", "Pin to Dock", "Закрепить в доке", "Закріпити в доку", "Przypnij do doku", "An Dock anheften", "Épingler au dock", "Anclar al dock", "Aggiungi al dock", "ドックに固定", "독에 고정");
+            add("ctxRefresh", "↻  Refresh Desktop", "↻  Обновить", "↻  Оновити", "↻  Odśwież", "↻  Aktualisieren", "↻  Actualiser", "↻  Actualizar", "↻  Aggiorna", "↻  最新の情報に更新", "↻  새로 고침");
+            add("ctxNewFence", "⊞  New Container (Fence)", "⊞  Новый контейнер", "⊞  Новий контейнер", "⊞  Nowy kontener", "⊞  Neuer Container", "⊞  Nouveau conteneur", "⊞  Nuevo contenedor", "⊞  Nuovo contenitore", "⊞  新規コンテナ", "⊞  새 컨테이너");
+            add("ctxNewPortal", "📁  New Folder Portal", "📁  Портал папки", "📁  Портал папки", "📁  Portal folderu", "📁  Ordner-Portal", "📁  Portail dossier", "📁  Portal de carpeta", "📁  Portale cartella", "📁  フォルダポータル", "📁  폴더 포털");
+            add("ctxQuickHide", "👁  Toggle Desktop Icons", "👁  Скрыть / Показать иконки", "👁  Сховати / Показати іконки", "👁  Ukryj / Pokaż ikony", "👁  Symbole ein-/ausblenden", "👁  Masquer / Afficher icônes", "👁  Ocultar / Mostrar iconos", "👁  Nascondi / Mostra icone", "👁  アイコン表示切替", "👁  아이콘 표시/숨기기");
+            add("ctxTile", "▦  Tile Open Windows", "▦  Упорядочить окна", "▦  Впорядкувати вікна", "▦  Ułóż okna", "▦  Fenster anordnen", "▦  Organiser les fenêtres", "▦  Ordenar ventanas", "▦  Affianca finestre", "▦  ウィンドウを整列", "▦  창 정렬");
+            add("ctxNextWp", "⏭  Next Wallpaper", "⏭  Следующие обои", "⏭  Наступні шпалери", "⏭  Następna tapeta", "⏭  Nächstes Wallpaper", "⏭  Fond suivant", "⏭  Siguiente fondo", "⏭  Sfondo successivo", "⏭  次の壁紙", "⏭  다음 배경화면");
+            add("ctxPauseWp", "⏯  Pause / Resume Wallpaper", "⏯  Пауза / Продолжить обои", "⏯  Пауза / Продовжити шпалери", "⏯  Pauza / Wznów tapetę", "⏯  Wallpaper pausieren", "⏯  Pause / Reprendre fond", "⏯  Pausar / Reanudar fondo", "⏯  Pausa / Riprendi sfondo", "⏯  壁紙の一時停止/再開", "⏯  배경화면 일시정지/재생");
+            add("ctxOpenStudio", "✦  Open AuraWall Studio", "✦  Открыть AuraWall Studio", "✦  Відкрити AuraWall Studio", "✦  Otwórz AuraWall Studio", "✦  AuraWall Studio öffnen", "✦  Ouvrir AuraWall Studio", "✦  Abrir AuraWall Studio", "✦  Apri AuraWall Studio", "✦  AuraWall Studio を開く", "✦  AuraWall Studio 열기");
+            add("ctxNewFolder", "📂  New Folder", "📂  Создать папку", "📂  Створити папку", "📂  Nowy folder", "📂  Neuer Ordner", "📂  Nouveau dossier", "📂  Nueva carpeta", "📂  Nuova cartella", "📂  新しいフォルダー", "📂  새 폴더");
+            add("ctxNewTxt", "📄  New Text File", "📄  Создать текстовый файл", "📄  Створити текстовий файл", "📄  Nowy plik tekstowy", "📄  Neue Textdatei", "📄  Nouveau fichier texte", "📄  Nuevo archivo de texto", "📄  Nuovo file di testo", "📄  新規テキストファイル", "📄  새 텍스트 문서");
+            add("ctxTerminal", ">_  Open in Terminal", ">_  Открыть в Terminal", ">_  Відкрити в Terminal", ">_  Otwórz w Terminalu", ">_  In Terminal öffnen", ">_  Ouvrir dans Terminal", ">_  Abrir en Terminal", ">_  Apri nel Terminale", ">_  ターミナルで開く", ">_  터미널에서 열기");
+            add("ctxDisplay", "🖥  Display Settings", "🖥  Параметры дисплея", "🖥  Параметри дисплея", "🖥  Ustawienia ekranu", "🖥  Anzeigeeinstellungen", "🖥  Paramètres d’affichage", "🖥  Configuración de pantalla", "🖥  Impostazioni schermo", "🖥  ディスプレイ設定", "🖥  디스플레이 설정");
+            add("ctxPersonalize", "🎨  Personalize", "🎨  Персонализация", "🎨  Персоналізувати", "🎨  Personalizuj", "🎨  Anpassen", "🎨  Personnaliser", "🎨  Personalizar", "🎨  Personalizza", "🎨  個人用設定", "🎨  개인 설정");
+            add("ctxTaskMgr", "⚡  Task Manager", "⚡  Диспетчер задач", "⚡  Диспетчер завдань", "⚡  Menedżer zadań", "⚡  Task-Manager", "⚡  Gestionnaire des tâches", "⚡  Administrador de tareas", "⚡  Gestione attività", "⚡  タスクマネージャー", "⚡  작업 관리자");
             add("closeWin", "Close Window", "Закрыть окно", "Закрити вікно", "Zamknij okno", "Fenster schließen", "Fermer la fenêtre", "Cerrar ventana", "Chiudi finestra", "ウィンドウを閉じる", "창 닫기");
             add("workspaces", "WORKSPACES", "РАБОЧИЕ СТОЛЫ", "РОБОЧІ СТОЛИ", "PULPITY", "ARBEITSBEREICHE", "BUREAUX", "ESCRITORIOS", "DESKTOP VIRTUALI", "ワークスペース", "작업 공간");
             add("desktopN", "Desktop", "Стол", "Стіл", "Pulpit", "Desktop", "Bureau", "Escritorio", "Desktop", "デスクトップ", "데스크톱");
@@ -1181,6 +1195,68 @@ namespace AuraWall
 
         [DllImport("user32.dll")]
         public static extern short GetAsyncKeyState(int vKey);
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct MSLLHOOKSTRUCT
+        {
+            public POINT pt;
+            public uint mouseData;
+            public uint flags;
+            public uint time;
+            public IntPtr dwExtraInfo;
+        }
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr WindowFromPoint(POINT pt);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetParent(IntPtr hWnd);
+
+        [DllImport("shell32.dll")]
+        public static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
+
+        [DllImport("oleacc.dll")]
+        private static extern int AccessibleObjectFromPoint(POINT pt, out IntPtr ppvObject, [MarshalAs(UnmanagedType.Struct)] out object pvarChild);
+
+        public static bool IsDesktopEmptySpot(POINT pt)
+        {
+            try
+            {
+                IntPtr h = WindowFromPoint(pt);
+                if (h == IntPtr.Zero) return false;
+                StringBuilder cls = new StringBuilder(64);
+                GetClassName(h, cls, cls.Capacity);
+                string c = cls.ToString();
+                bool isDesk = false;
+                if (c == "Progman" || c == "WorkerW" || c == "SHELLDLL_DefView")
+                {
+                    isDesk = true;
+                }
+                else if (c == "SysListView32")
+                {
+                    IntPtr par = GetParent(h);
+                    if (par != IntPtr.Zero)
+                    {
+                        StringBuilder pcls = new StringBuilder(64);
+                        GetClassName(par, pcls, pcls.Capacity);
+                        if (pcls.ToString() == "SHELLDLL_DefView") isDesk = true;
+                    }
+                }
+                if (!isDesk) return false;
+
+                // Distinguish empty desktop background from a file/shortcut icon via oleacc
+                if (c == "SysListView32")
+                {
+                    IntPtr pAcc = IntPtr.Zero;
+                    object child = null;
+                    int hr = AccessibleObjectFromPoint(pt, out pAcc, out child);
+                    if (pAcc != IntPtr.Zero) Marshal.Release(pAcc);
+                    if (hr == 0 && child is int && (int)child > 0) return false; // clicked on a desktop icon!
+                }
+                return true;
+            }
+            catch { return false; }
+        }
 
         public delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
 
@@ -3512,6 +3588,7 @@ namespace AuraWall
     internal class GlassMenuItem
     {
         public string Text;
+        public string Shortcut;
         public Action Click;
         public bool IsSeparator;
         public bool IsDanger;
@@ -3532,7 +3609,9 @@ namespace AuraWall
         private Action _onClosed;
         private readonly Font _font = new Font("Segoe UI", 9.0f, FontStyle.Regular);
         private readonly Font _fontBold = new Font("Segoe UI", 9.0f, FontStyle.Bold);
+        private readonly Font _fontKey = new Font("Segoe UI", 7.8f, FontStyle.Regular);
         private readonly StringFormat _sf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+        private readonly StringFormat _sfRight = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap };
 
         public GlassContextMenuForm()
         {
@@ -3540,7 +3619,8 @@ namespace AuraWall
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Color.FromArgb(22, 24, 32);
+            BackColor = Color.FromArgb(19, 21, 28);
+            KeyPreview = true;
             DoubleBuffered = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             Deactivate += delegate
@@ -3597,14 +3677,15 @@ namespace AuraWall
             _hovAnim = new float[_items.Count];
             _hovIdx = -1;
 
-            int w = 216;
+            int w = 224;
             using (Graphics g = CreateGraphics())
             {
                 foreach (GlassMenuItem it in _items)
                 {
                     if (it.IsSeparator) continue;
-                    int tw = (int)Math.Ceiling(g.MeasureString(it.Text ?? "", _fontBold).Width) + 38;
-                    if (tw > w) w = Math.Min(290, tw);
+                    int kw = string.IsNullOrEmpty(it.Shortcut) ? 0 : ((int)Math.Ceiling(g.MeasureString(it.Shortcut, _fontKey).Width) + 18);
+                    int tw = (int)Math.Ceiling(g.MeasureString(it.Text ?? "", _fontBold).Width) + 38 + kw;
+                    if (tw > w) w = Math.Min(320, tw);
                 }
             }
             float y = 8f;
@@ -3702,6 +3783,12 @@ namespace AuraWall
             return p;
         }
 
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.KeyCode == Keys.Escape) CloseMenu();
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -3734,8 +3821,14 @@ namespace AuraWall
                     }
                 }
                 Color fg = it.IsDanger ? Color.FromArgb(252, 165, 165) : (ha > 0.25f ? Color.White : Color.FromArgb(226, 232, 240));
+                float rightPad = string.IsNullOrEmpty(it.Shortcut) ? 20f : 78f;
                 using (SolidBrush tb = new SolidBrush(fg))
-                    g.DrawString(it.Text, ha > 0.25f ? _fontBold : _font, tb, new RectangleF(r.X + 12f, r.Y, r.Width - 20f, r.Height), _sf);
+                    g.DrawString(it.Text, ha > 0.25f ? _fontBold : _font, tb, new RectangleF(r.X + 12f, r.Y, Math.Max(40f, r.Width - rightPad), r.Height), _sf);
+                if (!string.IsNullOrEmpty(it.Shortcut))
+                {
+                    using (SolidBrush kb = new SolidBrush(Color.FromArgb(140, 154, 176)))
+                        g.DrawString(it.Shortcut, _fontKey, kb, new RectangleF(r.X + 12f, r.Y, r.Width - 22f, r.Height), _sfRight);
+                }
             }
         }
 
@@ -3746,6 +3839,9 @@ namespace AuraWall
                 if (_anim != null) { _anim.Stop(); _anim.Dispose(); }
                 if (_font != null) _font.Dispose();
                 if (_fontBold != null) _fontBold.Dispose();
+                if (_fontKey != null) _fontKey.Dispose();
+                if (_sf != null) _sf.Dispose();
+                if (_sfRight != null) _sfRight.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -8829,6 +8925,10 @@ namespace AuraWall
         private Timer _kbdPollTimer;
         private IntPtr _winTabHook = IntPtr.Zero;
         private ShellNative.LowLevelKeyboardProc _winTabProc;
+        private IntPtr _mouseHook = IntPtr.Zero;
+        private ShellNative.LowLevelKeyboardProc _mouseProc;
+        private bool _swallowDeskRUp;
+        private GlassContextMenuForm _desktopCtxMenu;
         private bool _winKeyDown;
         private bool _winKeyUsedCombo;
         private Rectangle _dockNormalBounds;
@@ -9129,17 +9229,216 @@ namespace AuraWall
 
         private void InstallWinTabHook()
         {
-            if (_winTabHook != IntPtr.Zero) return;
             try
             {
-                _winTabProc = WinTabHookCallback;
                 using (Process cur = Process.GetCurrentProcess())
                 using (ProcessModule mod = cur.MainModule)
                 {
-                    _winTabHook = ShellNative.SetWindowsHookEx(13, _winTabProc, ShellNative.GetModuleHandle(mod.ModuleName), 0);
+                    IntPtr hMod = ShellNative.GetModuleHandle(mod.ModuleName);
+                    if (_winTabHook == IntPtr.Zero)
+                    {
+                        _winTabProc = WinTabHookCallback;
+                        _winTabHook = ShellNative.SetWindowsHookEx(13, _winTabProc, hMod, 0);
+                    }
+                    if (_mouseHook == IntPtr.Zero)
+                    {
+                        _mouseProc = DesktopMouseHookCallback;
+                        _mouseHook = ShellNative.SetWindowsHookEx(14, _mouseProc, hMod, 0); // WH_MOUSE_LL
+                    }
+                }
+                RegisterFileContextMenu();
+            }
+            catch { }
+        }
+
+        private static void RegisterFileContextMenu()
+        {
+            try
+            {
+                string exe = Application.ExecutablePath;
+                if (string.IsNullOrEmpty(exe)) return;
+                using (Microsoft.Win32.RegistryKey k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Classes\*\shell\AuraWallConvert"))
+                {
+                    if (k != null)
+                    {
+                        k.SetValue("", "Convert with AuraWall");
+                        k.SetValue("Icon", "\"" + exe + "\",0");
+                        using (Microsoft.Win32.RegistryKey cmd = k.CreateSubKey("command"))
+                        {
+                            if (cmd != null) cmd.SetValue("", "\"" + exe + "\" \"%1\"");
+                        }
+                    }
                 }
             }
             catch { }
+        }
+
+        private IntPtr DesktopMouseHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        {
+            if (nCode >= 0)
+            {
+                int msg = wParam.ToInt32();
+                if (msg == 0x0204) // WM_RBUTTONDOWN
+                {
+                    bool shift = (ShellNative.GetAsyncKeyState(0x10) & 0x8000) != 0;
+                    if (!shift)
+                    {
+                        ShellNative.MSLLHOOKSTRUCT ms = (ShellNative.MSLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(ShellNative.MSLLHOOKSTRUCT));
+                        if (ShellNative.IsDesktopEmptySpot(ms.pt))
+                        {
+                            _swallowDeskRUp = true;
+                            return (IntPtr)1;
+                        }
+                    }
+                    _swallowDeskRUp = false;
+                }
+                else if (msg == 0x0205 && _swallowDeskRUp) // WM_RBUTTONUP
+                {
+                    _swallowDeskRUp = false;
+                    ShellNative.MSLLHOOKSTRUCT ms = (ShellNative.MSLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(ShellNative.MSLLHOOKSTRUCT));
+                    Point clickPt = new Point(ms.pt.x, ms.pt.y);
+                    Control inv = (_dockForm != null && !_dockForm.IsDisposed) ? (Control)_dockForm : (Control)_topLeftForm;
+                    if (inv != null && inv.IsHandleCreated)
+                    {
+                        try { inv.BeginInvoke((Action)delegate { ShowDesktopContextMenu(clickPt); }); } catch { }
+                    }
+                    return (IntPtr)1;
+                }
+            }
+            return ShellNative.CallNextHookEx(_mouseHook, nCode, wParam, lParam);
+        }
+
+        private void ShowDesktopContextMenu(Point pt)
+        {
+            if (_popupForm != null && !_popupForm.IsDisposed && _popupForm.Visible) _popupForm.Hide();
+            if (_searchForm != null && !_searchForm.IsDisposed && _searchForm.Visible) _searchForm.Hide();
+            if (_startMenuForm != null && !_startMenuForm.IsDisposed && _startMenuForm.Visible) _startMenuForm.Hide();
+            if (_dockCtxMenu != null && !_dockCtxMenu.IsDisposed && _dockCtxMenu.Visible) _dockCtxMenu.Hide();
+            if (_desktopCtxMenu == null || _desktopCtxMenu.IsDisposed) _desktopCtxMenu = new GlassContextMenuForm();
+
+            string deskDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            List<GlassMenuItem> items = new List<GlassMenuItem>();
+            items.Add(new GlassMenuItem
+            {
+                Text = ShellL10n.T("ctxRefresh"),
+                Shortcut = "F5",
+                Click = delegate
+                {
+                    try { ShellNative.SHChangeNotify(0x08000000, 0x0000, IntPtr.Zero, IntPtr.Zero); } catch { }
+                    foreach (FenceForm f in _fences) { try { f.RefreshItems(); } catch { } }
+                }
+            });
+            items.Add(new GlassMenuItem { IsSeparator = true });
+            items.Add(new GlassMenuItem
+            {
+                Text = ShellL10n.T("ctxNewFence"),
+                Click = delegate
+                {
+                    DesktopContainer box = new DesktopContainer
+                    {
+                        Title = "Apps",
+                        X = Math.Max(16, pt.X - 40),
+                        Y = Math.Max(48, pt.Y - 20),
+                        AccentColor = (_engine.State.Settings.DesktopShell.Dock != null && !string.IsNullOrEmpty(_engine.State.Settings.DesktopShell.Dock.AccentColor))
+                            ? _engine.State.Settings.DesktopShell.Dock.AccentColor : "#38bdf8"
+                    };
+                    ContainerTab t0 = new ContainerTab { Title = "Main", Mode = "manual" };
+                    box.Tabs.Add(t0);
+                    box.ActiveTabId = t0.Id;
+                    _engine.State.Settings.DesktopShell.Containers.Add(box);
+                    ConfigStore.SaveDebounced(_engine.State);
+                    SyncAll();
+                }
+            });
+            items.Add(new GlassMenuItem
+            {
+                Text = ShellL10n.T("ctxNewPortal"),
+                Click = delegate
+                {
+                    using (FolderBrowserDialog fbd = new FolderBrowserDialog())
+                    {
+                        if (fbd.ShowDialog() == DialogResult.OK && !string.IsNullOrWhiteSpace(fbd.SelectedPath))
+                        {
+                            DesktopContainer box = new DesktopContainer
+                            {
+                                Title = Path.GetFileName(fbd.SelectedPath),
+                                X = Math.Max(16, pt.X - 40),
+                                Y = Math.Max(48, pt.Y - 20),
+                                ViewMode = "list"
+                            };
+                            ContainerTab t0 = new ContainerTab { Title = Path.GetFileName(fbd.SelectedPath), Mode = "portal", PortalPath = fbd.SelectedPath };
+                            box.Tabs.Add(t0);
+                            box.ActiveTabId = t0.Id;
+                            _engine.State.Settings.DesktopShell.Containers.Add(box);
+                            ConfigStore.SaveDebounced(_engine.State);
+                            SyncAll();
+                        }
+                    }
+                }
+            });
+            items.Add(new GlassMenuItem { Text = ShellL10n.T("ctxQuickHide"), Shortcut = "Ctrl+Alt+H", Click = delegate { ToggleQuickHide(); } });
+            items.Add(new GlassMenuItem
+            {
+                Text = ShellL10n.T("ctxTile"),
+                Shortcut = "Ctrl+Alt+T",
+                Click = delegate
+                {
+                    DesktopShellSettings shNow = _engine.State.Settings.DesktopShell;
+                    TwmService.TileOpenWindows(shNow.Twm, shNow.TopBar.Enabled ? shNow.TopBar.HeightPx + 10 : 0, shNow.Dock.Enabled ? shNow.Dock.IconSize + 44 : 0);
+                }
+            });
+            items.Add(new GlassMenuItem { IsSeparator = true });
+            items.Add(new GlassMenuItem { Text = ShellL10n.T("ctxNextWp"), Click = delegate { _engine.NextWallpaper(); } });
+            items.Add(new GlassMenuItem { Text = ShellL10n.T("ctxPauseWp"), Click = delegate { _engine.ToggleGlobalPause(); } });
+            items.Add(new GlassMenuItem { Text = ShellL10n.T("ctxOpenStudio"), Click = delegate { _engine.RequestShowMainWindow(); } });
+            items.Add(new GlassMenuItem { IsSeparator = true });
+            items.Add(new GlassMenuItem
+            {
+                Text = ShellL10n.T("ctxNewFolder"),
+                Click = delegate
+                {
+                    try
+                    {
+                        string baseDir = Path.Combine(deskDir, "New Folder");
+                        string dir = baseDir;
+                        for (int i = 2; Directory.Exists(dir) && i < 99; i++) dir = baseDir + " (" + i + ")";
+                        Directory.CreateDirectory(dir);
+                        ShellNative.SHChangeNotify(0x08000000, 0x0000, IntPtr.Zero, IntPtr.Zero);
+                    }
+                    catch { }
+                }
+            });
+            items.Add(new GlassMenuItem
+            {
+                Text = ShellL10n.T("ctxNewTxt"),
+                Click = delegate
+                {
+                    try
+                    {
+                        string baseF = Path.Combine(deskDir, "New Text Document.txt");
+                        string f = baseF;
+                        for (int i = 2; File.Exists(f) && i < 99; i++) f = Path.Combine(deskDir, "New Text Document (" + i + ").txt");
+                        File.WriteAllText(f, "", new UTF8Encoding(false));
+                        ShellNative.SHChangeNotify(0x08000000, 0x0000, IntPtr.Zero, IntPtr.Zero);
+                    }
+                    catch { }
+                }
+            });
+            items.Add(new GlassMenuItem { IsSeparator = true });
+            items.Add(new GlassMenuItem
+            {
+                Text = ShellL10n.T("ctxTerminal"),
+                Click = delegate
+                {
+                    try { Process.Start(new ProcessStartInfo { FileName = "wt.exe", Arguments = "-d \"" + deskDir + "\"", UseShellExecute = true }); }
+                    catch { try { Process.Start(new ProcessStartInfo { FileName = "powershell.exe", WorkingDirectory = deskDir, UseShellExecute = true }); } catch { } }
+                }
+            });
+            items.Add(new GlassMenuItem { Text = ShellL10n.T("ctxDisplay"), Click = delegate { try { Process.Start(new ProcessStartInfo { FileName = "ms-settings:display", UseShellExecute = true }); } catch { } } });
+            items.Add(new GlassMenuItem { Text = ShellL10n.T("ctxPersonalize"), Click = delegate { try { Process.Start(new ProcessStartInfo { FileName = "ms-settings:personalization", UseShellExecute = true }); } catch { } } });
+            items.Add(new GlassMenuItem { Text = ShellL10n.T("ctxTaskMgr"), Shortcut = "Ctrl+Shift+Esc", Click = delegate { try { Process.Start(new ProcessStartInfo { FileName = "taskmgr.exe", UseShellExecute = true }); } catch { } } });
+
+            _desktopCtxMenu.ShowAt(pt, GetShellAccent(), items);
         }
 
         private IntPtr WinTabHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
@@ -9594,6 +9893,8 @@ namespace AuraWall
             if (dc == null || !dc.Enabled)
             {
                 if (_winTabHook != IntPtr.Zero) { try { ShellNative.UnhookWindowsHookEx(_winTabHook); } catch { } _winTabHook = IntPtr.Zero; }
+            if (_mouseHook != IntPtr.Zero) { try { ShellNative.UnhookWindowsHookEx(_mouseHook); } catch { } _mouseHook = IntPtr.Zero; }
+            if (_desktopCtxMenu != null && !_desktopCtxMenu.IsDisposed) { try { _desktopCtxMenu.Close(); _desktopCtxMenu.Dispose(); } catch { } _desktopCtxMenu = null; }
             if (_taskbarHiddenByUs) { ShellNative.SetWindowsTaskbarVisible(true); _taskbarHiddenByUs = false; }
                 if (_dockForm != null && !_dockForm.IsDisposed) _dockForm.Hide();
                 return;
@@ -10273,6 +10574,8 @@ namespace AuraWall
         {
             RestoreWorkArea();
             if (_winTabHook != IntPtr.Zero) { try { ShellNative.UnhookWindowsHookEx(_winTabHook); } catch { } _winTabHook = IntPtr.Zero; }
+            if (_mouseHook != IntPtr.Zero) { try { ShellNative.UnhookWindowsHookEx(_mouseHook); } catch { } _mouseHook = IntPtr.Zero; }
+            if (_desktopCtxMenu != null && !_desktopCtxMenu.IsDisposed) { try { _desktopCtxMenu.Close(); _desktopCtxMenu.Dispose(); } catch { } _desktopCtxMenu = null; }
             if (_taskbarHiddenByUs) { ShellNative.SetWindowsTaskbarVisible(true); _taskbarHiddenByUs = false; }
             if (_taskbarGuardTimer != null) { _taskbarGuardTimer.Stop(); _taskbarGuardTimer.Dispose(); }
             if (_kbdPollTimer != null) { _kbdPollTimer.Stop(); _kbdPollTimer.Dispose(); }
