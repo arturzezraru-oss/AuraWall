@@ -133,13 +133,13 @@ namespace AuraWall
         private void BuildBackSectors()
         {
             _backSectors.Clear();
+            _backSectors.Add(new RadialSector { Label = "✂ Crop", SubLabel = "Ratio [A]", ActionId = "tool_crop" });
+            _backSectors.Add(new RadialSector { Label = "✎ Draw", SubLabel = "Annotate", ActionId = "tool_annotate" });
             _backSectors.Add(new RadialSector { Label = "◐ B&W", SubLabel = "Grayscale", ActionId = "tool_gray" });
             _backSectors.Add(new RadialSector { Label = "↻ 90°", SubLabel = "Rotate", ActionId = "tool_rot90" });
-            _backSectors.Add(new RadialSector { Label = "⇄ Flip", SubLabel = "Mirror", ActionId = "tool_flip" });
             _backSectors.Add(new RadialSector { Label = "✂ EXIF", SubLabel = "Strip Meta", ActionId = "tool_strip" });
             _backSectors.Add(new RadialSector { Label = "📄 PDF", SubLabel = "Merge All", ActionId = "tool_pdf" });
             _backSectors.Add(new RadialSector { Label = "📦 ZIP", SubLabel = "Pack All", ActionId = "tool_zip" });
-            _backSectors.Add(new RadialSector { Label = "🗑 Trash", SubLabel = "PNG + Del", ActionId = "tool_trash" });
             _backSectors.Add(new RadialSector { Label = "✦ Studio", SubLabel = "Full UI", ActionId = "tool_studio" });
         }
 
@@ -516,6 +516,32 @@ namespace AuraWall
                 List<string> copy = new List<string>(_files);
                 CloseRadial();
                 if (_onOpenInStudio != null) _onOpenInStudio(copy);
+                return;
+            }
+            if (sec.ActionId == "tool_crop" || sec.ActionId == "tool_annotate")
+            {
+                List<string> imgFiles = new List<string>();
+                for (int i = 0; i < _files.Count; i++)
+                {
+                    if (ConversionGraph.GetDomain(ConversionGraph.NormalizeExt(_files[i])) == "image")
+                        imgFiles.Add(_files[i]);
+                }
+                CloseRadial();
+                if (imgFiles.Count == 0)
+                {
+                    using (var ofd = new OpenFileDialog { Title = "Select Images to Edit", Multiselect = true, Filter = "Images|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif" })
+                    {
+                        if (ofd.ShowDialog() == DialogResult.OK && ofd.FileNames.Length > 0)
+                            imgFiles.AddRange(ofd.FileNames);
+                    }
+                }
+                if (imgFiles.Count > 0)
+                {
+                    var mode = sec.ActionId == "tool_annotate" ? ImageEditorForm.EditorTool.Arrow : ImageEditorForm.EditorTool.Crop;
+                    var ed = new ImageEditorForm(imgFiles, mode);
+                    ed.Show();
+                    ed.Activate();
+                }
                 return;
             }
             if (_files.Count == 0 || _converter == null) return;
