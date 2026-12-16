@@ -9739,7 +9739,9 @@ namespace AuraWall
         private ShellNative.LowLevelKeyboardProc _mouseProc;
         private bool _swallowDeskRUp;
         private GlassContextMenuForm _desktopCtxMenu;
-        public event Action OnOpenRadialConverter;
+        public event Action<bool> OnOpenRadialConverter;
+        public Func<bool> IsRadialMenuOpen;
+        public event Action OnFlipRadialConverter;
         private bool _winKeyDown;
         private bool _winKeyUsedCombo;
         private Rectangle _dockNormalBounds;
@@ -10202,7 +10204,7 @@ namespace AuraWall
             items.Add(new GlassMenuItem { Text = ShellL10n.T("ctxNextWp"), Click = delegate { _engine.NextWallpaper(); } });
             items.Add(new GlassMenuItem { Text = ShellL10n.T("ctxPauseWp"), Click = delegate { _engine.ToggleGlobalPause(); } });
             items.Add(new GlassMenuItem { Text = ShellL10n.T("ctxOpenStudio"), Click = delegate { _engine.RequestShowMainWindow(); } });
-            items.Add(new GlassMenuItem { Text = "⇄  Radial Converter", Shortcut = "Alt+C", Click = delegate { if (OnOpenRadialConverter != null) OnOpenRadialConverter(); } });
+            items.Add(new GlassMenuItem { Text = "⇄  Radial Converter", Shortcut = "Drag+Tab / Alt+C", Click = delegate { if (OnOpenRadialConverter != null) OnOpenRadialConverter(false); } });
             items.Add(new GlassMenuItem { IsSeparator = true });
             items.Add(new GlassMenuItem
             {
@@ -10283,7 +10285,7 @@ namespace AuraWall
                                     Control inv = (_dockForm != null && !_dockForm.IsDisposed) ? (Control)_dockForm : (Control)_topLeftForm;
                                     if (inv != null && inv.IsHandleCreated)
                                     {
-                                        try { inv.BeginInvoke((Action)delegate { if (OnOpenRadialConverter != null) OnOpenRadialConverter(); }); } catch { }
+                                        try { inv.BeginInvoke((Action)delegate { if (OnOpenRadialConverter != null) OnOpenRadialConverter(false); }); } catch { }
                                     }
                                     return (IntPtr)1;
                                 }
@@ -10293,6 +10295,30 @@ namespace AuraWall
                                 bool winDown = (ShellNative.GetAsyncKeyState(0x5B) & 0x8000) != 0 || (ShellNative.GetAsyncKeyState(0x5C) & 0x8000) != 0;
                                 bool altDown = (ShellNative.GetAsyncKeyState(0x12) & 0x8000) != 0;
                                 bool ctrlDown = (ShellNative.GetAsyncKeyState(0x11) & 0x8000) != 0;
+                                bool lmbDown = (ShellNative.GetAsyncKeyState(0x01) & 0x8000) != 0;
+
+                                // 1) If Radial Menu is ALREADY open -> Tab always flips front <-> tools!
+                                if (!winDown && !altDown && !ctrlDown && IsRadialMenuOpen != null && IsRadialMenuOpen())
+                                {
+                                    Control inv = (_dockForm != null && !_dockForm.IsDisposed) ? (Control)_dockForm : (Control)_topLeftForm;
+                                    if (inv != null && inv.IsHandleCreated)
+                                    {
+                                        try { inv.BeginInvoke((Action)delegate { if (OnFlipRadialConverter != null) OnFlipRadialConverter(); }); } catch { }
+                                    }
+                                    return (IntPtr)1;
+                                }
+
+                                // 2) Drag + Tab (Filee signature gesture!): while dragging a file with Left Mouse Button, press Tab to pop Radial Menu under cursor!
+                                if (lmbDown && !winDown && !altDown && !_barsHiddenForFs && OnOpenRadialConverter != null)
+                                {
+                                    Control inv = (_dockForm != null && !_dockForm.IsDisposed) ? (Control)_dockForm : (Control)_topLeftForm;
+                                    if (inv != null && inv.IsHandleCreated)
+                                    {
+                                        try { inv.BeginInvoke((Action)delegate { if (OnOpenRadialConverter != null) OnOpenRadialConverter(true); }); } catch { }
+                                    }
+                                    return (IntPtr)1;
+                                }
+
                                 if (winDown && !altDown && !ctrlDown)
                                 {
                                     DesktopShellSettings sh = _engine.State.Settings.DesktopShell;

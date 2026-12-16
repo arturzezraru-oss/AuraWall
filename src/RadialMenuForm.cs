@@ -55,6 +55,17 @@ namespace AuraWall
         private int _busyPct;
         private string _busySubText = "";
         private bool _dragOver;
+        private bool _openedDuringDrag;
+
+        protected override bool ShowWithoutActivation { get { return _openedDuringDrag; } }
+
+        public bool IsRadialVisible { get { return !IsDisposed && Visible; } }
+
+        public void TriggerFlipFromHook()
+        {
+            if (IsDisposed || !Visible) return;
+            FlipSide();
+        }
 
         private Timer _animTimer;
         private Timer _autoCloseTimer;
@@ -132,9 +143,10 @@ namespace AuraWall
             _backSectors.Add(new RadialSector { Label = "✦ Studio", SubLabel = "Full UI", ActionId = "tool_studio" });
         }
 
-        public void ShowNearCursor(List<string> files, Color accent)
+        public void ShowNearCursor(List<string> files, Color accent, bool duringDrag = false)
         {
             _accent = accent;
+            _openedDuringDrag = duringDrag;
             _isBackSide = false;
             _flipProg = 0f;
             _openProg = 0.05f;
@@ -157,9 +169,13 @@ namespace AuraWall
             _openedAtTicks = Environment.TickCount;
 
             Show();
-            BringToFront();
-            ShellNative.SetForegroundWindow(this.Handle);
-            Activate();
+            ShellNative.SetWindowPos(this.Handle, new IntPtr(-1), x, y, Width, Height, duringDrag ? 0x0050u : 0x0040u); // SWP_SHOWWINDOW | (SWP_NOACTIVATE if dragging)
+            if (!duringDrag)
+            {
+                BringToFront();
+                ShellNative.SetForegroundWindow(this.Handle);
+                Activate();
+            }
             RedrawLayered();
             if (!_animTimer.Enabled) _animTimer.Start();
         }
@@ -297,9 +313,14 @@ namespace AuraWall
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
+            UpdatePointerHover(e.Location);
+        }
+
+        private void UpdatePointerHover(Point localPt)
+        {
             if (_isBusy) return;
             float cx = Width * 0.5f, cy = Height * 0.5f;
-            float dx = e.X - cx, dy = e.Y - cy;
+            float dx = localPt.X - cx, dy = localPt.Y - cy;
             float dist = (float)Math.Sqrt(dx * dx + dy * dy);
             List<RadialSector> secs = ActiveSectors();
             int nHov = -1, nSub = -1;
@@ -372,7 +393,24 @@ namespace AuraWall
             {
                 e.Effect = DragDropEffects.Copy;
                 _dragOver = true;
+                // Auto-detect dragged file types IMMEDIATELY on DragEnter so sectors populate before user releases mouse!
+                if (e.Data.GetDataPresent(DataFormats.FileDrop))
+                {
+                    string[] dragged = e.Data.GetData(DataFormats.FileDrop) as string[];
+                    if (dragged != null && dragged.Length > 0) SetFiles(new List<string>(dragged));
+                }
+                UpdatePointerHover(PointToClient(new Point(e.X, e.Y)));
                 RedrawLayered();
+            }
+        }
+
+        protected override void OnDragOver(DragEventArgs e)
+        {
+            base.OnDragOver(e);
+            if (BrowserDropHandler.CanAcceptDrop(e.Data))
+            {
+                e.Effect = DragDropEffects.Copy;
+                UpdatePointerHover(PointToClient(new Point(e.X, e.Y)));
             }
         }
 
@@ -387,12 +425,27 @@ namespace AuraWall
         {
             base.OnDragDrop(e);
             _dragOver = false;
+            Point localPt = PointToClient(new Point(e.X, e.Y));
+            UpdatePointerHover(localPt);
+
             if (e.Data.GetDataPresent(DataFormats.FileDrop))
             {
                 string[] dropped = e.Data.GetData(DataFormats.FileDrop) as string[];
                 if (dropped != null && dropped.Length > 0)
                 {
                     SetFiles(new List<string>(dropped));
+                    List<RadialSector> secs = ActiveSectors();
+                    // If user dropped directly onto a format/tool sector -> convert immediately!
+                    if (_hovSector >= 0 && _hovSector < secs.Count)
+                    {
+                        RadialSector sec = secs[_hovSector];
+                        RadialSubOption sub = (_hovSub >= 0 && _hovSub < sec.SubOptions.Count) ? sec.SubOptions[_hovSub] : null;
+                        TriggerSector(sec, sub);
+                        return;
+                    }
+                    // Dropped in center hub -> keep menu open & focused for click/keyboard selection
+                    _openedDuringDrag = false;
+                    Activate();
                     RedrawLayered();
                 }
                 return;

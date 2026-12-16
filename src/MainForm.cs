@@ -68,10 +68,16 @@ namespace AuraWall
             });
             if (_engine.DesktopShell != null)
             {
-                _engine.DesktopShell.OnOpenRadialConverter += delegate
+                _engine.DesktopShell.IsRadialMenuOpen = delegate { return _radialMenu != null && _radialMenu.IsRadialVisible; };
+                _engine.DesktopShell.OnFlipRadialConverter += delegate
+                {
+                    if (!IsDisposed && IsHandleCreated && _radialMenu != null)
+                        try { BeginInvoke((Action)delegate { _radialMenu.TriggerFlipFromHook(); }); } catch { }
+                };
+                _engine.DesktopShell.OnOpenRadialConverter += delegate(bool duringDrag)
                 {
                     if (!IsDisposed && IsHandleCreated)
-                        try { BeginInvoke((Action)delegate { OpenRadialConverterNearCursor(null); }); } catch { }
+                        try { BeginInvoke((Action)delegate { OpenRadialConverterNearCursor(null, duringDrag); }); } catch { }
                 };
             }
             Text = "AuraWall — Live Wallpaper Studio";
@@ -1298,7 +1304,7 @@ namespace AuraWall
             }
         }
 
-        private void OpenRadialConverterNearCursor(List<string> explicitFiles)
+        private void OpenRadialConverterNearCursor(List<string> explicitFiles, bool duringDrag = false)
         {
             if (_radialMenu == null || _radialMenu.IsDisposed) return;
             List<string> files = (explicitFiles != null && explicitFiles.Count > 0)
@@ -1311,7 +1317,7 @@ namespace AuraWall
                     acc = ColorTranslator.FromHtml(_engine.State.Settings.DesktopShell.Dock.AccentColor);
             }
             catch { }
-            _radialMenu.ShowNearCursor(files, acc);
+            _radialMenu.ShowNearCursor(files, acc, duringDrag);
         }
 
         private void PushConverterInspection(List<string> paths)
