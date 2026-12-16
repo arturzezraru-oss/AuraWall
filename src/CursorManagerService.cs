@@ -52,7 +52,7 @@ namespace AuraWall
         {
             "Arrow", "Help", "AppStarting", "Wait", "Crosshair", "IBeam",
             "NWPen", "No", "SizeNS", "SizeWE", "SizeNWSE", "SizeNESW",
-            "SizeAll", "UpArrow", "Hand"
+            "SizeAll", "UpArrow", "Hand", "Person", "Pin"
         };
 
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
@@ -116,12 +116,12 @@ namespace AuraWall
             string activeId = GetActivePackId();
             var list = new List<CursorPackInfo>();
 
-            // 1. Built-in HD procedural packs (always available offline!)
-            list.Add(new CursorPackInfo { Id = "builtin_glacial", Name = "Glacial Cyan Glass", Author = "AuraWall", Source = "builtin", AccentHex = "#38bdf8", CursorCount = 3, IsActive = activeId == "builtin_glacial" });
-            list.Add(new CursorPackInfo { Id = "builtin_violet", Name = "Obsidian Neon Violet", Author = "AuraWall", Source = "builtin", AccentHex = "#8b5cf6", CursorCount = 3, IsActive = activeId == "builtin_violet" });
-            list.Add(new CursorPackInfo { Id = "builtin_macos", Name = "macOS Crisp Dark", Author = "AuraWall", Source = "builtin", AccentHex = "#111827", CursorCount = 3, IsActive = activeId == "builtin_macos" });
-            list.Add(new CursorPackInfo { Id = "builtin_emerald", Name = "Cyberpunk Emerald", Author = "AuraWall", Source = "builtin", AccentHex = "#10b981", CursorCount = 3, IsActive = activeId == "builtin_emerald" });
-            list.Add(new CursorPackInfo { Id = "builtin_crimson", Name = "Crimson Esports", Author = "AuraWall", Source = "builtin", AccentHex = "#f43f5e", CursorCount = 3, IsActive = activeId == "builtin_crimson" });
+            // 1. Built-in HD procedural packs (always available offline — full 15-role sets!)
+            list.Add(new CursorPackInfo { Id = "builtin_glacial", Name = "Glacial Cyan Glass", Author = "AuraWall", Source = "builtin", AccentHex = "#38bdf8", CursorCount = 15, IsActive = activeId == "builtin_glacial" });
+            list.Add(new CursorPackInfo { Id = "builtin_violet", Name = "Obsidian Neon Violet", Author = "AuraWall", Source = "builtin", AccentHex = "#8b5cf6", CursorCount = 15, IsActive = activeId == "builtin_violet" });
+            list.Add(new CursorPackInfo { Id = "builtin_macos", Name = "macOS Crisp Dark", Author = "AuraWall", Source = "builtin", AccentHex = "#111827", CursorCount = 15, IsActive = activeId == "builtin_macos" });
+            list.Add(new CursorPackInfo { Id = "builtin_emerald", Name = "Cyberpunk Emerald", Author = "AuraWall", Source = "builtin", AccentHex = "#10b981", CursorCount = 15, IsActive = activeId == "builtin_emerald" });
+            list.Add(new CursorPackInfo { Id = "builtin_crimson", Name = "Crimson Esports", Author = "AuraWall", Source = "builtin", AccentHex = "#f43f5e", CursorCount = 15, IsActive = activeId == "builtin_crimson" });
 
             // 2. Installed / Downloaded packs from disk
             try
@@ -338,7 +338,7 @@ namespace AuraWall
             string[] files = GetCursorFilesRecursive(packDir);
             if (files.Length == 0) throw new Exception("No cursor files found in pack.");
 
-            Dictionary<string, string> mapped = MapCursorRoles(files);
+            Dictionary<string, string> mapped = MapCursorRoles(packDir, files);
             using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Cursors", true))
             {
                 if (k == null) throw new Exception("Cannot open Windows Cursors registry key.");
@@ -425,55 +425,131 @@ namespace AuraWall
             catch { }
         }
 
-        private static Dictionary<string, string> MapCursorRoles(string[] files)
+        private static Dictionary<string, string> MapCursorRoles(string packDir, string[] files)
         {
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            string fallbackArrow = "";
 
+            // 1. Try parsing Windows .inf installer inside the pack first (exact author-defined 15-17 role mapping!)
+            try
+            {
+                string[] infs = Directory.GetFiles(packDir, "*.inf", SearchOption.AllDirectories);
+                if (infs.Length > 0)
+                {
+                    ParseInfRoleMap(infs[0], files, map);
+                }
+            }
+            catch { }
+
+            // 2. Smart priority filename heuristics for all 17 Windows cursor roles
+            string fallbackArrow = "";
             foreach (string f in files)
             {
                 string n = Path.GetFileNameWithoutExtension(f).ToLowerInvariant();
                 if (string.IsNullOrEmpty(fallbackArrow) && f.EndsWith(".cur", StringComparison.OrdinalIgnoreCase))
                     fallbackArrow = f;
 
-                if (!map.ContainsKey("Arrow") && (n.Contains("arrow") || n.Contains("normal") || n.Contains("pointer") || n.Contains("default") || n.Contains("select") && !n.Contains("link") && !n.Contains("text") && !n.Contains("help") && !n.Contains("person") && !n.Contains("alt")))
-                    map["Arrow"] = f;
-                else if (!map.ContainsKey("Hand") && (n.Contains("hand") || n.Contains("link") || n.Contains("finger")))
+                // Match specific roles BEFORE generic Arrow/Normal
+                if (!map.ContainsKey("Hand") && (n.Contains("hand") && !n.Contains("handwrit") || n.Contains("link") || n.Contains("finger") || n.Contains("click")))
                     map["Hand"] = f;
-                else if (!map.ContainsKey("IBeam") && (n.Contains("beam") || n.Contains("text") || n.Contains("ibeam")))
+                else if (!map.ContainsKey("IBeam") && (n.Contains("beam") || n.Contains("text") || n.Contains("caret")))
                     map["IBeam"] = f;
-                else if (!map.ContainsKey("Wait") && (n.Contains("busy") || n.Contains("wait")))
-                    map["Wait"] = f;
-                else if (!map.ContainsKey("AppStarting") && (n.Contains("work") || n.Contains("appstart") || n.Contains("bg")))
+                else if (!map.ContainsKey("AppStarting") && (n.Contains("work") || n.Contains("appstart") || n.Contains("background") || n.Contains("bg")))
                     map["AppStarting"] = f;
-                else if (!map.ContainsKey("Help") && n.Contains("help"))
+                else if (!map.ContainsKey("Wait") && (n.Contains("busy") || n.Contains("wait") || n.Contains("load") || n.Contains("spin")))
+                    map["Wait"] = f;
+                else if (!map.ContainsKey("Help") && (n.Contains("help") || n.Contains("question")))
                     map["Help"] = f;
-                else if (!map.ContainsKey("Crosshair") && (n.Contains("cross") || n.Contains("prec")))
+                else if (!map.ContainsKey("Crosshair") && (n.Contains("cross") || n.Contains("prec") || n.Contains("aim")))
                     map["Crosshair"] = f;
-                else if (!map.ContainsKey("No") && (n.Contains("unavail") || n.Contains("no") && n.Length <= 6 || n.Contains("forbid") || n.Contains("not")))
+                else if (!map.ContainsKey("No") && (n.Contains("unavail") || n.Contains("forbid") || n.Contains("deny") || n.Contains("block") || n.Contains("notallow") || n == "no" || n.EndsWith("_no") || n.EndsWith("-no")))
                     map["No"] = f;
-                else if (!map.ContainsKey("SizeAll") && (n.Contains("move") || n.Contains("sizeall") || n.Contains("all")))
+                else if (!map.ContainsKey("SizeAll") && (n.Contains("move") || n.Contains("sizeall") || n.Contains("size_all") || n.Contains("fourway") || n.EndsWith("all")))
                     map["SizeAll"] = f;
-                else if (!map.ContainsKey("SizeNS") && (n.Contains("vert") || n.Contains("ns") || n.Contains("n_s")))
+                else if (!map.ContainsKey("SizeNS") && (n.Contains("vert") || n.Contains("ns") || n.Contains("n_s") || n.Contains("updown") || n.Contains("sizens")))
                     map["SizeNS"] = f;
-                else if (!map.ContainsKey("SizeWE") && (n.Contains("horz") || n.Contains("horiz") || n.Contains("we") || n.Contains("e_w")))
+                else if (!map.ContainsKey("SizeWE") && (n.Contains("horz") || n.Contains("horiz") || n.Contains("we") || n.Contains("e_w") || n.Contains("leftright") || n.Contains("sizewe")))
                     map["SizeWE"] = f;
-                else if (!map.ContainsKey("SizeNWSE") && (n.Contains("dgn1") || n.Contains("diag1") || n.Contains("nwse")))
+                else if (!map.ContainsKey("SizeNWSE") && (n.Contains("dgn1") || n.Contains("diag1") || n.Contains("diag_1") || n.Contains("diagonal 1") || n.Contains("diagonal1") || n.Contains("nwse")))
                     map["SizeNWSE"] = f;
-                else if (!map.ContainsKey("SizeNESW") && (n.Contains("dgn2") || n.Contains("diag2") || n.Contains("nesw")))
+                else if (!map.ContainsKey("SizeNESW") && (n.Contains("dgn2") || n.Contains("diag2") || n.Contains("diag_2") || n.Contains("diagonal 2") || n.Contains("diagonal2") || n.Contains("nesw")))
                     map["SizeNESW"] = f;
-                else if (!map.ContainsKey("NWPen") && (n.Contains("pen") || n.Contains("handwrit")))
+                else if (!map.ContainsKey("NWPen") && (n.Contains("pen") || n.Contains("handwrit") || n.Contains("write")))
                     map["NWPen"] = f;
-                else if (!map.ContainsKey("UpArrow") && (n.Contains("alt") || n.Contains("up")))
+                else if (!map.ContainsKey("UpArrow") && (n.Contains("alt") || n.Contains("uparrow") || n.Contains("up_arrow")))
                     map["UpArrow"] = f;
+                else if (!map.ContainsKey("Person") && n.Contains("person"))
+                    map["Person"] = f;
+                else if (!map.ContainsKey("Pin") && (n.Contains("pin") || n.Contains("locat")))
+                    map["Pin"] = f;
+                else if (!map.ContainsKey("Arrow") && (n.Contains("arrow") || n.Contains("normal") || n.Contains("pointer") || n.Contains("default") || n.Contains("main") || n.Contains("select")))
+                    map["Arrow"] = f;
             }
 
             if (!map.ContainsKey("Arrow"))
                 map["Arrow"] = !string.IsNullOrEmpty(fallbackArrow) ? fallbackArrow : files[0];
             if (!map.ContainsKey("Hand"))
                 map["Hand"] = map["Arrow"];
+            if (!map.ContainsKey("Person"))
+                map["Person"] = map["Hand"];
+            if (!map.ContainsKey("Pin"))
+                map["Pin"] = map["Hand"];
 
             return map;
+        }
+
+        private static void ParseInfRoleMap(string infPath, string[] files, Dictionary<string, string> map)
+        {
+            string[] lines = File.ReadAllLines(infPath);
+            var vars = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string raw in lines)
+            {
+                string line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith(";") || line.StartsWith("[")) continue;
+                int eq = line.IndexOf('=');
+                if (eq <= 0) continue;
+                string k = line.Substring(0, eq).Trim();
+                string v = line.Substring(eq + 1).Trim().Trim('"');
+                if (!string.IsNullOrEmpty(k) && !string.IsNullOrEmpty(v))
+                    vars[k] = v;
+            }
+
+            // Standard Windows INF cursor variable names -> registry role names
+            string[,] pairs = new string[,]
+            {
+                { "pointer", "Arrow" }, { "normal", "Arrow" }, { "arrow", "Arrow" },
+                { "help", "Help" },
+                { "work", "AppStarting" }, { "working", "AppStarting" }, { "appstarting", "AppStarting" },
+                { "busy", "Wait" }, { "wait", "Wait" },
+                { "cross", "Crosshair" }, { "precision", "Crosshair" },
+                { "text", "IBeam" }, { "beam", "IBeam" },
+                { "hand", "NWPen" }, { "handwriting", "NWPen" }, { "pen", "NWPen" },
+                { "unavailiable", "No" }, { "unavailable", "No" }, { "no", "No" },
+                { "vert", "SizeNS" }, { "vertical", "SizeNS" },
+                { "horz", "SizeWE" }, { "horizontal", "SizeWE" },
+                { "dgn1", "SizeNWSE" }, { "diag1", "SizeNWSE" },
+                { "dgn2", "SizeNESW" }, { "diag2", "SizeNESW" },
+                { "move", "SizeAll" },
+                { "alternate", "UpArrow" }, { "alt", "UpArrow" },
+                { "link", "Hand" },
+                { "person", "Person" },
+                { "pin", "Pin" }
+            };
+
+            for (int i = 0; i < pairs.GetLength(0); i++)
+            {
+                string varKey = pairs[i, 0];
+                string role = pairs[i, 1];
+                if (map.ContainsKey(role) || !vars.ContainsKey(varKey)) continue;
+                string targetFile = Path.GetFileName(vars[varKey]);
+                foreach (string f in files)
+                {
+                    if (string.Equals(Path.GetFileName(f), targetFile, StringComparison.OrdinalIgnoreCase))
+                    {
+                        map[role] = f;
+                        break;
+                    }
+                }
+            }
         }
 
         private static string[] GetCursorFilesRecursive(string dir)
@@ -510,6 +586,18 @@ namespace AuraWall
             GenerateArrowCur(Path.Combine(packDir, "normal_arrow.cur"), fill, rim);
             GenerateHandCur(Path.Combine(packDir, "link_hand.cur"), fill, rim);
             GenerateIBeamCur(Path.Combine(packDir, "text_ibeam.cur"), fill, rim);
+            GenerateWaitCur(Path.Combine(packDir, "busy_wait.cur"), fill, rim);
+            GenerateAppStartingCur(Path.Combine(packDir, "working_appstarting.cur"), fill, rim);
+            GenerateHelpCur(Path.Combine(packDir, "help_select.cur"), fill, rim);
+            GenerateCrossCur(Path.Combine(packDir, "precision_cross.cur"), fill, rim);
+            GenerateNoCur(Path.Combine(packDir, "unavailable_no.cur"), fill, rim);
+            GenerateResizeCur(Path.Combine(packDir, "vert_ns.cur"), fill, rim, 0);
+            GenerateResizeCur(Path.Combine(packDir, "horz_we.cur"), fill, rim, 90);
+            GenerateResizeCur(Path.Combine(packDir, "diag1_nwse.cur"), fill, rim, -45);
+            GenerateResizeCur(Path.Combine(packDir, "diag2_nesw.cur"), fill, rim, 45);
+            GenerateMoveCur(Path.Combine(packDir, "move_all.cur"), fill, rim);
+            GenerateUpArrowCur(Path.Combine(packDir, "alt_uparrow.cur"), fill, rim);
+            GeneratePenCur(Path.Combine(packDir, "handwriting_pen.cur"), fill, rim);
         }
 
         private static void GenerateArrowCur(string path, Color fill, Color rim)
@@ -547,16 +635,228 @@ namespace AuraWall
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.Clear(Color.Transparent);
-                // Crisp modern circular ring + center dot pointer for link hover
-                using (var brOuter = new SolidBrush(Color.FromArgb(70, fill)))
-                using (var penRim = new Pen(rim, 2f))
-                using (var brCore = new SolidBrush(fill))
+                // Crisp pointing hand cursor (index finger at hotspot 11,2)
+                PointF[] hand = new PointF[]
                 {
-                    g.FillEllipse(brOuter, 4, 4, 24, 24);
-                    g.DrawEllipse(penRim, 4, 4, 24, 24);
-                    g.FillEllipse(brCore, 12, 12, 8, 8);
+                    new PointF(11f, 2f), new PointF(13.5f, 2f), new PointF(14f, 11f),
+                    new PointF(16.5f, 9.5f), new PointF(18.5f, 11f), new PointF(18.5f, 12.5f),
+                    new PointF(20.5f, 11f), new PointF(22.5f, 12.5f), new PointF(22.5f, 14f),
+                    new PointF(24.5f, 13f), new PointF(26f, 15f), new PointF(25.5f, 22f),
+                    new PointF(22f, 27.5f), new PointF(12f, 27.5f), new PointF(7f, 21f),
+                    new PointF(5.5f, 16f), new PointF(8f, 14.5f), new PointF(10.5f, 17f),
+                    new PointF(10.5f, 3.5f)
+                };
+                using (var br = new SolidBrush(fill))
+                using (var pen = new Pen(rim, 1.6f))
+                {
+                    pen.LineJoin = LineJoin.Round;
+                    g.FillPolygon(br, hand);
+                    g.DrawPolygon(pen, hand);
+                }
+                SaveBitmapAsCur(bmp, 11, 2, path);
+            }
+        }
+
+        private static void GenerateWaitCur(string path, Color fill, Color rim)
+        {
+            using (var bmp = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                using (var penBg = new Pen(Color.FromArgb(70, rim), 3.2f))
+                using (var penArc = new Pen(fill, 3.4f))
+                {
+                    penArc.StartCap = LineCap.Round;
+                    penArc.EndCap = LineCap.Round;
+                    g.DrawEllipse(penBg, 6, 6, 20, 20);
+                    g.DrawArc(penArc, 6, 6, 20, 20, -90, 230);
                 }
                 SaveBitmapAsCur(bmp, 16, 16, path);
+            }
+        }
+
+        private static void GenerateAppStartingCur(string path, Color fill, Color rim)
+        {
+            using (var bmp = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                PointF[] pts = new PointF[]
+                {
+                    new PointF(2f, 2f), new PointF(2f, 20f), new PointF(7f, 15.5f),
+                    new PointF(10.5f, 22.5f), new PointF(13.2f, 21.2f), new PointF(9.6f, 14.2f), new PointF(15.5f, 14.2f)
+                };
+                using (var br = new SolidBrush(fill))
+                using (var pen = new Pen(rim, 1.5f))
+                using (var penArc = new Pen(fill, 2.6f))
+                {
+                    pen.LineJoin = LineJoin.Round;
+                    g.FillPolygon(br, pts);
+                    g.DrawPolygon(pen, pts);
+                    g.DrawEllipse(pen, 17, 17, 12, 12);
+                    g.DrawArc(penArc, 17, 17, 12, 12, -90, 220);
+                }
+                SaveBitmapAsCur(bmp, 2, 2, path);
+            }
+        }
+
+        private static void GenerateHelpCur(string path, Color fill, Color rim)
+        {
+            using (var bmp = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                PointF[] pts = new PointF[]
+                {
+                    new PointF(2f, 2f), new PointF(2f, 20f), new PointF(7f, 15.5f),
+                    new PointF(10.5f, 22.5f), new PointF(13.2f, 21.2f), new PointF(9.6f, 14.2f), new PointF(15.5f, 14.2f)
+                };
+                using (var br = new SolidBrush(fill))
+                using (var pen = new Pen(rim, 1.5f))
+                using (var fnt = new Font("Segoe UI", 11f, FontStyle.Bold))
+                using (var brQ = new SolidBrush(rim))
+                {
+                    pen.LineJoin = LineJoin.Round;
+                    g.FillPolygon(br, pts);
+                    g.DrawPolygon(pen, pts);
+                    g.DrawString("?", fnt, brQ, 17f, 12f);
+                }
+                SaveBitmapAsCur(bmp, 2, 2, path);
+            }
+        }
+
+        private static void GenerateCrossCur(string path, Color fill, Color rim)
+        {
+            using (var bmp = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                using (var penOut = new Pen(rim, 3.6f))
+                using (var penIn = new Pen(fill, 1.8f))
+                {
+                    g.DrawLine(penOut, 16, 4, 16, 28);
+                    g.DrawLine(penOut, 4, 16, 28, 16);
+                    g.DrawLine(penIn, 16, 4, 16, 28);
+                    g.DrawLine(penIn, 4, 16, 28, 16);
+                }
+                SaveBitmapAsCur(bmp, 16, 16, path);
+            }
+        }
+
+        private static void GenerateNoCur(string path, Color fill, Color rim)
+        {
+            using (var bmp = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                using (var penOut = new Pen(rim, 4.2f))
+                using (var penIn = new Pen(Color.FromArgb(245, 244, 63, 94), 2.4f))
+                {
+                    g.DrawEllipse(penOut, 6, 6, 20, 20);
+                    g.DrawLine(penOut, 9, 9, 23, 23);
+                    g.DrawEllipse(penIn, 6, 6, 20, 20);
+                    g.DrawLine(penIn, 9, 9, 23, 23);
+                }
+                SaveBitmapAsCur(bmp, 16, 16, path);
+            }
+        }
+
+        private static void GenerateResizeCur(string path, Color fill, Color rim, float angleDeg)
+        {
+            using (var bmp = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                g.TranslateTransform(16f, 16f);
+                g.RotateTransform(angleDeg);
+                PointF[] arr = new PointF[]
+                {
+                    new PointF(0, -12), new PointF(5, -6), new PointF(2, -6),
+                    new PointF(2, 6), new PointF(5, 6), new PointF(0, 12),
+                    new PointF(-5, 6), new PointF(-2, 6), new PointF(-2, -6), new PointF(-5, -6)
+                };
+                using (var br = new SolidBrush(fill))
+                using (var pen = new Pen(rim, 1.4f))
+                {
+                    g.FillPolygon(br, arr);
+                    g.DrawPolygon(pen, arr);
+                }
+                SaveBitmapAsCur(bmp, 16, 16, path);
+            }
+        }
+
+        private static void GenerateMoveCur(string path, Color fill, Color rim)
+        {
+            using (var bmp = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                using (var br = new SolidBrush(fill))
+                using (var pen = new Pen(rim, 1.4f))
+                {
+                    for (int a = 0; a < 360; a += 90)
+                    {
+                        var st = g.Save();
+                        g.TranslateTransform(16f, 16f);
+                        g.RotateTransform(a);
+                        PointF[] tip = new PointF[] { new PointF(0, -12), new PointF(4.5f, -6.5f), new PointF(1.6f, -6.5f), new PointF(1.6f, -1.6f), new PointF(-1.6f, -1.6f), new PointF(-1.6f, -6.5f), new PointF(-4.5f, -6.5f) };
+                        g.FillPolygon(br, tip);
+                        g.DrawPolygon(pen, tip);
+                        g.Restore(st);
+                    }
+                }
+                SaveBitmapAsCur(bmp, 16, 16, path);
+            }
+        }
+
+        private static void GenerateUpArrowCur(string path, Color fill, Color rim)
+        {
+            using (var bmp = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                PointF[] arr = new PointF[]
+                {
+                    new PointF(16, 3), new PointF(23, 13), new PointF(18.5f, 13),
+                    new PointF(18.5f, 27), new PointF(13.5f, 27), new PointF(13.5f, 13), new PointF(9, 13)
+                };
+                using (var br = new SolidBrush(fill))
+                using (var pen = new Pen(rim, 1.5f))
+                {
+                    g.FillPolygon(br, arr);
+                    g.DrawPolygon(pen, arr);
+                }
+                SaveBitmapAsCur(bmp, 16, 3, path);
+            }
+        }
+
+        private static void GeneratePenCur(string path, Color fill, Color rim)
+        {
+            using (var bmp = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.Clear(Color.Transparent);
+                PointF[] penPts = new PointF[]
+                {
+                    new PointF(5, 27), new PointF(9, 18), new PointF(23, 4),
+                    new PointF(27, 8), new PointF(13, 22)
+                };
+                using (var br = new SolidBrush(fill))
+                using (var pen = new Pen(rim, 1.5f))
+                {
+                    g.FillPolygon(br, penPts);
+                    g.DrawPolygon(pen, penPts);
+                }
+                SaveBitmapAsCur(bmp, 5, 27, path);
             }
         }
 
