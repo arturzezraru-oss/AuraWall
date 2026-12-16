@@ -3444,6 +3444,7 @@ namespace AuraWall
         private Timer _volSyncTimer;
         private Timer _popAnimTimer;
         private bool _popClosing;
+        private long _openedAtTicks;
         private static bool _cachedWifiOn = true;
         private static bool _cachedBtOn = false;
         private static bool _cachedHotspotOn = false;
@@ -3679,7 +3680,11 @@ namespace AuraWall
             BackColor = Color.FromArgb(19, 21, 28);
             ForeColor = Color.FromArgb(241, 245, 249);
             Size = new Size(276, 268);
-            Deactivate += delegate { AnimateClosePopup(); };
+            Deactivate += delegate
+            {
+                if (Math.Abs(Environment.TickCount - _openedAtTicks) < 240) return;
+                AnimateClosePopup();
+            };
             _body = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(19, 21, 28), Padding = new Padding(14) };
             _body.Paint += delegate(object s, PaintEventArgs pe)
             {
@@ -3709,6 +3714,7 @@ namespace AuraWall
         {
             StopPopAnim();
             _popClosing = false;
+            _openedAtTicks = Environment.TickCount;
             _mode = mode;
             if (mode == "calendar")
             {
@@ -3763,9 +3769,11 @@ namespace AuraWall
             int targetY = screenPt.Y;
             int startY = Math.Max(scr.Bounds.Top, targetY - 10);
             Location = new Point(x, startY);
-            Opacity = 0.05;
+            Opacity = 0.14;
             Show();
+            ShellNative.SetForegroundWindow(this.Handle);
             Activate();
+            BringToFront();
             double prog = 0.0;
             _popAnimTimer = new Timer { Interval = 8 };
             _popAnimTimer.Tick += delegate
@@ -5878,6 +5886,7 @@ namespace AuraWall
 
         private Timer _popAnimTimer;
         private bool _popClosing;
+        private long _openedAtTicks;
 
         private void StopPopAnim()
         {
@@ -6005,6 +6014,27 @@ namespace AuraWall
             if (_isMediaPlaying == playing) return;
             _isMediaPlaying = playing;
             RedrawLayered();
+        }
+
+        public void UpdateForegroundHwnd(IntPtr fgHwnd)
+        {
+            if (_isTopBar || _dockItems.Count == 0) return;
+            bool changed = false;
+            for (int i = 0; i < _dockItems.Count; i++)
+            {
+                DockRenderItem it = _dockItems[i];
+                if (it.IsSeparator) continue;
+                bool isFg = (fgHwnd != IntPtr.Zero && it.Hwnd == fgHwnd);
+                if (it.IsForeground != isFg)
+                {
+                    it.IsForeground = isFg;
+                    changed = true;
+                }
+            }
+            if (changed)
+            {
+                if (!_animTimer.Enabled) { _lastAnimTicks = _animSw.ElapsedTicks; _animTimer.Start(); }
+            }
         }
 
         public event Action<string> OnShellMessage;
@@ -6555,11 +6585,12 @@ namespace AuraWall
                 if (i < _dockItems.Count && i < _indW.Length && i < _indAct.Length)
                 {
                     DockRenderItem di = _dockItems[i];
-                    float tgtW = di.IsRunning ? (di.IsForeground ? 15f : 4.5f) : 0f;
+                    float tgtW = di.IsRunning ? (di.IsForeground ? 18f : 4.5f) : 0f;
                     float tgtA = di.IsForeground ? 1f : 0f;
-                    _indW[i] += (tgtW - _indW[i]) * smooth;
-                    _indAct[i] += (tgtA - _indAct[i]) * smooth;
-                    if (Math.Abs(tgtW - _indW[i]) > 0.08f || Math.Abs(tgtA - _indAct[i]) > 0.01f) more = true;
+                    float indSmooth = 1f - (float)Math.Exp(-dt * 9.5);
+                    _indW[i] += (tgtW - _indW[i]) * indSmooth;
+                    _indAct[i] += (tgtA - _indAct[i]) * indSmooth;
+                    if (Math.Abs(tgtW - _indW[i]) > 0.06f || Math.Abs(tgtA - _indAct[i]) > 0.008f) more = true;
                     else { _indW[i] = tgtW; _indAct[i] = tgtA; }
                 }
             }
@@ -6795,17 +6826,24 @@ namespace AuraWall
                         int wc = Math.Max(1, Math.Min(3, it.WindowCount));
                         if (wc == 1 || it.IsForeground || !it.IsRunning)
                         {
-                            float dotW = (i < _indW.Length) ? Math.Max(0.5f, _indW[i]) : (it.IsForeground ? 15f : 4.5f);
+                            float dotW = (i < _indW.Length) ? Math.Max(0.5f, _indW[i]) : (it.IsForeground ? 18f : 4.5f);
                             float actBlend = (i < _indAct.Length) ? Math.Max(0f, Math.Min(1f, _indAct[i])) : (it.IsForeground ? 1f : 0f);
-                            float dotH = 3.5f;
+                            float dotH = 3.4f + 0.7f * actBlend;
                             int dr = (int)(226 + (accent.R - 226) * actBlend);
                             int dg = (int)(232 + (accent.G - 232) * actBlend);
                             int dbC = (int)(240 + (accent.B - 240) * actBlend);
-                            int da = (int)(190 + 65 * actBlend);
+                            int da = (int)(185 + 70 * actBlend);
                             RectangleF dot = vert
                                 ? new RectangleF(_dockCfg.Position == "left" ? pillRect.Left + 3f : pillRect.Right - 6.5f, y + (sz - dotW) * 0.5f, dotH, dotW)
-                                : new RectangleF(x + (sz - dotW) * 0.5f, pillRect.Bottom - 6f, dotW, dotH);
-                            using (GraphicsPath dp = RoundedRect(dot, 2f))
+                                : new RectangleF(x + (sz - dotW) * 0.5f, pillRect.Bottom - 6f - 0.3f * actBlend, dotW, dotH);
+                            if (actBlend > 0.08f)
+                            {
+                                RectangleF glowR = new RectangleF(dot.X - 3f, dot.Y - 1.5f, dot.Width + 6f, dot.Height + 3f);
+                                using (GraphicsPath gpGlow = RoundedRect(glowR, 3.5f))
+                                using (SolidBrush gb = new SolidBrush(Color.FromArgb((int)(80 * actBlend), accent.R, accent.G, accent.B)))
+                                    g.FillPath(gb, gpGlow);
+                            }
+                            using (GraphicsPath dp = RoundedRect(dot, 2.2f))
                             using (SolidBrush db = new SolidBrush(Color.FromArgb(da, dr, dg, dbC)))
                             {
                                 g.FillPath(db, dp);
@@ -8028,6 +8066,7 @@ namespace AuraWall
         private AuraSearchForm _searchForm;
         private GlassContextMenuForm _dockCtxMenu;
         private IntPtr _lastUserFgHwnd = IntPtr.Zero;
+        private IntPtr _prevFgForDock = IntPtr.Zero;
         private DesktopWidgetForm _wgtCal;
         private DesktopWidgetForm _wgtWth;
         private DesktopWidgetForm _wgtMed;
@@ -8185,16 +8224,22 @@ namespace AuraWall
                         ShellTimer_Tick(null, EventArgs.Empty);
                     }
                     Rectangle sb = Screen.PrimaryScreen.Bounds;
-                    // Fast 180ms Smart Auto-Hide Dock check (hides smoothly when window overlaps, reveals instantly on screen edge hover)
+                    // Instant Dock active indicator morphing when user switches windows (0-lag vs 2s poll)
+                    if (_lastUserFgHwnd != _prevFgForDock)
+                    {
+                        _prevFgForDock = _lastUserFgHwnd;
+                        if (_dockForm != null && !_dockForm.IsDisposed) _dockForm.UpdateForegroundHwnd(_lastUserFgHwnd);
+                    }
+                    // Fast 180ms Smart Auto-Hide Dock check (auto-hides smoothly whenever any active window reaches Dock area unless Visibility=="always")
                     DesktopShellSettings shD = _engine.State.Settings.DesktopShell;
-                    if (shD != null && shD.Dock != null && shD.Dock.Enabled && shD.Dock.Visibility == "smart" && _dockForm != null && !_dockForm.IsDisposed && !_barsHiddenForFs)
+                    if (shD != null && shD.Dock != null && shD.Dock.Enabled && shD.Dock.Visibility != "always" && _dockForm != null && !_dockForm.IsDisposed && !_barsHiddenForFs)
                     {
                         Point curPt = Cursor.Position;
                         string dPos = (shD.Dock.Position ?? "bottom").ToLowerInvariant();
-                        bool nearEdge = (dPos == "bottom" && curPt.Y >= sb.Bottom - 6) ||
-                                        (dPos == "top" && curPt.Y <= sb.Top + 6) ||
-                                        (dPos == "left" && curPt.X <= sb.Left + 6) ||
-                                        (dPos == "right" && curPt.X >= sb.Right - 6);
+                        bool nearEdge = (dPos == "bottom" && curPt.Y >= sb.Bottom - 8) ||
+                                        (dPos == "top" && curPt.Y <= sb.Top + 8) ||
+                                        (dPos == "left" && curPt.X <= sb.Left + 8) ||
+                                        (dPos == "right" && curPt.X >= sb.Right - 8);
                         bool onDock = (!_dockAutoHidden && _dockNormalBounds.Contains(curPt)) ||
                                       (_dockCtxMenu != null && !_dockCtxMenu.IsDisposed && _dockCtxMenu.Visible) ||
                                       (_startMenuForm != null && !_startMenuForm.IsDisposed && _startMenuForm.Visible);
@@ -8213,7 +8258,13 @@ namespace AuraWall
                             {
                                 Rectangle wrect = Rectangle.FromLTRB(wr.Left, wr.Top, wr.Right, wr.Bottom);
                                 string fgName = (Win32Desktop.GetForegroundProcessName() ?? "").ToLowerInvariant();
-                                bool overlap = (fgName != "explorer" && fgName != "aurawall" && wrect.IntersectsWith(_dockNormalBounds));
+                                bool isDesktop = (fgName == "explorer" && wrect.Width >= sb.Width - 20 && wrect.Height >= sb.Height - 20);
+                                bool reachesDock = (dPos == "bottom" && wrect.Bottom >= sb.Bottom - 90) ||
+                                                   (dPos == "top" && wrect.Top <= sb.Top + 90) ||
+                                                   (dPos == "left" && wrect.Left <= sb.Left + 90) ||
+                                                   (dPos == "right" && wrect.Right >= sb.Right - 90) ||
+                                                   wrect.IntersectsWith(_dockNormalBounds);
+                                bool overlap = (!isDesktop && fgName != "aurawall" && (ShellNative.IsZoomed(_lastUserFgHwnd) || reachesDock));
                                 if (overlap != _dockAutoHidden)
                                 {
                                     _dockAutoHidden = overlap;
@@ -8429,7 +8480,7 @@ namespace AuraWall
                     int th = Math.Max(28, Math.Min(48, sh.TopBar.HeightPx));
                     topInset = th + 12;
                 }
-                if (sh.Dock != null && sh.Dock.Enabled && sh.Dock.ReserveWorkArea && sh.Dock.Visibility != "smart")
+                if (sh.Dock != null && sh.Dock.Enabled && sh.Dock.ReserveWorkArea && sh.Dock.Visibility == "always")
                 {
                     int iconSz = Math.Max(32, Math.Min(64, sh.Dock.IconSize));
                     dockInset = iconSz + 38;
@@ -9347,32 +9398,15 @@ namespace AuraWall
                     List<RunningWindowInfo> running = EnumRunningWindows();
                     List<DockRenderItem> items = BuildDockRenderItems(sh.Dock, running);
                     _dockNormalBounds = ComputeDockBounds(sh.Dock, items);
-                    if (sh.Dock.Visibility == "smart")
-                    {
-                        IntPtr fgHwnd = ShellNative.GetForegroundWindow();
-                        bool overlap = false;
-                        if (fgHwnd != IntPtr.Zero && fgHwnd != _dockForm.Handle && !_dockForm.Bounds.Contains(Cursor.Position))
-                        {
-                            ShellNative.RECT wr;
-                            if (ShellNative.GetWindowRect(fgHwnd, out wr))
-                            {
-                                Rectangle wrect = Rectangle.FromLTRB(wr.Left, wr.Top, wr.Right, wr.Bottom);
-                                string fgName = (Win32Desktop.GetForegroundProcessName() ?? "").ToLowerInvariant();
-                                if (fgName != "explorer" && wrect.IntersectsWith(_dockNormalBounds)) overlap = true;
-                            }
-                        }
-                        if (overlap != _dockAutoHidden)
-                        {
-                            _dockAutoHidden = overlap;
-                            _dockForm.SetAutoHidden(overlap, _dockNormalBounds);
-                        }
-                    }
-                    else if (_dockAutoHidden)
+                    if (sh.Dock.Visibility == "always" && _dockAutoHidden)
                     {
                         _dockAutoHidden = false;
                         _dockForm.SetAutoHidden(false, _dockNormalBounds);
                     }
-                    if (!_dockAutoHidden && _dockForm.Bounds != _dockNormalBounds) _dockForm.Bounds = _dockNormalBounds;
+                    else if (!_dockAutoHidden)
+                    {
+                        _dockForm.SetAutoHidden(false, _dockNormalBounds);
+                    }
                     _dockForm.SetDockRenderData(sh.Dock, items);
                 }
             }
