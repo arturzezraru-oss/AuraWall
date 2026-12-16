@@ -6300,9 +6300,9 @@ namespace AuraWall
             RenderView();
             Screen scr = Screen.PrimaryScreen;
             int x = Math.Max(scr.Bounds.Left + 14, Math.Min(scr.Bounds.Right - Width - 14, dockBounds.Left + (dockBounds.Width - Width) / 2));
-            int y = dockPos == "top" ? (dockBounds.Bottom + 8) : (dockBounds.Top - Height + 14);
-            if (dockPos == "left") { x = dockBounds.Right + 8; y = scr.Bounds.Top + (scr.Bounds.Height - Height) / 2; }
-            else if (dockPos == "right") { x = dockBounds.Left - Width - 8; y = scr.Bounds.Top + (scr.Bounds.Height - Height) / 2; }
+            int y = dockPos == "top" ? (dockBounds.Bottom + 10) : (dockBounds.Top - Height - 12);
+            if (dockPos == "left") { x = dockBounds.Right + 10; y = scr.Bounds.Top + (scr.Bounds.Height - Height) / 2; }
+            else if (dockPos == "right") { x = dockBounds.Left - Width - 10; y = scr.Bounds.Top + (scr.Bounds.Height - Height) / 2; }
             _winTargetY = Math.Max(scr.Bounds.Top + 46, Math.Min(scr.Bounds.Bottom - Height - 14, y));
             _winStartY = _winTargetY + (dockPos == "top" ? -18 : 22);
             Location = new Point(x, _winStartY);
@@ -9208,7 +9208,21 @@ namespace AuraWall
                                             {
                                                 if (_startMenuForm != null && !_startMenuForm.IsDisposed)
                                                 {
-                                                    Rectangle db = (_dockForm != null && !_dockForm.IsDisposed) ? _dockForm.Bounds : new Rectangle(Screen.PrimaryScreen.Bounds.Width / 2 - 200, Screen.PrimaryScreen.Bounds.Bottom - 68, 400, 60);
+                                                    if (_popupForm != null && !_popupForm.IsDisposed && _popupForm.Visible) _popupForm.Hide();
+                                                    if (_searchForm != null && !_searchForm.IsDisposed && _searchForm.Visible) _searchForm.Hide();
+                                                    if (_dockCtxMenu != null && !_dockCtxMenu.IsDisposed && _dockCtxMenu.Visible) _dockCtxMenu.Hide();
+                                                    if (_dockForm != null && !_dockForm.IsDisposed)
+                                                    {
+                                                        _dockForm.HideAllHoverPopups();
+                                                        if (_dockAutoHidden && _dockNormalBounds.Width > 0)
+                                                        {
+                                                            _dockAutoHidden = false;
+                                                            _dockForm.SetAutoHidden(false, _dockNormalBounds);
+                                                        }
+                                                    }
+                                                    Rectangle db = (_dockNormalBounds.Width > 0)
+                                                        ? _dockNormalBounds
+                                                        : ((_dockForm != null && !_dockForm.IsDisposed) ? _dockForm.Bounds : new Rectangle(Screen.PrimaryScreen.Bounds.Width / 2 - 200, Screen.PrimaryScreen.Bounds.Bottom - 76, 400, 64));
                                                     _startMenuForm.AccentColor = GetShellAccent();
                                                     _startMenuForm.ToggleAt(db, sh.Dock.Position ?? "bottom");
                                                 }
@@ -9692,9 +9706,16 @@ namespace AuraWall
                             }
                         });
                 }
+                if (_popupForm != null && !_popupForm.IsDisposed && _popupForm.Visible) _popupForm.Hide();
+                if (_searchForm != null && !_searchForm.IsDisposed && _searchForm.Visible) _searchForm.Hide();
+                if (_dockCtxMenu != null && !_dockCtxMenu.IsDisposed && _dockCtxMenu.Visible) _dockCtxMenu.Hide();
+                if (_dockForm != null && !_dockForm.IsDisposed) _dockForm.HideAllHoverPopups();
                 _startMenuForm.AccentColor = GetShellAccent();
                 DockConfig dc = _engine.State.Settings.DesktopShell.Dock;
-                _startMenuForm.ToggleAt(_dockForm != null ? _dockForm.Bounds : new Rectangle(0, 0, 200, 80), dc != null ? dc.Position : "bottom");
+                Rectangle startDockRect = (_dockNormalBounds.Width > 0)
+                    ? _dockNormalBounds
+                    : (_dockForm != null ? _dockForm.Bounds : new Rectangle(Screen.PrimaryScreen.Bounds.Width / 2 - 200, Screen.PrimaryScreen.Bounds.Bottom - 76, 400, 64));
+                _startMenuForm.ToggleAt(startDockRect, dc != null ? dc.Position : "bottom");
                 return;
             }
             if (item.IsRunning && item.Hwnd != IntPtr.Zero)
