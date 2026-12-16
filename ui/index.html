@@ -1388,45 +1388,20 @@
 
   <!-- Donate / Support Author Modal -->
   <div id="donateModal" class="modal-backdrop" style="display:none;">
-    <div class="modal-card glass-surface" style="max-width:460px;">
+    <div class="modal-card glass-surface" style="max-width:420px;">
       <div class="panel-kicker" style="color:#f472b6;">VOLUNTARY SUPPORT · 100% FREE SOFTWARE</div>
       <h3 data-i18n="donateTitle" style="margin-bottom:6px;">Поддержать разработку AuraWall</h3>
-      <p data-i18n="donateSub" style="font-size:12.5px; color:var(--text-secondary); line-height:1.5; margin-bottom:14px;">
+      <p data-i18n="donateSub" style="font-size:12.5px; color:var(--text-secondary); line-height:1.5; margin-bottom:16px;">
         AuraWall полностью бесплатен и работает локально без рекламы и подписок. Если программа вам нравится, вы можете добровольно угостить автора кофе.
       </p>
       <div class="donate-grid" id="donateGrid">
-        <button type="button" class="donate-card" data-plat="donatello">
-          <span class="donate-ico" style="background:rgba(139,92,246,0.2);color:#c4b5fd;">💎</span>
-          <span class="donate-meta"><b>Donatello</b><small>UA / Visa / Mastercard / Mono</small></span>
-          <span class="donate-arr">↗</span>
-        </button>
-        <button type="button" class="donate-card" data-plat="monobank">
-          <span class="donate-ico" style="background:rgba(56,189,248,0.18);color:#7dd3fc;">🏦</span>
-          <span class="donate-meta"><b>Monobank Банка</b><small>Швидкий переказ / Apple &amp; Google Pay</small></span>
-          <span class="donate-arr">↗</span>
-        </button>
-        <button type="button" class="donate-card" data-plat="buymeacoffee">
-          <span class="donate-ico" style="background:rgba(251,191,36,0.18);color:#fde68a;">☕</span>
-          <span class="donate-meta"><b>Buy Me a Coffee</b><small>Worldwide · Card / PayPal</small></span>
-          <span class="donate-arr">↗</span>
-        </button>
-        <button type="button" class="donate-card" data-plat="kofi">
-          <span class="donate-ico" style="background:rgba(244,114,182,0.18);color:#fbcfe8;">💖</span>
-          <span class="donate-meta"><b>Ko-fi</b><small>0% platform fee · Worldwide</small></span>
+        <button type="button" class="donate-card" id="btnDonateDonatello">
+          <span class="donate-ico" style="background:rgba(139,92,246,0.22);color:#c4b5fd;">💎</span>
+          <span class="donate-meta"><b>Donatello</b><small>Visa / Mastercard / Mono / Privat24 / Apple &amp; Google Pay</small></span>
           <span class="donate-arr">↗</span>
         </button>
       </div>
-      <details class="insp-group" style="margin-top:12px;">
-        <summary class="insp-group-title" style="font-size:11.5px;">⚙ Настроить ссылки автора (Author URLs)</summary>
-        <div class="insp-group-body" style="display:flex; flex-direction:column; gap:7px;">
-          <input type="text" id="donUrlDonatello" class="input-field" placeholder="https://donatello.to/yourname" />
-          <input type="text" id="donUrlMonobank" class="input-field" placeholder="https://send.monobank.ua/jar/..." />
-          <input type="text" id="donUrlBmc" class="input-field" placeholder="https://buymeacoffee.com/yourname" />
-          <input type="text" id="donUrlKofi" class="input-field" placeholder="https://ko-fi.com/yourname" />
-          <button type="button" class="btn btn-primary" id="btnSaveDonateLinks" style="align-self:flex-end; padding:5px 12px; font-size:11.5px;">Save URLs</button>
-        </div>
-      </details>
-      <div class="modal-actions" style="margin-top:14px;">
+      <div class="modal-actions" style="margin-top:16px;">
         <button class="btn btn-ghost" id="btnDonateClose" data-i18n="btnCancel">Закрыть</button>
       </div>
     </div>

@@ -4245,30 +4245,14 @@
     send('converterStart', gatherConverterPayload('merge_zip'));
   });
 
-  // === VOLUNTARY SUPPORT / DONATE MODAL ===
-  var DEFAULT_DONATE_LINKS = {
-    donatello: 'https://donatello.to/',
-    monobank: 'https://send.monobank.ua/',
-    buymeacoffee: 'https://buymeacoffee.com/',
-    kofi: 'https://ko-fi.com/'
-  };
-  function loadDonateLinks() {
-    try {
-      var raw = localStorage.getItem('aurawall_donate_links');
-      if (raw) return Object.assign({}, DEFAULT_DONATE_LINKS, JSON.parse(raw));
-    } catch (e) {}
-    return Object.assign({}, DEFAULT_DONATE_LINKS);
-  }
+  // === VOLUNTARY SUPPORT / DONATE MODAL (Donatello) ===
+  var DONATE_URL = 'https://share.google/EtGgv57HnqbqXptAz';
   var donateModal = document.getElementById('donateModal');
   var btnOpenDonate = document.getElementById('btnOpenDonate');
   var btnDonateClose = document.getElementById('btnDonateClose');
+  var btnDonateDonatello = document.getElementById('btnDonateDonatello');
   if (btnOpenDonate && donateModal) {
     btnOpenDonate.addEventListener('click', function () {
-      var links = loadDonateLinks();
-      if (document.getElementById('donUrlDonatello')) document.getElementById('donUrlDonatello').value = links.donatello || '';
-      if (document.getElementById('donUrlMonobank')) document.getElementById('donUrlMonobank').value = links.monobank || '';
-      if (document.getElementById('donUrlBmc')) document.getElementById('donUrlBmc').value = links.buymeacoffee || '';
-      if (document.getElementById('donUrlKofi')) document.getElementById('donUrlKofi').value = links.kofi || '';
       donateModal.style.display = 'flex';
     });
     donateModal.addEventListener('click', function (ev) {
@@ -4278,30 +4262,13 @@
   if (btnDonateClose && donateModal) {
     btnDonateClose.addEventListener('click', function () { donateModal.style.display = 'none'; });
   }
-  var btnSaveDon = document.getElementById('btnSaveDonateLinks');
-  if (btnSaveDon) {
-    btnSaveDon.addEventListener('click', function () {
-      var obj = {
-        donatello: (document.getElementById('donUrlDonatello').value || '').trim() || DEFAULT_DONATE_LINKS.donatello,
-        monobank: (document.getElementById('donUrlMonobank').value || '').trim() || DEFAULT_DONATE_LINKS.monobank,
-        buymeacoffee: (document.getElementById('donUrlBmc').value || '').trim() || DEFAULT_DONATE_LINKS.buymeacoffee,
-        kofi: (document.getElementById('donUrlKofi').value || '').trim() || DEFAULT_DONATE_LINKS.kofi
-      };
-      try { localStorage.setItem('aurawall_donate_links', JSON.stringify(obj)); } catch (e) {}
-      showToast('♥ Donate links saved');
+  if (btnDonateDonatello) {
+    btnDonateDonatello.addEventListener('click', function () {
+      send('openExternalUrl', { url: DONATE_URL });
+      if (donateModal) donateModal.style.display = 'none';
+      showToast('♥ Thank you for supporting AuraWall!');
     });
   }
-  document.querySelectorAll('.donate-card').forEach(function (card) {
-    card.addEventListener('click', function () {
-      var plat = card.getAttribute('data-plat');
-      var links = loadDonateLinks();
-      var u = links[plat] || DEFAULT_DONATE_LINKS[plat];
-      if (u && u.indexOf('https://') === 0) {
-        send('openExternalUrl', { url: u });
-        showToast('♥ Thank you for supporting AuraWall!');
-      }
-    });
-  });
 
   send('getState');
 })();
