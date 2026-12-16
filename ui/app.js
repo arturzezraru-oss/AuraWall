@@ -2091,6 +2091,7 @@
       if (btn.dataset.tab === 'catalog' && !wsLoadedOnce) {
         triggerWorkshopSearch();
       }
+      if (typeof syncAllRanges === 'function') syncAllRanges();
     });
   });
 
@@ -2384,6 +2385,27 @@
       if (urlModalEl && urlModalEl.style.display === 'flex') urlModalEl.style.display = 'none';
     }
   });
+
+  // Auto-sync luminous progress fill (--range-pct) on every range slider across the Studio UI
+  function syncRangeFill(el) {
+    if (!el || el.type !== 'range') return;
+    var min = parseFloat(el.min); if (isNaN(min)) min = 0;
+    var max = parseFloat(el.max); if (isNaN(max)) max = 100;
+    var val = parseFloat(el.value); if (isNaN(val)) val = min;
+    var pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+    el.style.setProperty('--range-pct', pct.toFixed(1) + '%');
+  }
+  function syncAllRanges() {
+    document.querySelectorAll('input[type="range"]').forEach(syncRangeFill);
+  }
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.type === 'range') syncRangeFill(e.target);
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.type === 'range') syncRangeFill(e.target);
+  });
+  setTimeout(syncAllRanges, 120);
+  setTimeout(syncAllRanges, 600);
 
   ctxMenu.querySelectorAll('.ctx-item').forEach(function (btn) {
     btn.addEventListener('click', function (ev) {
@@ -3247,6 +3269,7 @@
         if (groupContainers[gk].count === 0) groupContainers[gk].det.style.display = 'none';
       });
     }
+    if (typeof syncAllRanges === 'function') syncAllRanges();
   }
 
   function renderEditorTemplates() {
