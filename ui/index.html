@@ -161,6 +161,10 @@
             <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
             <span data-i18n="navDesktop">Оболочка OS</span>
           </button>
+          <button class="nav-item" data-tab="converter">
+            <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
+            <span data-i18n="navConverter">Конвертер</span>
+          </button>
           <button class="nav-item" data-tab="clock">
             <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
             <span data-i18n="navClock">Виджеты и HUD</span>
@@ -1131,6 +1135,93 @@
               <button class="btn btn-ghost" id="btnExportWorkspace" data-i18n="btnExportWs">📤 Экспорт .auradesk</button>
               <button class="btn btn-ghost" id="btnImportWorkspace" data-i18n="btnImportWs">📥 Импорт .auradesk</button>
             </div>
+          </div>
+        </section>
+
+        <!-- TAB: OFFLINE FILE CONVERTER (FILEE-STYLE) -->
+        <section id="tab-converter" class="tab-panel">
+          <div class="card-panel glass-surface" style="max-width: 980px;">
+            <div class="conv-head">
+              <div>
+                <div class="panel-kicker">100% OFFLINE · LOCAL ENGINE · <span id="convFormatCount">250+</span> FORMATS</div>
+                <h2 data-i18n="convTitle" style="margin:0;">Офлайн-конвертер файлов</h2>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <button class="btn btn-ghost" id="btnConvScanEngines" data-i18n="convScanBtn">↻ Обновить движки</button>
+                <button class="btn btn-primary" id="btnConvPickFiles" data-i18n="convPickBtn">+ Выбрать файлы</button>
+              </div>
+            </div>
+
+            <div class="conv-dropzone" id="convDropZone">
+              <div class="conv-dz-ico">⇄</div>
+              <div class="conv-dz-title" data-i18n="convDropTitle">Перетащите файлы сюда или нажмите для выбора</div>
+              <div class="conv-dz-sub" data-i18n="convDropSub">100% локально на вашем ПК · От 1 до 100+ файлов · Автомаршрутизация A → B → C</div>
+            </div>
+
+            <div id="convWorkspace" style="display:none;">
+              <div class="conv-selected-bar">
+                <span id="convSelectedSummary" style="font-size:13px; font-weight:600;"></span>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="btn btn-ghost" id="btnConvMergePdf" style="padding:5px 11px; font-size:11.5px;" data-i18n="convMergePdf">📄 Собрать в 1 PDF</button>
+                  <button class="btn btn-ghost" id="btnConvMergeZip" style="padding:5px 11px; font-size:11.5px;" data-i18n="convMergeZip">📦 Упаковать в 1 ZIP</button>
+                  <button class="btn btn-ghost" id="btnConvClearFiles" style="padding:5px 11px; font-size:11.5px;">✕</button>
+                </div>
+              </div>
+              <div id="convFileChips" class="conv-file-chips"></div>
+
+              <div class="conv-section-lbl" data-i18n="convTargetLbl">Выберите целевой формат</div>
+              <div id="convTargetPills" class="conv-target-pills"></div>
+              <div id="convRouteHint" class="conv-route-hint"></div>
+
+              <details class="insp-group" style="margin-top:10px;">
+                <summary class="insp-group-title" data-i18n="convOptsTitle">Параметры конвертации (качество, размер, очистка)</summary>
+                <div class="insp-group-body">
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label><span data-i18n="convQualLbl">Качество</span>: <span id="convQualVal">88%</span></label>
+                      <input type="range" id="convQuality" min="20" max="100" value="88" />
+                    </div>
+                    <div class="form-group">
+                      <label data-i18n="convMaxWLbl">Макс. ширина px (0 = оригинал)</label>
+                      <input type="number" id="convMaxWidth" class="input-field" min="0" max="8192" step="100" value="0" />
+                    </div>
+                    <div class="form-group">
+                      <label data-i18n="convRotLbl">Поворот</label>
+                      <select id="convRotate" class="select-pill">
+                        <option value="0">0°</option>
+                        <option value="90">90°</option>
+                        <option value="180">180°</option>
+                        <option value="270">270°</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:10px;">
+                    <label class="toggle-label"><input type="checkbox" id="convGray" /><span data-i18n="convGrayLbl">Оттенки серого (Ч/Б)</span></label>
+                    <label class="toggle-label"><input type="checkbox" id="convFlipH" /><span data-i18n="convFlipLbl">Отзеркалить</span></label>
+                    <label class="toggle-label"><input type="checkbox" id="convStripMeta" /><span data-i18n="convStripLbl">Очистить метаданные</span></label>
+                    <label class="toggle-label"><input type="checkbox" id="convPreserveDate" checked /><span data-i18n="convDateLbl">Сохранить дату файла</span></label>
+                    <label class="toggle-label"><input type="checkbox" id="convMoveTrash" /><span data-i18n="convTrashLbl">Оригинал в Корзину</span></label>
+                  </div>
+                </div>
+              </details>
+
+              <div style="display:flex; gap:10px; align-items:center; margin-top:12px;">
+                <button class="btn btn-primary" id="btnConvRun" style="padding:10px 22px;" data-i18n="convRunBtn">⚡ Конвертировать</button>
+              </div>
+            </div>
+
+            <div id="convQueueSection" style="display:none; margin-top:18px;">
+              <div class="conv-selected-bar">
+                <span class="conv-section-lbl" style="margin:0;" data-i18n="convQueueLbl">Очередь обработки</span>
+                <button class="btn btn-ghost" id="btnConvClearDone" style="padding:4px 10px; font-size:11px;" data-i18n="convClearDone">Очистить готовые</button>
+              </div>
+              <div id="convQueueList" class="conv-queue-list"></div>
+            </div>
+
+            <hr class="sep" />
+            <div class="panel-kicker">ON-DEMAND ENGINES · ZERO BLOAT</div>
+            <h2 data-i18n="convEnginesTitle" style="font-size:16px; margin-bottom:10px;">Менеджер движков (установка по требованию)</h2>
+            <div id="convEnginesGrid" class="conv-engines-grid"></div>
           </div>
         </section>
 

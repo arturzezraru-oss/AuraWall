@@ -441,6 +441,7 @@ namespace AuraWall
         public ClockSettings Clock { get; set; }
         public DayNightSettings DayNight { get; set; }
         public DesktopShellSettings DesktopShell { get; set; }
+        public ConverterSettings Converter { get; set; }
         public List<AppWallpaperRule> AppRules { get; set; }
         public Dictionary<string, string> MonitorWallpapers { get; set; }
 
@@ -470,6 +471,7 @@ namespace AuraWall
             Clock = new ClockSettings();
             DayNight = new DayNightSettings();
             DesktopShell = new DesktopShellSettings();
+            Converter = new ConverterSettings();
             AppRules = new List<AppWallpaperRule>();
             MonitorWallpapers = new Dictionary<string, string>();
         }

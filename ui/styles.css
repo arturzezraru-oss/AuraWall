@@ -2272,4 +2272,227 @@ button:active:not(:disabled),
 }
 .sort-rule-del:hover { color: #fda4af; }
 
+/* === OFFLINE FILE CONVERTER (PHASE 1 MVP) === */
+.conv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.conv-dropzone {
+  border: 1.5px dashed rgba(56, 189, 248, 0.35);
+  border-radius: 16px;
+  padding: 28px 20px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(18, 24, 40, 0.56), rgba(12, 16, 28, 0.72));
+  cursor: pointer;
+  margin-bottom: 14px;
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.conv-dropzone:hover, .conv-dropzone.dragover {
+  border-color: var(--neon-cyan);
+  background: rgba(56, 189, 248, 0.1);
+  transform: translateY(-1px);
+}
+.conv-dz-ico {
+  font-size: 28px;
+  color: var(--neon-cyan);
+  margin-bottom: 6px;
+}
+.conv-dz-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.conv-dz-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.conv-selected-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.conv-file-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 110px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+.conv-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11.5px;
+  color: var(--text-primary);
+}
+.conv-file-chip b {
+  font-family: var(--font-hud);
+  font-size: 9.5px;
+  color: var(--neon-cyan);
+}
+.conv-section-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  letter-spacing: 0.3px;
+}
+.conv-target-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.conv-fmt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(18, 23, 36, 0.72);
+  color: var(--text-primary);
+  font-family: var(--font-hud);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+.conv-fmt-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(56, 189, 248, 0.45);
+}
+.conv-fmt-pill.active {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--neon-cyan);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+}
+.conv-fmt-pill.needs-eng {
+  opacity: 0.72;
+  border-style: dashed;
+}
+.conv-fmt-pill small {
+  font-size: 9px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.conv-route-hint {
+  font-family: var(--font-hud);
+  font-size: 11px;
+  color: var(--neon-cyan);
+  margin-top: 8px;
+  min-height: 16px;
+}
+.conv-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.conv-job-row {
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(16, 21, 34, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.conv-job-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.conv-job-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conv-job-route {
+  font-family: var(--font-hud);
+  font-size: 10.5px;
+  color: var(--neon-cyan);
+}
+.conv-job-bar {
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+.conv-job-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--neon-cyan);
+  border-radius: 4px;
+  transition: width 160ms var(--ease-out);
+}
+.conv-job-row.error .conv-job-bar > i { background: #f43f5e; }
+.conv-job-row.done .conv-job-bar > i { background: #34d399; }
+.conv-job-err {
+  font-size: 11px;
+  color: #fda4af;
+}
+.conv-engines-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 10px;
+}
+.conv-eng-card {
+  padding: 12px 14px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(15, 20, 32, 0.68);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.conv-eng-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.conv-eng-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.conv-eng-badge {
+  font-family: var(--font-hud);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+.conv-eng-badge.ok {
+  background: rgba(52, 211, 153, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+.conv-eng-badge.miss {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-muted);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.conv-eng-desc {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
 

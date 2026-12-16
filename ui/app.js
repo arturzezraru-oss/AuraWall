@@ -43,6 +43,7 @@
       navTitle: 'НАВІГАЦІЯ', navLibrary: 'Бібліотека', navCatalog: 'Сайти шпалер', navClock: 'Годинник (HUD)', navDesktop: 'Робочий стіл OS',
       deskFencesTitle: 'Розумні контейнери (Fences) та Портали папок', fenceNamePh: 'Назва контейнера...', btnCreateFence: '+ Контейнер', btnCreatePortal: '+ Портал папки', btnQuickHide: '👁 Сховати / Показати (Ctrl+Alt+H)',
       fenceTplLbl: 'Швидкі шаблони:', tplApps: 'Програми', tplGames: 'Ігри', tplDocs: 'Документи', tplMedia: 'Медіа', tplDownloads: 'Завантаження (Портал)', autoSortTitle: 'Правила автосортування робочого столу',
+      navConverter: 'Конвертер', convTitle: 'Офлайн-конвертер файлів', convScanBtn: '↻ Оновити рушії', convPickBtn: '+ Обрати файли', convDropTitle: 'Перетягніть файли сюди або натисніть для вибору', convDropSub: '100% локально на ПК · Від 1 до 100+ файлів · Автомаршрутизація A → B → C', convMergePdf: '📄 Зібрати в 1 PDF', convMergeZip: '📦 Упакувати в 1 ZIP', convTargetLbl: 'Оберіть цільовий формат', convOptsTitle: 'Параметри конвертації (якість, розмір, очищення)', convQualLbl: 'Якість', convMaxWLbl: 'Макс. ширина px (0 = оригінал)', convRotLbl: 'Поворот', convGrayLbl: 'Відтінки сірого (Ч/Б)', convFlipLbl: 'Віддзеркалити', convStripLbl: 'Очистити метадані', convDateLbl: 'Зберегти дату файлу', convTrashLbl: 'Оригінал у Кошик', convRunBtn: '⚡ Конвертувати', convQueueLbl: 'Черга обробки', convClearDone: 'Очистити готові', convEnginesTitle: 'Менеджер рушіїв (встановлення за вимогою)',
       ruleExtLbl: 'Розширення (.exe,.pdf,.png)', ruleKwLbl: 'Ключове слово у назві', ruleTargetLbl: 'Цільовий контейнер', btnAddSortRule: '+ Правило автосортування', btnRunAutoSort: '⚡ Відсортувати робочий стіл',
       dockTitle: 'Просунутий док (Fancy Dock) та Верхня панель', dockEnable: 'Увімкнути Fancy Dock (із фізикою збільшення)', topBarEnable: 'Увімкнути верхню статус-панель (Top Bar)',
       dockPosLbl: 'Позиція дока', posLeft: 'Зліва', posRight: 'Справа', dockVisLbl: 'Режим видимості', dockFloating: 'Плаваючий острів', dockAlways: 'Завжди поверх вікон', dockSmart: 'Розумне автоприховування', dockShowRunning: 'Показувати відкриті вікна', dockHideTaskbar: 'Приховати панель завдань Windows', dockReserveWorkArea: 'Резервувати робочу область (вікна не перекриваються)', dockAddApp: '+ Додати програму в док', dockSizeLbl: 'Розмір іконок дока', shellAccentLbl: 'Акцентний колір оболонки', dockOpLbl: 'Прозорість скла', dockRadLbl: 'Заокруглення кутів', dockGlowLbl: 'Сила світіння (Glow)', wgtSectionTitle: 'Скляні віджети робочого столу', wgtCalLbl: 'Міні-календар місяця', wgtWthLbl: 'Погода + CPU/RAM + Мережа', wgtMedLbl: 'Скляний медіа-плеєр', shellPresetsLbl: 'Швидкі теми:', dockMagLbl: 'Збільшення при наведенні',
@@ -113,6 +114,7 @@
       navTitle: 'НАВИГАЦИЯ', navLibrary: 'Библиотека', navCatalog: 'Сайты обоев', navClock: 'Часы (HUD)', navDesktop: 'Рабочий стол OS',
       deskFencesTitle: 'Умные контейнеры (Fences) и Порталы папок', fenceNamePh: 'Название контейнера...', btnCreateFence: '+ Контейнер', btnCreatePortal: '+ Портал папки', btnQuickHide: '👁 Скрыть / Показать (Ctrl+Alt+H)',
       fenceTplLbl: 'Быстрые шаблоны:', tplApps: 'Программы', tplGames: 'Игры', tplDocs: 'Документы', tplMedia: 'Медиа', tplDownloads: 'Загрузки (Портал)', autoSortTitle: 'Правила автосортировки рабочего стола',
+      navConverter: 'Конвертер', convTitle: 'Офлайн-конвертер файлов', convScanBtn: '↻ Обновить движки', convPickBtn: '+ Выбрать файлы', convDropTitle: 'Перетащите файлы сюда или нажмите для выбора', convDropSub: '100% локально на вашем ПК · От 1 до 100+ файлов · Автомаршрутизация A → B → C', convMergePdf: '📄 Собрать в 1 PDF', convMergeZip: '📦 Упаковать в 1 ZIP', convTargetLbl: 'Выберите целевой формат', convOptsTitle: 'Параметры конвертации (качество, размер, очистка)', convQualLbl: 'Качество', convMaxWLbl: 'Макс. ширина px (0 = оригинал)', convRotLbl: 'Поворот', convGrayLbl: 'Оттенки серого (Ч/Б)', convFlipLbl: 'Отзеркалить', convStripLbl: 'Очистить метаданные', convDateLbl: 'Сохранить дату файла', convTrashLbl: 'Оригинал в Корзину', convRunBtn: '⚡ Конвертировать', convQueueLbl: 'Очередь обработки', convClearDone: 'Очистить готовые', convEnginesTitle: 'Менеджер движков (установка по требованию)',
       ruleExtLbl: 'Расширения (.exe,.pdf,.png)', ruleKwLbl: 'Ключевое слово в названии', ruleTargetLbl: 'Целевой контейнер', btnAddSortRule: '+ Правило автосортировки', btnRunAutoSort: '⚡ Отсортировать рабочий стол',
       dockTitle: 'Продвинутый док (Fancy Dock) и Верхняя панель', dockEnable: 'Включить Fancy Dock (с физикой увеличения)', topBarEnable: 'Включить верхнюю статус-панель (Top Bar)',
       dockPosLbl: 'Позиция дока', posLeft: 'Слева', posRight: 'Справа', dockVisLbl: 'Режим видимости', dockFloating: 'Плавающий остров', dockAlways: 'Всегда поверх окон', dockSmart: 'Умное автоскрытие', dockShowRunning: 'Показывать открытые окна', dockHideTaskbar: 'Скрыть панель задач Windows', dockReserveWorkArea: 'Резервировать рабочую область (окна не перекрываются)', dockAddApp: '+ Добавить приложение в док', dockSizeLbl: 'Размер иконок дока', shellAccentLbl: 'Акцентный цвет оболочки', dockOpLbl: 'Прозрачность стекла', dockRadLbl: 'Скругление углов', dockGlowLbl: 'Сила свечения (Glow)', wgtSectionTitle: 'Стеклянные виджеты рабочего стола', wgtCalLbl: 'Мини-календарь месяца', wgtWthLbl: 'Погода + CPU/RAM + Сеть', wgtMedLbl: 'Стеклянный медиа-плеер', shellPresetsLbl: 'Быстрые темы:', dockMagLbl: 'Увеличение при наведении',
@@ -183,6 +185,7 @@
       navTitle: 'NAVIGATION', navLibrary: 'Library', navCatalog: 'Wallpaper Sites', navClock: 'Clock (HUD)', navDesktop: 'Desktop OS',
       deskFencesTitle: 'Smart Containers (Fences) & Folder Portals', fenceNamePh: 'Container name...', btnCreateFence: '+ Container', btnCreatePortal: '+ Folder Portal', btnQuickHide: '👁 Quick Hide (Ctrl+Alt+H)',
       fenceTplLbl: 'Quick Templates:', tplApps: 'Apps', tplGames: 'Games', tplDocs: 'Documents', tplMedia: 'Media', tplDownloads: 'Downloads (Portal)', autoSortTitle: 'Desktop Auto-Sort Rules',
+      navConverter: 'Converter', convTitle: 'Offline File Converter', convScanBtn: '↻ Scan Engines', convPickBtn: '+ Pick Files', convDropTitle: 'Drop files here or click to browse', convDropSub: '100% local & offline · 1 to 100+ files · Automatic A → B → C routing', convMergePdf: '📄 Merge to 1 PDF', convMergeZip: '📦 Pack to 1 ZIP', convTargetLbl: 'Choose target format', convOptsTitle: 'Conversion options (quality, resize, metadata)', convQualLbl: 'Quality', convMaxWLbl: 'Max width px (0 = original)', convRotLbl: 'Rotate', convGrayLbl: 'Grayscale (B&W)', convFlipLbl: 'Flip Horizontal', convStripLbl: 'Strip Metadata', convDateLbl: 'Preserve Date', convTrashLbl: 'Move Original to Trash', convRunBtn: '⚡ Convert Now', convQueueLbl: 'Processing Queue', convClearDone: 'Clear Completed', convEnginesTitle: 'On-Demand Engine Manager',
       ruleExtLbl: 'Extensions (.exe,.pdf,.png)', ruleKwLbl: 'Title keyword', ruleTargetLbl: 'Target container', btnAddSortRule: '+ Auto-Sort Rule', btnRunAutoSort: '⚡ Sort Desktop Now',
       dockTitle: 'Fancy Dock & Top Status Bar', dockEnable: 'Enable Fancy Dock (Mac-style magnification)', topBarEnable: 'Enable Top Status Bar (Waybar-style)',
       dockPosLbl: 'Dock Position', posLeft: 'Left', posRight: 'Right', dockVisLbl: 'Visibility Mode', dockFloating: 'Floating Island', dockAlways: 'Always on Top', dockSmart: 'Smart Auto-Hide', dockShowRunning: 'Show running windows', dockHideTaskbar: 'Hide Windows Taskbar', dockReserveWorkArea: 'Reserve work area (prevent window overlap)', dockAddApp: '+ Add App to Dock', dockSizeLbl: 'Dock Icon Size', shellAccentLbl: 'Shell Accent Color', dockOpLbl: 'Glass Opacity', dockRadLbl: 'Corner Radius', dockGlowLbl: 'Outer Glow Intensity', wgtSectionTitle: 'Glass Desktop Widgets', wgtCalLbl: 'Month Calendar Widget', wgtWthLbl: 'Weather + CPU/RAM + Net', wgtMedLbl: 'Glass Media Player Card', shellPresetsLbl: 'Quick Themes:', dockMagLbl: 'Hover Magnification',
@@ -253,6 +256,7 @@
       navTitle: 'NAWIGACJA', navLibrary: 'Biblioteka', navCatalog: 'Strony z tapetami', navClock: 'Zegar (HUD)', navDesktop: 'Pulpit OS',
       deskFencesTitle: 'Inteligentne kontenery (Fences) i Portale folderów', fenceNamePh: 'Nazwa kontenera...', btnCreateFence: '+ Kontener', btnCreatePortal: '+ Portal folderu', btnQuickHide: '👁 Ukryj / Pokaż (Ctrl+Alt+H)',
       fenceTplLbl: 'Szybkie szablony:', tplApps: 'Aplikacje', tplGames: 'Gry', tplDocs: 'Dokumenty', tplMedia: 'Media', tplDownloads: 'Pobrane (Portal)', autoSortTitle: 'Reguły autosortowania pulpitu',
+      navConverter: 'Konwerter', convTitle: 'Konwerter plików offline', convScanBtn: '↻ Skanuj silniki', convPickBtn: '+ Wybierz pliki', convDropTitle: 'Upuść pliki tutaj lub kliknij, aby wybrać', convDropSub: '100% lokalnie · 1–100+ plików · Routing A → B → C', convMergePdf: '📄 Połącz w 1 PDF', convMergeZip: '📦 Spakuj w 1 ZIP', convTargetLbl: 'Wybierz format docelowy', convOptsTitle: 'Opcje konwersji', convQualLbl: 'Jakość', convMaxWLbl: 'Maks. szerokość px (0 = oryginał)', convRotLbl: 'Obrót', convGrayLbl: 'Skala szarości', convFlipLbl: 'Odbicie poziome', convStripLbl: 'Usuń metadane', convDateLbl: 'Zachowaj datę', convTrashLbl: 'Oryginał do Kosza', convRunBtn: '⚡ Konwertuj', convQueueLbl: 'Kolejka przetwarzania', convClearDone: 'Wyczyść gotowe', convEnginesTitle: 'Menedżer silników (On-Demand)',
       ruleExtLbl: 'Rozszerzenia (.exe,.pdf,.png)', ruleKwLbl: 'Słowo kluczowe', ruleTargetLbl: 'Docelowy kontener', btnAddSortRule: '+ Reguła sortowania', btnRunAutoSort: '⚡ Sortuj pulpit',
       dockTitle: 'Fancy Dock i Górny pasek stanu', dockEnable: 'Włącz Fancy Dock (efekt powiększenia)', topBarEnable: 'Włącz górny pasek stanu (Top Bar)',
       dockPosLbl: 'Pozycja doku', posLeft: 'Po lewej', posRight: 'Po prawej', dockVisLbl: 'Tryb widoczności', dockFloating: 'Pływająca wyspa', dockAlways: 'Zawsze na wierzchu', dockSmart: 'Inteligentne ukrywanie', dockShowRunning: 'Pokaż otwarte okna', dockHideTaskbar: 'Ukryj pasek zadań Windows', dockReserveWorkArea: 'Rezerwuj obszar roboczy (bez nakładania okien)', dockAddApp: '+ Dodaj aplikację do docka', dockSizeLbl: 'Rozmiar ikon doku', shellAccentLbl: 'Kolor akcentu powłoki', dockOpLbl: 'Przezroczystość szkła', dockRadLbl: 'Zaokrąglenie rogów', dockGlowLbl: 'Siła poświaty (Glow)', wgtSectionTitle: 'Szklane widżety pulpitu', wgtCalLbl: 'Mini-kalendarz miesiąca', wgtWthLbl: 'Pogoda + CPU/RAM + Sieć', wgtMedLbl: 'Szklany odtwarzacz mediów', shellPresetsLbl: 'Szybkie motywy:', dockMagLbl: 'Powiększenie po najechaniu',
@@ -323,6 +327,7 @@
       navTitle: 'NAVIGATION', navLibrary: 'Bibliothek', navCatalog: 'Wallpaper-Seiten', navClock: 'Uhr (HUD)', navDesktop: 'Desktop OS',
       deskFencesTitle: 'Smarte Container (Fences) & Ordner-Portale', fenceNamePh: 'Containername...', btnCreateFence: '+ Container', btnCreatePortal: '+ Ordner-Portal', btnQuickHide: '👁 Ausblenden (Ctrl+Alt+H)',
       fenceTplLbl: 'Schnellvorlagen:', tplApps: 'Apps', tplGames: 'Spiele', tplDocs: 'Dokumente', tplMedia: 'Medien', tplDownloads: 'Downloads (Portal)', autoSortTitle: 'Desktop-Autosortierregeln',
+      navConverter: 'Konverter', convTitle: 'Offline-Dateikonverter', convScanBtn: '↻ Engines prüfen', convPickBtn: '+ Dateien wählen', convDropTitle: 'Dateien hierher ziehen oder klicken', convDropSub: '100% lokal · 1–100+ Dateien · A → B → C Routing', convMergePdf: '📄 Zu 1 PDF vereinen', convMergeZip: '📦 In 1 ZIP packen', convTargetLbl: 'Zielformat wählen', convOptsTitle: 'Konvertierungsoptionen', convQualLbl: 'Qualität', convMaxWLbl: 'Max. Breite px (0 = Original)', convRotLbl: 'Drehen', convGrayLbl: 'Graustufen', convFlipLbl: 'Horizontal spiegeln', convStripLbl: 'Metadaten entfernen', convDateLbl: 'Datum behalten', convTrashLbl: 'Original in Papierkorb', convRunBtn: '⚡ Konvertieren', convQueueLbl: 'Warteschlange', convClearDone: 'Fertige leeren', convEnginesTitle: 'Engine-Manager (On-Demand)',
       ruleExtLbl: 'Erweiterungen (.exe,.pdf,.png)', ruleKwLbl: 'Schlüsselwort', ruleTargetLbl: 'Ziel-Container', btnAddSortRule: '+ Sortierregel', btnRunAutoSort: '⚡ Desktop sortieren',
       dockTitle: 'Fancy Dock & Obere Statusleiste', dockEnable: 'Fancy Dock aktivieren (Vergrößerungseffekt)', topBarEnable: 'Obere Statusleiste (Top Bar) aktivieren',
       dockPosLbl: 'Dock-Position', posLeft: 'Links', posRight: 'Rechts', dockVisLbl: 'Sichtbarkeit', dockFloating: 'Schwebende Insel', dockAlways: 'Immer im Vordergrund', dockSmart: 'Smart Auto-Hide', dockShowRunning: 'Geöffnete Fenster anzeigen', dockHideTaskbar: 'Windows-Taskleiste ausblenden', dockReserveWorkArea: 'Arbeitsbereich reservieren (Fenster nicht überdecken)', dockAddApp: '+ App zum Dock hinzufügen', dockSizeLbl: 'Dock-Symbolgröße', shellAccentLbl: 'Shell-Akzentfarbe', dockOpLbl: 'Glas-Deckkraft', dockRadLbl: 'Eckenradius', dockGlowLbl: 'Leuchtintensität (Glow)', wgtSectionTitle: 'Glas-Desktop-Widgets', wgtCalLbl: 'Monatskalender-Widget', wgtWthLbl: 'Wetter + CPU/RAM + Netz', wgtMedLbl: 'Glas-Mediaplayer-Karte', shellPresetsLbl: 'Schnell-Themes:', dockMagLbl: 'Vergrößerung',
@@ -393,6 +398,7 @@
       navTitle: 'NAVIGATION', navLibrary: 'Bibliothèque', navCatalog: 'Sites de fonds', navClock: 'Horloge (HUD)', navDesktop: 'Bureau OS',
       deskFencesTitle: 'Conteneurs intelligents (Fences) & Portails', fenceNamePh: 'Nom du conteneur...', btnCreateFence: '+ Conteneur', btnCreatePortal: '+ Portail dossier', btnQuickHide: '👁 Masquer / Afficher (Ctrl+Alt+H)',
       fenceTplLbl: 'Modèles rapides :', tplApps: 'Apps', tplGames: 'Jeux', tplDocs: 'Documents', tplMedia: 'Médias', tplDownloads: 'Téléchargements (Portail)', autoSortTitle: 'Règles de tri automatique',
+      navConverter: 'Convertisseur', convTitle: 'Convertisseur hors ligne', convScanBtn: '↻ Actualiser', convPickBtn: '+ Choisir fichiers', convDropTitle: 'Déposez vos fichiers ici ou cliquez', convDropSub: '100% local · 1 à 100+ fichiers · Routage A → B → C', convMergePdf: '📄 Fusionner en PDF', convMergeZip: '📦 Compresser en ZIP', convTargetLbl: 'Format cible', convOptsTitle: 'Options de conversion', convQualLbl: 'Qualité', convMaxWLbl: 'Largeur max px (0 = original)', convRotLbl: 'Rotation', convGrayLbl: 'Niveaux de gris', convFlipLbl: 'Miroir horizontal', convStripLbl: 'Supprimer métadonnées', convDateLbl: 'Conserver la date', convTrashLbl: 'Original vers Corbeille', convRunBtn: '⚡ Convertir', convQueueLbl: 'File d’attente', convClearDone: 'Effacer terminés', convEnginesTitle: 'Gestionnaire de moteurs (On-Demand)',
       ruleExtLbl: 'Extensions (.exe,.pdf,.png)', ruleKwLbl: 'Mot-clé', ruleTargetLbl: 'Conteneur cible', btnAddSortRule: '+ Règle de tri', btnRunAutoSort: '⚡ Trier le bureau',
       dockTitle: 'Fancy Dock & Barre supérieure', dockEnable: 'Activer Fancy Dock (grossissement Mac)', topBarEnable: 'Activer la barre d’état supérieure',
       dockPosLbl: 'Position du dock', posLeft: 'Gauche', posRight: 'Droite', dockVisLbl: 'Visibilité', dockFloating: 'Île flottante', dockAlways: 'Toujours visible', dockSmart: 'Masquage intelligent', dockShowRunning: 'Afficher les fenêtres ouvertes', dockHideTaskbar: 'Masquer la barre des tâches Windows', dockReserveWorkArea: 'Réserver la zone de travail (sans chevauchement)', dockAddApp: '+ Ajouter une app au Dock', dockSizeLbl: 'Taille des icônes', shellAccentLbl: 'Couleur d’accentuation', dockOpLbl: 'Opacité du verre', dockRadLbl: 'Rayon des coins', dockGlowLbl: 'Intensité de lueur (Glow)', wgtSectionTitle: 'Widgets verre du bureau', wgtCalLbl: 'Mini-calendrier mensuel', wgtWthLbl: 'Météo + CPU/RAM + Réseau', wgtMedLbl: 'Carte lecteur média verre', shellPresetsLbl: 'Thèmes rapides:', dockMagLbl: 'Grossissement',
@@ -463,6 +469,7 @@
       navTitle: 'NAVEGACIÓN', navLibrary: 'Biblioteca', navCatalog: 'Sitios web', navClock: 'Reloj (HUD)', navDesktop: 'Escritorio OS',
       deskFencesTitle: 'Contenedores inteligentes (Fences) y Portales', fenceNamePh: 'Nombre del contenedor...', btnCreateFence: '+ Contenedor', btnCreatePortal: '+ Portal carpeta', btnQuickHide: '👁 Ocultar / Mostrar (Ctrl+Alt+H)',
       fenceTplLbl: 'Plantillas rápidas:', tplApps: 'Apps', tplGames: 'Juegos', tplDocs: 'Documentos', tplMedia: 'Medios', tplDownloads: 'Descargas (Portal)', autoSortTitle: 'Reglas de autoordenamiento',
+      navConverter: 'Conversor', convTitle: 'Conversor de archivos offline', convScanBtn: '↻ Escanear motores', convPickBtn: '+ Elegir archivos', convDropTitle: 'Arrastra archivos aquí o haz clic', convDropSub: '100% local · 1 a 100+ archivos · Enrutamiento A → B → C', convMergePdf: '📄 Unir en 1 PDF', convMergeZip: '📦 Empaquetar en ZIP', convTargetLbl: 'Formato de destino', convOptsTitle: 'Opciones de conversión', convQualLbl: 'Calidad', convMaxWLbl: 'Ancho máx. px (0 = original)', convRotLbl: 'Rotar', convGrayLbl: 'Escala de grises', convFlipLbl: 'Voltear horizontal', convStripLbl: 'Limpiar metadatos', convDateLbl: 'Conservar fecha', convTrashLbl: 'Original a Papelera', convRunBtn: '⚡ Convertir', convQueueLbl: 'Cola de procesamiento', convClearDone: 'Limpiar listos', convEnginesTitle: 'Gestor de motores (On-Demand)',
       ruleExtLbl: 'Extensiones (.exe,.pdf,.png)', ruleKwLbl: 'Palabra clave', ruleTargetLbl: 'Contenedor destino', btnAddSortRule: '+ Regla de orden', btnRunAutoSort: '⚡ Ordenar escritorio',
       dockTitle: 'Fancy Dock y Barra superior', dockEnable: 'Activar Fancy Dock (ampliación física)', topBarEnable: 'Activar barra superior (Top Bar)',
       dockPosLbl: 'Posición del dock', posLeft: 'Izquierda', posRight: 'Derecha', dockVisLbl: 'Visibilidad', dockFloating: 'Isla flotante', dockAlways: 'Siempre visible', dockSmart: 'Ocultación inteligente', dockShowRunning: 'Mostrar ventanas abiertas', dockHideTaskbar: 'Ocultar barra de tareas de Windows', dockReserveWorkArea: 'Reservar área de trabajo (sin superposición)', dockAddApp: '+ Añadir app al Dock', dockSizeLbl: 'Tamaño de iconos', shellAccentLbl: 'Color de acento', dockOpLbl: 'Opacidad del vidrio', dockRadLbl: 'Radio de esquinas', dockGlowLbl: 'Intensidad de brillo (Glow)', wgtSectionTitle: 'Widgets de cristal en escritorio', wgtCalLbl: 'Mini-calendario mensual', wgtWthLbl: 'Clima + CPU/RAM + Red', wgtMedLbl: 'Reproductor multimedia de cristal', shellPresetsLbl: 'Temas rápidos:', dockMagLbl: 'Ampliación',
@@ -533,6 +540,7 @@
       navTitle: 'NAVIGAZIONE', navLibrary: 'Libreria', navCatalog: 'Siti sfondi', navClock: 'Orologio (HUD)', navDesktop: 'Desktop OS',
       deskFencesTitle: 'Contenitori intelligenti (Fences) e Portali', fenceNamePh: 'Nome contenitore...', btnCreateFence: '+ Contenitore', btnCreatePortal: '+ Portale cartella', btnQuickHide: '👁 Nascondi / Mostra (Ctrl+Alt+H)',
       fenceTplLbl: 'Modelli rapidi:', tplApps: 'App', tplGames: 'Giochi', tplDocs: 'Documenti', tplMedia: 'Media', tplDownloads: 'Download (Portale)', autoSortTitle: 'Regole di ordinamento automatico',
+      navConverter: 'Convertitore', convTitle: 'Convertitore file offline', convScanBtn: '↻ Aggiorna motori', convPickBtn: '+ Scegli file', convDropTitle: 'Trascina i file qui o clicca per scegliere', convDropSub: '100% locale · 1–100+ file · Percorso A → B → C', convMergePdf: '📄 Unisci in 1 PDF', convMergeZip: '📦 Comprimi in ZIP', convTargetLbl: 'Formato di destinazione', convOptsTitle: 'Opzioni di conversione', convQualLbl: 'Qualità', convMaxWLbl: 'Larghezza max px (0 = originale)', convRotLbl: 'Ruota', convGrayLbl: 'Scala di grigi', convFlipLbl: 'Capovolgi', convStripLbl: 'Rimuovi metadati', convDateLbl: 'Mantieni data', convTrashLbl: 'Originale nel Cestino', convRunBtn: '⚡ Converti', convQueueLbl: 'Coda di elaborazione', convClearDone: 'Pulisci completati', convEnginesTitle: 'Gestore motori (On-Demand)',
       ruleExtLbl: 'Estensioni (.exe,.pdf,.png)', ruleKwLbl: 'Parola chiave', ruleTargetLbl: 'Contenitore target', btnAddSortRule: '+ Regola ordine', btnRunAutoSort: '⚡ Ordina desktop',
       dockTitle: 'Fancy Dock e Barra superiore', dockEnable: 'Attiva Fancy Dock (ingrandimento fisico)', topBarEnable: 'Attiva barra di stato superiore',
       dockPosLbl: 'Posizione dock', posLeft: 'Sinistra', posRight: 'Destra', dockVisLbl: 'Visibilità', dockFloating: 'Isola flottante', dockAlways: 'Sempre in primo piano', dockSmart: 'Auto-nascondi smart', dockShowRunning: 'Mostra finestre aperte', dockHideTaskbar: 'Nascondi barra delle applicazioni Windows', dockReserveWorkArea: 'Riserva area di lavoro (nessuna sovrapposizione)', dockAddApp: '+ Aggiungi app al Dock', dockSizeLbl: 'Dimensione icone', shellAccentLbl: 'Colore accento shell', dockOpLbl: 'Opacità vetro', dockRadLbl: 'Raggio angoli', dockGlowLbl: 'Intensità bagliore (Glow)', wgtSectionTitle: 'Widget vetro sul desktop', wgtCalLbl: 'Mini-calendario mensile', wgtWthLbl: 'Meteo + CPU/RAM + Rete', wgtMedLbl: 'Player multimediale vetro', shellPresetsLbl: 'Temi rapidi:', dockMagLbl: 'Ingrandimento',
@@ -603,6 +611,7 @@
       navTitle: 'ナビゲーション', navLibrary: 'ライブラリ', navCatalog: '壁紙サイト', navClock: '時計 (HUD)', navDesktop: 'デスクトップ OS',
       deskFencesTitle: 'スマートコンテナ (Fences) ＆ フォルダポータル', fenceNamePh: 'コンテナ名...', btnCreateFence: '+ コンテナ', btnCreatePortal: '+ フォルダポータル', btnQuickHide: '👁 表示切替 (Ctrl+Alt+H)',
       fenceTplLbl: 'クイックテンプレート:', tplApps: 'アプリ', tplGames: 'ゲーム', tplDocs: 'ドキュメント', tplMedia: 'メディア', tplDownloads: 'ダウンロード (ポータル)', autoSortTitle: 'デスクトップ自動整理ルール',
+      navConverter: 'コンバーター', convTitle: 'オフラインファイル変換', convScanBtn: '↻ エンジン更新', convPickBtn: '+ ファイル選択', convDropTitle: 'ここにファイルをドロップまたはクリック', convDropSub: '100%ローカル処理 · 最大100+ファイル一括 · A → B → C 自動変換', convMergePdf: '📄 1つのPDFに結合', convMergeZip: '📦 1つのZIPに圧縮', convTargetLbl: '出力形式を選択', convOptsTitle: '変換オプション', convQualLbl: '品質', convMaxWLbl: '最大幅 px (0 = 元サイズ)', convRotLbl: '回転', convGrayLbl: 'グレースケール', convFlipLbl: '左右反転', convStripLbl: 'メタデータ削除', convDateLbl: '更新日時を保持', convTrashLbl: '元ファイルをごみ箱へ', convRunBtn: '⚡ 変換開始', convQueueLbl: '処理キュー', convClearDone: '完了済みをクリア', convEnginesTitle: 'オンデマンド・エンジン管理',
       ruleExtLbl: '拡張子 (.exe,.pdf,.png)', ruleKwLbl: 'キーワード', ruleTargetLbl: '対象コンテナ', btnAddSortRule: '+ 自動仕分けルール', btnRunAutoSort: '⚡ デスクトップを整理',
       dockTitle: 'Fancy Dock ＆ 上部ステータスバー', dockEnable: 'Fancy Dockを有効化（拡大アニメーション）', topBarEnable: '上部ステータスバー (Top Bar) を有効化',
       dockPosLbl: 'ドック位置', posLeft: '左', posRight: '右', dockVisLbl: '表示モード', dockFloating: 'フローティング', dockAlways: '常に最前面', dockSmart: 'スマート自動非表示', dockShowRunning: '実行中のウィンドウを表示', dockHideTaskbar: 'Windowsタスクバーを非表示', dockReserveWorkArea: '作業領域を確保（ウィンドウの重なりを防止）', dockAddApp: '+ ドックにアプリを追加', dockSizeLbl: 'ドックアイコンサイズ', shellAccentLbl: 'シェルアクセントカラー', dockOpLbl: 'ガラスの不透明度', dockRadLbl: '角丸の半径', dockGlowLbl: '発光強度 (Glow)', wgtSectionTitle: 'ガラスデスクトップウィジェット', wgtCalLbl: '月間カレンダー', wgtWthLbl: '天気 + CPU/RAM + 通信', wgtMedLbl: 'ガラスメディアプレーヤー', shellPresetsLbl: 'クイックテーマ:', dockMagLbl: 'ホバー拡大率',
@@ -673,6 +682,7 @@
       navTitle: '탐색', navLibrary: '라이브러리', navCatalog: '배경 사이트', navClock: '시계 (HUD)', navDesktop: '데스크톱 OS',
       deskFencesTitle: '스마트 컨테이너 (Fences) 및 폴더 포털', fenceNamePh: '컨테이너 이름...', btnCreateFence: '+ 컨테이너', btnCreatePortal: '+ 폴더 포털', btnQuickHide: '👁 숨기기 / 표시 (Ctrl+Alt+H)',
       fenceTplLbl: '빠른 템플릿:', tplApps: '앱', tplGames: '게임', tplDocs: '문서', tplMedia: '미디어', tplDownloads: '다운로드 (포털)', autoSortTitle: '바탕화면 자동 정렬 규칙',
+      navConverter: '변환기', convTitle: '오프라인 파일 변환기', convScanBtn: '↻ 엔진 스캔', convPickBtn: '+ 파일 선택', convDropTitle: '여기에 파일을 놓거나 클릭하여 선택', convDropSub: '100% 로컬 오프라인 · 1~100+ 파일 일괄 · A → B → C 자동 경로', convMergePdf: '📄 PDF로 병합', convMergeZip: '📦 ZIP으로 압축', convTargetLbl: '대상 형식 선택', convOptsTitle: '변환 옵션', convQualLbl: '품질', convMaxWLbl: '최대 너비 px (0 = 원본)', convRotLbl: '회전', convGrayLbl: '흑백 (그레이스케일)', convFlipLbl: '좌우 반전', convStripLbl: '메타데이터 제거', convDateLbl: '파일 날짜 유지', convTrashLbl: '원본 휴지통으로 이동', convRunBtn: '⚡ 변환 시작', convQueueLbl: '처리 대기열', convClearDone: '완료 항목 지우기', convEnginesTitle: '온디맨드 엔진 관리자',
       ruleExtLbl: '확장자 (.exe,.pdf,.png)', ruleKwLbl: '제목 키워드', ruleTargetLbl: '대상 컨테이너', btnAddSortRule: '+ 자동 정렬 규칙', btnRunAutoSort: '⚡ 바탕화면 정리 실행',
       dockTitle: 'Fancy Dock 및 상단 상태 바', dockEnable: 'Fancy Dock 활성화 (확대 애니메이션)', topBarEnable: '상단 상태 바 (Top Bar) 활성화',
       dockPosLbl: '독 위치', posLeft: '왼쪽', posRight: '오른쪽', dockVisLbl: '표시 모드', dockFloating: '플로팅 아일랜드', dockAlways: '항상 위에 표시', dockSmart: '스마트 자동 숨김', dockShowRunning: '실행 중인 창 표시', dockHideTaskbar: 'Windows 작업 표시줄 숨기기', dockReserveWorkArea: '작업 영역 예약 (창 겹침 방지)', dockAddApp: '+ 독에 앱 추가', dockSizeLbl: '독 아이콘 크기', shellAccentLbl: '셸 강조 색상', dockOpLbl: '유리 투명도', dockRadLbl: '모서리 둥글기', dockGlowLbl: '발광 강도 (Glow)', wgtSectionTitle: '글래스 데스크톱 위젯', wgtCalLbl: '월간 미니 달력', wgtWthLbl: '날씨 + CPU/RAM + 네트워크', wgtMedLbl: '글래스 미디어 플레이어', shellPresetsLbl: '빠른 테마:', dockMagLbl: '호버 확대',
@@ -2101,6 +2111,8 @@
       if (btn.dataset.tab === 'catalog' && !wsLoadedOnce) {
         triggerWorkshopSearch();
       }
+      send('uiTabChanged', { tab: btn.dataset.tab });
+      if (btn.dataset.tab === 'converter') send('converterInit');
       if (typeof syncAllRanges === 'function') syncAllRanges();
     });
   });
@@ -2619,6 +2631,12 @@
         document.getElementById('scenePreviewFrame').srcdoc = document.getElementById('sceneCode').value;
       } else if (data.type === 'toast' && data.message) {
         showToast(data.message);
+      } else if (data.type === 'converterEngines') {
+        renderConverterEngines(data.engines || [], data.totalFormats || 250);
+      } else if (data.type === 'converterInspected') {
+        renderConverterInspected(data.files || [], data.targets || []);
+      } else if (data.type === 'converterQueue') {
+        renderConverterQueue(data.jobs || []);
       } else if (data.type === 'telemetry') {
         var ramEl = document.getElementById('hudRam');
         if (ramEl && data.ramMb !== undefined) ramEl.textContent = data.ramMb + ' MB';
@@ -4028,6 +4046,192 @@
     if (be) be.addEventListener('click', function () { brushEraseMode = true; be.className = 'btn btn-primary'; if (bp) bp.className = 'btn btn-ghost'; });
     if (bc) bc.addEventListener('click', function () { brushCtx.clearRect(0, 0, brushCv.width, brushCv.height); commitBrushMask(); });
   }
+
+  // === OFFLINE FILE CONVERTER (PHASE 1 MVP) ===
+  var convSelectedFiles = [];
+  var convTargets = [];
+  var convChosenTarget = '';
+
+  function fmtBytes(b) {
+    if (!b || b <= 0) return '0 B';
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+    return (b / 1048576).toFixed(2) + ' MB';
+  }
+
+  function renderConverterInspected(files, targets) {
+    convSelectedFiles = files || [];
+    convTargets = targets || [];
+    var ws = document.getElementById('convWorkspace');
+    var sum = document.getElementById('convSelectedSummary');
+    var chips = document.getElementById('convFileChips');
+    var pills = document.getElementById('convTargetPills');
+    var hint = document.getElementById('convRouteHint');
+    if (!ws) return;
+    if (convSelectedFiles.length === 0) {
+      ws.style.display = 'none';
+      return;
+    }
+    ws.style.display = 'block';
+    if (sum) sum.textContent = convSelectedFiles.length + ' file(s) ready';
+    if (chips) {
+      chips.innerHTML = '';
+      convSelectedFiles.slice(0, 40).forEach(function (f) {
+        var c = document.createElement('span');
+        c.className = 'conv-file-chip';
+        c.innerHTML = '<b>' + escapeHtml(f.ext || '?') + '</b><span>' + escapeHtml(f.name) + '</span><span style="opacity:0.55;">' + fmtBytes(f.bytes) + '</span>';
+        chips.appendChild(c);
+      });
+      if (convSelectedFiles.length > 40) {
+        var more = document.createElement('span');
+        more.className = 'conv-file-chip';
+        more.textContent = '+' + (convSelectedFiles.length - 40) + ' more';
+        chips.appendChild(more);
+      }
+    }
+    convChosenTarget = '';
+    if (pills) {
+      pills.innerHTML = '';
+      convTargets.forEach(function (t, idx) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'conv-fmt-pill' + (t.EngineReady ? '' : ' needs-eng');
+        var engTag = t.RequiredEngine && t.RequiredEngine !== 'builtin' ? (' <small>' + escapeHtml(t.RequiredEngine.toUpperCase()) + (t.EngineReady ? '' : ' ↓') + '</small>') : '';
+        b.innerHTML = '.' + escapeHtml(t.Label) + engTag;
+        b.addEventListener('click', function () {
+          convChosenTarget = t.Ext;
+          pills.querySelectorAll('.conv-fmt-pill').forEach(function (el) { el.classList.remove('active'); });
+          b.classList.add('active');
+          if (hint) {
+            var chain = (t.Route || []).join(' → ');
+            hint.textContent = chain + (t.EngineReady ? '  ✓ Ready' : ('  ⚠ Install ' + (t.RequiredEngine || '').toUpperCase() + ' below'));
+          }
+        });
+        pills.appendChild(b);
+        if (idx === 0 && t.EngineReady) {
+          b.click();
+        }
+      });
+      if (!convChosenTarget && pills.firstChild) pills.firstChild.click();
+    }
+    if (typeof syncAllRanges === 'function') syncAllRanges();
+  }
+
+  function renderConverterQueue(jobs) {
+    var sec = document.getElementById('convQueueSection');
+    var list = document.getElementById('convQueueList');
+    if (!sec || !list) return;
+    if (!jobs || jobs.length === 0) {
+      sec.style.display = 'none';
+      return;
+    }
+    sec.style.display = 'block';
+    list.innerHTML = '';
+    jobs.forEach(function (j) {
+      var row = document.createElement('div');
+      row.className = 'conv-job-row ' + (j.Status || 'queued');
+      var stLabel = j.Status === 'done' ? ('✓ ' + fmtBytes(j.OutputBytes)) : (j.Status === 'error' ? '✕ Error' : (j.Progress + '%'));
+      var revealBtn = (j.Status === 'done' && j.OutputPath)
+        ? '<button type="button" class="btn btn-ghost conv-rev-btn" style="padding:3px 9px;font-size:11px;">📂</button>'
+        : '';
+      row.innerHTML =
+        '<div class="conv-job-top">' +
+          '<div style="min-width:0;display:flex;align-items:center;gap:8px;">' +
+            '<span class="conv-job-name" title="' + escapeHtml(j.FileName) + '">' + escapeHtml(j.FileName) + '</span>' +
+            '<span class="conv-job-route">' + escapeHtml(j.RouteText || '') + '</span>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
+            '<span style="font-family:var(--font-hud);font-size:11px;color:var(--text-secondary);">' + escapeHtml(stLabel) + '</span>' +
+            revealBtn +
+          '</div>' +
+        '</div>' +
+        '<div class="conv-job-bar"><i style="width:' + Math.max(0, Math.min(100, j.Progress || 0)) + '%;"></i></div>' +
+        (j.ErrorMessage ? ('<div class="conv-job-err">' + escapeHtml(j.ErrorMessage) + '</div>') : '');
+      var rb = row.querySelector('.conv-rev-btn');
+      if (rb) rb.addEventListener('click', function () { send('converterRevealFile', { path: j.OutputPath }); });
+      list.appendChild(row);
+    });
+  }
+
+  function renderConverterEngines(engines, totalFormats) {
+    var cnt = document.getElementById('convFormatCount');
+    if (cnt && totalFormats) cnt.textContent = totalFormats + '+';
+    var grid = document.getElementById('convEnginesGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    (engines || []).forEach(function (eng) {
+      var card = document.createElement('div');
+      card.className = 'conv-eng-card';
+      var badgeCls = eng.Installed ? 'ok' : 'miss';
+      var badgeTxt = eng.Installed ? 'READY' : (eng.IsDownloading ? (eng.DownloadProgress + '%') : 'NOT INSTALLED');
+      var actionHtml = '';
+      if (eng.IsDownloading) {
+        actionHtml =
+          '<div class="conv-job-bar"><i style="width:' + eng.DownloadProgress + '%;"></i></div>' +
+          '<div style="font-family:var(--font-hud);font-size:10.5px;color:var(--neon-cyan);">' + escapeHtml(eng.DownloadSpeed || '') + (eng.DownloadEta ? (' · ETA ' + escapeHtml(eng.DownloadEta)) : '') + '</div>';
+      } else if (!eng.Installed) {
+        actionHtml = '<button type="button" class="btn btn-ghost conv-eng-inst" style="padding:5px 11px;font-size:11.5px;align-self:flex-start;">' + (eng.CanAutoInstall ? '↓ Download On-Demand' : '↗ Official Download') + '</button>';
+      }
+      card.innerHTML =
+        '<div class="conv-eng-top">' +
+          '<span class="conv-eng-name">' + escapeHtml(eng.Name) + '</span>' +
+          '<span class="conv-eng-badge ' + badgeCls + '">' + escapeHtml(badgeTxt) + '</span>' +
+        '</div>' +
+        '<div class="conv-eng-desc">' + escapeHtml(eng.Description || '') + '</div>' +
+        actionHtml;
+      var ib = card.querySelector('.conv-eng-inst');
+      if (ib) ib.addEventListener('click', function () { send('converterInstallEngine', { engineId: eng.Id }); });
+      grid.appendChild(card);
+    });
+  }
+
+  function gatherConverterPayload(aggMode) {
+    var paths = convSelectedFiles.map(function (f) { return f.path; });
+    return {
+      paths: paths,
+      targetFormat: convChosenTarget,
+      aggregateMode: aggMode || '',
+      quality: parseInt((document.getElementById('convQuality') && document.getElementById('convQuality').value) || '88', 10) || 88,
+      maxWidth: parseInt((document.getElementById('convMaxWidth') && document.getElementById('convMaxWidth').value) || '0', 10) || 0,
+      rotateDeg: parseInt((document.getElementById('convRotate') && document.getElementById('convRotate').value) || '0', 10) || 0,
+      grayscale: !!(document.getElementById('convGray') && document.getElementById('convGray').checked),
+      flipH: !!(document.getElementById('convFlipH') && document.getElementById('convFlipH').checked),
+      stripMetadata: !!(document.getElementById('convStripMeta') && document.getElementById('convStripMeta').checked),
+      preserveDate: !!(document.getElementById('convPreserveDate') && document.getElementById('convPreserveDate').checked),
+      moveToTrash: !!(document.getElementById('convMoveTrash') && document.getElementById('convMoveTrash').checked)
+    };
+  }
+
+  var convDz = document.getElementById('convDropZone');
+  if (convDz) convDz.addEventListener('click', function () { send('converterPickFiles'); });
+  var btnConvPick = document.getElementById('btnConvPickFiles');
+  if (btnConvPick) btnConvPick.addEventListener('click', function () { send('converterPickFiles'); });
+  var btnConvScan = document.getElementById('btnConvScanEngines');
+  if (btnConvScan) btnConvScan.addEventListener('click', function () { send('converterScanEngines'); showToast('Engines rescanned'); });
+  var btnConvClearF = document.getElementById('btnConvClearFiles');
+  if (btnConvClearF) btnConvClearF.addEventListener('click', function () { renderConverterInspected([], []); });
+  var btnConvClearD = document.getElementById('btnConvClearDone');
+  if (btnConvClearD) btnConvClearD.addEventListener('click', function () { send('converterClearDone'); });
+  var convQualEl = document.getElementById('convQuality');
+  if (convQualEl) convQualEl.addEventListener('input', function () {
+    var v = document.getElementById('convQualVal');
+    if (v) v.textContent = convQualEl.value + '%';
+  });
+  var btnConvRun = document.getElementById('btnConvRun');
+  if (btnConvRun) btnConvRun.addEventListener('click', function () {
+    if (convSelectedFiles.length === 0 || !convChosenTarget) return;
+    send('converterStart', gatherConverterPayload(''));
+  });
+  var btnConvPdf = document.getElementById('btnConvMergePdf');
+  if (btnConvPdf) btnConvPdf.addEventListener('click', function () {
+    if (convSelectedFiles.length === 0) return;
+    send('converterStart', gatherConverterPayload('merge_pdf'));
+  });
+  var btnConvZip = document.getElementById('btnConvMergeZip');
+  if (btnConvZip) btnConvZip.addEventListener('click', function () {
+    if (convSelectedFiles.length === 0) return;
+    send('converterStart', gatherConverterPayload('merge_zip'));
+  });
 
   send('getState');
 })();

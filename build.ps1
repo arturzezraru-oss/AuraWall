@@ -62,6 +62,8 @@ $csFiles = Get-ChildItem "$src\*.cs" | ForEach-Object { $_.FullName }
     /reference:"System.Drawing.dll" `
     /reference:"System.Windows.Forms.dll" `
     /reference:"System.Web.Extensions.dll" `
+    /reference:"System.IO.Compression.dll" `
+    /reference:"System.IO.Compression.FileSystem.dll" `
     /reference:"$bin\Microsoft.Web.WebView2.Core.dll" `
     /reference:"$bin\Microsoft.Web.WebView2.WinForms.dll" `
     /resource:"$bin\Microsoft.Web.WebView2.Core.dll,Microsoft.Web.WebView2.Core.dll" `

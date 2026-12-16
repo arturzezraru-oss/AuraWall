@@ -16,11 +16,14 @@ namespace AuraWall
     public class MainForm : Form
     {
         private readonly WallpaperEngine _engine;
+        private readonly EngineManager _engineMgr;
+        private readonly ConverterService _converter;
         private WebView2 _webView;
         private BootOverlayControl _bootOverlay;
         private WebCatalogForm _catalogForm;
         private CoreWebView2Environment _uiEnv;
         private bool _uiReady;
+        private string _activeUiTab = "library";
         private bool _uiHibernated;
         private bool _allowExit;
         private bool _initStarted;
@@ -34,6 +37,18 @@ namespace AuraWall
         public MainForm(WallpaperEngine engine)
         {
             _engine = engine;
+            _engineMgr = new EngineManager();
+            _converter = new ConverterService(_engineMgr);
+            _engineMgr.OnEnginesChanged += delegate(List<EngineStatusInfo> list)
+            {
+                if (!IsDisposed && IsHandleCreated)
+                    try { BeginInvoke((Action)delegate { SendToUi(new { type = "converterEngines", engines = list, totalFormats = ConversionGraph.TotalKnownFormats }); }); } catch { }
+            };
+            _converter.OnQueueChanged += delegate(List<ConvertJobItem> jobs)
+            {
+                if (!IsDisposed && IsHandleCreated)
+                    try { BeginInvoke((Action)delegate { SendToUi(new { type = "converterQueue", jobs = jobs }); }); } catch { }
+            };
             Text = "AuraWall — Live Wallpaper Studio";
             FormBorderStyle = FormBorderStyle.Sizable;
             ControlBox = true;
@@ -91,6 +106,11 @@ namespace AuraWall
                 string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
                 if (files != null && files.Length > 0)
                 {
+                    if (_activeUiTab == "converter")
+                    {
+                        PushConverterInspection(new List<string>(files));
+                        return;
+                    }
                     WallpaperItem last = null;
                     foreach (string f in files)
                     {
@@ -649,6 +669,93 @@ namespace AuraWall
                         PushFullState();
                         break;
 
+                    case "converterInit":
+                        _activeUiTab = "converter";
+                        SendToUi(new
+                        {
+                            type = "converterEngines",
+                            engines = _engineMgr.GetAllStatuses(),
+                            totalFormats = ConversionGraph.TotalKnownFormats
+                        });
+                        SendToUi(new { type = "converterQueue", jobs = _converter.GetJobsSnapshot() });
+                        break;
+
+                    case "uiTabChanged":
+                        _activeUiTab = msg.ContainsKey("tab") ? Convert.ToString(msg["tab"]) : "library";
+                        break;
+
+                    case "converterPickFiles":
+                        using (OpenFileDialog cofd = new OpenFileDialog { Multiselect = true, Filter = "All Files (*.*)|*.*", Title = "Select files to convert" })
+                        {
+                            if (cofd.ShowDialog() == DialogResult.OK && cofd.FileNames.Length > 0)
+                            {
+                                PushConverterInspection(new List<string>(cofd.FileNames));
+                            }
+                        }
+                        break;
+
+                    case "converterInspectFiles":
+                        object[] rawPaths = msg.ContainsKey("paths") ? msg["paths"] as object[] : null;
+                        List<string> inspectList = new List<string>();
+                        if (rawPaths != null)
+                        {
+                            foreach (object rp in rawPaths)
+                            {
+                                string sp = Convert.ToString(rp);
+                                if (!string.IsNullOrWhiteSpace(sp) && File.Exists(sp)) inspectList.Add(sp);
+                            }
+                        }
+                        PushConverterInspection(inspectList);
+                        break;
+
+                    case "converterStart":
+                        object[] startRaw = msg.ContainsKey("paths") ? msg["paths"] as object[] : null;
+                        List<string> startFiles = new List<string>();
+                        if (startRaw != null)
+                        {
+                            foreach (object rp in startRaw)
+                            {
+                                string sp = Convert.ToString(rp);
+                                if (!string.IsNullOrWhiteSpace(sp) && File.Exists(sp)) startFiles.Add(sp);
+                            }
+                        }
+                        ConvertJobOptions cOpts = new ConvertJobOptions
+                        {
+                            TargetFormat = msg.ContainsKey("targetFormat") ? Convert.ToString(msg["targetFormat"]) : "",
+                            AggregateMode = msg.ContainsKey("aggregateMode") ? Convert.ToString(msg["aggregateMode"]) : "",
+                            Quality = msg.ContainsKey("quality") ? Convert.ToInt32(msg["quality"]) : 88,
+                            MaxWidth = msg.ContainsKey("maxWidth") ? Convert.ToInt32(msg["maxWidth"]) : 0,
+                            Grayscale = msg.ContainsKey("grayscale") && Convert.ToBoolean(msg["grayscale"]),
+                            RotateDeg = msg.ContainsKey("rotateDeg") ? Convert.ToInt32(msg["rotateDeg"]) : 0,
+                            FlipH = msg.ContainsKey("flipH") && Convert.ToBoolean(msg["flipH"]),
+                            StripMetadata = msg.ContainsKey("stripMetadata") && Convert.ToBoolean(msg["stripMetadata"]),
+                            MoveOriginalToTrash = msg.ContainsKey("moveToTrash") && Convert.ToBoolean(msg["moveToTrash"]),
+                            PreserveModifiedDate = !msg.ContainsKey("preserveDate") || Convert.ToBoolean(msg["preserveDate"])
+                        };
+                        _converter.EnqueueBatch(startFiles, cOpts);
+                        break;
+
+                    case "converterClearDone":
+                        _converter.ClearCompleted();
+                        break;
+
+                    case "converterScanEngines":
+                        _engineMgr.ScanAll();
+                        break;
+
+                    case "converterInstallEngine":
+                        string engId = msg.ContainsKey("engineId") ? Convert.ToString(msg["engineId"]) : "";
+                        if (!string.IsNullOrWhiteSpace(engId)) _engineMgr.InstallEngineAsync(engId);
+                        break;
+
+                    case "converterRevealFile":
+                        string revP = msg.ContainsKey("path") ? Convert.ToString(msg["path"]) : "";
+                        if (!string.IsNullOrWhiteSpace(revP) && File.Exists(revP))
+                        {
+                            try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + revP + "\""); } catch { }
+                        }
+                        break;
+
                     case "addDockApp":
                         using (OpenFileDialog ofd = new OpenFileDialog { Filter = "Apps & Shortcuts (*.exe;*.lnk)|*.exe;*.lnk|All Files (*.*)|*.*" })
                         {
@@ -1139,6 +1246,35 @@ namespace AuraWall
             {
                 SendToUi(new { type = "updateError", message = ex.Message });
             }
+        }
+
+        private void PushConverterInspection(List<string> paths)
+        {
+            List<object> fileInfos = new List<object>();
+            List<string> valid = new List<string>();
+            foreach (string p in paths)
+            {
+                if (string.IsNullOrWhiteSpace(p) || !File.Exists(p)) continue;
+                valid.Add(p);
+                long sz = 0;
+                try { sz = new FileInfo(p).Length; } catch { }
+                string ext = ConversionGraph.NormalizeExt(p);
+                fileInfos.Add(new
+                {
+                    path = p,
+                    name = Path.GetFileName(p),
+                    ext = ext.ToUpperInvariant(),
+                    domain = ConversionGraph.GetDomain(ext),
+                    bytes = sz
+                });
+            }
+            HashSet<string> disabled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (_engine.State.Settings.Converter != null && _engine.State.Settings.Converter.DisabledDomains != null)
+            {
+                foreach (string d in _engine.State.Settings.Converter.DisabledDomains) disabled.Add(d);
+            }
+            List<FormatTargetInfo> targets = ConversionGraph.GetRelevantTargets(valid, disabled, _engineMgr.IsReady);
+            SendToUi(new { type = "converterInspected", files = fileInfos, targets = targets });
         }
 
         private void SendToUi(object payload)
