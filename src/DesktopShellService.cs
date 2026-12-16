@@ -2168,16 +2168,21 @@ namespace AuraWall
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Color.FromArgb(14, 20, 34);
-            Size = new Size(228, 154);
+            BackColor = Color.FromArgb(19, 21, 28);
+            Size = new Size(232, 160);
             _title = new Label
             {
                 Dock = DockStyle.Top,
-                Height = 24,
+                Height = 28,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Font = new Font("Segoe UI", 8.2f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 8.4f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(241, 245, 249),
-                BackColor = Color.FromArgb(18, 25, 42)
+                BackColor = Color.FromArgb(25, 28, 38)
+            };
+            _title.Paint += delegate(object s, PaintEventArgs pe)
+            {
+                using (Pen p = new Pen(Color.FromArgb(30, 255, 255, 255), 1f))
+                    pe.Graphics.DrawLine(p, 0, _title.Height - 1, _title.Width, _title.Height - 1);
             };
             Controls.Add(_title);
         }
@@ -2219,7 +2224,7 @@ namespace AuraWall
                 {
                     ShellNative.SIZE srcSz;
                     ShellNative.DwmQueryThumbnailSourceSize(_thumb, out srcSz);
-                    int dstW = Width - 16, dstH = Height - 32;
+                    int dstW = Width - 16, dstH = Height - 36;
                     int w = dstW, h = dstH;
                     if (srcSz.cx > 0 && srcSz.cy > 0)
                     {
@@ -2228,7 +2233,7 @@ namespace AuraWall
                         h = Math.Max(20, (int)(srcSz.cy * ratio));
                     }
                     int ox = (Width - w) / 2;
-                    int oy = 26 + (dstH - h) / 2;
+                    int oy = 30 + (dstH - h) / 2;
                     ShellNative.DWM_THUMBNAIL_PROPERTIES props = new ShellNative.DWM_THUMBNAIL_PROPERTIES
                     {
                         dwFlags = 0x1 | 0x4 | 0x8 | 0x10,
@@ -2296,7 +2301,10 @@ namespace AuraWall
                 SizeF sz = g.MeasureString(_text, f);
                 w = Math.Max(56, (int)Math.Ceiling(sz.Width) + 30);
             }
-            Bounds = new Rectangle(screenPt.X - w / 2, screenPt.Y - 4, w, h);
+            Screen scr = Screen.FromPoint(screenPt);
+            int tx = Math.Max(scr.Bounds.Left + 8, Math.Min(scr.Bounds.Right - w - 8, screenPt.X - w / 2));
+            int ty = Math.Max(scr.Bounds.Top + 8, Math.Min(scr.Bounds.Bottom - h - 8, screenPt.Y - 4));
+            Bounds = new Rectangle(tx, ty, w, h);
             if (!Visible) Show();
             RedrawTip();
         }
@@ -2313,6 +2321,17 @@ namespace AuraWall
                         g.SmoothingMode = SmoothingMode.AntiAlias;
                         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
                         RectangleF r = new RectangleF(4f, 4f, Width - 8f, Height - 8f);
+                        RectangleF sh = new RectangleF(r.X, r.Y + 2f, r.Width, r.Height);
+                        using (GraphicsPath sp = new GraphicsPath())
+                        {
+                            float sd = sh.Height;
+                            sp.AddArc(sh.X, sh.Y, sd, sd, 180, 90);
+                            sp.AddArc(sh.Right - sd, sh.Y, sd, sd, 270, 90);
+                            sp.AddArc(sh.Right - sd, sh.Bottom - sd, sd, sd, 0, 90);
+                            sp.AddArc(sh.X, sh.Bottom - sd, sd, sd, 90, 90);
+                            sp.CloseFigure();
+                            using (SolidBrush sbg = new SolidBrush(Color.FromArgb(95, 0, 0, 0))) g.FillPath(sbg, sp);
+                        }
                         using (GraphicsPath p = new GraphicsPath())
                         {
                             float d = r.Height;
@@ -2321,8 +2340,8 @@ namespace AuraWall
                             p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
                             p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
                             p.CloseFigure();
-                            using (SolidBrush bg = new SolidBrush(Color.FromArgb(236, 22, 25, 34))) g.FillPath(bg, p);
-                            using (Pen bd = new Pen(Color.FromArgb(85, 255, 255, 255), 1f)) g.DrawPath(bd, p);
+                            using (SolidBrush bg = new SolidBrush(Color.FromArgb(242, 19, 21, 28))) g.FillPath(bg, p);
+                            using (Pen bd = new Pen(Color.FromArgb(64, 255, 255, 255), 1f)) g.DrawPath(bd, p);
                         }
                         using (Font f = new Font("Segoe UI", 8.5f, FontStyle.Bold))
                         using (SolidBrush fg = new SolidBrush(Color.FromArgb(245, 248, 252)))
