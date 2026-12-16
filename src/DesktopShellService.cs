@@ -6007,6 +6007,9 @@ namespace AuraWall
         private DockPreviewForm _previewForm;
         public bool IsPreviewVisible { get { return _previewForm != null && !_previewForm.IsDisposed && _previewForm.Visible; } }
         private int _lastTipIdx = -1;
+        private int _pendingTipIdx = -1;
+        private long _lastTipActiveMs;
+        private Timer _tipDelayTimer;
         private bool _autoHidden;
         private float _hideAnim;
         private float _hideVel;
@@ -6025,9 +6028,39 @@ namespace AuraWall
 
         public void HideAllHoverPopups()
         {
+            if (_tipDelayTimer != null) _tipDelayTimer.Stop();
+            _pendingTipIdx = -1;
+            if ((_tipForm != null && _tipForm.Visible) || (_previewForm != null && _previewForm.Visible))
+                _lastTipActiveMs = _animSw.ElapsedMilliseconds;
             _lastTipIdx = -1;
             if (_tipForm != null && _tipForm.Visible) _tipForm.Hide();
             if (_previewForm != null) _previewForm.HidePreview();
+        }
+
+        private void ShowDockHoverForIndex(int idx)
+        {
+            if (SuppressHoverPreview || _autoHidden || _isDraggingDock) return;
+            if (idx < 0 || idx >= _hitDockRefs.Count || idx >= _hitRects.Count) return;
+            DockRenderItem itemRef = _hitDockRefs[idx];
+            if (itemRef == null || itemRef.IsSeparator) return;
+            _lastTipIdx = idx;
+            _lastTipActiveMs = _animSw.ElapsedMilliseconds;
+            RectangleF r = _hitRects[idx];
+            Point pt = PointToScreen(new Point((int)(r.Left + r.Width * 0.5f), (int)r.Top));
+            string pos = _dockCfg != null ? (_dockCfg.Position ?? "bottom") : "bottom";
+            int ty = pos == "top" ? (this.Bottom + 6) : (this.Top - 22);
+            if (pos == "left") { pt.X = this.Right + 6; ty = pt.Y; }
+            else if (pos == "right") { pt.X = this.Left - 6; ty = pt.Y; }
+            if (itemRef.IsRunning && itemRef.Hwnd != IntPtr.Zero && _previewForm != null)
+            {
+                if (_tipForm != null && _tipForm.Visible) _tipForm.Hide();
+                _previewForm.ShowPreview(itemRef.Hwnd, itemRef.Title ?? "", new Point(pt.X, ty), pos);
+            }
+            else if (_tipForm != null)
+            {
+                if (_previewForm != null) _previewForm.HidePreview();
+                _tipForm.ShowAt(itemRef.Title ?? "", new Point(pt.X, ty));
+            }
         }
 
         public void SetMediaPlayingState(bool playing)
@@ -6079,6 +6112,14 @@ namespace AuraWall
             {
                 _tipForm = new DockTooltipForm();
                 _previewForm = new DockPreviewForm();
+                _tipDelayTimer = new Timer { Interval = 140 };
+                _tipDelayTimer.Tick += delegate
+                {
+                    _tipDelayTimer.Stop();
+                    int pIdx = _pendingTipIdx;
+                    _pendingTipIdx = -1;
+                    if (pIdx >= 0 && pIdx == _hoverIdx) ShowDockHoverForIndex(pIdx);
+                };
                 AllowDrop = true;
                 DragEnter += delegate(object s, DragEventArgs e)
                 {
@@ -6533,31 +6574,26 @@ namespace AuraWall
                     {
                         if (_lastTipIdx != found)
                         {
-                            _lastTipIdx = found;
-                            DockRenderItem itemRef = _hitDockRefs[found];
-                            RectangleF r = _hitRects[found];
-                            Point pt = PointToScreen(new Point((int)(r.Left + r.Width * 0.5f), (int)r.Top));
-                            string pos = _dockCfg != null ? (_dockCfg.Position ?? "bottom") : "bottom";
-                            int ty = pos == "top" ? (this.Bottom + 6) : (this.Top - 22);
-                            if (pos == "left") { pt.X = this.Right + 6; ty = pt.Y; }
-                            else if (pos == "right") { pt.X = this.Left - 6; ty = pt.Y; }
-                            if (itemRef.IsRunning && itemRef.Hwnd != IntPtr.Zero && _previewForm != null)
+                            bool instant = (_tipForm.Visible) ||
+                                           (_previewForm != null && _previewForm.Visible) ||
+                                           (_animSw.ElapsedMilliseconds - _lastTipActiveMs < 420);
+                            if (instant || _tipDelayTimer == null)
                             {
-                                if (_tipForm.Visible) _tipForm.Hide();
-                                _previewForm.ShowPreview(itemRef.Hwnd, itemRef.Title ?? "", new Point(pt.X, ty), pos);
+                                if (_tipDelayTimer != null) _tipDelayTimer.Stop();
+                                _pendingTipIdx = -1;
+                                ShowDockHoverForIndex(found);
                             }
                             else
                             {
-                                if (_previewForm != null) _previewForm.HidePreview();
-                                _tipForm.ShowAt(itemRef.Title ?? "", new Point(pt.X, ty));
+                                _pendingTipIdx = found;
+                                _tipDelayTimer.Stop();
+                                _tipDelayTimer.Start();
                             }
                         }
                     }
                     else
                     {
-                        _lastTipIdx = -1;
-                        if (_tipForm.Visible) _tipForm.Hide();
-                        if (_previewForm != null) _previewForm.HidePreview();
+                        HideAllHoverPopups();
                     }
                 }
                 RedrawLayered();
@@ -6571,8 +6607,7 @@ namespace AuraWall
             _hoverIdx = -1;
             _lastTipIdx = -1;
             Cursor = Cursors.Default;
-            if (_tipForm != null && _tipForm.Visible) _tipForm.Hide();
-            if (_previewForm != null) _previewForm.HidePreview();
+            HideAllHoverPopups();
             if (!_animTimer.Enabled) { _lastAnimTicks = _animSw.ElapsedTicks; _animTimer.Start(); }
             RedrawLayered();
         }
@@ -7202,6 +7237,7 @@ namespace AuraWall
             if (disposing)
             {
                 if (_animTimer != null) { _animTimer.Stop(); _animTimer.Dispose(); }
+                if (_tipDelayTimer != null) { _tipDelayTimer.Stop(); _tipDelayTimer.Dispose(); }
                 if (_layerBmp != null) { _layerBmp.Dispose(); _layerBmp = null; }
                 if (_fontBold != null) _fontBold.Dispose();
                 if (_fontReg != null) _fontReg.Dispose();
@@ -7917,6 +7953,20 @@ namespace AuraWall
             if (e.KeyCode == Keys.Escape) BeginClose(null);
             else if (e.KeyCode == Keys.Left && _activeWs > 0) { int t = _activeWs - 1; BeginClose(delegate { if (_onSelectWs != null) _onSelectWs(t); }); }
             else if (e.KeyCode == Keys.Right && _activeWs < _totalWs - 1) { int t = _activeWs + 1; BeginClose(delegate { if (_onSelectWs != null) _onSelectWs(t); }); }
+            else if ((e.KeyCode == Keys.N || e.KeyCode == Keys.Oemplus || e.KeyCode == Keys.Add) && _totalWs < 6)
+            {
+                BeginClose(delegate { if (_onNewWs != null) _onNewWs(); });
+            }
+            else if (e.KeyCode >= Keys.D1 && e.KeyCode <= Keys.D6)
+            {
+                int idx = (int)(e.KeyCode - Keys.D1);
+                if (idx < _totalWs) BeginClose(delegate { if (_onSelectWs != null) _onSelectWs(idx); });
+            }
+            else if (e.KeyCode >= Keys.NumPad1 && e.KeyCode <= Keys.NumPad6)
+            {
+                int idx = (int)(e.KeyCode - Keys.NumPad1);
+                if (idx < _totalWs) BeginClose(delegate { if (_onSelectWs != null) _onSelectWs(idx); });
+            }
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
@@ -8112,6 +8162,8 @@ namespace AuraWall
                 if (_fCard != null) _fCard.Dispose();
                 if (_fWin != null) _fWin.Dispose();
                 if (_fHint != null) _fHint.Dispose();
+                if (_sfCenter != null) _sfCenter.Dispose();
+                if (_sfLeft != null) _sfLeft.Dispose();
             }
             base.Dispose(disposing);
         }
