@@ -41,17 +41,20 @@
   --radius-lg: 24px;
   --radius-pill: 999px;
 
-  /* Damped Spring Physics + Exit-Faster-Than-Enter Motion Tokens */
+  /* Emil Kowalski Design Engineering Motion Tokens (NEVER ease-in on UI!) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --spring-bounce: cubic-bezier(0.22, 1.32, 0.36, 1);
-  --spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
-  --spring-swift: cubic-bezier(0.25, 1.15, 0.35, 1);
-  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --dur-fast: 160ms;
-  --dur-exit: 170ms;
-  --dur-enter: 260ms;
-  --dur-med: 320ms;
-  --dur-slow: 480ms;
+  --spring-smooth: cubic-bezier(0.23, 1, 0.32, 1);
+  --spring-swift: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-enter: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-exit: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-fast: 150ms;
+  --dur-exit: 140ms;
+  --dur-enter: 210ms;
+  --dur-med: 260ms;
+  --dur-slow: 420ms;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -315,12 +318,12 @@ body.peeking .peek-indicator {
 .hud-chip-btn:active { transform: scale(0.94); }
 .hud-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--status-ok); box-shadow: 0 0 10px var(--status-ok); }
 
-/* Live Mini Equalizer in Dynamic Island */
+/* Live Mini Equalizer in Dynamic Island (GPU-only scaleY, zero layout reflow!) */
 .island-eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 11px; margin-right: 2px; }
-.island-eq i { width: 2px; border-radius: 2px; background: var(--neon-cyan); display: block; animation: eqDance 0.9s ease-in-out infinite alternate; }
-.island-eq i:nth-child(2) { animation-delay: 0.2s; height: 9px; background: var(--neon-violet); }
-.island-eq i:nth-child(3) { animation-delay: 0.4s; height: 6px; }
-@keyframes eqDance { from { height: 3px; } to { height: 11px; } }
+.island-eq i { width: 2px; height: 11px; border-radius: 2px; background: var(--neon-cyan); display: block; transform-origin: bottom; animation: eqDance 0.85s ease-in-out infinite alternate; will-change: transform; }
+.island-eq i:nth-child(2) { animation-delay: 0.2s; background: var(--neon-violet); }
+.island-eq i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes eqDance { from { transform: scaleY(0.28); } to { transform: scaleY(1); } }
 
 .topbar-controls { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
 .topbar-controls .select-pill { max-width: 114px; padding: 5px 8px; font-size: 11.5px; }
@@ -406,7 +409,7 @@ body.peeking .peek-indicator {
   color: var(--text-secondary);
   cursor: pointer;
   flex-shrink: 0;
-  transition: all 180ms var(--spring-smooth);
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 140ms var(--ease-out);
 }
 .mon-card:hover {
   border-color: rgba(56, 189, 248, 0.42);
@@ -524,7 +527,7 @@ body.peeking .peek-indicator {
   color: var(--text-secondary);
   font-size: 11.5px;
   cursor: pointer;
-  transition: all 160ms var(--spring-smooth);
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 140ms var(--ease-out);
 }
 .ws-topic:hover { border-color: rgba(56, 189, 248, 0.4); color: var(--text-primary); }
 .ws-topic.active {
@@ -1276,11 +1279,12 @@ input[type="range"]::-webkit-slider-thumb:hover {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  animation: ctxPop 160ms var(--spring-bounce) both;
+  transform-origin: top left;
+  animation: ctxPop 140ms var(--ease-out) both;
 }
 @keyframes ctxPop {
-  from { opacity: 0; transform: scale(0.92); }
-  to   { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: scale(0.95) translateY(-3px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
 }
 .ctx-item {
   border: none;
@@ -1927,7 +1931,8 @@ button:active:not(:disabled),
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: opacity, background-color, border-color, color !important;
+    transition-duration: 120ms !important;
   }
 }
 

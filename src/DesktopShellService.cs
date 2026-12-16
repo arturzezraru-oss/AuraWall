@@ -3655,10 +3655,10 @@ namespace AuraWall
             _popAnimTimer.Tick += delegate
             {
                 if (IsDisposed) { StopPopAnim(); return; }
-                prog = Math.Min(1.0, prog + 0.16); // exit-faster-than-enter (~100ms)
-                double easeIn = prog * prog;
-                Opacity = Math.Max(0.0, 0.97 * (1.0 - easeIn));
-                Top = fromY - (int)Math.Round(10.0 * easeIn);
+                prog = Math.Min(1.0, prog + 0.18); // Emil ease-out exit (~90ms, instant start)
+                double easeOut = 1.0 - Math.Pow(1.0 - prog, 3.0);
+                Opacity = Math.Max(0.0, 0.97 * (1.0 - easeOut));
+                Top = fromY - (int)Math.Round(8.0 * easeOut);
                 if (prog >= 1.0)
                 {
                     StopPopAnim();
@@ -5639,10 +5639,10 @@ namespace AuraWall
             _winAnimTimer.Tick += delegate
             {
                 if (IsDisposed) { StopWinAnim(); return; }
-                _winAnimProg = Math.Min(1f, _winAnimProg + 0.14f); // exit-faster-than-enter (~115ms)
-                float easeIn = _winAnimProg * _winAnimProg;
-                Opacity = Math.Max(0.0, 0.97 * (1f - easeIn));
-                Top = fromY + (int)(16f * easeIn);
+                _winAnimProg = Math.Min(1f, _winAnimProg + 0.16f); // Emil ease-out exit (~100ms, instant response)
+                float easeOut = 1f - (float)Math.Pow(1f - _winAnimProg, 3f);
+                Opacity = Math.Max(0.0, 0.97 * (1f - easeOut));
+                Top = fromY + (int)(14f * easeOut);
                 if (_winAnimProg >= 1f)
                 {
                     StopWinAnim();
@@ -5919,7 +5919,8 @@ namespace AuraWall
 
         public void Toggle(Color accent)
         {
-            if (Visible && !_popClosing) { AnimateClose(); return; }
+            // Emil Design Engineering: keyboard-initiated command search opens/closes instantly (Raycast feel, 0ms latency)
+            if (Visible) { StopPopAnim(); _popClosing = false; Hide(); return; }
             StopPopAnim();
             _popClosing = false;
             AccentColor = accent;
@@ -5928,24 +5929,11 @@ namespace AuraWall
             Screen scr = Screen.PrimaryScreen;
             int x = scr.Bounds.Left + (scr.Bounds.Width - Width) / 2;
             int targetY = scr.Bounds.Top + 68;
-            int startY = targetY - 12;
-            Location = new Point(x, startY);
-            Opacity = 0.12;
+            Location = new Point(x, targetY);
+            Opacity = 0.97;
             Show();
             Activate();
             _input.Focus();
-            double prog = 0.0;
-            _popAnimTimer = new Timer { Interval = 8 };
-            _popAnimTimer.Tick += delegate
-            {
-                if (IsDisposed || !Visible) { StopPopAnim(); return; }
-                prog = Math.Min(1.0, prog + 0.14);
-                double ease = 1.0 - Math.Pow(1.0 - prog, 3.0);
-                Opacity = 0.10 + 0.87 * ease;
-                Top = startY + (int)Math.Round((targetY - startY) * ease);
-                if (prog >= 1.0) { Opacity = 0.97; Top = targetY; StopPopAnim(); }
-            };
-            _popAnimTimer.Start();
         }
     }
 
