@@ -2495,4 +2495,73 @@ button:active:not(:disabled),
   color: var(--text-secondary);
 }
 
+/* === VOLUNTARY DONATE / SUPPORT MODAL === */
+.donate-rail-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 114, 182, 0.28);
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.14), rgba(139, 92, 246, 0.14));
+  color: #fce7f3;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-out), border-color 150ms var(--ease-out), background 150ms var(--ease-out);
+}
+.donate-rail-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(244, 114, 182, 0.55);
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.24), rgba(139, 92, 246, 0.24));
+}
+.donate-rail-btn:active { transform: scale(0.97); }
+.donate-heart { color: #f472b6; font-size: 13px; }
+.donate-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.donate-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(18, 22, 38, 0.72);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+.donate-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(139, 92, 246, 0.55);
+  background: rgba(28, 34, 58, 0.88);
+}
+.donate-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+.donate-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+.donate-meta b { font-size: 13px; color: #ffffff; }
+.donate-meta small { font-size: 11px; color: var(--text-muted); }
+.donate-arr { font-size: 14px; color: var(--text-muted); }
+
 

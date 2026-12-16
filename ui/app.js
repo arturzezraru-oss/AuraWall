@@ -43,7 +43,8 @@
       navTitle: 'НАВІГАЦІЯ', navLibrary: 'Бібліотека', navCatalog: 'Сайти шпалер', navClock: 'Годинник (HUD)', navDesktop: 'Робочий стіл OS',
       deskFencesTitle: 'Розумні контейнери (Fences) та Портали папок', fenceNamePh: 'Назва контейнера...', btnCreateFence: '+ Контейнер', btnCreatePortal: '+ Портал папки', btnQuickHide: '👁 Сховати / Показати (Ctrl+Alt+H)',
       fenceTplLbl: 'Швидкі шаблони:', tplApps: 'Програми', tplGames: 'Ігри', tplDocs: 'Документи', tplMedia: 'Медіа', tplDownloads: 'Завантаження (Портал)', autoSortTitle: 'Правила автосортування робочого столу',
-      navConverter: 'Конвертер', convTitle: 'Офлайн-конвертер файлів', convScanBtn: '↻ Оновити рушії', convPickBtn: '+ Обрати файли', convDropTitle: 'Перетягніть файли сюди або натисніть для вибору', convDropSub: '100% локально на ПК · Від 1 до 100+ файлів · Автомаршрутизація A → B → C', convMergePdf: '📄 Зібрати в 1 PDF', convMergeZip: '📦 Упакувати в 1 ZIP', convTargetLbl: 'Оберіть цільовий формат', convOptsTitle: 'Параметри конвертації (якість, розмір, очищення)', convQualLbl: 'Якість', convMaxWLbl: 'Макс. ширина px (0 = оригінал)', convRotLbl: 'Поворот', convGrayLbl: 'Відтінки сірого (Ч/Б)', convFlipLbl: 'Віддзеркалити', convStripLbl: 'Очистити метадані', convDateLbl: 'Зберегти дату файлу', convTrashLbl: 'Оригінал у Кошик', convRunBtn: '⚡ Конвертувати', convQueueLbl: 'Черга обробки', convClearDone: 'Очистити готові', convEnginesTitle: 'Менеджер рушіїв (встановлення за вимогою)',
+      navConverter: 'Конвертер', convTitle: 'Офлайн-конвертер файлів',
+      btnDonate: 'Підтримати проєкт', donateTitle: 'Підтримати розробку AuraWall', donateSub: 'AuraWall повністю безкоштовний і працює локально без реклами. Якщо програма вам подобається, ви можете добровільно пригостити автора кавою.', convScanBtn: '↻ Оновити рушії', convPickBtn: '+ Обрати файли', convDropTitle: 'Перетягніть файли сюди або натисніть для вибору', convDropSub: '100% локально на ПК · Від 1 до 100+ файлів · Автомаршрутизація A → B → C', convMergePdf: '📄 Зібрати в 1 PDF', convMergeZip: '📦 Упакувати в 1 ZIP', convTargetLbl: 'Оберіть цільовий формат', convOptsTitle: 'Параметри конвертації (якість, розмір, очищення)', convQualLbl: 'Якість', convMaxWLbl: 'Макс. ширина px (0 = оригінал)', convRotLbl: 'Поворот', convGrayLbl: 'Відтінки сірого (Ч/Б)', convFlipLbl: 'Віддзеркалити', convStripLbl: 'Очистити метадані', convDateLbl: 'Зберегти дату файлу', convTrashLbl: 'Оригінал у Кошик', convRunBtn: '⚡ Конвертувати', convQueueLbl: 'Черга обробки', convClearDone: 'Очистити готові', convEnginesTitle: 'Менеджер рушіїв (встановлення за вимогою)',
       ruleExtLbl: 'Розширення (.exe,.pdf,.png)', ruleKwLbl: 'Ключове слово у назві', ruleTargetLbl: 'Цільовий контейнер', btnAddSortRule: '+ Правило автосортування', btnRunAutoSort: '⚡ Відсортувати робочий стіл',
       dockTitle: 'Просунутий док (Fancy Dock) та Верхня панель', dockEnable: 'Увімкнути Fancy Dock (із фізикою збільшення)', topBarEnable: 'Увімкнути верхню статус-панель (Top Bar)',
       dockPosLbl: 'Позиція дока', posLeft: 'Зліва', posRight: 'Справа', dockVisLbl: 'Режим видимості', dockFloating: 'Плаваючий острів', dockAlways: 'Завжди поверх вікон', dockSmart: 'Розумне автоприховування', dockShowRunning: 'Показувати відкриті вікна', dockHideTaskbar: 'Приховати панель завдань Windows', dockReserveWorkArea: 'Резервувати робочу область (вікна не перекриваються)', dockAddApp: '+ Додати програму в док', dockSizeLbl: 'Розмір іконок дока', shellAccentLbl: 'Акцентний колір оболонки', dockOpLbl: 'Прозорість скла', dockRadLbl: 'Заокруглення кутів', dockGlowLbl: 'Сила світіння (Glow)', wgtSectionTitle: 'Скляні віджети робочого столу', wgtCalLbl: 'Міні-календар місяця', wgtWthLbl: 'Погода + CPU/RAM + Мережа', wgtMedLbl: 'Скляний медіа-плеєр', shellPresetsLbl: 'Швидкі теми:', dockMagLbl: 'Збільшення при наведенні',
@@ -114,7 +115,8 @@
       navTitle: 'НАВИГАЦИЯ', navLibrary: 'Библиотека', navCatalog: 'Сайты обоев', navClock: 'Часы (HUD)', navDesktop: 'Рабочий стол OS',
       deskFencesTitle: 'Умные контейнеры (Fences) и Порталы папок', fenceNamePh: 'Название контейнера...', btnCreateFence: '+ Контейнер', btnCreatePortal: '+ Портал папки', btnQuickHide: '👁 Скрыть / Показать (Ctrl+Alt+H)',
       fenceTplLbl: 'Быстрые шаблоны:', tplApps: 'Программы', tplGames: 'Игры', tplDocs: 'Документы', tplMedia: 'Медиа', tplDownloads: 'Загрузки (Портал)', autoSortTitle: 'Правила автосортировки рабочего стола',
-      navConverter: 'Конвертер', convTitle: 'Офлайн-конвертер файлов', convScanBtn: '↻ Обновить движки', convPickBtn: '+ Выбрать файлы', convDropTitle: 'Перетащите файлы сюда или нажмите для выбора', convDropSub: '100% локально на вашем ПК · От 1 до 100+ файлов · Автомаршрутизация A → B → C', convMergePdf: '📄 Собрать в 1 PDF', convMergeZip: '📦 Упаковать в 1 ZIP', convTargetLbl: 'Выберите целевой формат', convOptsTitle: 'Параметры конвертации (качество, размер, очистка)', convQualLbl: 'Качество', convMaxWLbl: 'Макс. ширина px (0 = оригинал)', convRotLbl: 'Поворот', convGrayLbl: 'Оттенки серого (Ч/Б)', convFlipLbl: 'Отзеркалить', convStripLbl: 'Очистить метаданные', convDateLbl: 'Сохранить дату файла', convTrashLbl: 'Оригинал в Корзину', convRunBtn: '⚡ Конвертировать', convQueueLbl: 'Очередь обработки', convClearDone: 'Очистить готовые', convEnginesTitle: 'Менеджер движков (установка по требованию)',
+      navConverter: 'Конвертер', convTitle: 'Офлайн-конвертер файлов',
+      btnDonate: 'Поддержать проект', donateTitle: 'Поддержать разработку AuraWall', donateSub: 'AuraWall полностью бесплатен и работает локально без рекламы и подписок. Если программа вам нравится, вы можете добровольно угостить автора кофе.', convScanBtn: '↻ Обновить движки', convPickBtn: '+ Выбрать файлы', convDropTitle: 'Перетащите файлы сюда или нажмите для выбора', convDropSub: '100% локально на вашем ПК · От 1 до 100+ файлов · Автомаршрутизация A → B → C', convMergePdf: '📄 Собрать в 1 PDF', convMergeZip: '📦 Упаковать в 1 ZIP', convTargetLbl: 'Выберите целевой формат', convOptsTitle: 'Параметры конвертации (качество, размер, очистка)', convQualLbl: 'Качество', convMaxWLbl: 'Макс. ширина px (0 = оригинал)', convRotLbl: 'Поворот', convGrayLbl: 'Оттенки серого (Ч/Б)', convFlipLbl: 'Отзеркалить', convStripLbl: 'Очистить метаданные', convDateLbl: 'Сохранить дату файла', convTrashLbl: 'Оригинал в Корзину', convRunBtn: '⚡ Конвертировать', convQueueLbl: 'Очередь обработки', convClearDone: 'Очистить готовые', convEnginesTitle: 'Менеджер движков (установка по требованию)',
       ruleExtLbl: 'Расширения (.exe,.pdf,.png)', ruleKwLbl: 'Ключевое слово в названии', ruleTargetLbl: 'Целевой контейнер', btnAddSortRule: '+ Правило автосортировки', btnRunAutoSort: '⚡ Отсортировать рабочий стол',
       dockTitle: 'Продвинутый док (Fancy Dock) и Верхняя панель', dockEnable: 'Включить Fancy Dock (с физикой увеличения)', topBarEnable: 'Включить верхнюю статус-панель (Top Bar)',
       dockPosLbl: 'Позиция дока', posLeft: 'Слева', posRight: 'Справа', dockVisLbl: 'Режим видимости', dockFloating: 'Плавающий остров', dockAlways: 'Всегда поверх окон', dockSmart: 'Умное автоскрытие', dockShowRunning: 'Показывать открытые окна', dockHideTaskbar: 'Скрыть панель задач Windows', dockReserveWorkArea: 'Резервировать рабочую область (окна не перекрываются)', dockAddApp: '+ Добавить приложение в док', dockSizeLbl: 'Размер иконок дока', shellAccentLbl: 'Акцентный цвет оболочки', dockOpLbl: 'Прозрачность стекла', dockRadLbl: 'Скругление углов', dockGlowLbl: 'Сила свечения (Glow)', wgtSectionTitle: 'Стеклянные виджеты рабочего стола', wgtCalLbl: 'Мини-календарь месяца', wgtWthLbl: 'Погода + CPU/RAM + Сеть', wgtMedLbl: 'Стеклянный медиа-плеер', shellPresetsLbl: 'Быстрые темы:', dockMagLbl: 'Увеличение при наведении',
@@ -185,7 +187,8 @@
       navTitle: 'NAVIGATION', navLibrary: 'Library', navCatalog: 'Wallpaper Sites', navClock: 'Clock (HUD)', navDesktop: 'Desktop OS',
       deskFencesTitle: 'Smart Containers (Fences) & Folder Portals', fenceNamePh: 'Container name...', btnCreateFence: '+ Container', btnCreatePortal: '+ Folder Portal', btnQuickHide: '👁 Quick Hide (Ctrl+Alt+H)',
       fenceTplLbl: 'Quick Templates:', tplApps: 'Apps', tplGames: 'Games', tplDocs: 'Documents', tplMedia: 'Media', tplDownloads: 'Downloads (Portal)', autoSortTitle: 'Desktop Auto-Sort Rules',
-      navConverter: 'Converter', convTitle: 'Offline File Converter', convScanBtn: '↻ Scan Engines', convPickBtn: '+ Pick Files', convDropTitle: 'Drop files here or click to browse', convDropSub: '100% local & offline · 1 to 100+ files · Automatic A → B → C routing', convMergePdf: '📄 Merge to 1 PDF', convMergeZip: '📦 Pack to 1 ZIP', convTargetLbl: 'Choose target format', convOptsTitle: 'Conversion options (quality, resize, metadata)', convQualLbl: 'Quality', convMaxWLbl: 'Max width px (0 = original)', convRotLbl: 'Rotate', convGrayLbl: 'Grayscale (B&W)', convFlipLbl: 'Flip Horizontal', convStripLbl: 'Strip Metadata', convDateLbl: 'Preserve Date', convTrashLbl: 'Move Original to Trash', convRunBtn: '⚡ Convert Now', convQueueLbl: 'Processing Queue', convClearDone: 'Clear Completed', convEnginesTitle: 'On-Demand Engine Manager',
+      navConverter: 'Converter', convTitle: 'Offline File Converter',
+      btnDonate: 'Support Project', donateTitle: 'Support AuraWall Development', donateSub: 'AuraWall is 100% free, local, and ad-free. If you enjoy using it, you can voluntarily buy the developer a coffee.', convScanBtn: '↻ Scan Engines', convPickBtn: '+ Pick Files', convDropTitle: 'Drop files here or click to browse', convDropSub: '100% local & offline · 1 to 100+ files · Automatic A → B → C routing', convMergePdf: '📄 Merge to 1 PDF', convMergeZip: '📦 Pack to 1 ZIP', convTargetLbl: 'Choose target format', convOptsTitle: 'Conversion options (quality, resize, metadata)', convQualLbl: 'Quality', convMaxWLbl: 'Max width px (0 = original)', convRotLbl: 'Rotate', convGrayLbl: 'Grayscale (B&W)', convFlipLbl: 'Flip Horizontal', convStripLbl: 'Strip Metadata', convDateLbl: 'Preserve Date', convTrashLbl: 'Move Original to Trash', convRunBtn: '⚡ Convert Now', convQueueLbl: 'Processing Queue', convClearDone: 'Clear Completed', convEnginesTitle: 'On-Demand Engine Manager',
       ruleExtLbl: 'Extensions (.exe,.pdf,.png)', ruleKwLbl: 'Title keyword', ruleTargetLbl: 'Target container', btnAddSortRule: '+ Auto-Sort Rule', btnRunAutoSort: '⚡ Sort Desktop Now',
       dockTitle: 'Fancy Dock & Top Status Bar', dockEnable: 'Enable Fancy Dock (Mac-style magnification)', topBarEnable: 'Enable Top Status Bar (Waybar-style)',
       dockPosLbl: 'Dock Position', posLeft: 'Left', posRight: 'Right', dockVisLbl: 'Visibility Mode', dockFloating: 'Floating Island', dockAlways: 'Always on Top', dockSmart: 'Smart Auto-Hide', dockShowRunning: 'Show running windows', dockHideTaskbar: 'Hide Windows Taskbar', dockReserveWorkArea: 'Reserve work area (prevent window overlap)', dockAddApp: '+ Add App to Dock', dockSizeLbl: 'Dock Icon Size', shellAccentLbl: 'Shell Accent Color', dockOpLbl: 'Glass Opacity', dockRadLbl: 'Corner Radius', dockGlowLbl: 'Outer Glow Intensity', wgtSectionTitle: 'Glass Desktop Widgets', wgtCalLbl: 'Month Calendar Widget', wgtWthLbl: 'Weather + CPU/RAM + Net', wgtMedLbl: 'Glass Media Player Card', shellPresetsLbl: 'Quick Themes:', dockMagLbl: 'Hover Magnification',
@@ -2405,6 +2408,8 @@
       hideCtxMenu();
       if (addDropdown && addDropdown.style.display === 'flex') addDropdown.style.display = 'none';
       if (urlModalEl && urlModalEl.style.display === 'flex') urlModalEl.style.display = 'none';
+      var dm = document.getElementById('donateModal');
+      if (dm && dm.style.display === 'flex') dm.style.display = 'none';
     }
   });
 
@@ -4238,6 +4243,64 @@
   if (btnConvZip) btnConvZip.addEventListener('click', function () {
     if (convSelectedFiles.length === 0) return;
     send('converterStart', gatherConverterPayload('merge_zip'));
+  });
+
+  // === VOLUNTARY SUPPORT / DONATE MODAL ===
+  var DEFAULT_DONATE_LINKS = {
+    donatello: 'https://donatello.to/',
+    monobank: 'https://send.monobank.ua/',
+    buymeacoffee: 'https://buymeacoffee.com/',
+    kofi: 'https://ko-fi.com/'
+  };
+  function loadDonateLinks() {
+    try {
+      var raw = localStorage.getItem('aurawall_donate_links');
+      if (raw) return Object.assign({}, DEFAULT_DONATE_LINKS, JSON.parse(raw));
+    } catch (e) {}
+    return Object.assign({}, DEFAULT_DONATE_LINKS);
+  }
+  var donateModal = document.getElementById('donateModal');
+  var btnOpenDonate = document.getElementById('btnOpenDonate');
+  var btnDonateClose = document.getElementById('btnDonateClose');
+  if (btnOpenDonate && donateModal) {
+    btnOpenDonate.addEventListener('click', function () {
+      var links = loadDonateLinks();
+      if (document.getElementById('donUrlDonatello')) document.getElementById('donUrlDonatello').value = links.donatello || '';
+      if (document.getElementById('donUrlMonobank')) document.getElementById('donUrlMonobank').value = links.monobank || '';
+      if (document.getElementById('donUrlBmc')) document.getElementById('donUrlBmc').value = links.buymeacoffee || '';
+      if (document.getElementById('donUrlKofi')) document.getElementById('donUrlKofi').value = links.kofi || '';
+      donateModal.style.display = 'flex';
+    });
+    donateModal.addEventListener('click', function (ev) {
+      if (ev.target === donateModal) donateModal.style.display = 'none';
+    });
+  }
+  if (btnDonateClose && donateModal) {
+    btnDonateClose.addEventListener('click', function () { donateModal.style.display = 'none'; });
+  }
+  var btnSaveDon = document.getElementById('btnSaveDonateLinks');
+  if (btnSaveDon) {
+    btnSaveDon.addEventListener('click', function () {
+      var obj = {
+        donatello: (document.getElementById('donUrlDonatello').value || '').trim() || DEFAULT_DONATE_LINKS.donatello,
+        monobank: (document.getElementById('donUrlMonobank').value || '').trim() || DEFAULT_DONATE_LINKS.monobank,
+        buymeacoffee: (document.getElementById('donUrlBmc').value || '').trim() || DEFAULT_DONATE_LINKS.buymeacoffee,
+        kofi: (document.getElementById('donUrlKofi').value || '').trim() || DEFAULT_DONATE_LINKS.kofi
+      };
+      try { localStorage.setItem('aurawall_donate_links', JSON.stringify(obj)); } catch (e) {}
+      showToast('♥ Donate links saved');
+    });
+  }
+  document.querySelectorAll('.donate-card').forEach(function (card) {
+    card.addEventListener('click', function () {
+      var plat = card.getAttribute('data-plat');
+      var links = loadDonateLinks();
+      var u = links[plat] || DEFAULT_DONATE_LINKS[plat];
+      if (u && u.indexOf('https://') === 0) {
+        send('openExternalUrl', { url: u });
+        showToast('♥ Thank you for supporting AuraWall!');
+      }
+    });
   });
 
   send('getState');

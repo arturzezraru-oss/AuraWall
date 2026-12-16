@@ -798,6 +798,14 @@ namespace AuraWall
                         OpenRadialConverterNearCursor(radFiles);
                         break;
 
+                    case "openExternalUrl":
+                        string extUrl = msg.ContainsKey("url") ? Convert.ToString(msg["url"]).Trim() : "";
+                        if (extUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                        {
+                            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = extUrl, UseShellExecute = true }); } catch { }
+                        }
+                        break;
+
                     case "addDockApp":
                         using (OpenFileDialog ofd = new OpenFileDialog { Filter = "Apps & Shortcuts (*.exe;*.lnk)|*.exe;*.lnk|All Files (*.*)|*.*" })
                         {

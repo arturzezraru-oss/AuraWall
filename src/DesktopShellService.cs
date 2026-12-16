@@ -1544,6 +1544,102 @@ namespace AuraWall
             return false;
         }
 
+        [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IShellItemImageFactory
+        {
+            [PreserveSig]
+            int GetImage(ShellNative.SIZE size, int flags, out IntPtr phbm);
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = true)]
+        private static extern int SHCreateItemFromParsingName(string pszPath, IntPtr pbc, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory ppv);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct BITMAP_INFO
+        {
+            public int bmType;
+            public int bmWidth;
+            public int bmHeight;
+            public int bmWidthBytes;
+            public ushort bmPlanes;
+            public ushort bmBitsPixel;
+            public IntPtr bmBits;
+        }
+
+        [DllImport("gdi32.dll")]
+        private static extern int GetObject(IntPtr hObject, int nCount, ref BITMAP_INFO lpObject);
+
+        private static Bitmap ExtractShellItemImage(string parsingName, int targetSize)
+        {
+            IShellItemImageFactory factory = null;
+            IntPtr hBmp = IntPtr.Zero;
+            try
+            {
+                Guid iid = new Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b");
+                if (SHCreateItemFromParsingName(parsingName, IntPtr.Zero, ref iid, out factory) != 0 || factory == null)
+                    return null;
+                ShellNative.SIZE sz = new ShellNative.SIZE { cx = targetSize, cy = targetSize };
+                // SIIGBF_BIGGERSIZEOK (0x01) | SIIGBF_ICONONLY (0x04)
+                int hr = factory.GetImage(sz, 0x05, out hBmp);
+                if (hr != 0 || hBmp == IntPtr.Zero)
+                    hr = factory.GetImage(sz, 0x01, out hBmp);
+                if (hr != 0 || hBmp == IntPtr.Zero) return null;
+
+                BITMAP_INFO bm = new BITMAP_INFO();
+                if (GetObject(hBmp, Marshal.SizeOf(bm), ref bm) != 0 && bm.bmWidth > 0 && bm.bmHeight > 0 && bm.bmBits != IntPtr.Zero && bm.bmBitsPixel == 32)
+                {
+                    int w = bm.bmWidth, h = bm.bmHeight;
+                    Bitmap argb = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                    System.Drawing.Imaging.BitmapData dst = argb.LockBits(new Rectangle(0, 0, w, h), System.Drawing.Imaging.ImageLockMode.WriteOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                    try
+                    {
+                        byte[] row = new byte[w * 4];
+                        for (int y = 0; y < h; y++)
+                        {
+                            // DIB section from IShellItemImageFactory is top-down or bottom-up; check stride
+                            IntPtr srcPtr = new IntPtr(bm.bmBits.ToInt64() + (long)y * bm.bmWidthBytes);
+                            Marshal.Copy(srcPtr, row, 0, w * 4);
+                            IntPtr dstPtr = new IntPtr(dst.Scan0.ToInt64() + (long)y * dst.Stride);
+                            Marshal.Copy(row, 0, dstPtr, w * 4);
+                        }
+                    }
+                    finally { argb.UnlockBits(dst); }
+
+                    if (w == targetSize && h == targetSize) return argb;
+                    Bitmap scaled = new Bitmap(targetSize, targetSize, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                    using (Graphics g = Graphics.FromImage(scaled))
+                    {
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.SmoothingMode = SmoothingMode.HighQuality;
+                        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                        g.DrawImage(argb, 0, 0, targetSize, targetSize);
+                    }
+                    argb.Dispose();
+                    return scaled;
+                }
+                else
+                {
+                    using (Bitmap raw = Image.FromHbitmap(hBmp))
+                    {
+                        Bitmap scaled = new Bitmap(targetSize, targetSize, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                        using (Graphics g = Graphics.FromImage(scaled))
+                        {
+                            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                            g.SmoothingMode = SmoothingMode.HighQuality;
+                            g.DrawImage(raw, 0, 0, targetSize, targetSize);
+                        }
+                        return scaled;
+                    }
+                }
+            }
+            catch { return null; }
+            finally
+            {
+                if (hBmp != IntPtr.Zero) try { ShellNative.DeleteObject(hBmp); } catch { }
+                if (factory != null) try { Marshal.ReleaseComObject(factory); } catch { }
+            }
+        }
+
         private static Bitmap ExtractHighResSystemIcon(string path, bool isDir, int targetSize)
         {
             try
@@ -1642,7 +1738,14 @@ namespace AuraWall
                 if (target.StartsWith("uwp:", StringComparison.OrdinalIgnoreCase))
                 {
                     string aid = target.Substring(4);
-                    // Derive clean monogram from AUMID (e.g. "OpenAI.ChatGPT-Desktop_... !App" -> "CG")
+                    // Extract true high-resolution native UWP/Store app icon via Windows IShellItemImageFactory!
+                    bmp = ExtractShellItemImage("shell:AppsFolder\\" + aid, cacheSize);
+                    if (bmp != null)
+                    {
+                        lock (_cache) { _cache[key] = bmp; }
+                        return bmp;
+                    }
+                    // Fallback clean monogram if package has no registered shell icon
                     string baseName = aid;
                     int bang = baseName.IndexOf('!');
                     if (bang > 0) baseName = baseName.Substring(0, bang);
@@ -6084,7 +6187,15 @@ namespace AuraWall
             "website", "license", "changelog", "report a bug", "online help",
             "-ssh-askpass", "-ssh-proxy", "-make-data-folder", "askpass",
             "немає uac", "no uac", "без uac", "safe mode", "без песочницы",
+            "ms-teamsupdate", "msoadfsb", "mplayer2", "ielowutil", "ie4uinit", "iediag",
             "деинстал", "удалить", "справка", "документация", "видалити"
+        };
+
+        private static readonly HashSet<string> SkipRawAppPathNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "msedge", "ms-teams", "ms-teamsupdate", "msaccess", "msoadfsb", "mplayer2",
+            "iexplore", "ielowutil", "ie4uinit", "iediag", "iediagcmd", "winword",
+            "excel", "powerpnt", "outlook", "onenote", "mspaint", "notepad", "wordpad"
         };
 
         private static string CanonicalAppKey(string name)
@@ -6262,7 +6373,7 @@ namespace AuraWall
                                             exe = exe.Trim().Trim('"');
                                             if (!exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(exe)) continue;
                                             string dn = Path.GetFileNameWithoutExtension(kn);
-                                            if (IsJunk(dn)) continue;
+                                            if (IsJunk(dn) || SkipRawAppPathNames.Contains(dn)) continue;
                                             AddDeduped(list, byCanon, dn, exe);
                                         }
                                     }
