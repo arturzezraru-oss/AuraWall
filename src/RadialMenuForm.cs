@@ -133,7 +133,15 @@ namespace AuraWall
         private void BuildBackSectors()
         {
             _backSectors.Clear();
-            _backSectors.Add(new RadialSector { Label = "✂ Crop", SubLabel = "Ratio [A]", ActionId = "tool_crop" });
+            bool hasVideo = false;
+            for (int i = 0; i < _files.Count; i++)
+            {
+                if (ConversionGraph.GetDomain(ConversionGraph.NormalizeExt(_files[i])) == "video") { hasVideo = true; break; }
+            }
+            if (hasVideo)
+                _backSectors.Add(new RadialSector { Label = "🎬 Trim", SubLabel = "Cut & Crop", ActionId = "tool_trim" });
+            else
+                _backSectors.Add(new RadialSector { Label = "✂ Crop", SubLabel = "Ratio [A]", ActionId = "tool_crop" });
             _backSectors.Add(new RadialSector { Label = "✎ Draw", SubLabel = "Annotate", ActionId = "tool_annotate" });
             _backSectors.Add(new RadialSector { Label = "◐ B&W", SubLabel = "Grayscale", ActionId = "tool_gray" });
             _backSectors.Add(new RadialSector { Label = "↻ 90°", SubLabel = "Rotate", ActionId = "tool_rot90" });
@@ -191,6 +199,7 @@ namespace AuraWall
                 }
             }
             RebuildFrontSectors();
+            BuildBackSectors();
         }
 
         private void RebuildFrontSectors()
@@ -516,6 +525,29 @@ namespace AuraWall
                 List<string> copy = new List<string>(_files);
                 CloseRadial();
                 if (_onOpenInStudio != null) _onOpenInStudio(copy);
+                return;
+            }
+            if (sec.ActionId == "tool_trim")
+            {
+                string vidFile = "";
+                for (int i = 0; i < _files.Count; i++)
+                {
+                    if (ConversionGraph.GetDomain(ConversionGraph.NormalizeExt(_files[i])) == "video") { vidFile = _files[i]; break; }
+                }
+                CloseRadial();
+                if (string.IsNullOrEmpty(vidFile))
+                {
+                    using (var ofd = new OpenFileDialog { Title = "Select Video to Trim", Filter = "Videos|*.mp4;*.mkv;*.mov;*.webm;*.avi" })
+                    {
+                        if (ofd.ShowDialog() == DialogResult.OK) vidFile = ofd.FileName;
+                    }
+                }
+                if (!string.IsNullOrEmpty(vidFile))
+                {
+                    var vt = new VideoTrimForm(vidFile, _converter != null ? _converter.Engines : null);
+                    vt.Show();
+                    vt.Activate();
+                }
                 return;
             }
             if (sec.ActionId == "tool_crop" || sec.ActionId == "tool_annotate")
