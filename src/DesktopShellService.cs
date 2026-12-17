@@ -10520,7 +10520,8 @@ namespace AuraWall
             {
                 try
                 {
-                    // Fast 100ms native Windows taskbar guard (prevents Shell_TrayWnd from popping up on Win key in fullscreen!)
+                    // Fast 100ms native Windows taskbar + StartMenuExperienceHost guard
+                    // (catches Win key even from elevated/anti-cheat fullscreen games where Windows blocks WH_KEYBOARD_LL!)
                     DesktopShellSettings shFast = _engine.State.Settings.DesktopShell;
                     if (shFast != null && shFast.Dock != null && shFast.Dock.Enabled && shFast.Dock.HideWindowsTaskbar)
                     {
@@ -10529,6 +10530,36 @@ namespace AuraWall
                             ShellNative.SuppressTaskbarHwnd(trayF);
                     }
                     IntPtr curFg = ShellNative.GetForegroundWindow();
+                    if (curFg != IntPtr.Zero && shFast != null && shFast.Dock != null && shFast.Dock.Enabled)
+                    {
+                        string fgProcNow = (Win32Desktop.GetForegroundProcessName() ?? "").ToLowerInvariant();
+                        if (fgProcNow == "startmenuexperiencehost" && (_startMenuForm == null || !_startMenuForm.Visible))
+                        {
+                            // Immediately dismiss native Windows 11 Start Menu and open AuraWall Bento Launcher + Dock!
+                            ShellNative.keybd_event(0x1B, 0, 0, UIntPtr.Zero); // VK_ESCAPE down
+                            ShellNative.keybd_event(0x1B, 0, 2, UIntPtr.Zero); // VK_ESCAPE up
+                            SuppressNativeTaskbarsNow();
+                            if (_dockForm != null && !_dockForm.IsDisposed)
+                            {
+                                _dockRevealHoldUntilTick = Environment.TickCount + 3000;
+                                _dockHiddenForFs = false;
+                                if (!_dockForm.Visible) _dockForm.Show();
+                                _dockAutoHidden = false;
+                                _dockForm.SetAutoHidden(false, _dockNormalBounds);
+                                _dockForm.TopMost = true;
+                                _dockForm.BringToFront();
+                            }
+                            if (_startMenuForm != null && !_startMenuForm.IsDisposed)
+                            {
+                                Rectangle db = (_dockNormalBounds.Width > 0)
+                                    ? _dockNormalBounds
+                                    : ((_dockForm != null && !_dockForm.IsDisposed) ? _dockForm.Bounds : new Rectangle(Screen.PrimaryScreen.Bounds.Width / 2 - 200, Screen.PrimaryScreen.Bounds.Bottom - 76, 400, 64));
+                                _startMenuForm.AccentColor = GetShellAccent();
+                                _startMenuForm.ToggleAt(db, shFast.Dock.Position ?? "bottom");
+                            }
+                            return;
+                        }
+                    }
                     if (curFg != IntPtr.Zero)
                     {
                         uint fpid;
@@ -11011,9 +11042,9 @@ namespace AuraWall
                                 DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
                                 if (sh != null && sh.Dock != null && sh.Dock.Enabled)
                                 {
-                                    // Suppress Windows 11 24H2 native Start Menu & Taskbar on solo Win press (0xE8 unassigned VK)
-                                    ShellNative.keybd_event(0xE8, 0, 0, UIntPtr.Zero);
-                                    ShellNative.keybd_event(0xE8, 0, 2, UIntPtr.Zero);
+                                    // Proven Win11 24H2 Start Menu cancel: tap VK_CONTROL (0x11) before VK_LWIN release (Win+Ctrl does nothing in OS!)
+                                    ShellNative.keybd_event(0x11, 0, 0, UIntPtr.Zero);
+                                    ShellNative.keybd_event(0x11, 0, 2, UIntPtr.Zero);
                                     Control inv = (_dockForm != null && !_dockForm.IsDisposed) ? (Control)_dockForm : (Control)_topLeftForm;
                                     if (inv != null && inv.IsHandleCreated)
                                     {
