@@ -303,12 +303,14 @@ namespace AuraWall
                     {
                         lock (_lock) { info.DownloadProgress = 99; info.DownloadSpeed = "Extracting..."; info.DownloadEta = ""; }
                         NotifyChanged();
+                        string fullDest = Path.GetFullPath(destDir);
                         using (ZipArchive za = ZipFile.OpenRead(tmpFile))
                         {
                             foreach (ZipArchiveEntry entry in za.Entries)
                             {
                                 if (string.IsNullOrEmpty(entry.Name)) continue;
-                                string outP = Path.Combine(destDir, entry.FullName.Replace('/', Path.DirectorySeparatorChar));
+                                string outP = Path.GetFullPath(Path.Combine(fullDest, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                                if (!outP.StartsWith(fullDest, StringComparison.OrdinalIgnoreCase)) continue;
                                 string parent = Path.GetDirectoryName(outP);
                                 if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
                                 entry.ExtractToFile(outP, true);
