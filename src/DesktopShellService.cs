@@ -3335,13 +3335,26 @@ namespace AuraWall
 
         protected override void OnMouseEnter(EventArgs e) { _isOver = true; if (!_t.Enabled) _t.Start(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { _isOver = false; _isDown = false; if (!_t.Enabled) _t.Start(); base.OnMouseLeave(e); }
-        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _isDown = true; Invalidate(); } base.OnMouseDown(e); }
-        protected override void OnMouseUp(MouseEventArgs e) { if (_isDown) { _isDown = false; Invalidate(); } base.OnMouseUp(e); }
-        protected override void OnMouseClick(MouseEventArgs e)
+        protected override void OnMouseDown(MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left && Clicked != null) Clicked();
-            else if (e.Button == MouseButtons.Right && RightClicked != null) RightClicked();
-            base.OnMouseClick(e);
+            if (e.Button == MouseButtons.Left) { _isDown = true; Capture = true; Invalidate(); }
+            base.OnMouseDown(e);
+        }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            bool wasDown = _isDown;
+            _isDown = false;
+            Capture = false;
+            Invalidate();
+            if (e.Button == MouseButtons.Left && wasDown && ClientRectangle.Contains(e.Location))
+            {
+                if (Clicked != null) Clicked();
+            }
+            else if (e.Button == MouseButtons.Right && ClientRectangle.Contains(e.Location))
+            {
+                if (RightClicked != null) RightClicked();
+            }
+            base.OnMouseUp(e);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -3692,13 +3705,26 @@ namespace AuraWall
 
         protected override void OnMouseEnter(EventArgs e) { _isOver = true; if (!_t.Enabled) _t.Start(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { _isOver = false; _isDown = false; if (!_t.Enabled) _t.Start(); base.OnMouseLeave(e); }
-        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _isDown = true; Invalidate(); } base.OnMouseDown(e); }
-        protected override void OnMouseUp(MouseEventArgs e) { if (_isDown) { _isDown = false; Invalidate(); } base.OnMouseUp(e); }
-        protected override void OnMouseClick(MouseEventArgs e)
+        protected override void OnMouseDown(MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left && Clicked != null) Clicked();
-            else if (e.Button == MouseButtons.Right && RightClicked != null) RightClicked();
-            base.OnMouseClick(e);
+            if (e.Button == MouseButtons.Left) { _isDown = true; Capture = true; Invalidate(); }
+            base.OnMouseDown(e);
+        }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            bool wasDown = _isDown;
+            _isDown = false;
+            Capture = false;
+            Invalidate();
+            if (e.Button == MouseButtons.Left && wasDown && ClientRectangle.Contains(e.Location))
+            {
+                if (Clicked != null) Clicked();
+            }
+            else if (e.Button == MouseButtons.Right && ClientRectangle.Contains(e.Location))
+            {
+                if (RightClicked != null) RightClicked();
+            }
+            base.OnMouseUp(e);
         }
 
         private static GraphicsPath RRect(RectangleF r, float rad)
@@ -3793,49 +3819,174 @@ namespace AuraWall
     internal class GlassSlider : Control
     {
         private int _val = 50;
+        private float _animVal = 50f;
+        private bool _initialized;
         private bool _drag;
+        private bool _isHover;
+        private float _thumbScale = 1.0f;
+        private float _targetScale = 1.0f;
+        private int _lastInteractTick;
+        private Timer _animTimer;
+
         public bool IsMuted;
         public bool IsDragging { get { return _drag; } }
         public Color AccentColor = Color.FromArgb(56, 189, 248);
         public event Action<int> ValueChanged;
-        public int Value { get { return _val; } set { _val = Math.Max(0, Math.Min(100, value)); Invalidate(); } }
+
+        public bool RecentlyInteracted(int cooldownMs)
+        {
+            return _lastInteractTick != 0 && unchecked(Environment.TickCount - _lastInteractTick) < cooldownMs;
+        }
+
+        public int Value
+        {
+            get { return _val; }
+            set
+            {
+                int clamped = Math.Max(0, Math.Min(100, value));
+                _val = clamped;
+                if (!_initialized)
+                {
+                    _animVal = clamped;
+                    _initialized = true;
+                    Invalidate();
+                }
+                else
+                {
+                    EnsureAnim();
+                }
+            }
+        }
+
         public GlassSlider()
         {
             DoubleBuffered = true;
-            Height = 24;
+            Height = 26;
             Cursor = Cursors.Hand;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
+
+            _animTimer = new Timer { Interval = 8 };
+            _animTimer.Tick += OnAnimTick;
         }
+
+        private void EnsureAnim()
+        {
+            if (_animTimer != null && !_animTimer.Enabled && !IsDisposed) _animTimer.Start();
+        }
+
+        private void OnAnimTick(object sender, EventArgs e)
+        {
+            float valLerp = _drag ? 0.45f : 0.24f;
+            float diff = _val - _animVal;
+            if (Math.Abs(diff) < 0.12f) _animVal = _val;
+            else _animVal += diff * valLerp;
+
+            float sDiff = _targetScale - _thumbScale;
+            if (Math.Abs(sDiff) < 0.008f) _thumbScale = _targetScale;
+            else _thumbScale += sDiff * 0.26f;
+
+            Invalidate();
+
+            if (Math.Abs(_val - _animVal) < 0.12f && Math.Abs(_targetScale - _thumbScale) < 0.008f)
+            {
+                _animVal = _val;
+                _thumbScale = _targetScale;
+                _animTimer.Stop();
+            }
+        }
+
         private void UpdateFromX(int x)
         {
-            int pad = 9;
+            int pad = 10;
             int w = Math.Max(1, Width - pad * 2);
             int nv = (int)Math.Round(Math.Max(0.0, Math.Min(1.0, (x - pad) / (double)w)) * 100.0);
-            if (nv != _val) { _val = nv; Invalidate(); if (ValueChanged != null) ValueChanged(_val); }
+            _lastInteractTick = Environment.TickCount;
+            if (nv != _val)
+            {
+                _val = nv;
+                _initialized = true;
+                EnsureAnim();
+                if (ValueChanged != null) ValueChanged(_val);
+            }
         }
-        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _drag = true; Capture = true; UpdateFromX(e.X); } }
-        protected override void OnMouseMove(MouseEventArgs e) { if (_drag) UpdateFromX(e.X); }
-        protected override void OnMouseUp(MouseEventArgs e) { _drag = false; Capture = false; }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            _isHover = true;
+            _targetScale = _drag ? 1.24f : 1.14f;
+            EnsureAnim();
+            base.OnMouseEnter(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            _isHover = false;
+            if (!_drag) { _targetScale = 1.0f; EnsureAnim(); }
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left)
+            {
+                _drag = true;
+                Capture = true;
+                _targetScale = 1.24f;
+                UpdateFromX(e.X);
+                EnsureAnim();
+            }
+            base.OnMouseDown(e);
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            if (_drag) UpdateFromX(e.X);
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            if (_drag)
+            {
+                _drag = false;
+                Capture = false;
+                _lastInteractTick = Environment.TickCount;
+                _targetScale = _isHover ? 1.14f : 1.0f;
+                EnsureAnim();
+            }
+            base.OnMouseUp(e);
+        }
+
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             int nv = Math.Max(0, Math.Min(100, _val + (e.Delta > 0 ? 4 : -4)));
-            if (nv != _val) { _val = nv; Invalidate(); if (ValueChanged != null) ValueChanged(_val); }
+            _lastInteractTick = Environment.TickCount;
+            if (nv != _val)
+            {
+                _val = nv;
+                _initialized = true;
+                EnsureAnim();
+                if (ValueChanged != null) ValueChanged(_val);
+            }
+            base.OnMouseWheel(e);
         }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            float pad = 9f, cy = Height * 0.5f, th = 5f, tw = Math.Max(10f, Width - pad * 2f);
+            float pad = 10f, cy = Height * 0.5f, th = _isHover || _drag ? 5.6f : 5.0f, tw = Math.Max(10f, Width - pad * 2f);
             using (GraphicsPath bgp = new GraphicsPath())
             {
                 bgp.AddArc(pad, cy - th * 0.5f, th, th, 90, 180);
                 bgp.AddArc(pad + tw - th, cy - th * 0.5f, th, th, 270, 180);
                 bgp.CloseFigure();
-                using (SolidBrush bg = new SolidBrush(Color.FromArgb(44, 255, 255, 255))) g.FillPath(bg, bgp);
+                using (SolidBrush bg = new SolidBrush(Color.FromArgb(46, 255, 255, 255))) g.FillPath(bg, bgp);
             }
             Color barCol = IsMuted ? Color.FromArgb(115, 128, 148) : AccentColor;
-            float fw = Math.Max(th, tw * (_val / 100f));
+            float frac = Math.Max(0f, Math.Min(1f, _animVal / 100f));
+            float fw = Math.Max(th, tw * frac);
             using (GraphicsPath fgp = new GraphicsPath())
             {
                 fgp.AddArc(pad, cy - th * 0.5f, th, th, 90, 180);
@@ -3843,13 +3994,29 @@ namespace AuraWall
                 fgp.CloseFigure();
                 using (SolidBrush fg = new SolidBrush(barCol)) g.FillPath(fg, fgp);
             }
-            float tx = pad + tw * (_val / 100f);
+            float tx = pad + tw * frac;
+            float thumbDia = 11f * _thumbScale;
             if (!IsMuted)
             {
-                using (SolidBrush glow = new SolidBrush(Color.FromArgb(62, barCol))) g.FillEllipse(glow, tx - 8.5f, cy - 8.5f, 17f, 17f);
+                float haloDia = thumbDia + 6f;
+                using (SolidBrush glow = new SolidBrush(Color.FromArgb(_drag ? 82 : 52, barCol)))
+                    g.FillEllipse(glow, tx - haloDia * 0.5f, cy - haloDia * 0.5f, haloDia, haloDia);
             }
-            using (SolidBrush thumb = new SolidBrush(IsMuted ? Color.FromArgb(190, 200, 214) : Color.White)) g.FillEllipse(thumb, tx - 5.5f, cy - 5.5f, 11f, 11f);
-            using (Pen kp = new Pen(barCol, 1.5f)) g.DrawEllipse(kp, tx - 5.5f, cy - 5.5f, 11f, 11f);
+            using (SolidBrush thumb = new SolidBrush(IsMuted ? Color.FromArgb(190, 200, 214) : Color.White))
+                g.FillEllipse(thumb, tx - thumbDia * 0.5f, cy - thumbDia * 0.5f, thumbDia, thumbDia);
+            using (Pen kp = new Pen(barCol, 1.5f))
+                g.DrawEllipse(kp, tx - thumbDia * 0.5f, cy - thumbDia * 0.5f, thumbDia, thumbDia);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && _animTimer != null)
+            {
+                _animTimer.Stop();
+                _animTimer.Dispose();
+                _animTimer = null;
+            }
+            base.Dispose(disposing);
         }
     }
 
@@ -5449,8 +5616,31 @@ namespace AuraWall
             spkWrap.Controls.Add(spkSl);
             spkRow.Controls.Add(spkWrap); spkRow.Controls.Add(spkMute); spkRow.Controls.Add(spkVal);
 
+            int pendingSpk = -1, pendingMic = -1;
+            int spkBusy = 0, micBusy = 0;
+
             spkMute.Toggled += delegate { bool nm = CoreAudioVolume.ToggleMasterMute(); spkMute.IsMuted = nm; spkSl.IsMuted = nm; spkSl.Invalidate(); spkVal.ForeColor = nm ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240); };
-            spkSl.ValueChanged += delegate(int nv) { CoreAudioVolume.SetMasterVolume(nv); spkVal.Text = nv + "%"; spkMute.IsMuted = (nv == 0); spkSl.IsMuted = (nv == 0); spkVal.ForeColor = (nv == 0) ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240); };
+            spkSl.ValueChanged += delegate(int nv)
+            {
+                spkVal.Text = nv + "%"; spkMute.IsMuted = (nv == 0); spkSl.IsMuted = (nv == 0); spkVal.ForeColor = (nv == 0) ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240);
+                System.Threading.Interlocked.Exchange(ref pendingSpk, nv);
+                if (System.Threading.Interlocked.CompareExchange(ref spkBusy, 1, 0) == 0)
+                {
+                    System.Threading.Tasks.Task.Run(delegate
+                    {
+                        try
+                        {
+                            while (true)
+                            {
+                                int v = System.Threading.Interlocked.Exchange(ref pendingSpk, -1);
+                                if (v < 0) break;
+                                CoreAudioVolume.SetMasterVolume(v);
+                            }
+                        }
+                        finally { System.Threading.Interlocked.Exchange(ref spkBusy, 0); }
+                    });
+                }
+            };
 
             Panel micRow = new Panel { Dock = DockStyle.Top, Height = 30, Padding = new Padding(0, 2, 0, 2) };
             AnimatedMuteButton micMute = new AnimatedMuteButton(micMuted) { Dock = DockStyle.Left, Width = 28, AccentColor = ac, Compact = true, IsMic = true };
@@ -5461,15 +5651,35 @@ namespace AuraWall
             micRow.Controls.Add(micWrap); micRow.Controls.Add(micMute); micRow.Controls.Add(micVal);
 
             micMute.Toggled += delegate { bool nm = CoreAudioVolume.ToggleMicMute(); micMute.IsMuted = nm; micSl.IsMuted = nm; micSl.Invalidate(); micVal.ForeColor = nm ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240); };
-            micSl.ValueChanged += delegate(int nv) { CoreAudioVolume.SetMicVolume(nv); micVal.Text = nv + "%"; micMute.IsMuted = (nv == 0); micSl.IsMuted = (nv == 0); micVal.ForeColor = (nv == 0) ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240); };
+            micSl.ValueChanged += delegate(int nv)
+            {
+                micVal.Text = nv + "%"; micMute.IsMuted = (nv == 0); micSl.IsMuted = (nv == 0); micVal.ForeColor = (nv == 0) ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240);
+                System.Threading.Interlocked.Exchange(ref pendingMic, nv);
+                if (System.Threading.Interlocked.CompareExchange(ref micBusy, 1, 0) == 0)
+                {
+                    System.Threading.Tasks.Task.Run(delegate
+                    {
+                        try
+                        {
+                            while (true)
+                            {
+                                int v = System.Threading.Interlocked.Exchange(ref pendingMic, -1);
+                                if (v < 0) break;
+                                CoreAudioVolume.SetMicVolume(v);
+                            }
+                        }
+                        finally { System.Threading.Interlocked.Exchange(ref micBusy, 0); }
+                    });
+                }
+            };
 
-            _volSyncTimer = new Timer { Interval = 350 };
+            _volSyncTimer = new Timer { Interval = 450 };
             _volSyncTimer.Tick += delegate
             {
                 if (IsDisposed || !Visible) { StopVolSync(); return; }
                 try
                 {
-                    if (!spkSl.IsDragging)
+                    if (!spkSl.IsDragging && !spkSl.RecentlyInteracted(700))
                     {
                         int p; bool m;
                         CoreAudioVolume.GetMasterVolumeAndMute(out p, out m);
@@ -5480,7 +5690,7 @@ namespace AuraWall
                             spkVal.ForeColor = m ? Color.FromArgb(248, 113, 113) : Color.FromArgb(226, 232, 240);
                         }
                     }
-                    if (!micSl.IsDragging)
+                    if (!micSl.IsDragging && !micSl.RecentlyInteracted(700))
                     {
                         int mp; bool mm;
                         CoreAudioVolume.GetMicVolumeAndMute(out mp, out mm);
@@ -5522,13 +5732,60 @@ namespace AuraWall
             footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
             GlassPillButton bLock = new GlassPillButton { Text = ShellL10n.T("lock"), Dock = DockStyle.Fill, Margin = new Padding(2, 0, 2, 0), AccentColor = ac, BaseBg = Color.FromArgb(28, 32, 44), Radius = 9 };
-            bLock.Clicked += delegate { Hide(); ShellNative.LockWorkStation(); };
+            bLock.Clicked += delegate
+            {
+                StopVolSync();
+                Hide();
+                try
+                {
+                    if (!ShellNative.LockWorkStation())
+                        Process.Start(new ProcessStartInfo { FileName = "rundll32.exe", Arguments = "user32.dll,LockWorkStation", UseShellExecute = false, CreateNoWindow = true });
+                }
+                catch { }
+            };
             GlassPillButton bSleep = new GlassPillButton { Text = ShellL10n.T("sleep"), Dock = DockStyle.Fill, Margin = new Padding(2, 0, 2, 0), AccentColor = ac, BaseBg = Color.FromArgb(28, 32, 44), Radius = 9 };
-            bSleep.Clicked += delegate { Hide(); ShellNative.SetSuspendState(false, false, false); };
+            bSleep.Clicked += delegate
+            {
+                StopVolSync();
+                Hide();
+                try
+                {
+                    if (!Application.SetSuspendState(PowerState.Suspend, false, false))
+                        ShellNative.SetSuspendState(false, false, false);
+                }
+                catch { }
+            };
             GlassPillButton bSet = new GlassPillButton { Text = ShellL10n.T("settings"), Dock = DockStyle.Fill, Margin = new Padding(2, 0, 2, 0), AccentColor = ac, BaseBg = Color.FromArgb(30, 35, 48), Radius = 9 };
-            bSet.Clicked += delegate { Hide(); if (onOpenApp != null) onOpenApp(); };
+            bSet.Clicked += delegate
+            {
+                StopVolSync();
+                Hide();
+                if (onOpenApp != null) onOpenApp();
+                else try { Process.Start(new ProcessStartInfo { FileName = "ms-settings:", UseShellExecute = true }); } catch { }
+            };
+            bSet.RightClicked += delegate
+            {
+                StopVolSync();
+                Hide();
+                try { Process.Start(new ProcessStartInfo { FileName = "ms-settings:", UseShellExecute = true }); } catch { }
+            };
             GlassPillButton bPwr = new GlassPillButton { Text = ShellL10n.T("power"), Dock = DockStyle.Fill, Margin = new Padding(2, 0, 2, 0), AccentColor = Color.FromArgb(248, 113, 113), BaseBg = Color.FromArgb(42, 24, 30), Radius = 9 };
-            bPwr.Clicked += delegate { Hide(); if (MessageBox.Show(ShellL10n.T("confirmShutdown"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/s /t 0"); };
+            bPwr.Clicked += delegate
+            {
+                Point pPt = bPwr.PointToScreen(new Point(0, 0));
+                StopVolSync();
+                Hide();
+                var pMenu = new GlassContextMenuForm();
+                var pItems = new List<GlassMenuItem>
+                {
+                    new GlassMenuItem { Text = "🔒  " + ShellL10n.T("lock"), Click = delegate { try { ShellNative.LockWorkStation(); } catch { } } },
+                    new GlassMenuItem { Text = "🌙  " + ShellL10n.T("sleep"), Click = delegate { try { Application.SetSuspendState(PowerState.Suspend, false, false); } catch { } } },
+                    new GlassMenuItem { IsSeparator = true },
+                    new GlassMenuItem { Text = "↻  Restart", Click = delegate { try { Process.Start(new ProcessStartInfo { FileName = "shutdown.exe", Arguments = "/r /t 0", UseShellExecute = false, CreateNoWindow = true }); } catch { } } },
+                    new GlassMenuItem { Text = "⏻  Shut Down", IsDanger = true, Click = delegate { try { Process.Start(new ProcessStartInfo { FileName = "shutdown.exe", Arguments = "/s /t 0", UseShellExecute = false, CreateNoWindow = true }); } catch { } } }
+                };
+                pMenu.ShowAt(pPt, Color.FromArgb(248, 113, 113), pItems);
+            };
 
             footer.Controls.Add(bLock, 0, 0);
             footer.Controls.Add(bSleep, 1, 0);
