@@ -275,8 +275,8 @@ namespace AuraWall
                 Arguments = args,
                 UseShellExecute = false,
                 CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
+                RedirectStandardOutput = false,
+                RedirectStandardError = false
             };
             using (var p = Process.Start(psi))
             {

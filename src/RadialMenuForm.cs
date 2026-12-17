@@ -616,7 +616,7 @@ namespace AuraWall
             {
                 BeginInvoke((Action)delegate
                 {
-                    if (!_isBusy || jobs == null || jobs.Count == 0) return;
+                    if (IsDisposed || !_isBusy || jobs == null || jobs.Count == 0) return;
                     int sum = 0, activeCnt = 0, doneCnt = 0;
                     int check = Math.Min(jobs.Count, Math.Max(1, _files.Count));
                     for (int i = 0; i < check; i++)

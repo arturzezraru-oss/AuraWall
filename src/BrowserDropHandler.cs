@@ -132,13 +132,15 @@ namespace AuraWall
             {
                 if (data != null && data.GetDataPresent(DataFormats.Bitmap))
                 {
-                    Image img = data.GetData(DataFormats.Bitmap) as Image;
-                    if (img != null)
+                    using (Image img = data.GetData(DataFormats.Bitmap) as Image)
                     {
-                        string dir = GetDropDownloadsDir();
-                        string p = Path.Combine(dir, "BrowserDrop_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png");
-                        img.Save(p, ImageFormat.Png);
-                        return p;
+                        if (img != null)
+                        {
+                            string dir = GetDropDownloadsDir();
+                            string p = Path.Combine(dir, "BrowserDrop_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png");
+                            img.Save(p, ImageFormat.Png);
+                            return p;
+                        }
                     }
                 }
             }
