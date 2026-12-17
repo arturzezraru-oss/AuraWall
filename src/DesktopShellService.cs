@@ -1596,8 +1596,8 @@ namespace AuraWall
                         byte[] row = new byte[w * 4];
                         for (int y = 0; y < h; y++)
                         {
-                            // DIB section from IShellItemImageFactory is top-down or bottom-up; check stride
-                            IntPtr srcPtr = new IntPtr(bm.bmBits.ToInt64() + (long)y * bm.bmWidthBytes);
+                            // IShellItemImageFactory returns a bottom-up 32bpp DIB section (row 0 is bottom -> invert Y)
+                            IntPtr srcPtr = new IntPtr(bm.bmBits.ToInt64() + (long)(h - 1 - y) * bm.bmWidthBytes);
                             Marshal.Copy(srcPtr, row, 0, w * 4);
                             IntPtr dstPtr = new IntPtr(dst.Scan0.ToInt64() + (long)y * dst.Stride);
                             Marshal.Copy(row, 0, dstPtr, w * 4);
