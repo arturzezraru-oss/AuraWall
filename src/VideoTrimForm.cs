@@ -171,12 +171,12 @@ namespace AuraWall
                         Arguments = "-y -ss " + targetSec.ToString("0.###", CultureInfo.InvariantCulture)
                                   + " -i \"" + _videoPath + "\" -frames:v 1 -q:v 4 -vf \"scale=960:-2\" \"" + tmpImg + "\"",
                         UseShellExecute = false,
-                        RedirectStandardError = true,
+                        RedirectStandardError = false,
                         CreateNoWindow = true
                     };
                     using (var p = Process.Start(psi))
                     {
-                        p.WaitForExit(4500);
+                        if (p != null) p.WaitForExit(4500);
                     }
                     if (reqId != _previewReqId || !File.Exists(tmpImg))
                     {
@@ -194,8 +194,9 @@ namespace AuraWall
                     SafeUi(delegate
                     {
                         if (reqId != _previewReqId) { bmp.Dispose(); return; }
-                        if (_previewBmp != null) _previewBmp.Dispose();
+                        Bitmap old = _previewBmp;
                         _previewBmp = bmp;
+                        if (old != null) old.Dispose();
                         Invalidate();
                     });
                 }

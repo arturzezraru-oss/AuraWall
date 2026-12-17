@@ -619,8 +619,8 @@ namespace AuraWall
             int idx = 1;
             while (File.Exists(outPath)) { outPath = Path.Combine(dir, name + "_edited_" + (idx++) + ext); }
 
-            int cx = Math.Max(0, (int)Math.Round(_cropNorm.X * _sourceBmp.Width));
-            int cy = Math.Max(0, (int)Math.Round(_cropNorm.Y * _sourceBmp.Height));
+            int cx = Math.Max(0, Math.Min(_sourceBmp.Width - 1, (int)Math.Round(_cropNorm.X * _sourceBmp.Width)));
+            int cy = Math.Max(0, Math.Min(_sourceBmp.Height - 1, (int)Math.Round(_cropNorm.Y * _sourceBmp.Height)));
             int cw = Math.Max(1, Math.Min(_sourceBmp.Width - cx, (int)Math.Round(_cropNorm.Width * _sourceBmp.Width)));
             int ch = Math.Max(1, Math.Min(_sourceBmp.Height - cy, (int)Math.Round(_cropNorm.Height * _sourceBmp.Height)));
 
@@ -680,9 +680,10 @@ namespace AuraWall
             if (a.Tool == EditorTool.Arrow)
             {
                 using (var pen = new Pen(a.Color, w))
+                using (var cap = new AdjustableArrowCap(4.5f, 5.5f, true))
                 {
                     pen.StartCap = LineCap.Round;
-                    pen.CustomEndCap = new AdjustableArrowCap(4.5f, 5.5f, true);
+                    pen.CustomEndCap = cap;
                     g.DrawLine(pen, x1, y1, x2, y2);
                 }
             }
@@ -906,11 +907,11 @@ namespace AuraWall
             using (var br = new SolidBrush(Color.FromArgb(235, 14, 18, 30)))
             using (var pen = new Pen(Color.FromArgb(30, 255, 255, 255), 1f))
             using (var brT = new SolidBrush(Color.FromArgb(180, 195, 217)))
+            using (var sfL = new StringFormat { LineAlignment = StringAlignment.Center })
             {
                 g.FillRectangle(br, 0, y, ClientSize.Width, BottomBarH);
                 g.DrawLine(pen, 0, y, ClientSize.Width, y);
-                g.DrawString(_statusMsg, _fSmall, brT, new RectangleF(16, y, ClientSize.Width - 32, BottomBarH),
-                    new StringFormat { LineAlignment = StringAlignment.Center });
+                g.DrawString(_statusMsg, _fSmall, brT, new RectangleF(16, y, ClientSize.Width - 32, BottomBarH), sfL);
             }
         }
 

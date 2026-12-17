@@ -57,6 +57,11 @@ namespace AuraWall
 
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
 
+        static CursorManagerService()
+        {
+            try { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; } catch { }
+        }
+
         public CursorManagerService()
         {
             try
@@ -85,9 +90,9 @@ namespace AuraWall
                     if (k != null)
                     {
                         object v = k.GetValue("CursorBaseSize");
-                        if (v != null)
+                        int sz;
+                        if (v != null && int.TryParse(Convert.ToString(v), out sz))
                         {
-                            int sz = Convert.ToInt32(v);
                             if (sz >= 32 && sz <= 96) return sz;
                         }
                     }
@@ -166,7 +171,6 @@ namespace AuraWall
                 string activeId = GetActivePackId();
                 try
                 {
-                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
                     string q = (query ?? "").Trim();
                     string url;
                     if (!string.IsNullOrEmpty(q))
@@ -235,7 +239,6 @@ namespace AuraWall
 
                 try
                 {
-                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
                     using (WebClient wc = new WebClient())
                     {
                         wc.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AuraWall/5.0");
@@ -245,12 +248,8 @@ namespace AuraWall
                     if (!File.Exists(tmpZip) || new FileInfo(tmpZip).Length < 64)
                         throw new Exception("Downloaded cursor archive is empty.");
 
-                    if (Directory.Exists(packDir))
-                    {
-                        try { Directory.Delete(packDir, true); } catch { }
-                    }
                     Directory.CreateDirectory(packDir);
-                    ZipFile.ExtractToDirectory(tmpZip, packDir);
+                    ExtractZipSafeOverwrite(tmpZip, packDir);
 
                     string[] files = GetCursorFilesRecursive(packDir);
                     if (files.Length == 0)
@@ -294,7 +293,7 @@ namespace AuraWall
                 string ext = (Path.GetExtension(p) ?? "").ToLowerInvariant();
                 if (ext == ".zip")
                 {
-                    ZipFile.ExtractToDirectory(p, packDir);
+                    ExtractZipSafeOverwrite(p, packDir);
                 }
                 else if (ext == ".cur" || ext == ".ani")
                 {
@@ -548,6 +547,24 @@ namespace AuraWall
                         map[role] = f;
                         break;
                     }
+                }
+            }
+        }
+
+        private static void ExtractZipSafeOverwrite(string zipPath, string destDir)
+        {
+            string fullDest = Path.GetFullPath(destDir);
+            using (ZipArchive arch = ZipFile.OpenRead(zipPath))
+            {
+                foreach (ZipArchiveEntry entry in arch.Entries)
+                {
+                    if (string.IsNullOrEmpty(entry.Name)) continue;
+                    string target = Path.GetFullPath(Path.Combine(fullDest, entry.FullName));
+                    // Guard against Zip Slip path traversal
+                    if (!target.StartsWith(fullDest, StringComparison.OrdinalIgnoreCase)) continue;
+                    string parent = Path.GetDirectoryName(target);
+                    if (!string.IsNullOrEmpty(parent) && !Directory.Exists(parent)) Directory.CreateDirectory(parent);
+                    try { entry.ExtractToFile(target, true); } catch { }
                 }
             }
         }
