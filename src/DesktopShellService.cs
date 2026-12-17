@@ -10595,10 +10595,13 @@ namespace AuraWall
                             }
                         }
                     }
+                    bool rawFs = ShellNative.IsWindowFullscreen(_lastUserFgHwnd, sb);
                     bool startMenuOpen = (_startMenuForm != null && !_startMenuForm.IsDisposed && _startMenuForm.Visible);
                     bool inDockGrace = _dockRevealHoldUntilTick != 0 && unchecked(_dockRevealHoldUntilTick - Environment.TickCount) > 0;
                     string dPos = (shD != null && shD.Dock != null && !string.IsNullOrEmpty(shD.Dock.Position)) ? shD.Dock.Position.ToLowerInvariant() : "bottom";
-                    bool nearEdge = curOnPrimary && (
+                    // Never pop up the dock from cursor hitting the screen edge inside true fullscreen apps/games!
+                    // Over fullscreen, dock only appears when explicitly summoned (Win key -> startMenuOpen / inDockGrace).
+                    bool nearEdge = !rawFs && curOnPrimary && (
                                     (dPos == "bottom" && curPt.Y >= sb.Bottom - 8) ||
                                     (dPos == "top" && curPt.Y <= sb.Top + 8) ||
                                     (dPos == "left" && curPt.X <= sb.Left + 8) ||
@@ -10609,9 +10612,8 @@ namespace AuraWall
                                   (_dockCtxMenu != null && !_dockCtxMenu.IsDisposed && _dockCtxMenu.Visible) ||
                                   startMenuOpen;
                     if (nearEdge) _dockRevealHoldUntilTick = Environment.TickCount + 2200;
-                    bool keepDockOpen = nearEdge || onDock || inDockGrace;
+                    bool keepDockOpen = rawFs ? (onDock || inDockGrace) : (nearEdge || onDock || inDockGrace);
 
-                    bool rawFs = ShellNative.IsWindowFullscreen(_lastUserFgHwnd, sb);
                     bool fsTop = rawFs && !startMenuOpen;
                     bool fsDock = rawFs && !keepDockOpen;
 
