@@ -10535,33 +10535,48 @@ namespace AuraWall
                     {
                         string fgProcNow = (Win32Desktop.GetForegroundProcessName() ?? "").ToLowerInvariant();
                         bool isWinStart = (fgProcNow == "startmenuexperiencehost" || fgProcNow == "searchhost");
-                        if (isWinStart && unchecked(Environment.TickCount - _lastNativeStartInterceptTick) > 500)
+                        if (isWinStart && unchecked(Environment.TickCount - _lastNativeStartInterceptTick) > 600)
                         {
                             _lastNativeStartInterceptTick = Environment.TickCount;
                             SuppressNativeTaskbarsNow();
-                            if (_dockForm != null && !_dockForm.IsDisposed)
+                            // Live-verified on Win11 24H2: UWP SearchHost/StartMenuExperienceHost ignores SW_HIDE & denies AttachThreadInput,
+                            // whereas VK_ESCAPE immediately dismisses it (<60ms), allowing AuraWall Launcher to cleanly take foreground.
+                            ShellNative.keybd_event(0x1B, 0, 0, UIntPtr.Zero);
+                            ShellNative.keybd_event(0x1B, 0, 2 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
+                            Timer openDelay = new Timer { Interval = 75 };
+                            openDelay.Tick += delegate
                             {
-                                _dockRevealHoldUntilTick = Environment.TickCount + 3000;
-                                _dockHiddenForFs = false;
-                                if (!_dockForm.Visible) _dockForm.Show();
-                                _dockAutoHidden = false;
-                                _dockForm.SetAutoHidden(false, _dockNormalBounds);
-                                _dockForm.TopMost = true;
-                                _dockForm.BringToFront();
-                            }
-                            if (_startMenuForm != null && !_startMenuForm.IsDisposed)
-                            {
-                                if (!_startMenuForm.Visible)
+                                openDelay.Stop();
+                                openDelay.Dispose();
+                                try
                                 {
-                                    Rectangle db = (_dockNormalBounds.Width > 0)
-                                        ? _dockNormalBounds
-                                        : ((_dockForm != null && !_dockForm.IsDisposed) ? _dockForm.Bounds : new Rectangle(Screen.PrimaryScreen.Bounds.Width / 2 - 200, Screen.PrimaryScreen.Bounds.Bottom - 76, 400, 64));
-                                    _startMenuForm.AccentColor = GetShellAccent();
-                                    _startMenuForm.ToggleAt(db, shFast.Dock.Position ?? "bottom");
+                                    SuppressNativeTaskbarsNow();
+                                    if (_dockForm != null && !_dockForm.IsDisposed)
+                                    {
+                                        _dockRevealHoldUntilTick = Environment.TickCount + 3000;
+                                        _dockHiddenForFs = false;
+                                        if (!_dockForm.Visible) _dockForm.Show();
+                                        _dockAutoHidden = false;
+                                        _dockForm.SetAutoHidden(false, _dockNormalBounds);
+                                        _dockForm.TopMost = true;
+                                        _dockForm.BringToFront();
+                                    }
+                                    if (_startMenuForm != null && !_startMenuForm.IsDisposed)
+                                    {
+                                        if (!_startMenuForm.Visible)
+                                        {
+                                            Rectangle db = (_dockNormalBounds.Width > 0)
+                                                ? _dockNormalBounds
+                                                : ((_dockForm != null && !_dockForm.IsDisposed) ? _dockForm.Bounds : new Rectangle(Screen.PrimaryScreen.Bounds.Width / 2 - 200, Screen.PrimaryScreen.Bounds.Bottom - 76, 400, 64));
+                                            _startMenuForm.AccentColor = GetShellAccent();
+                                            _startMenuForm.ToggleAt(db, shFast.Dock.Position ?? "bottom");
+                                        }
+                                        Win32Desktop.ForceForegroundWindow(_startMenuForm.Handle);
+                                    }
                                 }
-                                // Taking foreground via ForceForegroundWindow immediately dismisses Win11 StartMenuExperienceHost & SearchHost!
-                                Win32Desktop.ForceForegroundWindow(_startMenuForm.Handle);
-                            }
+                                catch { }
+                            };
+                            openDelay.Start();
                             return;
                         }
                     }
@@ -11047,9 +11062,13 @@ namespace AuraWall
                                 DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
                                 if (sh != null && sh.Dock != null && sh.Dock.Enabled)
                                 {
-                                    // Proven Win11 24H2 Start Menu cancel: tap VK_CONTROL (0x11) before VK_LWIN release (Win+Ctrl does nothing in OS!)
+                                    // Proven Win11 24H2 Start Menu cancel (PowerToys / Seelen UI order):
+                                    // Inject CTRL down -> WIN up -> CTRL up AND swallow the original WM_KEYUP (return 1),
+                                    // so the OS input stream strictly receives: LWIN DOWN -> CTRL DOWN -> LWIN UP -> CTRL UP.
+                                    // Injected events carry LLKHF_INJECTED and are skipped at the top of WinTabHookCallback.
                                     ShellNative.keybd_event(0x11, 0, 0, UIntPtr.Zero);
-                                    ShellNative.keybd_event(0x11, 0, 2, UIntPtr.Zero);
+                                    ShellNative.keybd_event((byte)vk, 0, 2 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
+                                    ShellNative.keybd_event(0x11, 0, 2 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
                                     Control inv = (_dockForm != null && !_dockForm.IsDisposed) ? (Control)_dockForm : (Control)_topLeftForm;
                                     if (inv != null && inv.IsHandleCreated)
                                     {
@@ -11098,11 +11117,13 @@ namespace AuraWall
                                                         : ((_dockForm != null && !_dockForm.IsDisposed) ? _dockForm.Bounds : new Rectangle(Screen.PrimaryScreen.Bounds.Width / 2 - 200, Screen.PrimaryScreen.Bounds.Bottom - 76, 400, 64));
                                                     _startMenuForm.AccentColor = GetShellAccent();
                                                     _startMenuForm.ToggleAt(db, sh.Dock.Position ?? "bottom");
+                                                    if (_startMenuForm.Visible) Win32Desktop.ForceForegroundWindow(_startMenuForm.Handle);
                                                 }
                                             });
                                         }
                                         catch { }
                                     }
+                                    return (IntPtr)1;
                                 }
                             }
                         }

@@ -525,9 +525,18 @@ namespace AuraWall
                 {
                     attached = AttachThreadInput(curTid, fgTid, true);
                 }
-                ShowWindow(hwnd, 9 /* SW_RESTORE */);
+                if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
+                else ShowWindow(hwnd, 5 /* SW_SHOW */);
                 BringWindowToTop(hwnd);
-                SetForegroundWindow(hwnd);
+                bool ok = SetForegroundWindow(hwnd);
+                if (!ok)
+                {
+                    // Unlock Windows foreground lock via harmless VK_MENU (Alt) tap
+                    keybd_event(0x12, 0, 0, UIntPtr.Zero);
+                    keybd_event(0x12, 0, 2 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
+                    BringWindowToTop(hwnd);
+                    SetForegroundWindow(hwnd);
+                }
                 if (attached)
                 {
                     AttachThreadInput(curTid, fgTid, false);
