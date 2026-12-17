@@ -1187,6 +1187,14 @@ namespace AuraWall
         [DllImport("user32.dll", SetLastError = true)]
         public static extern bool UnhookWindowsHookEx(IntPtr hhk);
 
+        public delegate void WinEventDelegate(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr SetWinEventHook(uint eventMin, uint eventMax, IntPtr hmodWinEventProc, WinEventDelegate lpfnWinEventProc, uint idProcess, uint idThread, uint dwFlags);
+
+        [DllImport("user32.dll")]
+        public static extern bool UnhookWinEvent(IntPtr hWinEventHook);
+
         [DllImport("user32.dll")]
         public static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
 
@@ -10381,6 +10389,9 @@ namespace AuraWall
         public static Action GlobalFlipRadialConverter;
         private bool _winKeyDown;
         private bool _winKeyUsedCombo;
+        private byte _winKeyHeldVk = 0x5B;
+        private IntPtr _fgEventHook = IntPtr.Zero;
+        private ShellNative.WinEventDelegate _fgEventProc;
         private Rectangle _dockNormalBounds;
         private Rectangle _topLeftNormal;
         private Rectangle _topCenterNormal;
@@ -10535,48 +10546,9 @@ namespace AuraWall
                     {
                         string fgProcNow = (Win32Desktop.GetForegroundProcessName() ?? "").ToLowerInvariant();
                         bool isWinStart = (fgProcNow == "startmenuexperiencehost" || fgProcNow == "searchhost");
-                        if (isWinStart && unchecked(Environment.TickCount - _lastNativeStartInterceptTick) > 600)
+                        if (isWinStart)
                         {
-                            _lastNativeStartInterceptTick = Environment.TickCount;
-                            SuppressNativeTaskbarsNow();
-                            // Live-verified on Win11 24H2: UWP SearchHost/StartMenuExperienceHost ignores SW_HIDE & denies AttachThreadInput,
-                            // whereas VK_ESCAPE immediately dismisses it (<60ms), allowing AuraWall Launcher to cleanly take foreground.
-                            ShellNative.keybd_event(0x1B, 0, 0, UIntPtr.Zero);
-                            ShellNative.keybd_event(0x1B, 0, 2 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
-                            Timer openDelay = new Timer { Interval = 75 };
-                            openDelay.Tick += delegate
-                            {
-                                openDelay.Stop();
-                                openDelay.Dispose();
-                                try
-                                {
-                                    SuppressNativeTaskbarsNow();
-                                    if (_dockForm != null && !_dockForm.IsDisposed)
-                                    {
-                                        _dockRevealHoldUntilTick = Environment.TickCount + 3000;
-                                        _dockHiddenForFs = false;
-                                        if (!_dockForm.Visible) _dockForm.Show();
-                                        _dockAutoHidden = false;
-                                        _dockForm.SetAutoHidden(false, _dockNormalBounds);
-                                        _dockForm.TopMost = true;
-                                        _dockForm.BringToFront();
-                                    }
-                                    if (_startMenuForm != null && !_startMenuForm.IsDisposed)
-                                    {
-                                        if (!_startMenuForm.Visible)
-                                        {
-                                            Rectangle db = (_dockNormalBounds.Width > 0)
-                                                ? _dockNormalBounds
-                                                : ((_dockForm != null && !_dockForm.IsDisposed) ? _dockForm.Bounds : new Rectangle(Screen.PrimaryScreen.Bounds.Width / 2 - 200, Screen.PrimaryScreen.Bounds.Bottom - 76, 400, 64));
-                                            _startMenuForm.AccentColor = GetShellAccent();
-                                            _startMenuForm.ToggleAt(db, shFast.Dock.Position ?? "bottom");
-                                        }
-                                        Win32Desktop.ForceForegroundWindow(_startMenuForm.Handle);
-                                    }
-                                }
-                                catch { }
-                            };
-                            openDelay.Start();
+                            InterceptNativeStartMenu(shFast);
                             return;
                         }
                     }
@@ -10780,10 +10752,87 @@ namespace AuraWall
                         _mouseProc = DesktopMouseHookCallback;
                         _mouseHook = ShellNative.SetWindowsHookEx(14, _mouseProc, hMod, 0); // WH_MOUSE_LL
                     }
+                    if (_fgEventHook == IntPtr.Zero)
+                    {
+                        _fgEventProc = OnForegroundWinEvent;
+                        _fgEventHook = ShellNative.SetWinEventHook(0x0003 /* EVENT_SYSTEM_FOREGROUND */, 0x0003, IntPtr.Zero, _fgEventProc, 0, 0, 0x0000 /* WINEVENT_OUTOFCONTEXT */);
+                    }
                 }
                 RegisterFileContextMenu();
             }
             catch { }
+        }
+
+        private void OnForegroundWinEvent(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
+        {
+            try
+            {
+                if (hwnd == IntPtr.Zero) return;
+                DesktopShellSettings shFast = _engine.State.Settings.DesktopShell;
+                if (shFast == null || shFast.Dock == null || !shFast.Dock.Enabled) return;
+                uint pid;
+                ShellNative.GetWindowThreadProcessId(hwnd, out pid);
+                if (pid == 0) return;
+                string proc = "";
+                try
+                {
+                    using (Process p = Process.GetProcessById((int)pid))
+                    {
+                        proc = (p.ProcessName ?? "").ToLowerInvariant();
+                    }
+                }
+                catch { return; }
+                if (proc == "startmenuexperiencehost" || proc == "searchhost")
+                {
+                    InterceptNativeStartMenu(shFast);
+                }
+            }
+            catch { }
+        }
+
+        private void InterceptNativeStartMenu(DesktopShellSettings shFast)
+        {
+            if (shFast == null || shFast.Dock == null || !shFast.Dock.Enabled) return;
+            if (unchecked(Environment.TickCount - _lastNativeStartInterceptTick) <= 450) return;
+            _lastNativeStartInterceptTick = Environment.TickCount;
+            SuppressNativeTaskbarsNow();
+            // Instant 0ms event-driven dismissal of Win11 SearchHost / StartMenuExperienceHost via VK_ESCAPE
+            ShellNative.keybd_event(0x1B, 0, 0, UIntPtr.Zero);
+            ShellNative.keybd_event(0x1B, 0, 2 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
+            Timer openDelay = new Timer { Interval = 45 };
+            openDelay.Tick += delegate
+            {
+                openDelay.Stop();
+                openDelay.Dispose();
+                try
+                {
+                    SuppressNativeTaskbarsNow();
+                    if (_dockForm != null && !_dockForm.IsDisposed)
+                    {
+                        _dockRevealHoldUntilTick = Environment.TickCount + 3000;
+                        _dockHiddenForFs = false;
+                        if (!_dockForm.Visible) _dockForm.Show();
+                        _dockAutoHidden = false;
+                        _dockForm.SetAutoHidden(false, _dockNormalBounds);
+                        _dockForm.TopMost = true;
+                        _dockForm.BringToFront();
+                    }
+                    if (_startMenuForm != null && !_startMenuForm.IsDisposed)
+                    {
+                        if (!_startMenuForm.Visible)
+                        {
+                            Rectangle db = (_dockNormalBounds.Width > 0)
+                                ? _dockNormalBounds
+                                : ((_dockForm != null && !_dockForm.IsDisposed) ? _dockForm.Bounds : new Rectangle(Screen.PrimaryScreen.Bounds.Width / 2 - 200, Screen.PrimaryScreen.Bounds.Bottom - 76, 400, 64));
+                            _startMenuForm.AccentColor = GetShellAccent();
+                            _startMenuForm.ToggleAt(db, shFast.Dock.Position ?? "bottom");
+                        }
+                        Win32Desktop.ForceForegroundWindow(_startMenuForm.Handle);
+                    }
+                }
+                catch { }
+            };
+            openDelay.Start();
         }
 
         private static void RegisterFileContextMenu()
@@ -10992,16 +11041,23 @@ namespace AuraWall
                     {
                         if (vk == 0x5B || vk == 0x5C) // VK_LWIN | VK_RWIN
                         {
-                            if (!_winKeyDown) { _winKeyDown = true; _winKeyUsedCombo = false; }
+                            DesktopShellSettings shWin = _engine.State.Settings.DesktopShell;
+                            if (shWin != null && shWin.Dock != null && shWin.Dock.Enabled)
+                            {
+                                // Zero-flash solo Win interception: swallow LWIN/RWIN DOWN so Windows NEVER starts opening Start Menu.
+                                // If the user presses a combo key (Win+E, Win+D, Win+R, Win+Shift+S), we replay LWIN DOWN + combo key in order.
+                                if (!_winKeyDown) { _winKeyDown = true; _winKeyUsedCombo = false; _winKeyHeldVk = (byte)vk; }
+                                return (IntPtr)1;
+                            }
+                            if (!_winKeyDown) { _winKeyDown = true; _winKeyUsedCombo = false; _winKeyHeldVk = (byte)vk; }
                         }
                         else
                         {
-                            if (_winKeyDown) _winKeyUsedCombo = true;
                             if (vk == 0x43) // 'C' -> Alt+C opens Filee-style Radial Converter near cursor (never over fullscreen games)
                             {
                                 bool altDown = (ShellNative.GetAsyncKeyState(0x12) & 0x8000) != 0;
                                 bool ctrlDown = (ShellNative.GetAsyncKeyState(0x11) & 0x8000) != 0;
-                                bool winDown = (ShellNative.GetAsyncKeyState(0x5B) & 0x8000) != 0 || (ShellNative.GetAsyncKeyState(0x5C) & 0x8000) != 0;
+                                bool winDown = _winKeyDown || (ShellNative.GetAsyncKeyState(0x5B) & 0x8000) != 0 || (ShellNative.GetAsyncKeyState(0x5C) & 0x8000) != 0;
                                 if (altDown && !ctrlDown && !winDown && !_barsHiddenForFs && GlobalOpenRadialConverter != null)
                                 {
                                     Action<bool> cb = GlobalOpenRadialConverter;
@@ -11011,7 +11067,7 @@ namespace AuraWall
                             }
                             if (vk == 0x09) // VK_TAB
                             {
-                                bool winDown = (ShellNative.GetAsyncKeyState(0x5B) & 0x8000) != 0 || (ShellNative.GetAsyncKeyState(0x5C) & 0x8000) != 0;
+                                bool winDown = _winKeyDown || (ShellNative.GetAsyncKeyState(0x5B) & 0x8000) != 0 || (ShellNative.GetAsyncKeyState(0x5C) & 0x8000) != 0;
                                 bool altDown = (ShellNative.GetAsyncKeyState(0x12) & 0x8000) != 0;
                                 bool ctrlDown = (ShellNative.GetAsyncKeyState(0x11) & 0x8000) != 0;
                                 bool lmbDown = (ShellNative.GetAsyncKeyState(0x01) & 0x8000) != 0;
@@ -11037,16 +11093,26 @@ namespace AuraWall
                                     DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
                                     if (sh != null && ((sh.TopBar != null && sh.TopBar.Enabled) || (sh.Dock != null && sh.Dock.Enabled)))
                                     {
+                                        _winKeyUsedCombo = true;
                                         Control inv = (_topCenterForm != null && !_topCenterForm.IsDisposed) ? (Control)_topCenterForm : (Control)_dockForm;
                                         if (inv != null && inv.IsHandleCreated)
                                         {
                                             try { inv.BeginInvoke((Action)delegate { HandleTopBarMessage("popupWorkspaces"); }); } catch { }
                                         }
-                                        ShellNative.keybd_event(0xFF, 0, 0, UIntPtr.Zero);
-                                        ShellNative.keybd_event(0xFF, 0, 2, UIntPtr.Zero);
                                         return (IntPtr)1;
                                     }
                                 }
+                            }
+                            if (_winKeyDown && !_winKeyUsedCombo)
+                            {
+                                // User pressed a real Win+<key> shortcut (Win+E, Win+D, Win+R, Win+Shift+S, etc.):
+                                // Replay held WIN DOWN + this key DOWN in strict order and swallow original keydown so OS handles shortcut natively.
+                                _winKeyUsedCombo = true;
+                                byte scan = (byte)Marshal.ReadInt32(lParam, 4);
+                                uint ext = (uint)((flags & 0x01) != 0 ? 0x0001 : 0);
+                                ShellNative.keybd_event(_winKeyHeldVk, 0, 0x0001 /* KEYEVENTF_EXTENDEDKEY */, UIntPtr.Zero);
+                                ShellNative.keybd_event((byte)vk, scan, ext, UIntPtr.Zero);
+                                return (IntPtr)1;
                             }
                         }
                     }
@@ -11062,13 +11128,7 @@ namespace AuraWall
                                 DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
                                 if (sh != null && sh.Dock != null && sh.Dock.Enabled)
                                 {
-                                    // Proven Win11 24H2 Start Menu cancel (PowerToys / Seelen UI order):
-                                    // Inject CTRL down -> WIN up -> CTRL up AND swallow the original WM_KEYUP (return 1),
-                                    // so the OS input stream strictly receives: LWIN DOWN -> CTRL DOWN -> LWIN UP -> CTRL UP.
-                                    // Injected events carry LLKHF_INJECTED and are skipped at the top of WinTabHookCallback.
-                                    ShellNative.keybd_event(0x11, 0, 0, UIntPtr.Zero);
-                                    ShellNative.keybd_event((byte)vk, 0, 2 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
-                                    ShellNative.keybd_event(0x11, 0, 2 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
+                                    // Zero-flash: Windows never saw LWIN DOWN and never sees LWIN UP!
                                     Control inv = (_dockForm != null && !_dockForm.IsDisposed) ? (Control)_dockForm : (Control)_topLeftForm;
                                     if (inv != null && inv.IsHandleCreated)
                                     {
@@ -11520,7 +11580,8 @@ namespace AuraWall
             if (dc == null || !dc.Enabled)
             {
                 if (_winTabHook != IntPtr.Zero) { try { ShellNative.UnhookWindowsHookEx(_winTabHook); } catch { } _winTabHook = IntPtr.Zero; }
-            if (_mouseHook != IntPtr.Zero) { try { ShellNative.UnhookWindowsHookEx(_mouseHook); } catch { } _mouseHook = IntPtr.Zero; }
+                if (_mouseHook != IntPtr.Zero) { try { ShellNative.UnhookWindowsHookEx(_mouseHook); } catch { } _mouseHook = IntPtr.Zero; }
+                if (_fgEventHook != IntPtr.Zero) { try { ShellNative.UnhookWinEvent(_fgEventHook); } catch { } _fgEventHook = IntPtr.Zero; }
             if (_desktopCtxMenu != null && !_desktopCtxMenu.IsDisposed) { try { _desktopCtxMenu.Close(); _desktopCtxMenu.Dispose(); } catch { } _desktopCtxMenu = null; }
             if (_taskbarHiddenByUs) { ShellNative.SetWindowsTaskbarVisible(true); _taskbarHiddenByUs = false; }
                 if (_dockForm != null && !_dockForm.IsDisposed) _dockForm.Hide();
@@ -12240,6 +12301,7 @@ namespace AuraWall
             RestoreWorkArea();
             if (_winTabHook != IntPtr.Zero) { try { ShellNative.UnhookWindowsHookEx(_winTabHook); } catch { } _winTabHook = IntPtr.Zero; }
             if (_mouseHook != IntPtr.Zero) { try { ShellNative.UnhookWindowsHookEx(_mouseHook); } catch { } _mouseHook = IntPtr.Zero; }
+            if (_fgEventHook != IntPtr.Zero) { try { ShellNative.UnhookWinEvent(_fgEventHook); } catch { } _fgEventHook = IntPtr.Zero; }
             if (_desktopCtxMenu != null && !_desktopCtxMenu.IsDisposed) { try { _desktopCtxMenu.Close(); _desktopCtxMenu.Dispose(); } catch { } _desktopCtxMenu = null; }
             if (_taskbarHiddenByUs) { ShellNative.SetWindowsTaskbarVisible(true); _taskbarHiddenByUs = false; }
             if (_taskbarGuardTimer != null) { _taskbarGuardTimer.Stop(); _taskbarGuardTimer.Dispose(); }
