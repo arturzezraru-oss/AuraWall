@@ -5922,11 +5922,31 @@ namespace AuraWall
         private readonly Stopwatch _sw = Stopwatch.StartNew();
         private long _lastTicks;
 
-        private readonly Font _tileFontFs = new Font("Segoe UI", 8.5f, FontStyle.Regular);
+        private readonly Font _tileFontFs = new Font("Segoe UI", 8.8f, FontStyle.Bold);
         private readonly Font _tileFontCmp = new Font("Segoe UI", 8.0f, FontStyle.Regular);
+        private readonly Font _heroTitleFont = new Font("Segoe UI", 10.5f, FontStyle.Bold);
+        private readonly Font _heroSubFont = new Font("Cascadia Mono", 7.8f, FontStyle.Bold);
         private readonly Font _arrowFont = new Font("Segoe UI", 18f, FontStyle.Regular);
         private readonly StringFormat _sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter };
+        private readonly StringFormat _sfLeft = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
         private readonly StringFormat _sfC = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+
+        // Gemma 4 12B Obsidian Bento 6-color accent cache (zero per-frame allocations, 144 FPS!)
+        private static readonly Color[] _bentoPalette = new Color[]
+        {
+            Color.FromArgb(0, 229, 255),   // Electric Cyan
+            Color.FromArgb(139, 92, 246),  // Electric Violet
+            Color.FromArgb(16, 185, 129),  // Emerald
+            Color.FromArgb(251, 191, 36),  // Amber
+            Color.FromArgb(244, 63, 94),   // Rose
+            Color.FromArgb(99, 102, 241)   // Indigo
+        };
+        private readonly SolidBrush[] _bentoBarBr = new SolidBrush[6];
+        private readonly SolidBrush[] _bentoTintBr = new SolidBrush[6];
+        private readonly SolidBrush[] _bentoHaloBr = new SolidBrush[6];
+        private readonly Pen[] _bentoHovPen = new Pen[6];
+        private readonly SolidBrush _brWellBg = new SolidBrush(Color.FromArgb(145, 10, 8, 22));
+        private readonly SolidBrush _brHeroSub = new SolidBrush(Color.FromArgb(155, 175, 205));
 
         // Cached Obsidian / Midnight Violet GDI resources (zero per-tile allocations)
         private readonly SolidBrush _brTileBg = new SolidBrush(Color.FromArgb(215, 22, 18, 44));       // #16122C
@@ -5955,6 +5975,14 @@ namespace AuraWall
             DoubleBuffered = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
             BackColor = Color.FromArgb(10, 8, 20); // #0A0814
+            for (int c = 0; c < 6; c++)
+            {
+                Color ac = _bentoPalette[c];
+                _bentoBarBr[c] = new SolidBrush(Color.FromArgb(215, ac));
+                _bentoTintBr[c] = new SolidBrush(Color.FromArgb(22, ac));
+                _bentoHaloBr[c] = new SolidBrush(Color.FromArgb(46, ac));
+                _bentoHovPen[c] = new Pen(Color.FromArgb(195, ac), 1.3f);
+            }
             _anim = new Timer { Interval = 7 }; // ~144Hz target
             _anim.Tick += AnimTick;
         }
@@ -5963,8 +5991,8 @@ namespace AuraWall
         {
             if (!FullscreenLayout)
                 return new RectangleF(10f, 4f, Math.Max(100f, Width - 20f), Math.Max(100f, Height - 8f));
-            float cw = Math.Min(1040f, Width - 120f);
-            float ch = Math.Min(620f, Height - 28f);
+            float cw = Math.Min(1280f, Width - 110f);
+            float ch = Math.Min(700f, Height - 28f);
             return new RectangleF((Width - cw) * 0.5f, Math.Max(8f, (Height - ch) * 0.5f), cw, ch);
         }
 
@@ -6058,9 +6086,9 @@ namespace AuraWall
             if (!_anim.Enabled) _anim.Start();
         }
 
-        private int GetCols() { return FullscreenLayout ? 7 : 5; }
+        private int GetCols() { return FullscreenLayout ? 6 : 5; }
         private int GetRows() { return FullscreenLayout ? 4 : 4; }
-        private int GetPerPage() { return GetCols() * GetRows(); }
+        private int GetPerPage() { return FullscreenLayout ? 21 : (GetCols() * GetRows()); }
 
         private int GetPageCount()
         {
@@ -6070,21 +6098,19 @@ namespace AuraWall
 
         private RectangleF GetTileRect(int idx, int cols, int rows)
         {
-            int perPage = Math.Max(1, cols * rows);
+            int perPage = GetPerPage();
             int page = idx / perPage;
             int local = idx % perPage;
-            int col = local % cols;
-            int row = local / cols;
 
-            float padX = FullscreenLayout ? 44f : 18f;
-            float padTop = FullscreenLayout ? 36f : 14f;
-            float padBot = FullscreenLayout ? 46f : 34f;
+            float padX = FullscreenLayout ? 36f : 16f;
+            float padTop = FullscreenLayout ? 28f : 14f;
+            float padBot = FullscreenLayout ? 44f : 34f;
             float gap = FullscreenLayout ? 14f : 10f;
 
             float innerW = Math.Max(100f, _cardRect.Width - padX * 2f);
             float innerH = Math.Max(100f, _cardRect.Height - padTop - padBot);
-            float tileW = Math.Min(FullscreenLayout ? 118f : 124f, (innerW - gap * (cols - 1)) / cols);
-            float tileH = Math.Min(FullscreenLayout ? 114f : 96f, (innerH - gap * (rows - 1)) / rows);
+            float tileW = Math.Min(FullscreenLayout ? 188f : 124f, (innerW - gap * (cols - 1)) / cols);
+            float tileH = Math.Min(FullscreenLayout ? 144f : 96f, (innerH - gap * (rows - 1)) / rows);
 
             float gridW = cols * tileW + (cols - 1) * gap;
             float gridH = rows * tileH + (rows - 1) * gap;
@@ -6092,7 +6118,26 @@ namespace AuraWall
             float startX = _cardRect.X + (_cardRect.Width - gridW) * 0.5f + page * span - _pageX;
             float startY = _cardRect.Y + padTop + Math.Max(0f, (innerH - gridH) * 0.5f);
 
-            return new RectangleF(startX + col * (tileW + gap), startY + row * (tileH + gap), tileW, tileH);
+            if (FullscreenLayout)
+            {
+                // Row 0: 3 Wide 2x1 Featured Bento Design Tiles; Rows 1-3: 6x3 Standard Design Tiles
+                if (local < 3)
+                {
+                    int col = local * 2;
+                    return new RectangleF(startX + col * (tileW + gap), startY, tileW * 2f + gap, tileH);
+                }
+                else
+                {
+                    int sub = local - 3;
+                    int col = sub % cols;
+                    int row = 1 + (sub / cols);
+                    return new RectangleF(startX + col * (tileW + gap), startY + row * (tileH + gap), tileW, tileH);
+                }
+            }
+
+            int cCol = local % cols;
+            int cRow = local / cols;
+            return new RectangleF(startX + cCol * (tileW + gap), startY + cRow * (tileH + gap), tileW, tileH);
         }
 
         private RectangleF GetLeftArrowRect() { return new RectangleF(Math.Max(8f, _cardRect.X - 50f), _cardRect.Y + (_cardRect.Height - 48f) * 0.5f, 38f, 48f); }
@@ -6247,7 +6292,7 @@ namespace AuraWall
             if (nArrow == 0 && nDot < 0 && _cardRect.Contains(e.Location))
             {
                 int cols = GetCols(), rows = GetRows();
-                int perPage = cols * rows;
+                int perPage = GetPerPage();
                 int startIdx = Math.Max(0, _currentPage * perPage);
                 int endIdx = Math.Min(_items.Count, startIdx + perPage);
                 for (int i = startIdx; i < endIdx; i++)
@@ -6331,7 +6376,7 @@ namespace AuraWall
             if (_cardRect.Contains(e.Location))
             {
                 int cols = GetCols(), rows = GetRows();
-                int perPage = cols * rows;
+                int perPage = GetPerPage();
                 int startIdx = Math.Max(0, _currentPage * perPage);
                 int endIdx = Math.Min(_items.Count, startIdx + perPage);
                 for (int i = startIdx; i < endIdx; i++)
@@ -6377,7 +6422,7 @@ namespace AuraWall
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
             int cols = GetCols(), rows = GetRows();
-            int perPage = cols * rows;
+            int perPage = GetPerPage();
             int pages = GetPageCount();
             float span = GetPageSpanW();
             Font fLbl = FullscreenLayout ? _tileFontFs : _tileFontCmp;
@@ -6396,54 +6441,117 @@ namespace AuraWall
                 RectangleF tr = GetTileRect(i, cols, rows);
                 if (tr.Right < _cardRect.Left - 8f || tr.Left > _cardRect.Right + 8f) continue;
 
-                int localRow = (i % perPage) / cols;
+                int local = i % perPage;
+                bool isHeroTile = FullscreenLayout && local < 3;
+                int localRow = isHeroTile ? 0 : (FullscreenLayout ? (1 + (local - 3) / cols) : (local / cols));
                 float rowProg = Math.Max(0f, Math.Min(1f, (_revealProg - localRow * 0.05f) / 0.72f));
                 float easeRev = 1f - (float)Math.Pow(1f - rowProg, 3f);
                 if (easeRev < 0.04f) continue;
-                tr = new RectangleF(tr.X, tr.Y + (1f - easeRev) * 12f, tr.Width, tr.Height);
 
                 float ha = i < _hoverAnim.Length ? _hoverAnim[i] : 0f;
                 bool isPressed = (i == _downIdx);
+                float cardLift = ha * 4f - (isPressed ? 1.5f : 0f);
+                tr = new RectangleF(tr.X, tr.Y + (1f - easeRev) * 12f - cardLift, tr.Width, tr.Height);
 
-                // Crisp dark obsidian-violet rounded card (#16122C) with subtle 1px border & violet hover glow
-                using (GraphicsPath gp = MakeRound(tr, 14f))
+                AppEntry it = _items[i];
+                int accIdx = Math.Abs((it.Name ?? "app").GetHashCode()) % 6;
+
+                // Bento Design-Tile Surface (#16122C + subtle accent tint + crisp 1px rim)
+                using (GraphicsPath gp = MakeRound(tr, isHeroTile ? 16f : 14f))
                 {
                     g.FillPath(ha > 0.15f ? _brTileHov : _brTileBg, gp);
-                    g.DrawPath(ha > 0.15f ? _penTileHov : _penTileBd, gp);
+                    if (isHeroTile || ha > 0.12f)
+                        g.FillPath(_bentoTintBr[accIdx], gp);
+                    g.DrawPath(ha > 0.15f ? _bentoHovPen[accIdx] : _penTileBd, gp);
                 }
 
-                float lift = ha * 3f - (isPressed ? 1.5f : 0f);
-                AppEntry it = _items[i];
-                float baseIco = FullscreenLayout ? 48f : 40f;
-                float icoSz = baseIco + ha * 3.5f;
-                float ix = tr.X + (tr.Width - icoSz) * 0.5f;
-                float iy = tr.Y + (FullscreenLayout ? 16f : 11f) - lift;
-
-                if (it.IsFolder)
+                if (isHeroTile)
                 {
-                    RectangleF fr = new RectangleF(ix, iy, icoSz, icoSz);
-                    using (GraphicsPath fp = MakeRound(fr, 13f))
+                    // Left 3.5px vertical Bento accent pill
+                    RectangleF barR = new RectangleF(tr.X + 7f, tr.Y + 18f, 3.5f, tr.Height - 36f);
+                    using (GraphicsPath bp = MakeRound(barR, 1.8f))
+                        g.FillPath(_bentoBarBr[accIdx], bp);
+
+                    // Left glass icon well + 52px HD icon
+                    float wellSz = 68f;
+                    RectangleF wellR = new RectangleF(tr.X + 22f, tr.Y + (tr.Height - wellSz) * 0.5f, wellSz, wellSz);
+                    using (GraphicsPath wp = MakeRound(wellR, 15f))
                     {
-                        g.FillPath(_brFolderBg, fp);
-                        g.DrawPath(_penFolderBd, fp);
+                        g.FillPath(_brWellBg, wp);
+                        g.DrawPath(ha > 0.15f ? _bentoHovPen[accIdx] : _penTileBd, wp);
                     }
-                    if (it.FolderIcons != null && it.FolderIcons.Count > 0)
+                    float icoSz = 48f + ha * 3.5f;
+                    float ix = wellR.X + (wellR.Width - icoSz) * 0.5f;
+                    float iy = wellR.Y + (wellR.Height - icoSz) * 0.5f;
+                    if (ha > 0.15f)
+                        g.FillEllipse(_bentoHaloBr[accIdx], ix - 6f, iy - 6f, icoSz + 12f, icoSz + 12f);
+
+                    if (it.IsFolder)
                     {
-                        float mini = (icoSz - 12f) * 0.5f;
-                        for (int mi = 0; mi < Math.Min(4, it.FolderIcons.Count); mi++)
+                        RectangleF fr = new RectangleF(ix, iy, icoSz, icoSz);
+                        using (GraphicsPath fp = MakeRound(fr, 12f)) { g.FillPath(_brFolderBg, fp); g.DrawPath(_penFolderBd, fp); }
+                        if (it.FolderIcons != null && it.FolderIcons.Count > 0)
                         {
-                            if (it.FolderIcons[mi] == null) continue;
-                            g.DrawImage(it.FolderIcons[mi], fr.X + 4f + (mi % 2) * (mini + 4f), fr.Y + 4f + (mi / 2) * (mini + 4f), mini, mini);
+                            float mini = (icoSz - 12f) * 0.5f;
+                            for (int mi = 0; mi < Math.Min(4, it.FolderIcons.Count); mi++)
+                                if (it.FolderIcons[mi] != null) g.DrawImage(it.FolderIcons[mi], fr.X + 4f + (mi % 2) * (mini + 4f), fr.Y + 4f + (mi / 2) * (mini + 4f), mini, mini);
                         }
                     }
-                }
-                else if (it.Icon != null)
-                {
-                    g.DrawImage(it.Icon, ix, iy, icoSz, icoSz);
-                }
+                    else if (it.Icon != null)
+                    {
+                        g.DrawImage(it.Icon, ix, iy, icoSz, icoSz);
+                    }
 
-                RectangleF textR = new RectangleF(tr.X + 5f, tr.Y + (FullscreenLayout ? 72f : 56f), tr.Width - 10f, FullscreenLayout ? 34f : 30f);
-                g.DrawString(it.Name, fLbl, ha > 0.2f ? _brTextHov : _brTextNorm, textR, _sf);
+                    // Right horizontal typography (Bold Title + Subtitle Tag)
+                    float tx = wellR.Right + 16f;
+                    float tw = Math.Max(40f, tr.Right - tx - 14f);
+                    RectangleF titleR = new RectangleF(tx, tr.Y + tr.Height * 0.5f - 22f, tw, 24f);
+                    RectangleF subR = new RectangleF(tx, tr.Y + tr.Height * 0.5f + 4f, tw, 18f);
+                    g.DrawString(it.Name, _heroTitleFont, _brTextHov, titleR, _sfLeft);
+                    g.DrawString(it.IsFolder ? "FOLDER  •  OPEN ↗" : "FEATURED APP  •  LAUNCH ↗", _heroSubFont, ha > 0.2f ? _bentoBarBr[accIdx] : _brHeroSub, subR, _sfLeft);
+                }
+                else
+                {
+                    // Top 2.5px Bento accent pill strip
+                    float barW = tr.Width * (ha > 0.15f ? 0.44f : 0.28f);
+                    RectangleF topBar = new RectangleF(tr.X + (tr.Width - barW) * 0.5f, tr.Y + 4.5f, barW, 2.6f);
+                    using (GraphicsPath tbp = MakeRound(topBar, 1.3f))
+                        g.FillPath(_bentoBarBr[accIdx], tbp);
+
+                    float baseIco = FullscreenLayout ? 52f : 40f;
+                    float icoSz = baseIco + ha * 3.5f;
+                    float ix = tr.X + (tr.Width - icoSz) * 0.5f;
+                    float iy = tr.Y + (FullscreenLayout ? 22f : 13f);
+
+                    if (ha > 0.15f)
+                        g.FillEllipse(_bentoHaloBr[accIdx], ix - 7f, iy - 7f, icoSz + 14f, icoSz + 14f);
+
+                    if (it.IsFolder)
+                    {
+                        RectangleF fr = new RectangleF(ix, iy, icoSz, icoSz);
+                        using (GraphicsPath fp = MakeRound(fr, 13f))
+                        {
+                            g.FillPath(_brFolderBg, fp);
+                            g.DrawPath(_penFolderBd, fp);
+                        }
+                        if (it.FolderIcons != null && it.FolderIcons.Count > 0)
+                        {
+                            float mini = (icoSz - 12f) * 0.5f;
+                            for (int mi = 0; mi < Math.Min(4, it.FolderIcons.Count); mi++)
+                            {
+                                if (it.FolderIcons[mi] == null) continue;
+                                g.DrawImage(it.FolderIcons[mi], fr.X + 4f + (mi % 2) * (mini + 4f), fr.Y + 4f + (mi / 2) * (mini + 4f), mini, mini);
+                            }
+                        }
+                    }
+                    else if (it.Icon != null)
+                    {
+                        g.DrawImage(it.Icon, ix, iy, icoSz, icoSz);
+                    }
+
+                    RectangleF textR = new RectangleF(tr.X + 8f, tr.Y + (FullscreenLayout ? 86f : 58f), tr.Width - 16f, FullscreenLayout ? 36f : 30f);
+                    g.DrawString(it.Name, fLbl, ha > 0.2f ? _brTextHov : _brTextNorm, textR, _sf);
+                }
             }
 
             // Centered pagination dots inside bottom of central glass card (• ● • •)
@@ -6488,6 +6596,15 @@ namespace AuraWall
             {
                 _anim.Stop(); _anim.Dispose();
                 if (_bgCache != null) { _bgCache.Dispose(); _bgCache = null; }
+                _heroTitleFont.Dispose(); _heroSubFont.Dispose(); _sfLeft.Dispose();
+                _brWellBg.Dispose(); _brHeroSub.Dispose();
+                for (int c = 0; c < 6; c++)
+                {
+                    if (_bentoBarBr[c] != null) _bentoBarBr[c].Dispose();
+                    if (_bentoTintBr[c] != null) _bentoTintBr[c].Dispose();
+                    if (_bentoHaloBr[c] != null) _bentoHaloBr[c].Dispose();
+                    if (_bentoHovPen[c] != null) _bentoHovPen[c].Dispose();
+                }
                 _tileFontFs.Dispose(); _tileFontCmp.Dispose(); _arrowFont.Dispose();
                 _sf.Dispose(); _sfC.Dispose();
                 _brTileBg.Dispose(); _brTileHov.Dispose(); _penTileBd.Dispose(); _penTileHov.Dispose();
