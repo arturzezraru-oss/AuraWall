@@ -11587,6 +11587,7 @@ namespace AuraWall
                 if (_dockForm != null && !_dockForm.IsDisposed) _dockForm.Hide();
                 return;
             }
+            if (_winTabHook == IntPtr.Zero) InstallWinTabHook();
             if (dc.HideWindowsTaskbar && !_taskbarHiddenByUs)
             {
                 ShellNative.SetWindowsTaskbarVisible(false);
