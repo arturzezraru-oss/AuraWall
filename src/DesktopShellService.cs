@@ -10799,14 +10799,31 @@ namespace AuraWall
             // Instant 0ms event-driven dismissal of Win11 SearchHost / StartMenuExperienceHost via VK_ESCAPE
             ShellNative.keybd_event(0x1B, 0, 0, UIntPtr.Zero);
             ShellNative.keybd_event(0x1B, 0, 2 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
-            Timer openDelay = new Timer { Interval = 45 };
-            openDelay.Tick += delegate
+
+            // Wait until SearchHost/StartMenuExperienceHost has ACTUALLY released foreground (usually 60-120ms),
+            // THEN open AuraWall Launcher + Dock and claim foreground cleanly!
+            int checks = 0;
+            Timer waitGone = new Timer { Interval = 30 };
+            waitGone.Tick += delegate
             {
-                openDelay.Stop();
-                openDelay.Dispose();
+                checks++;
                 try
                 {
                     SuppressNativeTaskbarsNow();
+                    string fgNow = (Win32Desktop.GetForegroundProcessName() ?? "").ToLowerInvariant();
+                    bool stillWinStart = (fgNow == "startmenuexperiencehost" || fgNow == "searchhost");
+                    if (stillWinStart && checks < 12)
+                    {
+                        if (checks == 4 || checks == 8)
+                        {
+                            ShellNative.keybd_event(0x1B, 0, 0, UIntPtr.Zero);
+                            ShellNative.keybd_event(0x1B, 0, 2 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
+                        }
+                        return;
+                    }
+                    waitGone.Stop();
+                    waitGone.Dispose();
+
                     if (_dockForm != null && !_dockForm.IsDisposed)
                     {
                         _dockRevealHoldUntilTick = Environment.TickCount + 3000;
@@ -10830,9 +10847,13 @@ namespace AuraWall
                         Win32Desktop.ForceForegroundWindow(_startMenuForm.Handle);
                     }
                 }
-                catch { }
+                catch
+                {
+                    waitGone.Stop();
+                    waitGone.Dispose();
+                }
             };
-            openDelay.Start();
+            waitGone.Start();
         }
 
         private static void RegisterFileContextMenu()
