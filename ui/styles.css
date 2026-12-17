@@ -2627,4 +2627,88 @@ button:active:not(:disabled),
 .donate-meta small { font-size: 11px; color: var(--text-muted); }
 .donate-arr { font-size: 14px; color: var(--text-muted); }
 
+/* === GEMMA 4 12B OBSIDIAN GLASS & GPU MOTION POLISH LAYER === */
+/* 1. Crisp 1px Obsidian Glass rims & zero heavy card drop-shadows */
+.ws-card, .wp-card, .fence-card, .cursor-card, .conv-eng-card, .site-card {
+  box-shadow: none;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  transition: transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ws-card:hover, .wp-card:hover, .fence-card:hover, .cursor-card:hover, .conv-eng-card:hover, .site-card:hover {
+  transform: translate3d(0, -3px, 0) scale(1.01);
+  border-color: rgba(56, 189, 248, 0.52);
+  box-shadow: none;
+}
+
+/* 2. GPU-only Sidebar Nav Glider & Active Pill */
+.nav-glider {
+  box-shadow: none;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-item {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-item:active {
+  transform: scale(0.97);
+}
+
+/* 3. Snappy Tactile Button & Pill Press States (Emil Kowalski 0.96 press) */
+.btn, .conv-fmt-pill, .cur-tag-btn, .conv-dom-pill, .fence-ico-btn, .donate-rail-btn {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn:hover {
+  transform: translate3d(0, -1px, 0);
+}
+.btn:active, .conv-fmt-pill:active, .cur-tag-btn:active, .conv-dom-pill:active, .fence-ico-btn:active, .donate-rail-btn:active {
+  transform: scale(0.96) translate3d(0, 1px, 0);
+  transition-duration: 90ms;
+}
+.conv-fmt-pill.active, .cur-tag-btn.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.65);
+  color: var(--text-primary);
+  box-shadow: none;
+}
+
+/* 4. Accessible Obsidian Cyan Focus-Visible Rings */
+.btn:focus-visible, .nav-item:focus-visible, .input-field:focus-visible, .select-pill:focus-visible,
+.conv-fmt-pill:focus-visible, .cur-tag-btn:focus-visible, .donate-rail-btn:focus-visible {
+  outline: none;
+  border-color: rgba(56, 189, 248, 0.85);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.32);
+}
+
+/* 5. Smooth Zero-Layout-Shift Spatial Tab Reveal & Dropzone Hover */
+@keyframes spatialReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+.tab-panel.active {
+  animation: spatialReveal 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.conv-dropzone {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.conv-dropzone:hover {
+  transform: translate3d(0, -2px, 0) scale(1.004);
+  border-color: rgba(56, 189, 248, 0.62);
+}
+
+
 
