@@ -1538,6 +1538,76 @@ window.addEventListener('beforeunload', window.__auraDispose);
                 Params = DefaultParams("primaryColor", "#38bdf8", "highlightColor", "#e0f2fe", "speed", 1.0, "audioBoost", 1.4)
             });
 
+            // 13. Familiar 2.0: 3D Dot-Matrix Torus (Nothing OS LED aesthetic)
+            string fTorusPath = Path.Combine(presetsDir, "familiar_torus.html");
+            if (needsWrite || !File.Exists(fTorusPath)) File.WriteAllText(fTorusPath, GetFamiliarTorusHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "familiar_torus",
+                Title = "Dot-Matrix Torus 3D (Familiar)",
+                Type = "audio",
+                Category = "Аудио-реактивные",
+                Author = "AuraWall · Familiar",
+                Description = "3D матричный тор из светящихся LED-точек с алым контуром и пульсирующим ядром в стиле Nothing / Familiar 2.0.",
+                EntryPath = fTorusPath,
+                AccentColor = "#ff2e43",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("accentColor", "Цвет контура", "#ff2e43"),
+                    Range("speed", "Скорость", 0.2, 2.5, 0.1, 1.0),
+                    Range("audioBoost", "Реакция на бас", 0.0, 2.5, 0.1, 1.3)
+                },
+                Params = DefaultParams("accentColor", "#ff2e43", "speed", 1.0, "audioBoost", 1.3)
+            });
+
+            // 14. Familiar 2.0: 3D Ringed Saturn Planet
+            string fSaturnPath = Path.Combine(presetsDir, "familiar_saturn.html");
+            if (needsWrite || !File.Exists(fSaturnPath)) File.WriteAllText(fSaturnPath, GetFamiliarSaturnHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "familiar_saturn",
+                Title = "Ringed Saturn 3D (Familiar)",
+                Type = "audio",
+                Category = "Аудио-реактивные",
+                Author = "AuraWall · Familiar",
+                Description = "3D планета с кольцами в глубоком космосе и аудио-реактивным сиянием орбиты.",
+                EntryPath = fSaturnPath,
+                AccentColor = "#f59e0b",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Range("speed", "Скорость", 0.2, 2.5, 0.1, 1.0),
+                    Range("audioBoost", "Реакция на бас", 0.0, 2.5, 0.1, 1.2)
+                },
+                Params = DefaultParams("speed", 1.0, "audioBoost", 1.2)
+            });
+
+            // 15. Familiar 2.0: Golden Warp Starfield
+            string fWarpPath = Path.Combine(presetsDir, "familiar_warp.html");
+            if (needsWrite || !File.Exists(fWarpPath)) File.WriteAllText(fWarpPath, GetFamiliarWarpHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "familiar_warp",
+                Title = "Golden Warp Starfield (Familiar)",
+                Type = "audio",
+                Category = "Аудио-реактивные",
+                Author = "AuraWall · Familiar",
+                Description = "Сверхсветовой полёт сквозь золотые звёзды с центральным ядром и аудио-ускорением.",
+                EntryPath = fWarpPath,
+                AccentColor = "#fbbf24",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Range("speed", "Скорость", 0.2, 3.0, 0.1, 1.0),
+                    Range("audioBoost", "Реакция на бас", 0.0, 2.5, 0.1, 1.4)
+                },
+                Params = DefaultParams("speed", 1.0, "audioBoost", 1.4)
+            });
+
             if (needsWrite)
             {
                 try { File.WriteAllText(verFile, AppUpdater.CurrentVersion); } catch { }
@@ -4121,6 +4191,157 @@ function loop(now){
   gl.uniform3f(gl.getUniformLocation(pr,'c2'), col2[0],col2[1],col2[2]);
   gl.uniform1f(gl.getUniformLocation(pr,'audio'), ((window.__aura.audio && window.__aura.audio.bass) || 0) * boost);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetFamiliarTorusHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#040407;}</style>" + CommonBridgeScript + @"</head><body><canvas id='c'></canvas><script>
+var cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: false });
+function resize(){ cv.width = window.innerWidth; cv.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+var U = 54, V = 22, pts = [];
+for (var i = 0; i < U; i++) for (var j = 0; j < V; j++) pts.push({ u: i / U * Math.PI * 2, v: j / V * Math.PI * 2, red: (j === 0 || j === 11) });
+var t = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if (!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  var spd = p.speed !== undefined ? p.speed : 1.0;
+  var boost = p.audioBoost !== undefined ? p.audioBoost : 1.3;
+  var bass = ((window.__aura.audio && window.__aura.audio.bass) || 0) * boost;
+  t += (window.__aura.dt || 0.016) * (0.55 + bass * 0.6) * spd;
+  var w = cv.width, h = cv.height, cx = w * 0.5, cy = h * 0.5;
+  var scale = Math.min(w, h) * 0.27;
+  ctx.fillStyle = '#040407'; ctx.fillRect(0, 0, w, h);
+  var orbR = scale * (0.14 + bass * 0.08);
+  var gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, orbR * 3.2);
+  gr.addColorStop(0, 'rgba(255,95,70,0.95)');
+  gr.addColorStop(0.25, 'rgba(255,46,67,0.42)');
+  gr.addColorStop(1, 'rgba(255,46,67,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, orbR * 3.2, 0, Math.PI * 2); ctx.fill();
+  var mx = (window.__aura.mouse.x - 0.5) * 0.7, my = (window.__aura.mouse.y - 0.5) * 0.7;
+  var ax = t * 0.55 + my, ay = t * 0.8 + mx;
+  var ca = Math.cos(ax), sa = Math.sin(ax), cb = Math.cos(ay), sb = Math.sin(ay);
+  var R = 1.05, r0 = 0.42 + bass * 0.08;
+  for (var k = 0; k < pts.length; k++) {
+    var pt = pts[k];
+    var u = pt.u, v = pt.v + t * 0.7;
+    var warp = 1.0 + 0.16 * Math.sin(u * 3.0 + t * 1.1);
+    var rr = r0 * (1.0 + 0.14 * Math.cos(u * 2.0 - t));
+    var x = (R * warp + rr * Math.cos(v)) * Math.cos(u);
+    var y = (R * warp + rr * Math.cos(v)) * Math.sin(u);
+    var z = rr * Math.sin(v);
+    var y1 = y * ca - z * sa, z1 = y * sa + z * ca;
+    var x2 = x * cb + z1 * sb, z2 = -x * sb + z1 * cb;
+    var persp = 3.1 / (3.1 - z2);
+    var sx = cx + x2 * scale * persp, sy = cy + y1 * scale * persp;
+    var depth = Math.max(0.12, Math.min(1.0, (z2 + 1.6) / 2.8));
+    var rad = (1.3 + depth * 2.4) * persp * 0.85;
+    if (pt.red) {
+      ctx.fillStyle = 'rgba(255,58,72,' + (depth * 0.92).toFixed(2) + ')';
+    } else {
+      var lum = Math.floor(140 + depth * 115);
+      ctx.fillStyle = 'rgba(' + lum + ',' + lum + ',' + Math.min(255, lum + 8) + ',' + (depth * 0.88).toFixed(2) + ')';
+    }
+    ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill();
+  }
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetFamiliarSaturnHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#03040a;}</style>" + CommonBridgeScript + @"</head><body><canvas id='c'></canvas><script>
+var cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: false });
+function resize(){ cv.width = window.innerWidth; cv.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+var stars = [], ringPts = [];
+for (var i = 0; i < 240; i++) stars.push({ x: Math.random(), y: Math.random(), s: 0.6 + Math.random() * 1.4, p: Math.random() * 6.28 });
+for (var j = 0; j < 900; j++) ringPts.push({ a: Math.random() * Math.PI * 2, r: 1.45 + Math.random() * 1.05, sz: 0.8 + Math.random() * 1.5, c: Math.random() });
+var t = 0;
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if (!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  var spd = p.speed !== undefined ? p.speed : 1.0;
+  var bass = ((window.__aura.audio && window.__aura.audio.bass) || 0) * (p.audioBoost !== undefined ? p.audioBoost : 1.2);
+  t += (window.__aura.dt || 0.016) * spd;
+  var w = cv.width, h = cv.height, cx = w * 0.5, cy = h * 0.5, R = Math.min(w, h) * (0.17 + bass * 0.015);
+  ctx.fillStyle = '#03040a'; ctx.fillRect(0, 0, w, h);
+  for (var i = 0; i < stars.length; i++) {
+    var st = stars[i];
+    var al = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.6 + st.p));
+    ctx.fillStyle = 'rgba(225,235,255,' + al.toFixed(2) + ')';
+    ctx.fillRect(st.x * w, st.y * h, st.s, st.s);
+  }
+  var tilt = 0.36 + (window.__aura.mouse.y - 0.5) * 0.16;
+  var rot = -0.28 + (window.__aura.mouse.x - 0.5) * 0.14;
+  var cr = Math.cos(rot), sr = Math.sin(rot);
+  // Back half of rings
+  for (var j = 0; j < ringPts.length; j++) {
+    var rp = ringPts[j], ang = rp.a + t * 0.18;
+    var sy0 = Math.sin(ang);
+    if (sy0 >= 0) continue;
+    var rx = Math.cos(ang) * rp.r * R, ry = sy0 * rp.r * R * tilt;
+    var px = cx + rx * cr - ry * sr, py = cy + rx * sr + ry * cr;
+    ctx.fillStyle = rp.c > 0.7 ? 'rgba(245,190,115,0.52)' : 'rgba(210,185,155,0.34)';
+    ctx.fillRect(px, py, rp.sz, rp.sz);
+  }
+  // Planet sphere
+  var pg = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.28, R * 0.1, cx, cy, R);
+  pg.addColorStop(0, '#f3d7a8'); pg.addColorStop(0.45, '#c69358'); pg.addColorStop(0.82, '#5e3c26'); pg.addColorStop(1, '#150d0c');
+  ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  // Front half of rings
+  for (var j = 0; j < ringPts.length; j++) {
+    var rp = ringPts[j], ang = rp.a + t * 0.18;
+    var sy0 = Math.sin(ang);
+    if (sy0 < 0) continue;
+    var rx = Math.cos(ang) * rp.r * R, ry = sy0 * rp.r * R * tilt;
+    var px = cx + rx * cr - ry * sr, py = cy + rx * sr + ry * cr;
+    ctx.fillStyle = rp.c > 0.65 ? 'rgba(255,215,145,0.78)' : 'rgba(225,200,170,0.50)';
+    ctx.fillRect(px, py, rp.sz * 1.15, rp.sz * 1.15);
+  }
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetFamiliarWarpHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#030306;}</style>" + CommonBridgeScript + @"</head><body><canvas id='c'></canvas><script>
+var cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: false });
+function resize(){ cv.width = window.innerWidth; cv.height = window.innerHeight; }
+window.addEventListener('resize', resize); resize();
+var N = 340, stars = [];
+for (var i = 0; i < N; i++) stars.push({ x: (Math.random() - 0.5) * 2, y: (Math.random() - 0.5) * 2, z: Math.random(), gold: Math.random() > 0.35 });
+function loop(now){
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if (!window.__auraShouldRender(now)) return;
+  var p = window.__aura.params || {};
+  var spd = p.speed !== undefined ? p.speed : 1.0;
+  var bass = ((window.__aura.audio && window.__aura.audio.bass) || 0) * (p.audioBoost !== undefined ? p.audioBoost : 1.4);
+  var dt = (window.__aura.dt || 0.016) * (0.45 + bass * 1.35) * spd;
+  var w = cv.width, h = cv.height, cx = w * (0.5 + (window.__aura.mouse.x - 0.5) * 0.14), cy = h * (0.5 + (window.__aura.mouse.y - 0.5) * 0.14);
+  ctx.fillStyle = 'rgba(3,3,6,0.34)'; ctx.fillRect(0, 0, w, h);
+  var coreR = Math.min(w, h) * (0.09 + bass * 0.06);
+  var gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR * 2.4);
+  gr.addColorStop(0, 'rgba(255,244,205,0.92)'); gr.addColorStop(0.32, 'rgba(251,191,36,0.35)'); gr.addColorStop(1, 'rgba(251,191,36,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, coreR * 2.4, 0, Math.PI * 2); ctx.fill();
+  for (var i = 0; i < N; i++) {
+    var s = stars[i], pz = s.z;
+    s.z -= dt;
+    if (s.z <= 0.02) { s.x = (Math.random() - 0.5) * 2; s.y = (Math.random() - 0.5) * 2; s.z = 1.0; pz = 1.0; }
+    var x1 = cx + (s.x / pz) * w * 0.52, y1 = cy + (s.y / pz) * h * 0.52;
+    var x2 = cx + (s.x / s.z) * w * 0.52, y2 = cy + (s.y / s.z) * h * 0.52;
+    var al = Math.min(1, (1 - s.z) * 1.35);
+    ctx.strokeStyle = s.gold ? ('rgba(253,210,110,' + al.toFixed(2) + ')') : ('rgba(240,246,255,' + al.toFixed(2) + ')');
+    ctx.lineWidth = 0.8 + (1 - s.z) * 2.1;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
 }
 requestAnimationFrame(loop);
 </script></body></html>";

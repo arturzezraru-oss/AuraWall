@@ -10366,6 +10366,7 @@ namespace AuraWall
         private ShellBarForm _topCenterForm;
         private ShellBarForm _topRightForm;
         private TopBarPopupForm _popupForm;
+        private FamiliarIslandForm _islandForm;
         private AuraStartMenuForm _startMenuForm;
         private WorkspaceOverviewForm _wsOverviewForm;
         private AuraSearchForm _searchForm;
@@ -10374,7 +10375,7 @@ namespace AuraWall
         private IntPtr _prevFgForDock = IntPtr.Zero;
         private DesktopWidgetForm _wgtCal;
         private DesktopWidgetForm _wgtWth;
-        private DesktopWidgetForm _wgtMed;
+        private Signal01WidgetForm _wgtMed;
         private Timer _shellTimer;
         private Timer _taskbarGuardTimer;
         private Timer _kbdPollTimer;
@@ -10665,6 +10666,7 @@ namespace AuraWall
                     {
                         int topZone = Math.Max(38, shD.TopBar.HeightPx + 14);
                         bool popupOpen = (_popupForm != null && !_popupForm.IsDisposed && _popupForm.Visible) ||
+                                         (_islandForm != null && !_islandForm.IsDisposed && _islandForm.Visible) ||
                                          (_searchForm != null && !_searchForm.IsDisposed && _searchForm.Visible) ||
                                          (_wsOverviewForm != null && !_wsOverviewForm.IsDisposed && _wsOverviewForm.Visible);
                         bool nearTop = curOnPrimary && curPt.Y <= sb.Top + 6;
@@ -10687,6 +10689,7 @@ namespace AuraWall
                     if (fsTop != _barsHiddenForFs)
                     {
                         _barsHiddenForFs = fsTop;
+                        if (_wgtMed != null && !_wgtMed.IsDisposed) _wgtMed.SetPausedForFullscreen(fsTop);
                         DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
                         if (fsTop)
                         {
@@ -10775,15 +10778,7 @@ namespace AuraWall
                 uint pid;
                 ShellNative.GetWindowThreadProcessId(hwnd, out pid);
                 if (pid == 0) return;
-                string proc = "";
-                try
-                {
-                    using (Process p = Process.GetProcessById((int)pid))
-                    {
-                        proc = (p.ProcessName ?? "").ToLowerInvariant();
-                    }
-                }
-                catch { return; }
+                string proc = Win32Desktop.GetProcessNameFast(pid);
                 if (proc == "startmenuexperiencehost" || proc == "searchhost")
                 {
                     InterceptNativeStartMenu(shFast);
@@ -11386,7 +11381,7 @@ namespace AuraWall
 
             if (w.ShowMediaCard)
             {
-                if (_wgtMed == null || _wgtMed.IsDisposed) _wgtMed = new DesktopWidgetForm("media", delegate(Point pt) { w.MedX = pt.X; w.MedY = pt.Y; ConfigStore.SaveDebounced(_engine.State); }, HandleTopBarMessage) { Location = new Point(w.MedX, w.MedY) };
+                if (_wgtMed == null || _wgtMed.IsDisposed) _wgtMed = new Signal01WidgetForm(_engine.MediaPrev, _engine.MediaPlayPause, _engine.MediaNext, delegate(Point pt) { w.MedX = pt.X; w.MedY = pt.Y; ConfigStore.SaveDebounced(_engine.State); }) { Location = new Point(w.MedX, w.MedY) };
                 if (!_wgtMed.Visible) _wgtMed.Show();
             }
             else if (_wgtMed != null && !_wgtMed.IsDisposed) _wgtMed.Hide();
@@ -12049,9 +12044,34 @@ namespace AuraWall
             else if (msg == "notificationCenter") ShellNative.TriggerNotificationCenter();
             else if (msg == "popupCalendar" && _topCenterForm != null)
             {
-                if (_popupForm == null || _popupForm.IsDisposed) _popupForm = new TopBarPopupForm();
-                _popupForm.AccentColor = GetShellAccent();
-                _popupForm.ShowPopup("calendar", new Point(_topCenterForm.Left + _topCenterForm.Width / 2, _topCenterForm.Bottom + 6));
+                if (_islandForm == null || _islandForm.IsDisposed) _islandForm = new FamiliarIslandForm();
+                int curVol = 70; bool curMute = false;
+                try { CoreAudioVolume.GetMasterVolumeAndMute(out curVol, out curMute); } catch { }
+                List<Tuple<string, string>> outs = new List<Tuple<string, string>>();
+                if (_cachedAudioOuts != null)
+                {
+                    foreach (AudioDeviceInfo dev in _cachedAudioOuts)
+                        outs.Add(Tuple.Create(dev.Id, dev.Name));
+                }
+                _islandForm.ShowIsland(
+                    new Point(_topCenterForm.Left + _topCenterForm.Width / 2, _topCenterForm.Bottom + 6),
+                    _engine.CurrentTrack,
+                    _engine.IsMediaPlaying,
+                    curMute ? 0 : curVol,
+                    _cachedCpu,
+                    _cachedRam,
+                    outs,
+                    _engine.MediaPrev,
+                    _engine.MediaPlayPause,
+                    _engine.MediaNext,
+                    delegate(int v) { System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { CoreAudioVolume.SetMasterVolume(v); } catch { } }); },
+                    delegate(string devId) { System.Threading.ThreadPool.QueueUserWorkItem(delegate { try { CoreAudioVolume.SetDefaultAudioDevice(devId); } catch { } }); },
+                    delegate(string pid)
+                    {
+                        string mapped = (pid == "familiar_aurora") ? "preset_aurora" : pid;
+                        _engine.ApplyWallpaper(mapped, 0);
+                    },
+                    delegate { _engine.RequestShowMainWindow(); });
             }
             else if (msg == "popupSysmon" && _topRightForm != null)
             {
@@ -12233,16 +12253,20 @@ namespace AuraWall
                     }
                 }
 
+                if (_islandForm != null && !_islandForm.IsDisposed && _islandForm.Visible)
+                {
+                    int curVol = 70; bool curMute = false;
+                    try { CoreAudioVolume.GetMasterVolumeAndMute(out curVol, out curMute); } catch { }
+                    _islandForm.UpdateLiveMedia(_engine.CurrentTrack, _engine.IsMediaPlaying, curMute ? 0 : curVol, _cachedCpu, _cachedRam);
+                }
+
                 if ((_wgtCal != null && !_wgtCal.IsDisposed && _wgtCal.Visible) || (_wgtWth != null && !_wgtWth.IsDisposed && _wgtWth.Visible) || (_wgtMed != null && !_wgtMed.IsDisposed && _wgtMed.Visible))
                 {
-                    int wCpu, wRam; double uGb, tGb;
-                    Win32Desktop.GetSystemTelemetry(out wCpu, out wRam, out uGb, out tGb);
                     Color acc = GetShellAccent();
                     int opPct = sh.Dock != null && sh.Dock.Opacity > 0 ? sh.Dock.Opacity : 85;
-                    string netSpd = ShellNative.GetNetworkSpeedShort();
-                    if (_wgtCal != null && !_wgtCal.IsDisposed && _wgtCal.Visible) _wgtCal.UpdateStyleAndData(acc, opPct, _engine.CurrentWeatherShort, wCpu, wRam, netSpd, _engine.CurrentTrack, _engine.CurrentTrackSource);
-                    if (_wgtWth != null && !_wgtWth.IsDisposed && _wgtWth.Visible) _wgtWth.UpdateStyleAndData(acc, opPct, _engine.CurrentWeatherShort, wCpu, wRam, netSpd, _engine.CurrentTrack, _engine.CurrentTrackSource);
-                    if (_wgtMed != null && !_wgtMed.IsDisposed && _wgtMed.Visible) _wgtMed.UpdateStyleAndData(acc, opPct, _engine.CurrentWeatherShort, wCpu, wRam, netSpd, _engine.CurrentTrack, _engine.CurrentTrackSource);
+                    if (_wgtCal != null && !_wgtCal.IsDisposed && _wgtCal.Visible) _wgtCal.UpdateStyleAndData(acc, opPct, _engine.CurrentWeatherShort, _cachedCpu, _cachedRam, _cachedNet, _engine.CurrentTrack, _engine.CurrentTrackSource);
+                    if (_wgtWth != null && !_wgtWth.IsDisposed && _wgtWth.Visible) _wgtWth.UpdateStyleAndData(acc, opPct, _engine.CurrentWeatherShort, _cachedCpu, _cachedRam, _cachedNet, _engine.CurrentTrack, _engine.CurrentTrackSource);
+                    if (_wgtMed != null && !_wgtMed.IsDisposed && _wgtMed.Visible) _wgtMed.UpdateMedia(_engine.CurrentTrack, _engine.IsMediaPlaying);
                 }
 
                 if (_dockForm != null && !_dockForm.IsDisposed && sh.Dock != null && sh.Dock.Enabled)
@@ -12338,6 +12362,7 @@ namespace AuraWall
             if (_topCenterForm != null && !_topCenterForm.IsDisposed) { try { _topCenterForm.Close(); _topCenterForm.Dispose(); } catch { } }
             if (_topRightForm != null && !_topRightForm.IsDisposed) { try { _topRightForm.Close(); _topRightForm.Dispose(); } catch { } }
             if (_popupForm != null && !_popupForm.IsDisposed) { try { _popupForm.Close(); _popupForm.Dispose(); } catch { } }
+            if (_islandForm != null && !_islandForm.IsDisposed) { try { _islandForm.Close(); _islandForm.Dispose(); } catch { } }
             if (_startMenuForm != null && !_startMenuForm.IsDisposed) { try { _startMenuForm.Close(); _startMenuForm.Dispose(); } catch { } }
             if (_wsOverviewForm != null && !_wsOverviewForm.IsDisposed) { try { _wsOverviewForm.Close(); _wsOverviewForm.Dispose(); } catch { } }
             if (_searchForm != null && !_searchForm.IsDisposed) { try { _searchForm.Close(); _searchForm.Dispose(); } catch { } }

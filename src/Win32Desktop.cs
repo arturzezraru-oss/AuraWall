@@ -102,6 +102,74 @@ namespace AuraWall
             return 0;
         }
 
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, uint dwProcessId);
+
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool QueryFullProcessImageName(IntPtr hProcess, uint dwFlags, StringBuilder lpExeName, ref int lpdwSize);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CloseHandle(IntPtr hObject);
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<uint, Tuple<string, int>> _pidNameCache =
+            new System.Collections.Concurrent.ConcurrentDictionary<uint, Tuple<string, int>>();
+
+        /// <summary>
+        /// Zero-stutter PID -> lowercase process name lookup (direct Win32 QueryFullProcessImageName + 15s cache, zero Process handle leaks).
+        /// </summary>
+        public static string GetProcessNameFast(uint pid)
+        {
+            if (pid == 0) return "";
+            int now = Environment.TickCount;
+            Tuple<string, int> cached;
+            if (_pidNameCache.TryGetValue(pid, out cached) && unchecked(now - cached.Item2) < 15000)
+                return cached.Item1;
+
+            string name = "";
+            IntPtr hProc = IntPtr.Zero;
+            try
+            {
+                hProc = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, pid);
+                if (hProc != IntPtr.Zero)
+                {
+                    StringBuilder sb = new StringBuilder(260);
+                    int len = sb.Capacity;
+                    if (QueryFullProcessImageName(hProc, 0, sb, ref len) && len > 0)
+                    {
+                        string full = sb.ToString(0, len);
+                        int slash = full.LastIndexOf('\\');
+                        string file = (slash >= 0 && slash + 1 < full.Length) ? full.Substring(slash + 1) : full;
+                        if (file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                            file = file.Substring(0, file.Length - 4);
+                        name = file.ToLowerInvariant();
+                    }
+                }
+            }
+            catch { }
+            finally
+            {
+                if (hProc != IntPtr.Zero) { try { CloseHandle(hProc); } catch { } }
+            }
+
+            if (string.IsNullOrEmpty(name))
+            {
+                try
+                {
+                    using (Process p = Process.GetProcessById((int)pid))
+                    {
+                        name = (p.ProcessName ?? "").ToLowerInvariant();
+                    }
+                }
+                catch { name = ""; }
+            }
+
+            if (_pidNameCache.Count > 256) _pidNameCache.Clear();
+            _pidNameCache[pid] = Tuple.Create(name, now);
+            return name;
+        }
+
         public static string GetForegroundProcessName()
         {
             try
@@ -110,11 +178,7 @@ namespace AuraWall
                 if (fg == IntPtr.Zero) return "";
                 uint pid;
                 GetWindowThreadProcessId(fg, out pid);
-                if (pid == 0) return "";
-                using (Process p = Process.GetProcessById((int)pid))
-                {
-                    return p.ProcessName.ToLowerInvariant();
-                }
+                return GetProcessNameFast(pid);
             }
             catch { return ""; }
         }
@@ -145,15 +209,8 @@ namespace AuraWall
                     uint pid;
                     GetWindowThreadProcessId(hWnd, out pid);
                     if (pid == 0) return true;
-                    string proc = "";
-                    try
-                    {
-                        using (Process p = Process.GetProcessById((int)pid))
-                        {
-                            proc = p.ProcessName.ToLowerInvariant();
-                        }
-                    }
-                    catch { return true; }
+                    string proc = GetProcessNameFast(pid);
+                    if (string.IsNullOrEmpty(proc)) return true;
 
                     if (proc == "spotify")
                     {
@@ -327,9 +384,8 @@ namespace AuraWall
                     uint pid;
                     GetWindowThreadProcessId(hWnd, out pid);
                     if (pid == 0) return true;
-                    string proc = "";
-                    try { proc = Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant(); }
-                    catch { return true; }
+                    string proc = GetProcessNameFast(pid);
+                    if (string.IsNullOrEmpty(proc)) return true;
 
                     bool isMatch = !string.IsNullOrEmpty(targetProc)
                         ? (proc == targetProc)
@@ -931,13 +987,9 @@ namespace AuraWall
             if (pid == (uint)Process.GetCurrentProcess().Id)
                 return false;
 
-            try
-            {
-                string procName = Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant();
-                if (procName == "explorer" || procName == "seelen-ui" || procName.Contains("nvidia") || procName == "glassfolders" || procName == "glassclockwidget")
-                    return false;
-            }
-            catch { }
+            string procName = GetProcessNameFast(pid);
+            if (procName == "explorer" || procName == "seelen-ui" || procName.Contains("nvidia") || procName == "glassfolders" || procName == "glassclockwidget")
+                return false;
 
             RECT rect;
             if (!GetWindowRect(fg, out rect))
