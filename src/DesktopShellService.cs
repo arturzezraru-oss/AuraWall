@@ -1859,7 +1859,71 @@ namespace AuraWall
                 }
             }
             catch { }
+            if (bmp != null && IsBlankWhitePageIcon(bmp))
+            {
+                bmp.Dispose();
+                bmp = CreateMonogramIcon(Path.GetFileNameWithoutExtension(target), cacheSize);
+            }
             if (bmp != null && _cache.Count < 180) _cache[key] = bmp;
+            return bmp;
+        }
+
+        private static bool IsBlankWhitePageIcon(Bitmap b)
+        {
+            if (b == null || b.Width < 16 || b.Height < 16) return false;
+            try
+            {
+                int opaque = 0, white = 0, colorful = 0;
+                int sx = Math.Max(1, b.Width / 10);
+                int sy = Math.Max(1, b.Height / 10);
+                for (int y = sy; y < b.Height - sy; y += sy)
+                {
+                    for (int x = sx; x < b.Width - sx; x += sx)
+                    {
+                        Color c = b.GetPixel(x, y);
+                        if (c.A < 140) continue;
+                        opaque++;
+                        int maxC = Math.Max(c.R, Math.Max(c.G, c.B));
+                        int minC = Math.Min(c.R, Math.Min(c.G, c.B));
+                        if (maxC - minC > 24) colorful++;
+                        else if (c.R > 228 && c.G > 228 && c.B > 228) white++;
+                    }
+                }
+                return opaque >= 12 && colorful <= 2 && (white * 100 / opaque) >= 65;
+            }
+            catch { return false; }
+        }
+
+        private static Bitmap CreateMonogramIcon(string label, int sz)
+        {
+            string clean = (label ?? "A").Trim();
+            if (clean.Length == 0) clean = "A";
+            string mono = clean.Length >= 2 ? clean.Substring(0, 2).ToUpperInvariant() : clean.ToUpperInvariant();
+            int h = Math.Abs(clean.GetHashCode());
+            Color[] palA = new Color[] { Color.FromArgb(0, 229, 255), Color.FromArgb(139, 92, 246), Color.FromArgb(16, 185, 129), Color.FromArgb(251, 191, 36), Color.FromArgb(244, 63, 94), Color.FromArgb(99, 102, 241) };
+            Color[] palB = new Color[] { Color.FromArgb(37, 99, 235), Color.FromArgb(109, 40, 217), Color.FromArgb(5, 150, 105), Color.FromArgb(217, 119, 6), Color.FromArgb(190, 18, 60), Color.FromArgb(67, 56, 202) };
+            Bitmap bmp = new Bitmap(sz, sz, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+                RectangleF r = new RectangleF(4f, 4f, sz - 8f, sz - 8f);
+                using (GraphicsPath gp = new GraphicsPath())
+                {
+                    float d = sz * 0.42f;
+                    gp.AddArc(r.X, r.Y, d, d, 180, 90);
+                    gp.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+                    gp.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+                    gp.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+                    gp.CloseFigure();
+                    using (LinearGradientBrush br = new LinearGradientBrush(r, palA[h % palA.Length], palB[h % palB.Length], 135f))
+                        g.FillPath(br, gp);
+                }
+                using (Font f = new Font("Segoe UI", sz * 0.32f, FontStyle.Bold))
+                using (SolidBrush fb = new SolidBrush(Color.White))
+                using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                    g.DrawString(mono, f, fb, r, sf);
+            }
             return bmp;
         }
     }
@@ -5942,7 +6006,7 @@ namespace AuraWall
         private long _lastTicks;
 
         private readonly Font _tileFontFs = new Font("Segoe UI", 8.8f, FontStyle.Bold);
-        private readonly Font _tileFontCmp = new Font("Segoe UI", 8.0f, FontStyle.Regular);
+        private readonly Font _tileFontCmp = new Font("Segoe UI", 8.3f, FontStyle.Bold);
         private readonly Font _heroTitleFont = new Font("Segoe UI", 10.5f, FontStyle.Bold);
         private readonly Font _heroSubFont = new Font("Cascadia Mono", 7.8f, FontStyle.Bold);
         private readonly Font _arrowFont = new Font("Segoe UI", 18f, FontStyle.Regular);
@@ -6041,7 +6105,7 @@ namespace AuraWall
         private readonly SolidBrush _brTileHov = new SolidBrush(Color.FromArgb(242, 32, 26, 62));
         private readonly Pen _penTileBd = new Pen(Color.FromArgb(24, 255, 255, 255), 1f);
         private readonly Pen _penTileHov = new Pen(Color.FromArgb(185, 139, 92, 246), 1.25f);          // #8B5CF6
-        private readonly SolidBrush _brTextNorm = new SolidBrush(Color.FromArgb(228, 232, 246));
+        private readonly SolidBrush _brTextNorm = new SolidBrush(Color.FromArgb(242, 240, 255));
         private readonly SolidBrush _brTextHov = new SolidBrush(Color.White);
         private readonly SolidBrush _brDotDim = new SolidBrush(Color.FromArgb(72, 255, 255, 255));
         private readonly SolidBrush _brDotAct = new SolidBrush(Color.FromArgb(245, 255, 255, 255));
@@ -6197,8 +6261,8 @@ namespace AuraWall
 
             float innerW = Math.Max(100f, _cardRect.Width - padX * 2f);
             float innerH = Math.Max(100f, _cardRect.Height - padTop - padBot);
-            float tileW = Math.Min(FullscreenLayout ? 188f : 124f, (innerW - gap * (cols - 1)) / cols);
-            float tileH = Math.Min(FullscreenLayout ? 144f : 96f, (innerH - gap * (rows - 1)) / rows);
+            float tileW = Math.Min(FullscreenLayout ? 188f : 128f, (innerW - gap * (cols - 1)) / cols);
+            float tileH = Math.Min(FullscreenLayout ? 144f : 102f, (innerH - gap * (rows - 1)) / rows);
 
             float gridW = cols * tileW + (cols - 1) * gap;
             float gridH = rows * tileH + (rows - 1) * gap;
@@ -6608,8 +6672,8 @@ namespace AuraWall
                         g.FillPath(_bentoBarBr[accIdx], tbp);
 
                     // Unified Apple/Fluent Squircle Icon Well (makes every Windows icon look cohesive & HD!)
-                    float wellSz = FullscreenLayout ? 62f : 48f;
-                    RectangleF wellR = new RectangleF(tr.X + (tr.Width - wellSz) * 0.5f, tr.Y + (FullscreenLayout ? 17f : 10f), wellSz, wellSz);
+                    float wellSz = FullscreenLayout ? 62f : 44f;
+                    RectangleF wellR = new RectangleF(tr.X + (tr.Width - wellSz) * 0.5f, tr.Y + (FullscreenLayout ? 17f : 11f), wellSz, wellSz);
                     using (GraphicsPath sqp = MakeRound(wellR, FullscreenLayout ? 16f : 12f))
                     {
                         g.FillPath(_brSquircleBg, sqp);
@@ -6617,7 +6681,7 @@ namespace AuraWall
                         g.DrawPath(ha > 0.15f ? _bentoHovPen[accIdx] : _penSquircleTop, sqp);
                     }
 
-                    float baseIco = FullscreenLayout ? 42f : 34f;
+                    float baseIco = FullscreenLayout ? 42f : 30f;
                     float icoSz = baseIco + ha * 3.0f;
                     float ix = wellR.X + (wellR.Width - icoSz) * 0.5f;
                     float iy = wellR.Y + (wellR.Height - icoSz) * 0.5f;
@@ -6645,7 +6709,7 @@ namespace AuraWall
                         g.DrawImage(it.Icon, ix, iy, icoSz, icoSz);
                     }
 
-                    RectangleF textR = new RectangleF(tr.X + 8f, tr.Y + (FullscreenLayout ? 86f : 58f), tr.Width - 16f, FullscreenLayout ? 36f : 30f);
+                    RectangleF textR = new RectangleF(tr.X + 7f, tr.Y + (FullscreenLayout ? 86f : 59f), tr.Width - 14f, FullscreenLayout ? 36f : 34f);
                     g.DrawString(it.Name, fLbl, ha > 0.2f ? _brTextHov : _brTextNorm, textR, _sf);
                 }
             }
@@ -7018,9 +7082,9 @@ namespace AuraWall
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Color.FromArgb(19, 21, 28);
-            ForeColor = Color.FromArgb(241, 245, 249);
-            Size = new Size(680, 560);
+            BackColor = Color.FromArgb(10, 8, 20);
+            ForeColor = Color.FromArgb(244, 242, 255);
+            Size = new Size(700, 600);
             Deactivate += delegate
             {
                 if (_suppressDeactivate) return;
@@ -7725,7 +7789,7 @@ namespace AuraWall
             _winTargetY = this.Top;
             _winStartY = _fullscreenMode ? this.Top : (_winTargetY + (dockPos == "top" ? -18 : 22));
             Location = new Point(this.Left, _winStartY);
-            double targetOp = _fullscreenMode ? 0.94 : 0.97;
+            double targetOp = _fullscreenMode ? 0.97 : 0.985;
             if (_fullscreenMode)
             {
                 // Avoid per-frame full-screen DWM Acrylic opacity reallocation: snap opacity in 3 fast steps while StartAppGrid runs silky 100+ FPS icon reveal!
