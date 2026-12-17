@@ -10389,6 +10389,7 @@ namespace AuraWall
         private bool _barsHiddenForFs;
         private bool _dockHiddenForFs;
         private int _dockRevealHoldUntilTick;
+        private int _lastNativeStartInterceptTick;
         private NativeWindow _topAppBar;
         private NativeWindow _dockAppBar;
         private int _reservedTopPx = -1;
@@ -10533,11 +10534,10 @@ namespace AuraWall
                     if (curFg != IntPtr.Zero && shFast != null && shFast.Dock != null && shFast.Dock.Enabled)
                     {
                         string fgProcNow = (Win32Desktop.GetForegroundProcessName() ?? "").ToLowerInvariant();
-                        if (fgProcNow == "startmenuexperiencehost" && (_startMenuForm == null || !_startMenuForm.Visible))
+                        bool isWinStart = (fgProcNow == "startmenuexperiencehost" || fgProcNow == "searchhost");
+                        if (isWinStart && unchecked(Environment.TickCount - _lastNativeStartInterceptTick) > 500)
                         {
-                            // Immediately dismiss native Windows 11 Start Menu and open AuraWall Bento Launcher + Dock!
-                            ShellNative.keybd_event(0x1B, 0, 0, UIntPtr.Zero); // VK_ESCAPE down
-                            ShellNative.keybd_event(0x1B, 0, 2, UIntPtr.Zero); // VK_ESCAPE up
+                            _lastNativeStartInterceptTick = Environment.TickCount;
                             SuppressNativeTaskbarsNow();
                             if (_dockForm != null && !_dockForm.IsDisposed)
                             {
@@ -10551,11 +10551,16 @@ namespace AuraWall
                             }
                             if (_startMenuForm != null && !_startMenuForm.IsDisposed)
                             {
-                                Rectangle db = (_dockNormalBounds.Width > 0)
-                                    ? _dockNormalBounds
-                                    : ((_dockForm != null && !_dockForm.IsDisposed) ? _dockForm.Bounds : new Rectangle(Screen.PrimaryScreen.Bounds.Width / 2 - 200, Screen.PrimaryScreen.Bounds.Bottom - 76, 400, 64));
-                                _startMenuForm.AccentColor = GetShellAccent();
-                                _startMenuForm.ToggleAt(db, shFast.Dock.Position ?? "bottom");
+                                if (!_startMenuForm.Visible)
+                                {
+                                    Rectangle db = (_dockNormalBounds.Width > 0)
+                                        ? _dockNormalBounds
+                                        : ((_dockForm != null && !_dockForm.IsDisposed) ? _dockForm.Bounds : new Rectangle(Screen.PrimaryScreen.Bounds.Width / 2 - 200, Screen.PrimaryScreen.Bounds.Bottom - 76, 400, 64));
+                                    _startMenuForm.AccentColor = GetShellAccent();
+                                    _startMenuForm.ToggleAt(db, shFast.Dock.Position ?? "bottom");
+                                }
+                                // Taking foreground via ForceForegroundWindow immediately dismisses Win11 StartMenuExperienceHost & SearchHost!
+                                Win32Desktop.ForceForegroundWindow(_startMenuForm.Handle);
                             }
                             return;
                         }
