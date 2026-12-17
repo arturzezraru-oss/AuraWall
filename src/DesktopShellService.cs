@@ -3065,6 +3065,7 @@ namespace AuraWall
         public bool IsMinimized;
         public int WindowCount;
         public IntPtr Hwnd;
+        internal List<RunningWindowInfo> Windows = new List<RunningWindowInfo>();
     }
 
     internal class DockPreviewForm : Form
@@ -10597,7 +10598,8 @@ namespace AuraWall
                             }
                         }
                     }
-                    bool fs = ShellNative.IsWindowFullscreen(_lastUserFgHwnd, sb);
+                    bool startMenuOpen = (_startMenuForm != null && !_startMenuForm.IsDisposed && _startMenuForm.Visible);
+                    bool fs = !startMenuOpen && ShellNative.IsWindowFullscreen(_lastUserFgHwnd, sb);
                     // Fast 100ms Smart Auto-Hide Top Bar (all 3 islands hide smoothly when window reaches top, cascade-spring down on top edge hover!)
                     if (!fs && shD != null && shD.TopBar != null && shD.TopBar.Enabled && _topCenterForm != null && !_topCenterForm.IsDisposed)
                     {
@@ -10993,11 +10995,18 @@ namespace AuraWall
                                                     if (_dockForm != null && !_dockForm.IsDisposed)
                                                     {
                                                         _dockForm.HideAllHoverPopups();
+                                                        if (sh.Dock != null && sh.Dock.Enabled && !_dockForm.Visible)
+                                                        {
+                                                            _barsHiddenForFs = false;
+                                                            _dockForm.Show();
+                                                        }
                                                         if (_dockAutoHidden && _dockNormalBounds.Width > 0)
                                                         {
                                                             _dockAutoHidden = false;
                                                             _dockForm.SetAutoHidden(false, _dockNormalBounds);
                                                         }
+                                                        _dockForm.TopMost = true;
+                                                        _dockForm.BringToFront();
                                                     }
                                                     Rectangle db = (_dockNormalBounds.Width > 0)
                                                         ? _dockNormalBounds
@@ -11286,7 +11295,8 @@ namespace AuraWall
                             if (!string.IsNullOrEmpty(tgtBase) && (pn == tgtBase || (tgtBase == "wt" && pn == "windowsterminal")))
                             {
                                 di.IsRunning = true;
-                                di.WindowCount++;
+                                di.Windows.Add(rw);
+                                di.WindowCount = di.Windows.Count;
                                 if (!string.IsNullOrEmpty(rw.ExePath) && File.Exists(rw.ExePath)) di.Target = rw.ExePath;
                                 if (di.Hwnd == IntPtr.Zero || rw.IsForeground)
                                 {
@@ -11305,14 +11315,25 @@ namespace AuraWall
             if (dc.ShowRunningApps && running.Count > 0)
             {
                 List<DockRenderItem> extras = new List<DockRenderItem>();
-                HashSet<string> seenExtra = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                Dictionary<string, DockRenderItem> extraByProc = new Dictionary<string, DockRenderItem>(StringComparer.OrdinalIgnoreCase);
                 foreach (RunningWindowInfo rw in running)
                 {
                     if (string.IsNullOrEmpty(rw.ProcessName) || matchedProcs.Contains(rw.ProcessName)) continue;
                     if (rw.ProcessName.Equals("AuraWall", StringComparison.OrdinalIgnoreCase)) continue;
-                    if (seenExtra.Contains(rw.ProcessName)) continue;
-                    seenExtra.Add(rw.ProcessName);
-                    extras.Add(new DockRenderItem
+                    DockRenderItem existing;
+                    if (extraByProc.TryGetValue(rw.ProcessName, out existing))
+                    {
+                        existing.Windows.Add(rw);
+                        existing.WindowCount = existing.Windows.Count;
+                        if (rw.IsForeground)
+                        {
+                            existing.Hwnd = rw.Hwnd;
+                            existing.IsForeground = true;
+                            existing.IsMinimized = rw.IsMinimized;
+                        }
+                        continue;
+                    }
+                    DockRenderItem exItem = new DockRenderItem
                     {
                         Id = "run_" + rw.Hwnd.ToInt64(),
                         Title = string.IsNullOrEmpty(rw.Title) ? rw.ProcessName : rw.Title,
@@ -11322,8 +11343,12 @@ namespace AuraWall
                         IsRunning = true,
                         IsForeground = rw.IsForeground,
                         IsMinimized = rw.IsMinimized,
+                        WindowCount = 1,
                         Hwnd = rw.Hwnd
-                    });
+                    };
+                    exItem.Windows.Add(rw);
+                    extraByProc[rw.ProcessName] = exItem;
+                    extras.Add(exItem);
                 }
                 if (extras.Count > 0)
                 {
@@ -11499,13 +11524,50 @@ namespace AuraWall
                 _startMenuForm.ToggleAt(startDockRect, dc != null ? dc.Position : "bottom");
                 return;
             }
+            if (item.IsRunning && item.Windows != null && item.Windows.Count > 1)
+            {
+                if (_dockForm != null && !_dockForm.IsDisposed) _dockForm.HideAllHoverPopups();
+                if (_dockCtxMenu != null && !_dockCtxMenu.IsDisposed) { _dockCtxMenu.Hide(); _dockCtxMenu.Dispose(); }
+                _dockCtxMenu = new GlassContextMenuForm();
+                List<GlassMenuItem> winMenu = new List<GlassMenuItem>();
+                for (int wi = 0; wi < item.Windows.Count; wi++)
+                {
+                    RunningWindowInfo rw = item.Windows[wi];
+                    string wTitle = string.IsNullOrWhiteSpace(rw.Title) ? (rw.ProcessName ?? item.Title) : rw.Title.Trim();
+                    if (wTitle.Length > 42) wTitle = wTitle.Substring(0, 41) + "…";
+                    string prefix = rw.IsForeground ? "●  " : "○  ";
+                    winMenu.Add(new GlassMenuItem
+                    {
+                        Text = prefix + wTitle,
+                        Click = delegate
+                        {
+                            if (ShellNative.IsIconic(rw.Hwnd)) ShellNative.ShowWindow(rw.Hwnd, 9);
+                            Win32Desktop.ForceForegroundWindow(rw.Hwnd);
+                        }
+                    });
+                }
+                if (!string.IsNullOrEmpty(item.Target))
+                {
+                    winMenu.Add(new GlassMenuItem { IsSeparator = true });
+                    winMenu.Add(new GlassMenuItem
+                    {
+                        Text = "+  " + ShellL10n.T("open"),
+                        Click = delegate
+                        {
+                            try { Process.Start(new ProcessStartInfo { FileName = item.Target, UseShellExecute = true }); } catch { }
+                        }
+                    });
+                }
+                _dockCtxMenu.ShowAt(Cursor.Position, GetShellAccent(), winMenu);
+                return;
+            }
             if (item.IsRunning && item.Hwnd != IntPtr.Zero)
             {
                 if (item.IsForeground && !item.IsMinimized) ShellNative.ShowWindow(item.Hwnd, 6); // SW_MINIMIZE
                 else
                 {
                     if (ShellNative.IsIconic(item.Hwnd)) ShellNative.ShowWindow(item.Hwnd, 9); // SW_RESTORE
-                    ShellNative.SetForegroundWindow(item.Hwnd);
+                    Win32Desktop.ForceForegroundWindow(item.Hwnd);
                 }
                 return;
             }
