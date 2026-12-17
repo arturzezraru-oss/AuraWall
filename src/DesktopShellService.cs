@@ -10387,6 +10387,8 @@ namespace AuraWall
         private Rectangle _topRightNormal;
         private bool _topAutoHidden;
         private bool _barsHiddenForFs;
+        private bool _dockHiddenForFs;
+        private int _dockRevealHoldUntilTick;
         private NativeWindow _topAppBar;
         private NativeWindow _dockAppBar;
         private int _reservedTopPx = -1;
@@ -10562,46 +10564,71 @@ namespace AuraWall
                             }
                         }
                     }
-                    if (shD != null && shD.Dock != null && shD.Dock.Enabled && shD.Dock.Visibility != "always" && _dockForm != null && !_dockForm.IsDisposed && !_barsHiddenForFs)
+                    bool startMenuOpen = (_startMenuForm != null && !_startMenuForm.IsDisposed && _startMenuForm.Visible);
+                    bool inDockGrace = _dockRevealHoldUntilTick != 0 && unchecked(_dockRevealHoldUntilTick - Environment.TickCount) > 0;
+                    string dPos = (shD != null && shD.Dock != null && !string.IsNullOrEmpty(shD.Dock.Position)) ? shD.Dock.Position.ToLowerInvariant() : "bottom";
+                    bool nearEdge = curOnPrimary && (
+                                    (dPos == "bottom" && curPt.Y >= sb.Bottom - 8) ||
+                                    (dPos == "top" && curPt.Y <= sb.Top + 8) ||
+                                    (dPos == "left" && curPt.X <= sb.Left + 8) ||
+                                    (dPos == "right" && curPt.X >= sb.Right - 8));
+                    Rectangle dockComfort = _dockNormalBounds.Width > 0 ? Rectangle.Inflate(_dockNormalBounds, 28, 28) : Rectangle.Empty;
+                    bool onDock = (curOnPrimary && !_dockAutoHidden && !_dockHiddenForFs && dockComfort.Contains(curPt)) ||
+                                  (_dockForm != null && !_dockForm.IsDisposed && _dockForm.IsPreviewVisible) ||
+                                  (_dockCtxMenu != null && !_dockCtxMenu.IsDisposed && _dockCtxMenu.Visible) ||
+                                  startMenuOpen;
+                    if (nearEdge) _dockRevealHoldUntilTick = Environment.TickCount + 2200;
+                    bool keepDockOpen = nearEdge || onDock || inDockGrace;
+
+                    bool rawFs = ShellNative.IsWindowFullscreen(_lastUserFgHwnd, sb);
+                    bool fsTop = rawFs && !startMenuOpen;
+                    bool fsDock = rawFs && !keepDockOpen;
+
+                    if (shD != null && shD.Dock != null && shD.Dock.Enabled && _dockForm != null && !_dockForm.IsDisposed)
                     {
-                        string dPos = (shD.Dock.Position ?? "bottom").ToLowerInvariant();
-                        bool nearEdge = curOnPrimary && (
-                                        (dPos == "bottom" && curPt.Y >= sb.Bottom - 8) ||
-                                        (dPos == "top" && curPt.Y <= sb.Top + 8) ||
-                                        (dPos == "left" && curPt.X <= sb.Left + 8) ||
-                                        (dPos == "right" && curPt.X >= sb.Right - 8));
-                        bool onDock = (curOnPrimary && !_dockAutoHidden && _dockNormalBounds.Contains(curPt)) ||
-                                      _dockForm.IsPreviewVisible ||
-                                      (_dockCtxMenu != null && !_dockCtxMenu.IsDisposed && _dockCtxMenu.Visible) ||
-                                      (_startMenuForm != null && !_startMenuForm.IsDisposed && _startMenuForm.Visible);
-                        if (nearEdge || onDock)
+                        if (fsDock != _dockHiddenForFs)
                         {
-                            if (_dockAutoHidden)
+                            _dockHiddenForFs = fsDock;
+                            if (fsDock) _dockForm.Hide();
+                            else
                             {
                                 _dockAutoHidden = false;
+                                if (!_dockForm.Visible) _dockForm.Show();
                                 _dockForm.SetAutoHidden(false, _dockNormalBounds);
+                                _dockForm.TopMost = true;
+                                _dockForm.BringToFront();
                             }
                         }
-                        else
+                        if (!fsDock && shD.Dock.Visibility != "always")
                         {
-                            bool reachesDock = hasFgOnPrimary && (
-                                               (dPos == "bottom" && fgRect.Bottom >= sb.Bottom - 90) ||
-                                               (dPos == "top" && fgRect.Top <= sb.Top + 90) ||
-                                               (dPos == "left" && fgRect.Left <= sb.Left + 90) ||
-                                               (dPos == "right" && fgRect.Right >= sb.Right - 90) ||
-                                               fgRect.IntersectsWith(_dockNormalBounds));
-                            bool overlap = hasFgOnPrimary && !fgIsDesktop && fgNameCached != "aurawall" && (fgIsZoomed || reachesDock);
-                            if (overlap != _dockAutoHidden)
+                            if (keepDockOpen)
                             {
-                                _dockAutoHidden = overlap;
-                                _dockForm.SetAutoHidden(overlap, _dockNormalBounds);
+                                if (_dockAutoHidden)
+                                {
+                                    _dockAutoHidden = false;
+                                    _dockForm.SetAutoHidden(false, _dockNormalBounds);
+                                }
+                            }
+                            else
+                            {
+                                bool reachesDock = hasFgOnPrimary && (
+                                                   (dPos == "bottom" && fgRect.Bottom >= sb.Bottom - 90) ||
+                                                   (dPos == "top" && fgRect.Top <= sb.Top + 90) ||
+                                                   (dPos == "left" && fgRect.Left <= sb.Left + 90) ||
+                                                   (dPos == "right" && fgRect.Right >= sb.Right - 90) ||
+                                                   fgRect.IntersectsWith(_dockNormalBounds));
+                                bool overlap = hasFgOnPrimary && !fgIsDesktop && fgNameCached != "aurawall" && (fgIsZoomed || reachesDock);
+                                if (overlap != _dockAutoHidden)
+                                {
+                                    _dockAutoHidden = overlap;
+                                    _dockForm.SetAutoHidden(overlap, _dockNormalBounds);
+                                }
                             }
                         }
                     }
-                    bool startMenuOpen = (_startMenuForm != null && !_startMenuForm.IsDisposed && _startMenuForm.Visible);
-                    bool fs = !startMenuOpen && ShellNative.IsWindowFullscreen(_lastUserFgHwnd, sb);
+
                     // Fast 100ms Smart Auto-Hide Top Bar (all 3 islands hide smoothly when window reaches top, cascade-spring down on top edge hover!)
-                    if (!fs && shD != null && shD.TopBar != null && shD.TopBar.Enabled && _topCenterForm != null && !_topCenterForm.IsDisposed)
+                    if (!fsTop && shD != null && shD.TopBar != null && shD.TopBar.Enabled && _topCenterForm != null && !_topCenterForm.IsDisposed)
                     {
                         int topZone = Math.Max(38, shD.TopBar.HeightPx + 14);
                         bool popupOpen = (_popupForm != null && !_popupForm.IsDisposed && _popupForm.Visible) ||
@@ -10624,16 +10651,15 @@ namespace AuraWall
                             if (_topRightForm != null && !_topRightForm.IsDisposed && _topRightNormal.Width > 0) _topRightForm.SetAutoHidden(wantTopHide, _topRightNormal, sideDelay);
                         }
                     }
-                    if (fs != _barsHiddenForFs)
+                    if (fsTop != _barsHiddenForFs)
                     {
-                        _barsHiddenForFs = fs;
+                        _barsHiddenForFs = fsTop;
                         DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
-                        if (fs)
+                        if (fsTop)
                         {
                             if (_topLeftForm != null && !_topLeftForm.IsDisposed) _topLeftForm.Hide();
                             if (_topCenterForm != null && !_topCenterForm.IsDisposed) _topCenterForm.Hide();
                             if (_topRightForm != null && !_topRightForm.IsDisposed) _topRightForm.Hide();
-                            if (_dockForm != null && !_dockForm.IsDisposed) _dockForm.Hide();
                         }
                         else
                         {
@@ -10643,7 +10669,6 @@ namespace AuraWall
                                 if (_topCenterForm != null && !_topCenterForm.IsDisposed) _topCenterForm.Show();
                                 if (_topRightForm != null && !_topRightForm.IsDisposed) _topRightForm.Show();
                             }
-                            if (sh.Dock != null && sh.Dock.Enabled && _dockForm != null && !_dockForm.IsDisposed) _dockForm.Show();
                         }
                     }
                 }
@@ -10995,9 +11020,10 @@ namespace AuraWall
                                                     if (_dockForm != null && !_dockForm.IsDisposed)
                                                     {
                                                         _dockForm.HideAllHoverPopups();
+                                                        _dockRevealHoldUntilTick = Environment.TickCount + 3000;
                                                         if (sh.Dock != null && sh.Dock.Enabled && !_dockForm.Visible)
                                                         {
-                                                            _barsHiddenForFs = false;
+                                                            _dockHiddenForFs = false;
                                                             _dockForm.Show();
                                                         }
                                                         if (_dockAutoHidden && _dockNormalBounds.Width > 0)
