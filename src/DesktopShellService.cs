@@ -1818,6 +1818,25 @@ namespace AuraWall
                         }
                     }
                 }
+                if (bmp == null && resolved.EndsWith(".url", StringComparison.OrdinalIgnoreCase) && File.Exists(resolved))
+                {
+                    try
+                    {
+                        foreach (string line in File.ReadAllLines(resolved))
+                        {
+                            if (line.StartsWith("IconFile=", StringComparison.OrdinalIgnoreCase))
+                            {
+                                string icoPath = Environment.ExpandEnvironmentVariables(line.Substring(9).Trim().Trim('"'));
+                                if (!string.IsNullOrEmpty(icoPath) && File.Exists(icoPath))
+                                {
+                                    bmp = ExtractHighResSystemIcon(icoPath, false, cacheSize);
+                                    if (bmp != null) break;
+                                }
+                            }
+                        }
+                    }
+                    catch { }
+                }
                 if (bmp == null && (File.Exists(resolved) || Directory.Exists(resolved)))
                 {
                     bmp = ExtractHighResSystemIcon(resolved, Directory.Exists(resolved), cacheSize);
@@ -5945,8 +5964,77 @@ namespace AuraWall
         private readonly SolidBrush[] _bentoTintBr = new SolidBrush[6];
         private readonly SolidBrush[] _bentoHaloBr = new SolidBrush[6];
         private readonly Pen[] _bentoHovPen = new Pen[6];
-        private readonly SolidBrush _brWellBg = new SolidBrush(Color.FromArgb(145, 10, 8, 22));
+        private readonly SolidBrush _brWellBg = new SolidBrush(Color.FromArgb(165, 10, 8, 22));
+        private readonly SolidBrush _brSquircleBg = new SolidBrush(Color.FromArgb(175, 11, 9, 24));
+        private readonly Pen _penSquircleTop = new Pen(Color.FromArgb(34, 255, 255, 255), 1f);
         private readonly SolidBrush _brHeroSub = new SolidBrush(Color.FromArgb(155, 175, 205));
+        private readonly Dictionary<string, int> _iconAccentCache = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        private int GetAdaptiveAccentIndex(AppEntry it)
+        {
+            string key = (it != null && !string.IsNullOrEmpty(it.Name)) ? it.Name : "app";
+            int cached;
+            if (_iconAccentCache.TryGetValue(key, out cached)) return cached;
+
+            int bestIdx = Math.Abs(key.GetHashCode()) % 6;
+            if (it != null && it.Icon != null)
+            {
+                try
+                {
+                    Bitmap b = it.Icon;
+                    long rSum = 0, gSum = 0, bSum = 0, cnt = 0;
+                    int stepX = Math.Max(1, b.Width / 8);
+                    int stepY = Math.Max(1, b.Height / 8);
+                    for (int y = stepY; y < b.Height - stepY; y += stepY)
+                    {
+                        for (int x = stepX; x < b.Width - stepX; x += stepX)
+                        {
+                            Color px = b.GetPixel(x, y);
+                            if (px.A < 120) continue;
+                            int maxC = Math.Max(px.R, Math.Max(px.G, px.B));
+                            int minC = Math.Min(px.R, Math.Min(px.G, px.B));
+                            if (maxC - minC < 28) continue; // skip grays/whites/blacks
+                            rSum += px.R; gSum += px.G; bSum += px.B; cnt++;
+                        }
+                    }
+                    if (cnt > 0)
+                    {
+                        int ar = (int)(rSum / cnt), ag = (int)(gSum / cnt), ab = (int)(bSum / cnt);
+                        int minDist = int.MaxValue;
+                        for (int c = 0; c < _bentoPalette.Length; c++)
+                        {
+                            int dr = ar - _bentoPalette[c].R;
+                            int dg = ag - _bentoPalette[c].G;
+                            int db = ab - _bentoPalette[c].B;
+                            int d = dr * dr + dg * dg + db * db;
+                            if (d < minDist) { minDist = d; bestIdx = c; }
+                        }
+                    }
+                }
+                catch { }
+            }
+            _iconAccentCache[key] = bestIdx;
+            return bestIdx;
+        }
+
+        private static string GuessCategoryTag(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "APPLICATION";
+            string lower = name.ToLowerInvariant();
+            if (lower.Contains("chatgpt") || lower.Contains("claude") || lower.Contains("gemini") || lower.Contains("comfy") || lower.Contains("copilot") || lower.Contains("ollama"))
+                return "AI ASSISTANT";
+            if (lower.Contains("steam") || lower.Contains("epic") || lower.Contains("brawlhalla") || lower.Contains("counter-strike") || lower.Contains("cs2") || lower.Contains("dota") || lower.Contains("discord") || lower.Contains("riot") || lower.Contains("minecraft") || lower.Contains("game"))
+                return "GAMING";
+            if (lower.Contains("code") || lower.Contains("visual studio") || lower.Contains("git") || lower.Contains("terminal") || lower.Contains("cmd") || lower.Contains("command prompt") || lower.Contains("clion") || lower.Contains("python") || lower.Contains("node") || lower.Contains("antigravity"))
+                return "DEVELOPER";
+            if (lower.Contains("capcut") || lower.Contains("davinci") || lower.Contains("blackmagic") || lower.Contains("photoshop") || lower.Contains("blender") || lower.Contains("audacity") || lower.Contains("vlc") || lower.Contains("obs"))
+                return "CREATIVE";
+            if (lower.Contains("chrome") || lower.Contains("edge") || lower.Contains("firefox") || lower.Contains("opera") || lower.Contains("brave"))
+                return "BROWSER";
+            if (lower.Contains("control panel") || lower.Contains("admin") || lower.Contains("aida") || lower.Contains("crystaldisk") || lower.Contains("task") || lower.Contains("bleachbit") || lower.Contains("component") || lower.Contains("computer") || lower.Contains("aurawall"))
+                return "SYSTEM";
+            return "APPLICATION";
+        }
 
         // Cached Obsidian / Midnight Violet GDI resources (zero per-tile allocations)
         private readonly SolidBrush _brTileBg = new SolidBrush(Color.FromArgb(215, 22, 18, 44));       // #16122C
@@ -6036,10 +6124,10 @@ namespace AuraWall
                         g.FillPath(shb, shp);
                 }
 
-                // Central floating glass panel (#120E24) with dual-tone Cyan (#00E5FF) -> Violet (#8B5CF6) 1px rim
+                // Central floating glass panel (deep high-contrast Obsidian #0E0B1E -> #090714) with dual-tone Cyan -> Violet 1px rim
                 using (GraphicsPath cp = MakeRound(_cardRect, 18f))
-                using (LinearGradientBrush cbg = new LinearGradientBrush(_cardRect, Color.FromArgb(228, 18, 14, 36), Color.FromArgb(236, 13, 10, 28), 135f))
-                using (LinearGradientBrush rimGrad = new LinearGradientBrush(_cardRect, Color.FromArgb(135, 0, 229, 255), Color.FromArgb(155, 139, 92, 246), 35f))
+                using (LinearGradientBrush cbg = new LinearGradientBrush(_cardRect, Color.FromArgb(245, 14, 11, 30), Color.FromArgb(250, 9, 7, 20), 135f))
+                using (LinearGradientBrush rimGrad = new LinearGradientBrush(_cardRect, Color.FromArgb(145, 0, 229, 255), Color.FromArgb(165, 139, 92, 246), 35f))
                 using (Pen rimPen = new Pen(rimGrad, 1.15f))
                 {
                     g.FillPath(cbg, cp);
@@ -6418,7 +6506,8 @@ namespace AuraWall
 
             g.CompositingQuality = CompositingQuality.HighSpeed;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.InterpolationMode = InterpolationMode.Bilinear;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
             int cols = GetCols(), rows = GetRows();
@@ -6454,7 +6543,7 @@ namespace AuraWall
                 tr = new RectangleF(tr.X, tr.Y + (1f - easeRev) * 12f - cardLift, tr.Width, tr.Height);
 
                 AppEntry it = _items[i];
-                int accIdx = Math.Abs((it.Name ?? "app").GetHashCode()) % 6;
+                int accIdx = GetAdaptiveAccentIndex(it);
 
                 // Bento Design-Tile Surface (#16122C + subtle accent tint + crisp 1px rim)
                 using (GraphicsPath gp = MakeRound(tr, isHeroTile ? 16f : 14f))
@@ -6508,23 +6597,30 @@ namespace AuraWall
                     RectangleF titleR = new RectangleF(tx, tr.Y + tr.Height * 0.5f - 22f, tw, 24f);
                     RectangleF subR = new RectangleF(tx, tr.Y + tr.Height * 0.5f + 4f, tw, 18f);
                     g.DrawString(it.Name, _heroTitleFont, _brTextHov, titleR, _sfLeft);
-                    g.DrawString(it.IsFolder ? "FOLDER  •  OPEN ↗" : "FEATURED APP  •  LAUNCH ↗", _heroSubFont, ha > 0.2f ? _bentoBarBr[accIdx] : _brHeroSub, subR, _sfLeft);
+                    g.DrawString(it.IsFolder ? "FOLDER  •  OPEN ↗" : (GuessCategoryTag(it.Name) + "  •  LAUNCH ↗"), _heroSubFont, ha > 0.2f ? _bentoBarBr[accIdx] : _brHeroSub, subR, _sfLeft);
                 }
                 else
                 {
                     // Top 2.5px Bento accent pill strip
-                    float barW = tr.Width * (ha > 0.15f ? 0.44f : 0.28f);
+                    float barW = tr.Width * (ha > 0.15f ? 0.46f : 0.28f);
                     RectangleF topBar = new RectangleF(tr.X + (tr.Width - barW) * 0.5f, tr.Y + 4.5f, barW, 2.6f);
                     using (GraphicsPath tbp = MakeRound(topBar, 1.3f))
                         g.FillPath(_bentoBarBr[accIdx], tbp);
 
-                    float baseIco = FullscreenLayout ? 52f : 40f;
-                    float icoSz = baseIco + ha * 3.5f;
-                    float ix = tr.X + (tr.Width - icoSz) * 0.5f;
-                    float iy = tr.Y + (FullscreenLayout ? 22f : 13f);
+                    // Unified Apple/Fluent Squircle Icon Well (makes every Windows icon look cohesive & HD!)
+                    float wellSz = FullscreenLayout ? 62f : 48f;
+                    RectangleF wellR = new RectangleF(tr.X + (tr.Width - wellSz) * 0.5f, tr.Y + (FullscreenLayout ? 17f : 10f), wellSz, wellSz);
+                    using (GraphicsPath sqp = MakeRound(wellR, FullscreenLayout ? 16f : 12f))
+                    {
+                        g.FillPath(_brSquircleBg, sqp);
+                        if (ha > 0.12f) g.FillPath(_bentoHaloBr[accIdx], sqp);
+                        g.DrawPath(ha > 0.15f ? _bentoHovPen[accIdx] : _penSquircleTop, sqp);
+                    }
 
-                    if (ha > 0.15f)
-                        g.FillEllipse(_bentoHaloBr[accIdx], ix - 7f, iy - 7f, icoSz + 14f, icoSz + 14f);
+                    float baseIco = FullscreenLayout ? 42f : 34f;
+                    float icoSz = baseIco + ha * 3.0f;
+                    float ix = wellR.X + (wellR.Width - icoSz) * 0.5f;
+                    float iy = wellR.Y + (wellR.Height - icoSz) * 0.5f;
 
                     if (it.IsFolder)
                     {
@@ -6597,7 +6693,7 @@ namespace AuraWall
                 _anim.Stop(); _anim.Dispose();
                 if (_bgCache != null) { _bgCache.Dispose(); _bgCache = null; }
                 _heroTitleFont.Dispose(); _heroSubFont.Dispose(); _sfLeft.Dispose();
-                _brWellBg.Dispose(); _brHeroSub.Dispose();
+                _brWellBg.Dispose(); _brSquircleBg.Dispose(); _penSquircleTop.Dispose(); _brHeroSub.Dispose();
                 for (int c = 0; c < 6; c++)
                 {
                     if (_bentoBarBr[c] != null) _bentoBarBr[c].Dispose();
