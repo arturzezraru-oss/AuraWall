@@ -10520,6 +10520,14 @@ namespace AuraWall
             {
                 try
                 {
+                    // Fast 100ms native Windows taskbar guard (prevents Shell_TrayWnd from popping up on Win key in fullscreen!)
+                    DesktopShellSettings shFast = _engine.State.Settings.DesktopShell;
+                    if (shFast != null && shFast.Dock != null && shFast.Dock.Enabled && shFast.Dock.HideWindowsTaskbar)
+                    {
+                        IntPtr trayF = ShellNative.FindWindow("Shell_TrayWnd", null);
+                        if (trayF != IntPtr.Zero && ShellNative.IsWindowVisible(trayF))
+                            ShellNative.SuppressTaskbarHwnd(trayF);
+                    }
                     IntPtr curFg = ShellNative.GetForegroundWindow();
                     if (curFg != IntPtr.Zero)
                     {
@@ -11003,8 +11011,9 @@ namespace AuraWall
                                 DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
                                 if (sh != null && sh.Dock != null && sh.Dock.Enabled)
                                 {
-                                    ShellNative.keybd_event(0xFF, 0, 0, UIntPtr.Zero);
-                                    ShellNative.keybd_event(0xFF, 0, 2, UIntPtr.Zero);
+                                    // Suppress Windows 11 24H2 native Start Menu & Taskbar on solo Win press (0xE8 unassigned VK)
+                                    ShellNative.keybd_event(0xE8, 0, 0, UIntPtr.Zero);
+                                    ShellNative.keybd_event(0xE8, 0, 2, UIntPtr.Zero);
                                     Control inv = (_dockForm != null && !_dockForm.IsDisposed) ? (Control)_dockForm : (Control)_topLeftForm;
                                     if (inv != null && inv.IsHandleCreated)
                                     {
@@ -11012,6 +11021,20 @@ namespace AuraWall
                                         {
                                             inv.BeginInvoke((Action)delegate
                                             {
+                                                if (sh.Dock.HideWindowsTaskbar)
+                                                {
+                                                    SuppressNativeTaskbarsNow();
+                                                    // Burst-suppress native Shell_TrayWnd in case fullscreen DWM unhides it 50-250ms after Win release
+                                                    int burst = 0;
+                                                    Timer bt = new Timer { Interval = 60 };
+                                                    bt.Tick += delegate
+                                                    {
+                                                        SuppressNativeTaskbarsNow();
+                                                        burst++;
+                                                        if (burst >= 5) { bt.Stop(); bt.Dispose(); }
+                                                    };
+                                                    bt.Start();
+                                                }
                                                 if (_startMenuForm != null && !_startMenuForm.IsDisposed)
                                                 {
                                                     if (_popupForm != null && !_popupForm.IsDisposed && _popupForm.Visible) _popupForm.Hide();
@@ -11051,6 +11074,22 @@ namespace AuraWall
                 }
             }
             return ShellNative.CallNextHookEx(_winTabHook, nCode, wParam, lParam);
+        }
+
+        private static void SuppressNativeTaskbarsNow()
+        {
+            try
+            {
+                IntPtr tray = ShellNative.FindWindow("Shell_TrayWnd", null);
+                if (tray != IntPtr.Zero && ShellNative.IsWindowVisible(tray))
+                    ShellNative.SuppressTaskbarHwnd(tray);
+                IntPtr sec = IntPtr.Zero;
+                while ((sec = ShellNative.FindWindowEx(IntPtr.Zero, sec, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero)
+                {
+                    if (ShellNative.IsWindowVisible(sec)) ShellNative.SuppressTaskbarHwnd(sec);
+                }
+            }
+            catch { }
         }
 
         private void EnsureDefaultDockItems()
