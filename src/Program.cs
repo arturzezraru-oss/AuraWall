@@ -32,6 +32,7 @@ namespace AuraWall
             }
             finally
             {
+                try { ShellNative.SetWindowsTaskbarVisible(true); } catch { }
                 try { timeEndPeriod(1); } catch { }
             }
         }

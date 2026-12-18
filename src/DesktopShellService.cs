@@ -779,6 +779,8 @@ namespace AuraWall
             try
             {
                 SetLayeredWindowAttributes(hwnd, 0, 255, 0x00000002);
+                int ex = GetWindowLong(hwnd, -20);
+                if ((ex & 0x00080000) != 0) SetWindowLong(hwnd, -20, ex & ~0x00080000);
                 EnableWindow(hwnd, true);
                 ShowWindow(hwnd, 5); // SW_SHOW
                 SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040); // TOPMOST | SHOWWINDOW
@@ -12347,6 +12349,8 @@ namespace AuraWall
         public void Dispose()
         {
             RestoreWorkArea();
+            ShellNative.SetWindowsTaskbarVisible(true);
+            _taskbarHiddenByUs = false;
             if (_winTabHook != IntPtr.Zero) { try { ShellNative.UnhookWindowsHookEx(_winTabHook); } catch { } _winTabHook = IntPtr.Zero; }
             if (_mouseHook != IntPtr.Zero) { try { ShellNative.UnhookWindowsHookEx(_mouseHook); } catch { } _mouseHook = IntPtr.Zero; }
             if (_fgEventHook != IntPtr.Zero) { try { ShellNative.UnhookWinEvent(_fgEventHook); } catch { } _fgEventHook = IntPtr.Zero; }
