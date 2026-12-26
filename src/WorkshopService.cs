@@ -49,12 +49,17 @@ namespace AuraWall
         private static readonly Regex RxCoverr = new Regex(@"https://cdn\.coverr\.co/videos/([A-Za-z0-9_-]+)/360p\.mp4", RegexOptions.Compiled);
         private static readonly Regex RxWallpapersCraft = new Regex(@"https://images\.wallpaperscraft\.com/image/single/([a-z0-9_]+)_300x168\.jpg", RegexOptions.Compiled);
         private static readonly Regex RxMixkit = new Regex(@"https://assets\.mixkit\.co/videos/(\d+)/\1-720\.mp4", RegexOptions.Compiled);
+        private static readonly Regex RxCleanPrefix = new Regex(@"^[A-Za-z0-9]{8,12}-", RegexOptions.Compiled);
+        private static readonly Regex RxCleanSuffix = new Regex(@"-?(live-wallpaper|wallpaper|preview|free|hd|4k)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex RxSlugify = new Regex(@"[^a-z0-9]+", RegexOptions.Compiled);
+        private static readonly Regex RxTrailingNum = new Regex(@"_\d+$", RegexOptions.Compiled);
+        private static readonly Regex RxSafeFileName = new Regex(@"[^a-zA-Z0-9а-яА-ЯёЁіїєґІЇЄҐ_\- ]+", RegexOptions.Compiled);
 
         static WorkshopService()
         {
             try
             {
-                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls;
+                ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
                 ServicePointManager.DefaultConnectionLimit = 24;
                 ServicePointManager.Expect100Continue = false;
             }
@@ -71,16 +76,20 @@ namespace AuraWall
                 if (page < 1) page = 1;
 
                 string cacheKey = sf + "|" + mq + "|" + page + "|" + q.ToLowerInvariant();
+                DateTime nowUtc = DateTime.UtcNow;
                 lock (_cacheLock)
                 {
                     CacheEntry hit;
-                    if (_searchCache.TryGetValue(cacheKey, out hit) && hit.ExpiresUtc > DateTime.UtcNow)
+                    if (_searchCache.TryGetValue(cacheKey, out hit))
                     {
-                        return new List<WorkshopItem>(hit.Items);
+                        if (hit.ExpiresUtc > nowUtc)
+                        {
+                            return new List<WorkshopItem>(hit.Items);
+                        }
+                        _searchCache.Remove(cacheKey);
                     }
                 }
 
-                List<Task<List<WorkshopItem>>> tasks = new List<Task<List<WorkshopItem>>>();
                 bool isAll = (sf == "all");
                 bool isLive = (sf == "live");
                 bool isStatic = (sf == "static");
@@ -92,32 +101,59 @@ namespace AuraWall
                 bool allowWH = (sf == "wallhaven")  || ((isAll || isStatic));
                 bool allowWC = (sf == "wallpaperscraft") || ((isAll || isStatic) && mq != "ultrawide");
 
-                if (allowDH) tasks.Add(Task.Run(delegate { return FetchDesktopHut(q, page, mq); }));
-                if (allowMB) tasks.Add(Task.Run(delegate { return FetchMotionBgs(q, page, mq); }));
-                if (allowCV) tasks.Add(Task.Run(delegate { return FetchCoverr(q, page, mq); }));
-                if (allowMK) tasks.Add(Task.Run(delegate { return FetchMixkit(q, mq); }));
-                if (allowWH) tasks.Add(Task.Run(delegate { return FetchWallhaven(q, page, mq); }));
-                if (allowWC) tasks.Add(Task.Run(delegate { return FetchWallpapersCraft(q, page, mq); }));
+                List<Func<List<WorkshopItem>>> providers = new List<Func<List<WorkshopItem>>>(6);
+                if (allowDH) providers.Add(delegate { return FetchDesktopHut(q, page, mq); });
+                if (allowMB) providers.Add(delegate { return FetchMotionBgs(q, page, mq); });
+                if (allowCV) providers.Add(delegate { return FetchCoverr(q, page, mq); });
+                if (allowMK) providers.Add(delegate { return FetchMixkit(q, mq); });
+                if (allowWH) providers.Add(delegate { return FetchWallhaven(q, page, mq); });
+                if (allowWC) providers.Add(delegate { return FetchWallpapersCraft(q, page, mq); });
 
-                try { Task.WaitAll(tasks.ToArray(), 9500); } catch { }
-
-                List<List<WorkshopItem>> buckets = new List<List<WorkshopItem>>();
-                foreach (Task<List<WorkshopItem>> t in tasks)
+                List<List<WorkshopItem>> buckets = new List<List<WorkshopItem>>(providers.Count);
+                if (providers.Count == 1)
                 {
-                    if (t.IsCompleted && !t.IsFaulted && t.Result != null && t.Result.Count > 0)
+                    // Single-source query: execute directly on current worker without nested Task.Run + WaitAll overhead
+                    try
                     {
-                        buckets.Add(t.Result);
+                        List<WorkshopItem> single = providers[0]();
+                        if (single != null && single.Count > 0) buckets.Add(single);
+                    }
+                    catch { }
+                }
+                else if (providers.Count > 1)
+                {
+                    Task<List<WorkshopItem>>[] tasks = new Task<List<WorkshopItem>>[providers.Count];
+                    for (int pi = 0; pi < providers.Count; pi++)
+                    {
+                        Func<List<WorkshopItem>> fn = providers[pi];
+                        tasks[pi] = Task.Run(fn);
+                    }
+
+                    try { Task.WaitAll(tasks, 9500); } catch { }
+
+                    for (int pi = 0; pi < tasks.Length; pi++)
+                    {
+                        Task<List<WorkshopItem>> t = tasks[pi];
+                        if (t.IsCompleted && !t.IsFaulted && t.Result != null && t.Result.Count > 0)
+                        {
+                            buckets.Add(t.Result);
+                        }
                     }
                 }
 
                 // Interleave across sources so "All Sites" shows a balanced mix of live MP4 + 4K wallpapers
                 List<WorkshopItem> merged = new List<WorkshopItem>();
                 HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                int maxLen = buckets.Count > 0 ? buckets.Max(b => b.Count) : 0;
+                int maxLen = 0;
+                for (int bi = 0; bi < buckets.Count; bi++)
+                {
+                    if (buckets[bi].Count > maxLen) maxLen = buckets[bi].Count;
+                }
                 for (int i = 0; i < maxLen; i++)
                 {
-                    foreach (List<WorkshopItem> b in buckets)
+                    for (int bi = 0; bi < buckets.Count; bi++)
                     {
+                        List<WorkshopItem> b = buckets[bi];
                         if (i < b.Count && !string.IsNullOrEmpty(b[i].DownloadUrl) && seen.Add(b[i].DownloadUrl))
                         {
                             merged.Add(b[i]);
@@ -128,8 +164,36 @@ namespace AuraWall
                 {
                     lock (_cacheLock)
                     {
-                        if (_searchCache.Count >= 60) _searchCache.Clear();
-                        _searchCache[cacheKey] = new CacheEntry { ExpiresUtc = DateTime.UtcNow.AddMinutes(5), Items = merged };
+                        DateTime storeNow = DateTime.UtcNow;
+                        if (_searchCache.Count >= 40)
+                        {
+                            // Prune expired entries first, then evict oldest entry instead of flushing entire cache
+                            List<string> expired = null;
+                            string oldestKey = null;
+                            DateTime oldestExp = DateTime.MaxValue;
+                            foreach (KeyValuePair<string, CacheEntry> kv in _searchCache)
+                            {
+                                if (kv.Value.ExpiresUtc <= storeNow)
+                                {
+                                    if (expired == null) expired = new List<string>();
+                                    expired.Add(kv.Key);
+                                }
+                                else if (kv.Value.ExpiresUtc < oldestExp)
+                                {
+                                    oldestExp = kv.Value.ExpiresUtc;
+                                    oldestKey = kv.Key;
+                                }
+                            }
+                            if (expired != null)
+                            {
+                                for (int ei = 0; ei < expired.Count; ei++) _searchCache.Remove(expired[ei]);
+                            }
+                            if (_searchCache.Count >= 40 && oldestKey != null)
+                            {
+                                _searchCache.Remove(oldestKey);
+                            }
+                        }
+                        _searchCache[cacheKey] = new CacheEntry { ExpiresUtc = storeNow.AddMinutes(5), Items = merged };
                     }
                 }
                 return merged;
@@ -138,28 +202,36 @@ namespace AuraWall
 
         private static string HttpGet(string url, int timeoutMs)
         {
+            HttpWebRequest req = null;
             try
             {
-                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
+                req = (HttpWebRequest)WebRequest.Create(url);
                 req.UserAgent = UA;
                 req.Timeout = timeoutMs;
                 req.ReadWriteTimeout = timeoutMs;
                 req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
                 using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                 using (Stream s = resp.GetResponseStream())
-                using (StreamReader sr = new StreamReader(s, Encoding.UTF8))
                 {
-                    return sr.ReadToEnd();
+                    if (s == null) return "";
+                    using (StreamReader sr = new StreamReader(s, Encoding.UTF8))
+                    {
+                        return sr.ReadToEnd();
+                    }
                 }
             }
-            catch { return ""; }
+            catch
+            {
+                if (req != null) { try { req.Abort(); } catch { } }
+                return "";
+            }
         }
 
         private static string CleanTitle(string slug)
         {
             if (string.IsNullOrEmpty(slug)) return "Live Wallpaper";
-            string s = Regex.Replace(slug, @"^[A-Za-z0-9]{8,12}-", "");
-            s = Regex.Replace(s, @"-?(live-wallpaper|wallpaper|preview|free|hd|4k)$", "", RegexOptions.IgnoreCase);
+            string s = RxCleanPrefix.Replace(slug, "");
+            s = RxCleanSuffix.Replace(s, "");
             s = s.Replace("-", " ").Replace("_", " ").Trim();
             if (s.Length == 0) return "Live Wallpaper";
             return char.ToUpper(s[0]) + (s.Length > 1 ? s.Substring(1) : "");
@@ -198,7 +270,7 @@ namespace AuraWall
             }
             else
             {
-                string slugQ = Regex.Replace(query.Trim().ToLowerInvariant(), @"[^a-z0-9]+", "-").Trim('-');
+                string slugQ = RxSlugify.Replace(query.Trim().ToLowerInvariant(), "-").Trim('-');
                 url = "https://www.desktophut.com/tags/" + Uri.EscapeDataString(slugQ) + "?page=" + page;
             }
             string html = HttpGet(url, 7500);
@@ -249,7 +321,7 @@ namespace AuraWall
             if (q == "gaming") return "games";
             if (q == "lo-fi") return "lofi";
             if (q == "pixel art" || q == "pixel-art") return "pixel-art";
-            return Regex.Replace(q, @"[^a-z0-9]+", "-").Trim('-');
+            return RxSlugify.Replace(q, "-").Trim('-');
         }
 
         private static List<WorkshopItem> FetchMotionBgs(string query, int page, string minQuality)
@@ -281,7 +353,7 @@ namespace AuraWall
                         string url2 = page > 1
                             ? ("https://motionbgs.com/tag:" + Uri.EscapeDataString(sing) + "/" + page)
                             : ("https://motionbgs.com/tag:" + Uri.EscapeDataString(sing) + "/");
-                        html = HttpGet(url2, 7500);
+                        html = HttpGet(url2, 5000);
                     }
                 }
             }
@@ -436,7 +508,7 @@ namespace AuraWall
                 list.Add(new WorkshopItem
                 {
                     Id = "wc_" + slug.GetHashCode().ToString("x"),
-                    Title = CleanTitle(Regex.Replace(slug, @"_\d+$", "")),
+                    Title = CleanTitle(RxTrailingNum.Replace(slug, "")),
                     Source = "WallpapersCraft",
                     MediaType = "image",
                     ThumbUrl = m.Value,
@@ -454,7 +526,7 @@ namespace AuraWall
         private static List<WorkshopItem> FetchMixkit(string query, string minQuality)
         {
             List<WorkshopItem> list = new List<WorkshopItem>();
-            string slug = string.IsNullOrEmpty(query) ? "space" : Regex.Replace(query.ToLowerInvariant(), @"[^a-z0-9]+", "-").Trim('-');
+            string slug = string.IsNullOrEmpty(query) ? "space" : RxSlugify.Replace(query.ToLowerInvariant(), "-").Trim('-');
             if (string.IsNullOrEmpty(slug)) slug = "space";
             string url = "https://mixkit.co/free-stock-video/" + Uri.EscapeDataString(slug) + "/";
             string html = HttpGet(url, 7500);
@@ -519,7 +591,7 @@ namespace AuraWall
             bool preferEco = (minQuality == "eco");
             try
             {
-                JavaScriptSerializer ser = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+                JavaScriptSerializer ser = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
                 Dictionary<string, object> obj = ser.Deserialize<Dictionary<string, object>>(raw);
                 if (obj == null || !obj.ContainsKey("data")) return list;
                 System.Collections.IEnumerable data = obj["data"] as System.Collections.IEnumerable;
@@ -540,6 +612,7 @@ namespace AuraWall
                         else if (th != null && th.ContainsKey("small")) thumb = Convert.ToString(th["small"]);
                     }
                     string cat = d.ContainsKey("category") ? Convert.ToString(d["category"]) : "4K";
+                    if (string.IsNullOrEmpty(cat)) cat = "4K";
                     List<WorkshopQuality> quals = preferEco
                         ? new List<WorkshopQuality>
                         {
@@ -575,12 +648,13 @@ namespace AuraWall
         {
             return Task.Run(delegate
             {
-                string safe = Regex.Replace(suggestedTitle ?? "wallpaper", @"[^a-zA-Z0-9а-яА-ЯёЁіїєґІЇЄҐ_\- ]+", "").Trim();
+                string safe = RxSafeFileName.Replace(suggestedTitle ?? "wallpaper", "").Trim();
                 if (safe.Length > 48) safe = safe.Substring(0, 48).Trim();
                 if (string.IsNullOrEmpty(safe)) safe = "wallpaper";
 
                 string stamp = DateTime.UtcNow.ToString("HHmmss");
                 string[] urls = new string[] { primaryUrl, fallbackUrl };
+                byte[] buf = new byte[65536];
 
                 Exception lastEx = null;
                 foreach (string u in urls)
@@ -594,9 +668,10 @@ namespace AuraWall
                     }
                     catch { }
                     string dest = Path.Combine(ConfigStore.DownloadsDir, safe + "_" + stamp + ext);
+                    HttpWebRequest req = null;
                     try
                     {
-                        HttpWebRequest req = (HttpWebRequest)WebRequest.Create(u);
+                        req = (HttpWebRequest)WebRequest.Create(u);
                         req.UserAgent = UA;
                         req.Timeout = 15000;
                         req.ReadWriteTimeout = 25000;
@@ -607,24 +682,26 @@ namespace AuraWall
                             if (mediaType == "video" && ct.StartsWith("image/")) throw new Exception("Expected video, got image");
 
                             using (Stream src = resp.GetResponseStream())
-                            using (FileStream fs = File.Create(dest))
                             {
-                                long total = resp.ContentLength;
-                                byte[] buf = new byte[32768];
-                                long copied = 0;
-                                int read;
-                                int lastPct = -1;
-                                while ((read = src.Read(buf, 0, buf.Length)) > 0)
+                                if (src == null) throw new Exception("Empty response stream");
+                                using (FileStream fs = File.Create(dest))
                                 {
-                                    fs.Write(buf, 0, read);
-                                    copied += read;
-                                    if (total > 0 && onProgress != null)
+                                    long total = resp.ContentLength;
+                                    long copied = 0;
+                                    int read;
+                                    int lastPct = -1;
+                                    while ((read = src.Read(buf, 0, buf.Length)) > 0)
                                     {
-                                        int pct = (int)Math.Min(99, (copied * 100L) / total);
-                                        if (pct != lastPct && (pct - lastPct >= 4 || pct >= 98))
+                                        fs.Write(buf, 0, read);
+                                        copied += read;
+                                        if (total > 0 && onProgress != null)
                                         {
-                                            lastPct = pct;
-                                            onProgress(pct);
+                                            int pct = (int)Math.Min(99, (copied * 100L) / total);
+                                            if (pct != lastPct && (pct - lastPct >= 4 || pct >= 98))
+                                            {
+                                                lastPct = pct;
+                                                onProgress(pct);
+                                            }
                                         }
                                     }
                                 }
@@ -635,9 +712,11 @@ namespace AuraWall
                             if (onProgress != null) onProgress(100);
                             return dest;
                         }
+                        try { if (File.Exists(dest)) File.Delete(dest); } catch { }
                     }
                     catch (Exception ex)
                     {
+                        if (req != null) { try { req.Abort(); } catch { } }
                         lastEx = ex;
                         try { if (File.Exists(dest)) File.Delete(dest); } catch { }
                     }

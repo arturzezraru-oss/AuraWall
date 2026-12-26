@@ -36,6 +36,43 @@ namespace AuraWall
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool IsWindow(IntPtr hWnd);
 
+        [DllImport("kernel32.dll")]
+        private static extern uint GetCurrentProcessId();
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetCurrentProcess();
+
+        private static readonly uint _currentPid = GetCurrentProcessId();
+
+        [ThreadStatic]
+        private static StringBuilder _tlsSb;
+
+        private static StringBuilder GetTlsSb(int minCapacity)
+        {
+            StringBuilder sb = _tlsSb;
+            if (sb == null)
+            {
+                sb = new StringBuilder(minCapacity);
+                _tlsSb = sb;
+            }
+            else
+            {
+                sb.Clear();
+                if (sb.Capacity < minCapacity) sb.Capacity = minCapacity;
+            }
+            return sb;
+        }
+
+        private static bool SbEquals(StringBuilder sb, int len, string target)
+        {
+            if (len != target.Length || sb.Length < len) return false;
+            for (int i = 0; i < len; i++)
+            {
+                if (sb[i] != target[i]) return false;
+            }
+            return true;
+        }
+
         public static bool IsDesktopAttachmentHealthy(IntPtr hwnd)
         {
             if (hwnd == IntPtr.Zero || !IsWindow(hwnd)) return false;
@@ -43,10 +80,9 @@ namespace AuraWall
             {
                 IntPtr parent = GetParent(hwnd);
                 if (parent == IntPtr.Zero || !IsWindow(parent)) return false;
-                StringBuilder sb = new StringBuilder(64);
-                GetClassName(parent, sb, sb.Capacity);
-                string cls = sb.ToString();
-                if (cls != "Progman" && cls != "WorkerW") return false;
+                StringBuilder sb = GetTlsSb(64);
+                int len = GetClassName(parent, sb, sb.Capacity);
+                if (!SbEquals(sb, len, "Progman") && !SbEquals(sb, len, "WorkerW")) return false;
                 IntPtr progman = FindWindow("Progman", null);
                 if (progman == IntPtr.Zero) return false;
                 return true;
@@ -72,7 +108,7 @@ namespace AuraWall
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
-        [DllImport("user32.dll")]
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         public static extern int GetWindowTextLength(IntPtr hWnd);
 
         [StructLayout(LayoutKind.Sequential)]
@@ -116,6 +152,11 @@ namespace AuraWall
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<uint, Tuple<string, int>> _pidNameCache =
             new System.Collections.Concurrent.ConcurrentDictionary<uint, Tuple<string, int>>();
 
+        private static readonly string[] _browserMusicTags = new string[]
+        {
+            " - YouTube Music", " - YouTube", " | SoundCloud", " - SoundCloud", " — Яндекс Музыка", " - Spotify"
+        };
+
         /// <summary>
         /// Zero-stutter PID -> lowercase process name lookup (direct Win32 QueryFullProcessImageName + 15s cache, zero Process handle leaks).
         /// </summary>
@@ -124,17 +165,18 @@ namespace AuraWall
             if (pid == 0) return "";
             int now = Environment.TickCount;
             Tuple<string, int> cached;
-            if (_pidNameCache.TryGetValue(pid, out cached) && unchecked(now - cached.Item2) < 15000)
+            if (_pidNameCache.TryGetValue(pid, out cached) && unchecked((uint)(now - cached.Item2)) < 15000u)
                 return cached.Item1;
 
             string name = "";
+            int lastErr = 0;
             IntPtr hProc = IntPtr.Zero;
             try
             {
                 hProc = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, pid);
                 if (hProc != IntPtr.Zero)
                 {
-                    StringBuilder sb = new StringBuilder(260);
+                    StringBuilder sb = GetTlsSb(512);
                     int len = sb.Capacity;
                     if (QueryFullProcessImageName(hProc, 0, sb, ref len) && len > 0)
                     {
@@ -146,6 +188,10 @@ namespace AuraWall
                         name = file.ToLowerInvariant();
                     }
                 }
+                else
+                {
+                    lastErr = Marshal.GetLastWin32Error();
+                }
             }
             catch { }
             finally
@@ -153,7 +199,8 @@ namespace AuraWall
                 if (hProc != IntPtr.Zero) { try { CloseHandle(hProc); } catch { } }
             }
 
-            if (string.IsNullOrEmpty(name))
+            // Only fall back to Process.GetProcessById on ERROR_ACCESS_DENIED (5); skip dead PIDs to avoid full process table dumps + exceptions
+            if (string.IsNullOrEmpty(name) && lastErr == 5)
             {
                 try
                 {
@@ -190,18 +237,20 @@ namespace AuraWall
             {
                 string foundTrack = "";
                 string foundSource = "";
+                StringBuilder titleSb = new StringBuilder(256);
                 EnumWindows(delegate(IntPtr hWnd, IntPtr lParam)
                 {
                     if (!IsWindowVisible(hWnd)) return true;
                     int len = GetWindowTextLength(hWnd);
                     if (len < 3 || len > 240) return true;
 
-                    // Fast title pre-filter BEFORE expensive kernel OpenProcess syscall
-                    StringBuilder sb = new StringBuilder(len + 1);
-                    GetWindowText(hWnd, sb, sb.Capacity);
-                    string title = sb.ToString().Trim();
+                    // Fast title pre-filter BEFORE expensive kernel OpenProcess syscall (reuses single StringBuilder)
+                    titleSb.Clear();
+                    if (GetWindowText(hWnd, titleSb, titleSb.Capacity) <= 0) return true;
+                    string title = titleSb.ToString().Trim();
                     if (string.IsNullOrEmpty(title)) return true;
-                    if (title.IndexOf(" - ", StringComparison.Ordinal) < 0 &&
+                    bool hasDash = title.IndexOf(" - ", StringComparison.Ordinal) >= 0;
+                    if (!hasDash &&
                         title.IndexOf(" | ", StringComparison.Ordinal) < 0 &&
                         title.IndexOf(" — ", StringComparison.Ordinal) < 0)
                         return true;
@@ -214,28 +263,37 @@ namespace AuraWall
 
                     if (proc == "spotify")
                     {
-                        if (title.Contains(" - ") && !title.Equals("Spotify", StringComparison.OrdinalIgnoreCase) && !title.StartsWith("Spotify ", StringComparison.OrdinalIgnoreCase))
+                        if (hasDash && !title.Equals("Spotify", StringComparison.OrdinalIgnoreCase) && !title.StartsWith("Spotify ", StringComparison.OrdinalIgnoreCase))
                         {
                             foundTrack = title; foundSource = "SPOTIFY"; return false;
                         }
                     }
-                    else if (proc == "yandexmusic" || proc == "applemusic" || proc == "aimp" || proc == "foobar2000")
+                    else if (proc == "yandexmusic")
                     {
-                        if (title.Contains(" - "))
-                        {
-                            foundTrack = title; foundSource = proc.ToUpperInvariant(); return false;
-                        }
+                        if (hasDash) { foundTrack = title; foundSource = "YANDEXMUSIC"; return false; }
+                    }
+                    else if (proc == "applemusic")
+                    {
+                        if (hasDash) { foundTrack = title; foundSource = "APPLEMUSIC"; return false; }
+                    }
+                    else if (proc == "aimp")
+                    {
+                        if (hasDash) { foundTrack = title; foundSource = "AIMP"; return false; }
+                    }
+                    else if (proc == "foobar2000")
+                    {
+                        if (hasDash) { foundTrack = title; foundSource = "FOOBAR2000"; return false; }
                     }
                     else if (proc == "chrome" || proc == "msedge" || proc == "brave" || proc == "opera" || proc == "firefox")
                     {
-                        string[] musicTags = new string[] { " - YouTube Music", " - YouTube", " | SoundCloud", " - SoundCloud", " — Яндекс Музыка", " - Spotify" };
-                        foreach (string tag in musicTags)
+                        for (int ti = 0; ti < _browserMusicTags.Length; ti++)
                         {
+                            string tag = _browserMusicTags[ti];
                             int idx = title.IndexOf(tag, StringComparison.OrdinalIgnoreCase);
                             if (idx > 2)
                             {
                                 foundTrack = title.Substring(0, idx).Trim();
-                                foundSource = tag.Contains("YouTube Music") ? "YT MUSIC" : (tag.Contains("SoundCloud") ? "SOUNDCLOUD" : (tag.Contains("Spotify") ? "SPOTIFY WEB" : (tag.Contains("Яндекс") ? "YANDEX MUSIC" : "YOUTUBE")));
+                                foundSource = ti == 0 ? "YT MUSIC" : (ti == 2 || ti == 3 ? "SOUNDCLOUD" : (ti == 5 ? "SPOTIFY WEB" : (ti == 4 ? "YANDEX MUSIC" : "YOUTUBE")));
                                 return false;
                             }
                         }
@@ -248,7 +306,7 @@ namespace AuraWall
                     // Strip YouTube/browser unread notification count prefix like "(219) "
                     if (foundTrack.StartsWith("("))
                     {
-                        int closeIdx = foundTrack.IndexOf(") ");
+                        int closeIdx = foundTrack.IndexOf(") ", StringComparison.Ordinal);
                         if (closeIdx > 1 && closeIdx <= 6)
                         {
                             bool allDigits = true;
@@ -290,20 +348,141 @@ namespace AuraWall
             {
                 IntPtr h = WindowFromPoint(pt);
                 if (h == IntPtr.Zero) return false;
-                StringBuilder sb = new StringBuilder(128);
+                StringBuilder sb = GetTlsSb(128);
                 IntPtr cur = h;
                 for (int i = 0; i < 5 && cur != IntPtr.Zero; i++)
                 {
                     sb.Clear();
-                    GetClassName(cur, sb, sb.Capacity);
-                    string cls = sb.ToString();
-                    if (cls == "Progman" || cls == "WorkerW" || cls == "SHELLDLL_DefView" || cls == "SysListView32")
+                    int len = GetClassName(cur, sb, sb.Capacity);
+                    if (SbEquals(sb, len, "Progman") ||
+                        SbEquals(sb, len, "WorkerW") ||
+                        SbEquals(sb, len, "SHELLDLL_DefView") ||
+                        SbEquals(sb, len, "SysListView32"))
                         return true;
                     cur = GetParent(cur);
                 }
             }
             catch { }
             return false;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct PROCESSENTRY32
+        {
+            public uint dwSize;
+            public uint cntUsage;
+            public uint th32ProcessID;
+            public IntPtr th32DefaultHeapID;
+            public uint th32ModuleID;
+            public uint cntThreads;
+            public uint th32ParentProcessID;
+            public int pcPriClassBase;
+            public uint dwFlags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+            public string szExeFile;
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr CreateToolhelp32Snapshot(uint dwFlags, uint th32ProcessID);
+
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "Process32FirstW")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool Process32First(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
+
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "Process32NextW")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool Process32Next(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
+
+        private const int MEDIA_MASK_SPOTIFY = 1 << 0;
+        private const int MEDIA_MASK_YANDEX = 1 << 1;
+        private const int MEDIA_MASK_APPLE = 1 << 2;
+        private const int MEDIA_MASK_AIMP = 1 << 3;
+        private const int MEDIA_MASK_FOOBAR = 1 << 4;
+        private const int MEDIA_MASK_BROWSER = 1 << 5;
+        private const int MEDIA_MASK_ALL = 0x3F;
+
+        private static readonly object _mediaSnapLock = new object();
+        private static int _mediaSnapTick = 0;
+        private static bool _mediaSnapValid = false;
+        private static int _mediaSnapMask = 0;
+
+        private static int GetRunningMediaMaskCached()
+        {
+            int now = Environment.TickCount;
+            lock (_mediaSnapLock)
+            {
+                if (_mediaSnapValid && unchecked((uint)(now - _mediaSnapTick)) < 3000u)
+                {
+                    return _mediaSnapMask;
+                }
+
+                int mask = 0;
+                bool ok = false;
+                IntPtr hSnap = IntPtr.Zero;
+                try
+                {
+                    hSnap = CreateToolhelp32Snapshot(0x00000002 /* TH32CS_SNAPPROCESS */, 0);
+                    if (hSnap != IntPtr.Zero && hSnap != new IntPtr(-1))
+                    {
+                        PROCESSENTRY32 pe = new PROCESSENTRY32();
+                        pe.dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32));
+                        if (Process32First(hSnap, ref pe))
+                        {
+                            ok = true;
+                            do
+                            {
+                                string exe = pe.szExeFile;
+                                if (!string.IsNullOrEmpty(exe))
+                                {
+                                    if ((mask & MEDIA_MASK_SPOTIFY) == 0 && string.Equals(exe, "spotify.exe", StringComparison.OrdinalIgnoreCase))
+                                        mask |= MEDIA_MASK_SPOTIFY;
+                                    else if ((mask & MEDIA_MASK_YANDEX) == 0 && string.Equals(exe, "yandexmusic.exe", StringComparison.OrdinalIgnoreCase))
+                                        mask |= MEDIA_MASK_YANDEX;
+                                    else if ((mask & MEDIA_MASK_APPLE) == 0 && string.Equals(exe, "applemusic.exe", StringComparison.OrdinalIgnoreCase))
+                                        mask |= MEDIA_MASK_APPLE;
+                                    else if ((mask & MEDIA_MASK_AIMP) == 0 && string.Equals(exe, "aimp.exe", StringComparison.OrdinalIgnoreCase))
+                                        mask |= MEDIA_MASK_AIMP;
+                                    else if ((mask & MEDIA_MASK_FOOBAR) == 0 && string.Equals(exe, "foobar2000.exe", StringComparison.OrdinalIgnoreCase))
+                                        mask |= MEDIA_MASK_FOOBAR;
+                                    else if ((mask & MEDIA_MASK_BROWSER) == 0 &&
+                                        (string.Equals(exe, "chrome.exe", StringComparison.OrdinalIgnoreCase) ||
+                                         string.Equals(exe, "msedge.exe", StringComparison.OrdinalIgnoreCase) ||
+                                         string.Equals(exe, "brave.exe", StringComparison.OrdinalIgnoreCase) ||
+                                         string.Equals(exe, "opera.exe", StringComparison.OrdinalIgnoreCase) ||
+                                         string.Equals(exe, "firefox.exe", StringComparison.OrdinalIgnoreCase)))
+                                        mask |= MEDIA_MASK_BROWSER;
+
+                                    if (mask == MEDIA_MASK_ALL) break;
+                                }
+                            } while (Process32Next(hSnap, ref pe));
+                        }
+                    }
+                }
+                catch { }
+                finally
+                {
+                    if (hSnap != IntPtr.Zero && hSnap != new IntPtr(-1))
+                    {
+                        try { CloseHandle(hSnap); } catch { }
+                    }
+                }
+
+                if (!ok)
+                {
+                    if (HasRunningProcess("Spotify")) mask |= MEDIA_MASK_SPOTIFY;
+                    if (HasRunningProcess("YandexMusic")) mask |= MEDIA_MASK_YANDEX;
+                    if (HasRunningProcess("AppleMusic")) mask |= MEDIA_MASK_APPLE;
+                    if (HasRunningProcess("AIMP")) mask |= MEDIA_MASK_AIMP;
+                    if (HasRunningProcess("foobar2000")) mask |= MEDIA_MASK_FOOBAR;
+                    if (HasRunningProcess("chrome") || HasRunningProcess("msedge") || HasRunningProcess("brave") || HasRunningProcess("opera") || HasRunningProcess("firefox"))
+                        mask |= MEDIA_MASK_BROWSER;
+                }
+
+                _mediaSnapMask = mask;
+                _mediaSnapTick = now;
+                _mediaSnapValid = true;
+                return mask;
+            }
         }
 
         private static bool HasRunningProcess(string name)
@@ -331,20 +510,20 @@ namespace AuraWall
         {
             try
             {
-                string src = (source ?? "").ToUpperInvariant();
-                if (src == "SPOTIFY") return HasRunningProcess("Spotify");
-                if (src == "YANDEXMUSIC") return HasRunningProcess("YandexMusic");
-                if (src == "APPLEMUSIC") return HasRunningProcess("AppleMusic");
-                if (src == "AIMP") return HasRunningProcess("AIMP");
-                if (src == "FOOBAR2000") return HasRunningProcess("foobar2000");
-                if (src == "YT MUSIC" || src == "YOUTUBE" || src == "SOUNDCLOUD" || src == "SPOTIFY WEB" || src == "YANDEX MUSIC")
-                {
-                    return HasRunningProcess("chrome")
-                        || HasRunningProcess("msedge")
-                        || HasRunningProcess("brave")
-                        || HasRunningProcess("opera")
-                        || HasRunningProcess("firefox");
-                }
+                if (string.IsNullOrEmpty(source)) return false;
+                string src = source.ToUpperInvariant();
+                int reqBit = 0;
+                if (src == "SPOTIFY") reqBit = MEDIA_MASK_SPOTIFY;
+                else if (src == "YANDEXMUSIC") reqBit = MEDIA_MASK_YANDEX;
+                else if (src == "APPLEMUSIC") reqBit = MEDIA_MASK_APPLE;
+                else if (src == "AIMP") reqBit = MEDIA_MASK_AIMP;
+                else if (src == "FOOBAR2000") reqBit = MEDIA_MASK_FOOBAR;
+                else if (src == "YT MUSIC" || src == "YOUTUBE" || src == "SOUNDCLOUD" || src == "SPOTIFY WEB" || src == "YANDEX MUSIC")
+                    reqBit = MEDIA_MASK_BROWSER;
+                else
+                    return false;
+
+                return (GetRunningMediaMaskCached() & reqBit) != 0;
             }
             catch { }
             return false;
@@ -381,6 +560,10 @@ namespace AuraWall
 
                 EnumWindows(delegate(IntPtr hWnd, IntPtr lParam)
                 {
+                    // Skip untitled helper windows BEFORE OpenProcess lookup
+                    int len = GetWindowTextLength(hWnd);
+                    if (len <= 0) return true;
+
                     uint pid;
                     GetWindowThreadProcessId(hWnd, out pid);
                     if (pid == 0) return true;
@@ -393,13 +576,12 @@ namespace AuraWall
 
                     if (!isMatch) return true;
 
-                    int len = GetWindowTextLength(hWnd);
-                    if (IsWindowVisible(hWnd) && len > 0)
+                    if (IsWindowVisible(hWnd))
                     {
                         visibleMatch = hWnd;
                         return false;
                     }
-                    if (anyMatch == IntPtr.Zero && len > 0)
+                    if (anyMatch == IntPtr.Zero)
                     {
                         anyMatch = hWnd;
                     }
@@ -529,7 +711,12 @@ namespace AuraWall
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
 
+        private static readonly object _telemetryLock = new object();
         private static ulong _prevIdle, _prevKernel, _prevUser;
+        private static int _telemetryTick;
+        private static bool _telemetryValid;
+        private static int _cachedCpuPct, _cachedRamPct;
+        private static double _cachedRamUsedGb, _cachedRamTotalGb;
         private static ulong ToU64(FILETIME ft) { return ((ulong)ft.dwHighDateTime << 32) | ft.dwLowDateTime; }
 
         public static void GetSystemTelemetry(out int cpuPct, out int ramPct, out double ramUsedGb, out double ramTotalGb)
@@ -537,31 +724,51 @@ namespace AuraWall
             cpuPct = 0; ramPct = 0; ramUsedGb = 0; ramTotalGb = 0;
             try
             {
-                FILETIME idle, kernel, user;
-                if (GetSystemTimes(out idle, out kernel, out user))
+                lock (_telemetryLock)
                 {
-                    ulong i = ToU64(idle), k = ToU64(kernel), u = ToU64(user);
-                    if (_prevKernel != 0)
+                    int now = Environment.TickCount;
+                    if (_telemetryValid && unchecked((uint)(now - _telemetryTick)) < 250u)
                     {
-                        ulong di = i - _prevIdle;
-                        ulong dk = k - _prevKernel;
-                        ulong du = u - _prevUser;
-                        ulong total = dk + du;
-                        if (total > 0)
-                        {
-                            double busy = (double)(total - di) / (double)total * 100.0;
-                            cpuPct = Math.Max(0, Math.Min(100, (int)Math.Round(busy)));
-                        }
+                        cpuPct = _cachedCpuPct;
+                        ramPct = _cachedRamPct;
+                        ramUsedGb = _cachedRamUsedGb;
+                        ramTotalGb = _cachedRamTotalGb;
+                        return;
                     }
-                    _prevIdle = i; _prevKernel = k; _prevUser = u;
-                }
-                MEMORYSTATUSEX ms = new MEMORYSTATUSEX();
-                ms.dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX));
-                if (GlobalMemoryStatusEx(ref ms))
-                {
-                    ramPct = (int)ms.dwMemoryLoad;
-                    ramTotalGb = ms.ullTotalPhys / (1024.0 * 1024.0 * 1024.0);
-                    ramUsedGb = (ms.ullTotalPhys - ms.ullAvailPhys) / (1024.0 * 1024.0 * 1024.0);
+
+                    FILETIME idle, kernel, user;
+                    if (GetSystemTimes(out idle, out kernel, out user))
+                    {
+                        ulong i = ToU64(idle), k = ToU64(kernel), u = ToU64(user);
+                        if (_prevKernel != 0 && i >= _prevIdle && k >= _prevKernel && u >= _prevUser)
+                        {
+                            ulong di = i - _prevIdle;
+                            ulong dk = k - _prevKernel;
+                            ulong du = u - _prevUser;
+                            ulong total = dk + du;
+                            if (total > 0 && total >= di)
+                            {
+                                double busy = (double)(total - di) / (double)total * 100.0;
+                                _cachedCpuPct = Math.Max(0, Math.Min(100, (int)Math.Round(busy)));
+                            }
+                        }
+                        _prevIdle = i; _prevKernel = k; _prevUser = u;
+                    }
+                    MEMORYSTATUSEX ms = new MEMORYSTATUSEX();
+                    ms.dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX));
+                    if (GlobalMemoryStatusEx(ref ms))
+                    {
+                        _cachedRamPct = (int)ms.dwMemoryLoad;
+                        _cachedRamTotalGb = ms.ullTotalPhys / (1024.0 * 1024.0 * 1024.0);
+                        _cachedRamUsedGb = (ms.ullTotalPhys - ms.ullAvailPhys) / (1024.0 * 1024.0 * 1024.0);
+                    }
+                    _telemetryTick = now;
+                    _telemetryValid = true;
+
+                    cpuPct = _cachedCpuPct;
+                    ramPct = _cachedRamPct;
+                    ramUsedGb = _cachedRamUsedGb;
+                    ramTotalGb = _cachedRamTotalGb;
                 }
             }
             catch { }
@@ -570,13 +777,15 @@ namespace AuraWall
         public static void ForceForegroundWindow(IntPtr hwnd)
         {
             if (hwnd == IntPtr.Zero) return;
+            uint curTid = 0;
+            uint fgTid = 0;
+            bool attached = false;
             try
             {
                 IntPtr fg = GetForegroundWindow();
-                uint curTid = GetCurrentThreadId();
+                curTid = GetCurrentThreadId();
                 uint fgPid;
-                uint fgTid = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out fgPid) : 0;
-                bool attached = false;
+                fgTid = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out fgPid) : 0;
                 if (fgTid != 0 && fgTid != curTid)
                 {
                     attached = AttachThreadInput(curTid, fgTid, true);
@@ -593,12 +802,15 @@ namespace AuraWall
                     BringWindowToTop(hwnd);
                     SetForegroundWindow(hwnd);
                 }
-                if (attached)
-                {
-                    AttachThreadInput(curTid, fgTid, false);
-                }
             }
             catch { }
+            finally
+            {
+                if (attached)
+                {
+                    try { AttachThreadInput(curTid, fgTid, false); } catch { }
+                }
+            }
         }
 
         [DllImport("dwmapi.dll")]
@@ -621,15 +833,24 @@ namespace AuraWall
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool SetProcessWorkingSetSize(IntPtr hProcess, IntPtr dwMinimumWorkingSetSize, IntPtr dwMaximumWorkingSetSize);
 
+        private static int _trimInProgress = 0;
+
         public static void TrimMemory()
         {
+            if (System.Threading.Interlocked.CompareExchange(ref _trimInProgress, 1, 0) != 0)
+                return;
             try
             {
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-                SetProcessWorkingSetSize(Process.GetCurrentProcess().Handle, new IntPtr(-1), new IntPtr(-1));
+                // Non-blocking optimized GC avoids stalling UI / 120Hz animations (zero synchronous GC.WaitForPendingFinalizers)
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, false);
+                // Direct Win32 pseudo-handle avoids Process.GetCurrentProcess() managed/native handle allocation leak
+                SetProcessWorkingSetSize(GetCurrentProcess(), new IntPtr(-1), new IntPtr(-1));
             }
             catch { }
+            finally
+            {
+                System.Threading.Interlocked.Exchange(ref _trimInProgress, 0);
+            }
         }
 
         [DllImport("user32.dll")]
@@ -767,6 +988,7 @@ namespace AuraWall
                 if (shellView != IntPtr.Zero)
                 {
                     workerw = FindWindowEx(IntPtr.Zero, topHandle, "WorkerW", null);
+                    if (workerw != IntPtr.Zero) return false;
                 }
                 return true;
             }, IntPtr.Zero);
@@ -799,6 +1021,7 @@ namespace AuraWall
                 if (shellView != IntPtr.Zero && topHandle != progman)
                 {
                     classicWorkerW = FindWindowEx(IntPtr.Zero, topHandle, "WorkerW", null);
+                    if (classicWorkerW != IntPtr.Zero) return false;
                 }
                 return true;
             }, IntPtr.Zero);
@@ -932,10 +1155,9 @@ namespace AuraWall
         {
             IntPtr fg = GetForegroundWindow();
             if (fg == IntPtr.Zero) return false;
-            StringBuilder sb = new StringBuilder(256);
-            GetClassName(fg, sb, sb.Capacity);
-            string cls = sb.ToString();
-            return cls == "Progman" || cls == "WorkerW";
+            StringBuilder sb = GetTlsSb(128);
+            int len = GetClassName(fg, sb, sb.Capacity);
+            return SbEquals(sb, len, "Progman") || SbEquals(sb, len, "WorkerW");
         }
 
         [DllImport("shell32.dll")]
@@ -966,16 +1188,20 @@ namespace AuraWall
 
         public static bool IsFullscreenAppRunning(Screen targetScreen, bool includeMaximized)
         {
+            if (targetScreen == null) return false;
             IntPtr fg = GetForegroundWindow();
             if (fg == IntPtr.Zero || !IsWindowVisible(fg) || IsIconic(fg))
                 return false;
 
-            StringBuilder sb = new StringBuilder(256);
-            GetClassName(fg, sb, sb.Capacity);
-            string cls = sb.ToString();
+            StringBuilder sb = GetTlsSb(256);
+            int len = GetClassName(fg, sb, sb.Capacity);
 
             // Ignore desktop shell windows, overlays, toolwindows, and our own process
-            if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd" || cls == "Windows.UI.Core.CoreWindow")
+            if (SbEquals(sb, len, "Progman") ||
+                SbEquals(sb, len, "WorkerW") ||
+                SbEquals(sb, len, "Shell_TrayWnd") ||
+                SbEquals(sb, len, "Shell_SecondaryTrayWnd") ||
+                SbEquals(sb, len, "Windows.UI.Core.CoreWindow"))
                 return false;
 
             int exStyle = GetWindowLong(fg, GWL_EXSTYLE);
@@ -984,7 +1210,7 @@ namespace AuraWall
 
             uint pid;
             GetWindowThreadProcessId(fg, out pid);
-            if (pid == (uint)Process.GetCurrentProcess().Id)
+            if (pid == 0 || pid == _currentPid)
                 return false;
 
             string procName = GetProcessNameFast(pid);

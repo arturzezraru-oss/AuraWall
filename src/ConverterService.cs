@@ -37,10 +37,20 @@ namespace AuraWall
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
         private static extern int SHFileOperation(ref SHFILEOPSTRUCT FileOp);
 
+        private static readonly Regex RxHtmlScriptStyle = new Regex("<script[\\s\\S]*?</script>|<style[\\s\\S]*?</style>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex RxHtmlTag = new Regex("<[^>]+>", RegexOptions.Compiled);
+        private static readonly Regex RxFfmpegDuration = new Regex(@"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", RegexOptions.Compiled);
+        private static readonly Regex RxFfmpegTime = new Regex(@"time=(\d+):(\d+):(\d+(?:\.\d+)?)", RegexOptions.Compiled);
+        private static readonly ImageCodecInfo JpegCodec = FindJpegCodec();
+
         private readonly EngineManager _engines;
         private readonly List<ConvertJobItem> _jobs = new List<ConvertJobItem>();
         private readonly object _jobLock = new object();
-        private readonly SemaphoreSlim _concurrency;
+        private readonly Queue<Action> _workQueue = new Queue<Action>();
+        private readonly object _workLock = new object();
+        private readonly int _maxWorkers;
+        private int _activeWorkers = 0;
+        private int _lastProgressNotifyTick = 0;
 
         public event Action<List<ConvertJobItem>> OnQueueChanged;
 
@@ -49,8 +59,78 @@ namespace AuraWall
         public ConverterService(EngineManager engines)
         {
             _engines = engines;
-            int workers = Math.Max(2, Math.Min(6, Environment.ProcessorCount / 2));
-            _concurrency = new SemaphoreSlim(workers, workers);
+            _maxWorkers = Math.Max(2, Math.Min(6, Environment.ProcessorCount / 2));
+        }
+
+        private static ImageCodecInfo FindJpegCodec()
+        {
+            try
+            {
+                ImageCodecInfo[] codecs = ImageCodecInfo.GetImageEncoders();
+                for (int i = 0; i < codecs.Length; i++)
+                {
+                    if (codecs[i].FormatID == ImageFormat.Jpeg.Guid) return codecs[i];
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private static ConvertJobOptions CloneOptions(ConvertJobOptions src)
+        {
+            return new ConvertJobOptions
+            {
+                TargetFormat = src.TargetFormat,
+                Quality = src.Quality,
+                MaxWidth = src.MaxWidth,
+                Grayscale = src.Grayscale,
+                RotateDeg = src.RotateDeg,
+                FlipH = src.FlipH,
+                StripMetadata = src.StripMetadata,
+                MoveOriginalToTrash = src.MoveOriginalToTrash,
+                PreserveModifiedDate = src.PreserveModifiedDate,
+                OutputDir = src.OutputDir,
+                AggregateMode = src.AggregateMode,
+                ArchivePassword = src.ArchivePassword,
+                PdfNUp = src.PdfNUp
+            };
+        }
+
+        private void EnqueueWork(Action work)
+        {
+            bool spawnWorker = false;
+            lock (_workLock)
+            {
+                _workQueue.Enqueue(work);
+                if (_activeWorkers < _maxWorkers)
+                {
+                    _activeWorkers++;
+                    spawnWorker = true;
+                }
+            }
+            if (spawnWorker)
+            {
+                ThreadPool.QueueUserWorkItem(WorkerLoop);
+            }
+        }
+
+        private void WorkerLoop(object state)
+        {
+            while (true)
+            {
+                Action next = null;
+                lock (_workLock)
+                {
+                    if (_workQueue.Count == 0)
+                    {
+                        _activeWorkers--;
+                        return;
+                    }
+                    next = _workQueue.Dequeue();
+                }
+                try { next(); }
+                catch (Exception ex) { Program.LogError("ConverterService.WorkerLoop: " + ex.Message); }
+            }
         }
 
         public List<ConvertJobItem> GetJobsSnapshot()
@@ -94,15 +174,17 @@ namespace AuraWall
                     RouteText = valid.Count + " files → " + (isPdf ? "PDF" : "ZIP"),
                     Status = "queued"
                 };
+                ConvertJobOptions aggOpts = CloneOptions(opts);
                 lock (_jobLock) { _jobs.Insert(0, aggJob); }
                 NotifyQueue();
-                Task.Run(delegate { ExecuteAggregateJob(aggJob, valid, opts, isPdf); });
+                EnqueueWork(delegate { ExecuteAggregateJob(aggJob, valid, aggOpts, isPdf); });
                 return;
             }
 
             string targetFmt = ConversionGraph.NormalizeExt(opts.TargetFormat);
             if (string.IsNullOrEmpty(targetFmt)) return;
 
+            List<Action> batchWork = new List<Action>(valid.Count);
             foreach (string path in valid)
             {
                 string srcPath = path;
@@ -130,20 +212,25 @@ namespace AuraWall
                     Status = "queued",
                     Progress = 0
                 };
+                ConvertJobOptions jobOpts = CloneOptions(opts);
                 lock (_jobLock)
                 {
                     _jobs.Insert(0, job);
                     if (_jobs.Count > 150) _jobs.RemoveRange(150, _jobs.Count - 150);
                 }
-                NotifyQueue();
-
-                Task.Run(delegate { ExecuteSingleJob(job, route, opts); });
+                batchWork.Add(delegate { ExecuteSingleJob(job, route, jobOpts); });
+            }
+            // Clear caller-supplied archive password once cloned per job
+            if (!string.IsNullOrEmpty(opts.ArchivePassword)) opts.ArchivePassword = "";
+            NotifyQueue();
+            for (int i = 0; i < batchWork.Count; i++)
+            {
+                EnqueueWork(batchWork[i]);
             }
         }
 
         private void ExecuteAggregateJob(ConvertJobItem job, List<string> files, ConvertJobOptions opts, bool isPdf)
         {
-            _concurrency.Wait();
             try
             {
                 job.Status = "running";
@@ -160,8 +247,11 @@ namespace AuraWall
                 {
                     BuildPdfFromImages(files, outPath, opts, delegate(int pct)
                     {
-                        job.Progress = pct;
-                        NotifyQueue();
+                        if (pct > job.Progress)
+                        {
+                            job.Progress = pct;
+                            NotifyQueueThrottled();
+                        }
                     });
                 }
                 else
@@ -172,8 +262,12 @@ namespace AuraWall
                         {
                             string entryName = Path.GetFileName(files[i]);
                             za.CreateEntryFromFile(files[i], entryName, CompressionLevel.Optimal);
-                            job.Progress = Math.Min(98, 10 + (int)((i + 1) * 88.0 / files.Count));
-                            NotifyQueue();
+                            int pct = Math.Min(98, 10 + (int)((i + 1) * 88.0 / files.Count));
+                            if (pct > job.Progress)
+                            {
+                                job.Progress = pct;
+                                NotifyQueueThrottled();
+                            }
                         }
                     }
                 }
@@ -190,14 +284,12 @@ namespace AuraWall
             }
             finally
             {
-                _concurrency.Release();
                 NotifyQueue();
             }
         }
 
         private void ExecuteSingleJob(ConvertJobItem job, List<FormatRouteStep> route, ConvertJobOptions opts)
         {
-            _concurrency.Wait();
             List<string> tempFiles = new List<string>();
             try
             {
@@ -244,7 +336,7 @@ namespace AuraWall
                         if (totalPct > job.Progress)
                         {
                             job.Progress = totalPct;
-                            NotifyQueue();
+                            NotifyQueueThrottled();
                         }
                     });
                     currentIn = stepOut;
@@ -273,7 +365,6 @@ namespace AuraWall
             finally
             {
                 foreach (string tf in tempFiles) { try { if (File.Exists(tf)) File.Delete(tf); } catch { } }
-                _concurrency.Release();
                 NotifyQueue();
             }
         }
@@ -349,7 +440,7 @@ namespace AuraWall
             if (toExt == "txt")
             {
                 string txt = (fromExt == "html" || fromExt == "htm")
-                    ? Regex.Replace(Regex.Replace(raw, "<script[\\s\\S]*?</script>|<style[\\s\\S]*?</style>", "", RegexOptions.IgnoreCase), "<[^>]+>", "").Trim()
+                    ? RxHtmlTag.Replace(RxHtmlScriptStyle.Replace(raw, ""), "").Trim()
                     : raw;
                 File.WriteAllText(outPath, txt, new UTF8Encoding(false));
                 return;
@@ -447,17 +538,74 @@ namespace AuraWall
 
         private static void SaveJpeg(Bitmap bmp, string outPath, int quality)
         {
-            ImageCodecInfo jpgCodec = null;
-            foreach (ImageCodecInfo c in ImageCodecInfo.GetImageEncoders())
-            {
-                if (c.FormatID == ImageFormat.Jpeg.Guid) { jpgCodec = c; break; }
-            }
-            if (jpgCodec == null) { bmp.Save(outPath, ImageFormat.Jpeg); return; }
+            if (JpegCodec == null) { bmp.Save(outPath, ImageFormat.Jpeg); return; }
             using (EncoderParameters ep = new EncoderParameters(1))
+            using (EncoderParameter qParam = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, (long)quality))
             {
-                ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, (long)quality);
-                bmp.Save(outPath, jpgCodec, ep);
+                ep.Param[0] = qParam;
+                bmp.Save(outPath, JpegCodec, ep);
             }
+        }
+
+        private static void SaveJpegToStream(Bitmap bmp, MemoryStream ms, int quality)
+        {
+            ms.SetLength(0);
+            if (JpegCodec == null) { bmp.Save(ms, ImageFormat.Jpeg); return; }
+            using (EncoderParameters ep = new EncoderParameters(1))
+            using (EncoderParameter qParam = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, (long)quality))
+            {
+                ep.Param[0] = qParam;
+                bmp.Save(ms, JpegCodec, ep);
+            }
+        }
+
+        private static void WritePdfImagePage(FileStream fs, List<long> objOffsets, int pageIndex, int w, int h, MemoryStream jpegStream)
+        {
+            int pObj = 3 + pageIndex * 3;
+            int iObj = 4 + pageIndex * 3;
+            int cObj = 5 + pageIndex * 3;
+            double pw = w * 0.75, ph = h * 0.75; // 96dpi -> 72pt
+            int jpegLen = (int)jpegStream.Length;
+
+            objOffsets.Add(fs.Position);
+            WriteAscii(fs, string.Format(CultureInfo.InvariantCulture,
+                "{0} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {1:0.##} {2:0.##}] /Resources << /XObject << /Im0 {3} 0 R >> >> /Contents {4} 0 R >>\nendobj\n",
+                pObj, pw, ph, iObj, cObj));
+
+            objOffsets.Add(fs.Position);
+            WriteAscii(fs, string.Format(CultureInfo.InvariantCulture,
+                "{0} 0 obj\n<< /Type /XObject /Subtype /Image /Width {1} /Height {2} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length {3} >>\nstream\n",
+                iObj, w, h, jpegLen));
+            fs.Write(jpegStream.GetBuffer(), 0, jpegLen);
+            WriteAscii(fs, "\nendstream\nendobj\n");
+
+            string cmd = string.Format(CultureInfo.InvariantCulture, "q\n{0:0.##} 0 0 {1:0.##} 0 0 cm\n/Im0 Do\nQ\n", pw, ph);
+            objOffsets.Add(fs.Position);
+            WriteAscii(fs, cObj.ToString(CultureInfo.InvariantCulture) + " 0 obj\n<< /Length " + cmd.Length.ToString(CultureInfo.InvariantCulture) + " >>\nstream\n" + cmd + "endstream\nendobj\n");
+        }
+
+        private static void FinalizePdfDocument(FileStream fs, List<long> objOffsets, int pageCount)
+        {
+            // Object 1: Catalog, Object 2: Pages
+            objOffsets[0] = fs.Position;
+            WriteAscii(fs, "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+            StringBuilder kids = new StringBuilder(pageCount * 10);
+            for (int i = 0; i < pageCount; i++)
+            {
+                kids.Append(3 + i * 3).Append(" 0 R ");
+            }
+            objOffsets[1] = fs.Position;
+            WriteAscii(fs, "2 0 obj\n<< /Type /Pages /Kids [ " + kids + "] /Count " + pageCount.ToString(CultureInfo.InvariantCulture) + " >>\nendobj\n");
+
+            long xrefPos = fs.Position;
+            int totalEntries = objOffsets.Count + 1;
+            WriteAscii(fs, "xref\n0 " + totalEntries.ToString(CultureInfo.InvariantCulture) + "\n0000000000 65535 f \n");
+            for (int i = 0; i < objOffsets.Count; i++)
+            {
+                WriteAscii(fs, objOffsets[i].ToString("D10", CultureInfo.InvariantCulture) + " 00000 n \n");
+            }
+            WriteAscii(fs, "trailer\n<< /Size " + totalEntries.ToString(CultureInfo.InvariantCulture) + " /Root 1 0 R >>\nstartxref\n" + xrefPos.ToString(CultureInfo.InvariantCulture) + "\n%%EOF\n");
         }
 
         private static void WriteMultiSizeIco(Bitmap src, string outPath)
@@ -508,126 +656,79 @@ namespace AuraWall
             }
         }
 
-        // Pure C# multi-page PDF generator from JPEG-encoded images (zero external dependencies)
+        // Pure C# streaming multi-page PDF generator from JPEG-encoded images (O(1) peak memory, zero external dependencies)
         private static void BuildPdfFromImages(List<string> imgPaths, string outPath, ConvertJobOptions opts, Action<int> onProgress)
         {
-            List<byte[]> jpegs = new List<byte[]>();
-            List<Size> dims = new List<Size>();
-            for (int i = 0; i < imgPaths.Count; i++)
-            {
-                using (Image src = Image.FromFile(imgPaths[i]))
-                using (Bitmap bmp = new Bitmap(src.Width, src.Height, PixelFormat.Format24bppRgb))
-                {
-                    using (Graphics g = Graphics.FromImage(bmp))
-                    {
-                        g.Clear(Color.White);
-                        g.DrawImage(src, 0, 0, src.Width, src.Height);
-                    }
-                    using (MemoryStream ms = new MemoryStream())
-                    {
-                        ImageCodecInfo jc = null;
-                        foreach (ImageCodecInfo c in ImageCodecInfo.GetImageEncoders()) if (c.FormatID == ImageFormat.Jpeg.Guid) { jc = c; break; }
-                        if (jc != null)
-                        {
-                            using (EncoderParameters ep = new EncoderParameters(1))
-                            {
-                                ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, (long)Math.Max(40, Math.Min(96, opts != null ? opts.Quality : 88)));
-                                bmp.Save(ms, jc, ep);
-                            }
-                        }
-                        else bmp.Save(ms, ImageFormat.Jpeg);
-                        jpegs.Add(ms.ToArray());
-                        dims.Add(new Size(bmp.Width, bmp.Height));
-                    }
-                }
-                if (onProgress != null) onProgress(10 + (int)((i + 1) * 70.0 / imgPaths.Count));
-            }
-
+            int jpegQuality = Math.Max(40, Math.Min(96, opts != null ? opts.Quality : 88));
             using (FileStream fs = new FileStream(outPath, FileMode.Create, FileAccess.Write))
+            using (MemoryStream ms = new MemoryStream())
             {
-                List<long> offsets = new List<long>();
+                List<long> objOffsets = new List<long>(2 + imgPaths.Count * 3);
+                objOffsets.Add(0); // Obj 1 placeholder (Catalog)
+                objOffsets.Add(0); // Obj 2 placeholder (Pages)
                 WriteAscii(fs, "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
 
-                int pageCount = jpegs.Count;
-                // Object 1: Catalog, Object 2: Pages
-                // For each page i (0..N-1): PageObj = 3 + i*3, ImgObj = 4 + i*3, ContentObj = 5 + i*3
-                offsets.Add(fs.Position);
-                WriteAscii(fs, "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-
-                StringBuilder kids = new StringBuilder();
-                for (int i = 0; i < pageCount; i++) kids.Append((3 + i * 3) + " 0 R ");
-                offsets.Add(fs.Position);
-                WriteAscii(fs, "2 0 obj\n<< /Type /Pages /Kids [ " + kids + "] /Count " + pageCount + " >>\nendobj\n");
-
-                for (int i = 0; i < pageCount; i++)
+                for (int i = 0; i < imgPaths.Count; i++)
                 {
-                    int pObj = 3 + i * 3;
-                    int iObj = 4 + i * 3;
-                    int cObj = 5 + i * 3;
-                    int w = dims[i].Width, h = dims[i].Height;
-                    double pw = w * 0.75, ph = h * 0.75; // 96dpi -> 72pt
-
-                    offsets.Add(fs.Position);
-                    WriteAscii(fs, string.Format(CultureInfo.InvariantCulture,
-                        "{0} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {1:0.##} {2:0.##}] /Resources << /XObject << /Im0 {3} 0 R >> >> /Contents {4} 0 R >>\nendobj\n",
-                        pObj, pw, ph, iObj, cObj));
-
-                    offsets.Add(fs.Position);
-                    WriteAscii(fs, string.Format(CultureInfo.InvariantCulture,
-                        "{0} 0 obj\n<< /Type /XObject /Subtype /Image /Width {1} /Height {2} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length {3} >>\nstream\n",
-                        iObj, w, h, jpegs[i].Length));
-                    fs.Write(jpegs[i], 0, jpegs[i].Length);
-                    WriteAscii(fs, "\nendstream\nendobj\n");
-
-                    string cmd = string.Format(CultureInfo.InvariantCulture, "q\n{0:0.##} 0 0 {1:0.##} 0 0 cm\n/Im0 Do\nQ\n", pw, ph);
-                    offsets.Add(fs.Position);
-                    WriteAscii(fs, cObj + " 0 obj\n<< /Length " + cmd.Length + " >>\nstream\n" + cmd + "endstream\nendobj\n");
+                    int w, h;
+                    using (Image src = Image.FromFile(imgPaths[i]))
+                    using (Bitmap bmp = new Bitmap(src.Width, src.Height, PixelFormat.Format24bppRgb))
+                    {
+                        w = bmp.Width;
+                        h = bmp.Height;
+                        using (Graphics g = Graphics.FromImage(bmp))
+                        {
+                            g.Clear(Color.White);
+                            g.DrawImage(src, 0, 0, w, h);
+                        }
+                        SaveJpegToStream(bmp, ms, jpegQuality);
+                    }
+                    WritePdfImagePage(fs, objOffsets, i, w, h, ms);
+                    if (onProgress != null) onProgress(10 + (int)((i + 1) * 85.0 / Math.Max(1, imgPaths.Count)));
                 }
 
-                long xrefPos = fs.Position;
-                WriteAscii(fs, "xref\n0 " + (offsets.Count + 1) + "\n0000000000 65535 f \n");
-                foreach (long off in offsets) WriteAscii(fs, off.ToString("D10") + " 00000 n \n");
-                WriteAscii(fs, "trailer\n<< /Size " + (offsets.Count + 1) + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF\n");
+                FinalizePdfDocument(fs, objOffsets, imgPaths.Count);
             }
             if (onProgress != null) onProgress(100);
         }
 
         private static void BuildPdfFromText(string text, string outPath)
         {
-            // Render text cleanly onto A4 bitmap pages (supports full Cyrillic/Unicode!) and save as PDF
+            // Stream-render text directly onto a single reusable A4 bitmap (supports Cyrillic/Unicode, zero temp PNG files)
             string[] lines = (text ?? "").Replace("\r\n", "\n").Split('\n');
-            List<string> tmpPngs = new List<string>();
-            try
+            int pageW = 1240, pageH = 1754, margin = 80, lineH = 28;
+            int maxLines = (pageH - margin * 2) / lineH;
+            int idx = 0;
+            int pageCount = 0;
+
+            using (FileStream fs = new FileStream(outPath, FileMode.Create, FileAccess.Write))
+            using (MemoryStream ms = new MemoryStream())
+            using (Bitmap bmp = new Bitmap(pageW, pageH, PixelFormat.Format24bppRgb))
+            using (Graphics g = Graphics.FromImage(bmp))
+            using (Font f = new Font("Consolas", 13f))
+            using (SolidBrush br = new SolidBrush(Color.FromArgb(24, 30, 42)))
             {
-                int pageW = 1240, pageH = 1754, margin = 80, lineH = 28;
-                int maxLines = (pageH - margin * 2) / lineH;
-                int idx = 0;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+                List<long> objOffsets = new List<long>();
+                objOffsets.Add(0); // Obj 1 placeholder
+                objOffsets.Add(0); // Obj 2 placeholder
+                WriteAscii(fs, "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+
                 do
                 {
-                    using (Bitmap bmp = new Bitmap(pageW, pageH, PixelFormat.Format24bppRgb))
-                    using (Graphics g = Graphics.FromImage(bmp))
-                    using (Font f = new Font("Consolas", 13f))
-                    using (SolidBrush br = new SolidBrush(Color.FromArgb(24, 30, 42)))
+                    g.Clear(Color.White);
+                    for (int l = 0; l < maxLines && idx < lines.Length; l++, idx++)
                     {
-                        g.Clear(Color.White);
-                        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-                        for (int l = 0; l < maxLines && idx < lines.Length; l++, idx++)
-                        {
-                            string ln = lines[idx];
-                            if (ln.Length > 105) ln = ln.Substring(0, 105);
-                            g.DrawString(ln, f, br, margin, margin + l * lineH);
-                        }
-                        string tp = Path.Combine(Path.GetTempPath(), "aw_txtpdf_" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".png");
-                        bmp.Save(tp, ImageFormat.Png);
-                        tmpPngs.Add(tp);
+                        string ln = lines[idx];
+                        if (ln.Length > 105) ln = ln.Substring(0, 105);
+                        g.DrawString(ln, f, br, margin, margin + l * lineH);
                     }
-                } while (idx < lines.Length && tmpPngs.Count < 40);
+                    SaveJpegToStream(bmp, ms, 90);
+                    WritePdfImagePage(fs, objOffsets, pageCount, pageW, pageH, ms);
+                    pageCount++;
+                } while (idx < lines.Length && pageCount < 40);
 
-                BuildPdfFromImages(tmpPngs, outPath, new ConvertJobOptions { Quality = 90 }, null);
-            }
-            finally
-            {
-                foreach (string tp in tmpPngs) { try { File.Delete(tp); } catch { } }
+                FinalizePdfDocument(fs, objOffsets, pageCount);
             }
         }
 
@@ -657,49 +758,56 @@ namespace AuraWall
             string[] lines = (csv ?? "").Replace("\r\n", "\n").Split(new char[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
             if (lines.Length == 0) return "[]";
             string[] headers = lines[0].Split(sep);
-            List<Dictionary<string, string>> rows = new List<Dictionary<string, string>>();
+            for (int c = 0; c < headers.Length; c++) headers[c] = headers[c].Trim().Trim('"');
+            List<Dictionary<string, string>> rows = new List<Dictionary<string, string>>(Math.Max(0, lines.Length - 1));
             for (int i = 1; i < lines.Length; i++)
             {
                 string[] vals = lines[i].Split(sep);
-                Dictionary<string, string> obj = new Dictionary<string, string>();
+                Dictionary<string, string> obj = new Dictionary<string, string>(headers.Length);
                 for (int c = 0; c < headers.Length; c++)
                 {
-                    string h = headers[c].Trim().Trim('"');
                     string v = c < vals.Length ? vals[c].Trim().Trim('"') : "";
-                    obj[h] = v;
+                    obj[headers[c]] = v;
                 }
                 rows.Add(obj);
             }
-            return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(rows);
+            return new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 }.Serialize(rows);
         }
 
         private static string JsonToCsv(string json)
         {
-            System.Web.Script.Serialization.JavaScriptSerializer ser = new System.Web.Script.Serialization.JavaScriptSerializer();
+            System.Web.Script.Serialization.JavaScriptSerializer ser = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024 };
             object parsed = ser.DeserializeObject(json);
             object[] arr = parsed as object[];
             if (arr == null || arr.Length == 0) return "";
             List<string> cols = new List<string>();
+            HashSet<string> colSet = new HashSet<string>(StringComparer.Ordinal);
             foreach (object item in arr)
             {
                 Dictionary<string, object> d = item as Dictionary<string, object>;
                 if (d == null) continue;
-                foreach (string k in d.Keys) if (!cols.Contains(k)) cols.Add(k);
+                foreach (string k in d.Keys)
+                {
+                    if (colSet.Add(k)) cols.Add(k);
+                }
             }
-            StringBuilder sb = new StringBuilder();
+            StringBuilder sb = new StringBuilder(arr.Length * 64);
             sb.AppendLine(string.Join(",", cols.ToArray()));
             foreach (object item in arr)
             {
                 Dictionary<string, object> d = item as Dictionary<string, object>;
                 if (d == null) continue;
-                List<string> vals = new List<string>();
-                foreach (string k in cols)
+                for (int c = 0; c < cols.Count; c++)
                 {
-                    string v = d.ContainsKey(k) && d[k] != null ? Convert.ToString(d[k]) : "";
-                    if (v.IndexOf(',') >= 0 || v.IndexOf('"') >= 0) v = "\"" + v.Replace("\"", "\"\"") + "\"";
-                    vals.Add(v);
+                    if (c > 0) sb.Append(',');
+                    object rawVal;
+                    string v = (d.TryGetValue(cols[c], out rawVal) && rawVal != null) ? Convert.ToString(rawVal) : "";
+                    if (v.IndexOf(',') >= 0 || v.IndexOf('"') >= 0 || v.IndexOf('\n') >= 0 || v.IndexOf('\r') >= 0)
+                        sb.Append('"').Append(v.Replace("\"", "\"\"")).Append('"');
+                    else
+                        sb.Append(v);
                 }
-                sb.AppendLine(string.Join(",", vals.ToArray()));
+                sb.AppendLine();
             }
             return sb.ToString();
         }
@@ -754,39 +862,55 @@ namespace AuraWall
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardError = true,
-                RedirectStandardOutput = true
+                RedirectStandardOutput = false
             };
 
             double totalSec = 0;
-            StringBuilder errTail = new StringBuilder();
             using (Process p = Process.Start(psi))
             {
                 if (p == null) throw new Exception("Failed to start FFmpeg");
-                string line;
-                while ((line = p.StandardError.ReadLine()) != null)
+                try
                 {
-                    if (errTail.Length > 1000) errTail.Remove(0, 500);
-                    errTail.AppendLine(line);
-                    if (totalSec <= 0)
+                    string line;
+                    while ((line = p.StandardError.ReadLine()) != null)
                     {
-                        Match dm = Regex.Match(line, @"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)");
-                        if (dm.Success)
+                        if (totalSec <= 0 && line.IndexOf("Duration:", StringComparison.Ordinal) >= 0)
                         {
-                            totalSec = int.Parse(dm.Groups[1].Value) * 3600 + int.Parse(dm.Groups[2].Value) * 60 + double.Parse(dm.Groups[3].Value, CultureInfo.InvariantCulture);
+                            Match dm = RxFfmpegDuration.Match(line);
+                            if (dm.Success)
+                            {
+                                totalSec = int.Parse(dm.Groups[1].Value, CultureInfo.InvariantCulture) * 3600 +
+                                           int.Parse(dm.Groups[2].Value, CultureInfo.InvariantCulture) * 60 +
+                                           double.Parse(dm.Groups[3].Value, CultureInfo.InvariantCulture);
+                            }
+                        }
+                        if (totalSec > 0 && line.IndexOf("time=", StringComparison.Ordinal) >= 0)
+                        {
+                            Match tm = RxFfmpegTime.Match(line);
+                            if (tm.Success)
+                            {
+                                double cur = int.Parse(tm.Groups[1].Value, CultureInfo.InvariantCulture) * 3600 +
+                                             int.Parse(tm.Groups[2].Value, CultureInfo.InvariantCulture) * 60 +
+                                             double.Parse(tm.Groups[3].Value, CultureInfo.InvariantCulture);
+                                int pct = Math.Max(1, Math.Min(99, (int)((cur / totalSec) * 100.0)));
+                                onProgress(pct);
+                            }
                         }
                     }
-                    Match tm = Regex.Match(line, @"time=(\d+):(\d+):(\d+(?:\.\d+)?)");
-                    if (tm.Success && totalSec > 0)
+                    if (!p.WaitForExit(15000))
                     {
-                        double cur = int.Parse(tm.Groups[1].Value) * 3600 + int.Parse(tm.Groups[2].Value) * 60 + double.Parse(tm.Groups[3].Value, CultureInfo.InvariantCulture);
-                        int pct = Math.Max(1, Math.Min(99, (int)((cur / totalSec) * 100.0)));
-                        onProgress(pct);
+                        try { p.Kill(); p.WaitForExit(2000); } catch { }
+                        throw new Exception("FFmpeg hung after closing stderr");
+                    }
+                    if (p.ExitCode != 0 || !File.Exists(outPath))
+                    {
+                        throw new Exception("FFmpeg error (code " + p.ExitCode + ")");
                     }
                 }
-                p.WaitForExit();
-                if (p.ExitCode != 0 || !File.Exists(outPath))
+                catch
                 {
-                    throw new Exception("FFmpeg error (code " + p.ExitCode + ")");
+                    try { if (!p.HasExited) { p.Kill(); p.WaitForExit(2000); } } catch { }
+                    throw;
                 }
             }
             onProgress(100);
@@ -872,7 +996,7 @@ namespace AuraWall
                 if (p == null) throw new Exception("Cannot launch " + Path.GetFileName(exe));
                 if (!p.WaitForExit(timeoutMs))
                 {
-                    try { p.Kill(); } catch { }
+                    try { p.Kill(); p.WaitForExit(2000); } catch { }
                     throw new Exception("Timeout running " + Path.GetFileName(exe));
                 }
                 if (p.ExitCode != 0)
@@ -909,8 +1033,18 @@ namespace AuraWall
             catch { }
         }
 
+        private void NotifyQueueThrottled()
+        {
+            int now = Environment.TickCount;
+            int prev = _lastProgressNotifyTick;
+            if (unchecked((uint)(now - prev)) < 120u) return;
+            if (Interlocked.CompareExchange(ref _lastProgressNotifyTick, now, prev) != prev) return;
+            NotifyQueue();
+        }
+
         private void NotifyQueue()
         {
+            _lastProgressNotifyTick = Environment.TickCount;
             Action<List<ConvertJobItem>> cb = OnQueueChanged;
             if (cb != null)
             {

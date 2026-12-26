@@ -55,7 +55,16 @@ namespace AuraWall
             "SizeAll", "UpArrow", "Hand", "Person", "Pin"
         };
 
+        private static readonly Regex RxOnlinePack = new Regex(
+            @"<a\s+class=""item""\s+href=""/cursor-set/([^""]+)""[^>]*>\s*<img\s+src=""([^""]+)""[^>]*>\s*<span\s+class=""setname"">([^<]+)</span>",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
+
+        private static readonly Regex RxSanitizeId = new Regex(@"[^a-z0-9_\-]+", RegexOptions.Compiled);
+
+        private readonly object _ioLock = new object();
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
+        private bool _activePackLoaded = false;
+        private string _cachedActivePackId = "";
 
         static CursorManagerService()
         {
@@ -73,12 +82,20 @@ namespace AuraWall
 
         public string GetActivePackId()
         {
-            try
+            lock (_ioLock)
             {
-                if (File.Exists(ActiveMetaFile)) return File.ReadAllText(ActiveMetaFile, Encoding.UTF8).Trim();
+                if (_activePackLoaded) return _cachedActivePackId;
+                try
+                {
+                    if (File.Exists(ActiveMetaFile))
+                        _cachedActivePackId = File.ReadAllText(ActiveMetaFile, Encoding.UTF8).Trim();
+                    else
+                        _cachedActivePackId = "";
+                }
+                catch { _cachedActivePackId = ""; }
+                _activePackLoaded = true;
+                return _cachedActivePackId;
             }
-            catch { }
-            return "";
         }
 
         public int GetCursorBaseSize()
@@ -105,15 +122,18 @@ namespace AuraWall
         public void SetCursorBaseSize(int px)
         {
             int clamped = Math.Max(32, Math.Min(64, px));
-            try
+            lock (_ioLock)
             {
-                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Cursors", true))
+                try
                 {
-                    if (k != null) k.SetValue("CursorBaseSize", clamped, RegistryValueKind.DWord);
+                    using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Cursors", true))
+                    {
+                        if (k != null) k.SetValue("CursorBaseSize", clamped, RegistryValueKind.DWord);
+                    }
+                    SystemParametersInfo(SPI_SETCURSORS, 0, IntPtr.Zero, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
                 }
-                SystemParametersInfo(SPI_SETCURSORS, 0, IntPtr.Zero, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+                catch { }
             }
-            catch { }
         }
 
         public List<CursorPackInfo> GetLocalAndBuiltinPacks()
@@ -144,7 +164,12 @@ namespace AuraWall
                         string metaFile = Path.Combine(dir, "pack.json");
                         if (File.Exists(metaFile))
                         {
-                            try { meta = _json.Deserialize<CursorPackInfo>(File.ReadAllText(metaFile, Encoding.UTF8)); } catch { }
+                            try
+                            {
+                                string rawMeta = File.ReadAllText(metaFile, Encoding.UTF8);
+                                lock (_ioLock) { meta = _json.Deserialize<CursorPackInfo>(rawMeta); }
+                            }
+                            catch { }
                         }
                         if (meta == null)
                         {
@@ -187,17 +212,30 @@ namespace AuraWall
                     HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
                     req.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AuraWall/5.0";
                     req.Timeout = 10000;
-                    string html;
-                    using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
-                    using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                    req.ReadWriteTimeout = 10000;
+                    req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
+                    string html = "";
+                    try
                     {
-                        html = sr.ReadToEnd();
+                        using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                        using (Stream rs = resp.GetResponseStream())
+                        {
+                            if (rs != null)
+                            {
+                                using (StreamReader sr = new StreamReader(rs, Encoding.UTF8))
+                                {
+                                    html = sr.ReadToEnd();
+                                }
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        try { req.Abort(); } catch { }
+                        throw;
                     }
 
-                    MatchCollection matches = Regex.Matches(
-                        html,
-                        @"<a\s+class=""item""\s+href=""/cursor-set/([^""]+)""[^>]*>\s*<img\s+src=""([^""]+)""[^>]*>\s*<span\s+class=""setname"">([^<]+)</span>",
-                        RegexOptions.IgnoreCase | RegexOptions.Singleline);
+                    MatchCollection matches = RxOnlinePack.Matches(html);
 
                     var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     for (int i = 0; i < matches.Count && results.Count < 36; i++)
@@ -239,10 +277,31 @@ namespace AuraWall
 
                 try
                 {
-                    using (WebClient wc = new WebClient())
+                    HttpWebRequest dlReq = (HttpWebRequest)WebRequest.Create(downloadUrl);
+                    dlReq.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AuraWall/5.0";
+                    dlReq.Timeout = 15000;
+                    dlReq.ReadWriteTimeout = 25000;
+                    try
                     {
-                        wc.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AuraWall/5.0");
-                        wc.DownloadFile(downloadUrl, tmpZip);
+                        using (HttpWebResponse dlResp = (HttpWebResponse)dlReq.GetResponse())
+                        using (Stream dlSrc = dlResp.GetResponseStream())
+                        {
+                            if (dlSrc == null) throw new Exception("Empty cursor download stream.");
+                            using (FileStream dlFs = File.Create(tmpZip))
+                            {
+                                byte[] buf = new byte[32768];
+                                int read;
+                                while ((read = dlSrc.Read(buf, 0, buf.Length)) > 0)
+                                {
+                                    dlFs.Write(buf, 0, read);
+                                }
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        try { dlReq.Abort(); } catch { }
+                        throw;
                     }
 
                     if (!File.Exists(tmpZip) || new FileInfo(tmpZip).Length < 64)
@@ -266,7 +325,9 @@ namespace AuraWall
                         CursorCount = files.Length,
                         IsActive = true
                     };
-                    File.WriteAllText(Path.Combine(packDir, "pack.json"), _json.Serialize(info), new UTF8Encoding(false));
+                    string metaJson;
+                    lock (_ioLock) { metaJson = _json.Serialize(info); }
+                    File.WriteAllText(Path.Combine(packDir, "pack.json"), metaJson, new UTF8Encoding(false));
 
                     ApplyPack(safeId);
                     return info;
@@ -317,7 +378,9 @@ namespace AuraWall
                 CursorCount = files.Length,
                 IsActive = true
             };
-            File.WriteAllText(Path.Combine(packDir, "pack.json"), _json.Serialize(info), new UTF8Encoding(false));
+            string impJson;
+            lock (_ioLock) { impJson = _json.Serialize(info); }
+            File.WriteAllText(Path.Combine(packDir, "pack.json"), impJson, new UTF8Encoding(false));
             ApplyPack(safeId);
             return info;
         }
@@ -325,67 +388,77 @@ namespace AuraWall
         public void ApplyPack(string packId)
         {
             if (string.IsNullOrWhiteSpace(packId)) return;
-            BackupOriginalCursorsOnce();
-
-            string packDir = Path.Combine(CursorsDir, packId);
-            if (packId.StartsWith("builtin_"))
+            lock (_ioLock)
             {
-                EnsureBuiltinPackFiles(packId, packDir);
-            }
+                BackupOriginalCursorsOnce();
 
-            if (!Directory.Exists(packDir)) throw new Exception("Cursor pack directory not found.");
-            string[] files = GetCursorFilesRecursive(packDir);
-            if (files.Length == 0) throw new Exception("No cursor files found in pack.");
-
-            Dictionary<string, string> mapped = MapCursorRoles(packDir, files);
-            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Cursors", true))
-            {
-                if (k == null) throw new Exception("Cannot open Windows Cursors registry key.");
-                foreach (string role in WinRoles)
+                string packDir = Path.Combine(CursorsDir, packId);
+                if (packId.StartsWith("builtin_"))
                 {
-                    if (mapped.ContainsKey(role) && !string.IsNullOrEmpty(mapped[role]))
-                    {
-                        k.SetValue(role, mapped[role], RegistryValueKind.ExpandString);
-                    }
-                    else
-                    {
-                        // Leave unmapped secondary roles at default instead of broken path
-                        k.SetValue(role, "", RegistryValueKind.ExpandString);
-                    }
+                    EnsureBuiltinPackFiles(packId, packDir);
                 }
-                k.SetValue("", "AuraWall (" + packId + ")", RegistryValueKind.String);
-                k.SetValue("Scheme Source", 1, RegistryValueKind.DWord);
-            }
 
-            SystemParametersInfo(SPI_SETCURSORS, 0, IntPtr.Zero, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
-            try { File.WriteAllText(ActiveMetaFile, packId, Encoding.UTF8); } catch { }
+                if (!Directory.Exists(packDir)) throw new Exception("Cursor pack directory not found.");
+                string[] files = GetCursorFilesRecursive(packDir);
+                if (files.Length == 0) throw new Exception("No cursor files found in pack.");
+
+                Dictionary<string, string> mapped = MapCursorRoles(packDir, files);
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Cursors", true))
+                {
+                    if (k == null) throw new Exception("Cannot open Windows Cursors registry key.");
+                    foreach (string role in WinRoles)
+                    {
+                        if (mapped.ContainsKey(role) && !string.IsNullOrEmpty(mapped[role]))
+                        {
+                            k.SetValue(role, mapped[role], RegistryValueKind.ExpandString);
+                        }
+                        else
+                        {
+                            // Leave unmapped secondary roles at default instead of broken path
+                            k.SetValue(role, "", RegistryValueKind.ExpandString);
+                        }
+                    }
+                    k.SetValue("", "AuraWall (" + packId + ")", RegistryValueKind.String);
+                    k.SetValue("Scheme Source", 1, RegistryValueKind.DWord);
+                }
+
+                SystemParametersInfo(SPI_SETCURSORS, 0, IntPtr.Zero, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+                _cachedActivePackId = packId;
+                _activePackLoaded = true;
+                try { File.WriteAllText(ActiveMetaFile, packId, Encoding.UTF8); } catch { }
+            }
         }
 
         public void ResetToWindowsDefault()
         {
-            Dictionary<string, string> backup = null;
-            try
+            lock (_ioLock)
             {
-                if (File.Exists(BackupFile))
-                    backup = _json.Deserialize<Dictionary<string, string>>(File.ReadAllText(BackupFile, Encoding.UTF8));
-            }
-            catch { }
-
-            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Cursors", true))
-            {
-                if (k != null)
+                Dictionary<string, string> backup = null;
+                try
                 {
-                    foreach (string role in WinRoles)
-                    {
-                        string val = (backup != null && backup.ContainsKey(role)) ? (backup[role] ?? "") : "";
-                        k.SetValue(role, val, RegistryValueKind.ExpandString);
-                    }
-                    k.SetValue("", (backup != null && backup.ContainsKey("__Scheme")) ? backup["__Scheme"] : "Windows Default", RegistryValueKind.String);
-                    k.SetValue("CursorBaseSize", 32, RegistryValueKind.DWord);
+                    if (File.Exists(BackupFile))
+                        backup = _json.Deserialize<Dictionary<string, string>>(File.ReadAllText(BackupFile, Encoding.UTF8));
                 }
+                catch { }
+
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Cursors", true))
+                {
+                    if (k != null)
+                    {
+                        foreach (string role in WinRoles)
+                        {
+                            string val = (backup != null && backup.ContainsKey(role)) ? (backup[role] ?? "") : "";
+                            k.SetValue(role, val, RegistryValueKind.ExpandString);
+                        }
+                        k.SetValue("", (backup != null && backup.ContainsKey("__Scheme")) ? backup["__Scheme"] : "Windows Default", RegistryValueKind.String);
+                        k.SetValue("CursorBaseSize", 32, RegistryValueKind.DWord);
+                    }
+                }
+                SystemParametersInfo(SPI_SETCURSORS, 0, IntPtr.Zero, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+                _cachedActivePackId = "";
+                _activePackLoaded = true;
+                try { if (File.Exists(ActiveMetaFile)) File.Delete(ActiveMetaFile); } catch { }
             }
-            SystemParametersInfo(SPI_SETCURSORS, 0, IntPtr.Zero, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
-            try { if (File.Exists(ActiveMetaFile)) File.Delete(ActiveMetaFile); } catch { }
         }
 
         public void DeleteInstalledPack(string packId)
@@ -554,14 +627,16 @@ namespace AuraWall
         private static void ExtractZipSafeOverwrite(string zipPath, string destDir)
         {
             string fullDest = Path.GetFullPath(destDir);
+            string sep = Path.DirectorySeparatorChar.ToString();
+            string fullDestWithSep = fullDest.EndsWith(sep, StringComparison.Ordinal) ? fullDest : (fullDest + sep);
             using (ZipArchive arch = ZipFile.OpenRead(zipPath))
             {
                 foreach (ZipArchiveEntry entry in arch.Entries)
                 {
                     if (string.IsNullOrEmpty(entry.Name)) continue;
                     string target = Path.GetFullPath(Path.Combine(fullDest, entry.FullName));
-                    // Guard against Zip Slip path traversal
-                    if (!target.StartsWith(fullDest, StringComparison.OrdinalIgnoreCase)) continue;
+                    // Guard against Zip Slip path traversal (including sibling directory prefix collision)
+                    if (!target.StartsWith(fullDestWithSep, StringComparison.OrdinalIgnoreCase)) continue;
                     string parent = Path.GetDirectoryName(target);
                     if (!string.IsNullOrEmpty(parent) && !Directory.Exists(parent)) Directory.CreateDirectory(parent);
                     try { entry.ExtractToFile(target, true); } catch { }
@@ -573,20 +648,37 @@ namespace AuraWall
         {
             var list = new List<string>();
             if (!Directory.Exists(dir)) return list.ToArray();
-            foreach (string f in Directory.GetFiles(dir, "*.*", SearchOption.AllDirectories))
+            try
             {
-                string ext = (Path.GetExtension(f) ?? "").ToLowerInvariant();
-                if (ext == ".cur" || ext == ".ani") list.Add(f);
+                foreach (string f in Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories))
+                {
+                    if (f.EndsWith(".cur", StringComparison.OrdinalIgnoreCase) ||
+                        f.EndsWith(".ani", StringComparison.OrdinalIgnoreCase))
+                    {
+                        list.Add(f);
+                    }
+                }
             }
+            catch { }
             return list.ToArray();
         }
 
         private static string SanitizeId(string raw)
         {
-            string s = Regex.Replace((raw ?? "pack").ToLowerInvariant(), @"[^a-z0-9_\-]+", "_").Trim('_');
+            string s = RxSanitizeId.Replace((raw ?? "pack").ToLowerInvariant(), "_").Trim('_');
             if (string.IsNullOrEmpty(s)) s = "pack_" + DateTime.UtcNow.Ticks;
             if (s.Length > 48) s = s.Substring(0, 48);
             return s;
+        }
+
+        private static bool IsValidCurFile(string path)
+        {
+            try
+            {
+                FileInfo fi = new FileInfo(path);
+                return fi.Exists && fi.Length > 22;
+            }
+            catch { return false; }
         }
 
         // === BUILT-IN HD VECTOR .CUR GENERATOR ===
@@ -600,21 +692,22 @@ namespace AuraWall
             else if (packId == "builtin_emerald") { fill = Color.FromArgb(240, 16, 185, 129); rim = Color.FromArgb(255, 209, 250, 229); }
             else if (packId == "builtin_crimson") { fill = Color.FromArgb(245, 244, 63, 94); rim = Color.FromArgb(255, 255, 228, 230); }
 
-            GenerateArrowCur(Path.Combine(packDir, "normal_arrow.cur"), fill, rim);
-            GenerateHandCur(Path.Combine(packDir, "link_hand.cur"), fill, rim);
-            GenerateIBeamCur(Path.Combine(packDir, "text_ibeam.cur"), fill, rim);
-            GenerateWaitCur(Path.Combine(packDir, "busy_wait.cur"), fill, rim);
-            GenerateAppStartingCur(Path.Combine(packDir, "working_appstarting.cur"), fill, rim);
-            GenerateHelpCur(Path.Combine(packDir, "help_select.cur"), fill, rim);
-            GenerateCrossCur(Path.Combine(packDir, "precision_cross.cur"), fill, rim);
-            GenerateNoCur(Path.Combine(packDir, "unavailable_no.cur"), fill, rim);
-            GenerateResizeCur(Path.Combine(packDir, "vert_ns.cur"), fill, rim, 0);
-            GenerateResizeCur(Path.Combine(packDir, "horz_we.cur"), fill, rim, 90);
-            GenerateResizeCur(Path.Combine(packDir, "diag1_nwse.cur"), fill, rim, -45);
-            GenerateResizeCur(Path.Combine(packDir, "diag2_nesw.cur"), fill, rim, 45);
-            GenerateMoveCur(Path.Combine(packDir, "move_all.cur"), fill, rim);
-            GenerateUpArrowCur(Path.Combine(packDir, "alt_uparrow.cur"), fill, rim);
-            GeneratePenCur(Path.Combine(packDir, "handwriting_pen.cur"), fill, rim);
+            string p;
+            if (!IsValidCurFile(p = Path.Combine(packDir, "normal_arrow.cur"))) GenerateArrowCur(p, fill, rim);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "link_hand.cur"))) GenerateHandCur(p, fill, rim);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "text_ibeam.cur"))) GenerateIBeamCur(p, fill, rim);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "busy_wait.cur"))) GenerateWaitCur(p, fill, rim);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "working_appstarting.cur"))) GenerateAppStartingCur(p, fill, rim);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "help_select.cur"))) GenerateHelpCur(p, fill, rim);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "precision_cross.cur"))) GenerateCrossCur(p, fill, rim);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "unavailable_no.cur"))) GenerateNoCur(p, fill, rim);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "vert_ns.cur"))) GenerateResizeCur(p, fill, rim, 0);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "horz_we.cur"))) GenerateResizeCur(p, fill, rim, 90);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "diag1_nwse.cur"))) GenerateResizeCur(p, fill, rim, -45);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "diag2_nesw.cur"))) GenerateResizeCur(p, fill, rim, 45);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "move_all.cur"))) GenerateMoveCur(p, fill, rim);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "alt_uparrow.cur"))) GenerateUpArrowCur(p, fill, rim);
+            if (!IsValidCurFile(p = Path.Combine(packDir, "handwriting_pen.cur"))) GeneratePenCur(p, fill, rim);
         }
 
         private static void GenerateArrowCur(string path, Color fill, Color rim)
@@ -815,6 +908,7 @@ namespace AuraWall
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.Clear(Color.Transparent);
+                PointF[] tip = new PointF[] { new PointF(0, -12), new PointF(4.5f, -6.5f), new PointF(1.6f, -6.5f), new PointF(1.6f, -1.6f), new PointF(-1.6f, -1.6f), new PointF(-1.6f, -6.5f), new PointF(-4.5f, -6.5f) };
                 using (var br = new SolidBrush(fill))
                 using (var pen = new Pen(rim, 1.4f))
                 {
@@ -823,7 +917,6 @@ namespace AuraWall
                         var st = g.Save();
                         g.TranslateTransform(16f, 16f);
                         g.RotateTransform(a);
-                        PointF[] tip = new PointF[] { new PointF(0, -12), new PointF(4.5f, -6.5f), new PointF(1.6f, -6.5f), new PointF(1.6f, -1.6f), new PointF(-1.6f, -1.6f), new PointF(-1.6f, -6.5f), new PointF(-4.5f, -6.5f) };
                         g.FillPolygon(br, tip);
                         g.DrawPolygon(pen, tip);
                         g.Restore(st);
@@ -903,7 +996,8 @@ namespace AuraWall
             using (var msPng = new MemoryStream())
             {
                 bmp.Save(msPng, ImageFormat.Png);
-                byte[] png = msPng.ToArray();
+                int pngLen = (int)msPng.Length;
+                byte[] pngBuf = msPng.GetBuffer();
                 using (var fs = new FileStream(outPath, FileMode.Create, FileAccess.Write))
                 using (var bw = new BinaryWriter(fs))
                 {
@@ -918,9 +1012,9 @@ namespace AuraWall
                     bw.Write((byte)0);
                     bw.Write(hotX);
                     bw.Write(hotY);
-                    bw.Write((uint)png.Length);
+                    bw.Write((uint)pngLen);
                     bw.Write((uint)22); // offset = 6 + 16
-                    bw.Write(png);
+                    bw.Write(pngBuf, 0, pngLen);
                 }
             }
         }
