@@ -858,7 +858,7 @@ window.__auraDispose = function() {
 window.addEventListener('beforeunload', window.__auraDispose);
 </script>";
 
-        private const string PresetsStampSuffix = "_perf3";
+        private const string PresetsStampSuffix = "_perf4";
 
         public static List<WallpaperItem> EnsureBuiltInPresets()
         {
@@ -1654,6 +1654,54 @@ window.addEventListener('beforeunload', window.__auraDispose);
                     Range("audioBoost", "Реакция на бас", 0.0, 2.5, 0.1, 1.4)
                 },
                 Params = DefaultParams("speed", 1.0, "audioBoost", 1.4)
+            });
+
+            // 16. Familiar 2.0: Neon Energy Ribbons (AuraWall Midnight Violet + Electric Cyan + Neon Magenta)
+            string fRibbonsPath = Path.Combine(presetsDir, "familiar_ribbons.html");
+            if (needsWrite || !File.Exists(fRibbonsPath)) File.WriteAllText(fRibbonsPath, GetFamiliarRibbonsHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "familiar_ribbons",
+                Title = "Neon Energy Ribbons (AuraWall)",
+                Type = "audio",
+                Category = "Аудио-реактивные",
+                Author = "AuraWall · Familiar",
+                Description = "Светящиеся 3D энергетические ленты Лиссажу с неоновым свечением, параллаксом курсора и откликом на бас.",
+                EntryPath = fRibbonsPath,
+                AccentColor = "#c084fc",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("accentColor", "Цвет энергии", "#c084fc"),
+                    Range("speed", "Скорость", 0.2, 2.5, 0.1, 1.0),
+                    Range("audioBoost", "Реакция на бас", 0.0, 2.5, 0.1, 1.4)
+                },
+                Params = DefaultParams("accentColor", "#c084fc", "speed", 1.0, "audioBoost", 1.4)
+            });
+
+            // 17. Familiar 2.0: Dot-Matrix Audio Ring (AuraWall Midnight Violet + Electric Cyan)
+            string fDotRingPath = Path.Combine(presetsDir, "familiar_dotring.html");
+            if (needsWrite || !File.Exists(fDotRingPath)) File.WriteAllText(fDotRingPath, GetFamiliarDotRingHtml(), Encoding.UTF8);
+            items.Add(new WallpaperItem
+            {
+                Id = "familiar_dotring",
+                Title = "Dot-Matrix Audio Ring (AuraWall)",
+                Type = "audio",
+                Category = "Аудио-реактивные",
+                Author = "AuraWall · Familiar",
+                Description = "64-лучевое LED матричное аудио-кольцо с топографическими контурами и нижней волной спектра в палитре AuraWall.",
+                EntryPath = fDotRingPath,
+                AccentColor = "#8b5cf6",
+                IsBuiltIn = true,
+                IsAudioReactive = true,
+                ParamSchema = new List<ParamDef>
+                {
+                    Color("accentColor", "Цвет спектра", "#8b5cf6"),
+                    Range("speed", "Скорость", 0.2, 2.5, 0.1, 1.0),
+                    Range("audioBoost", "Реакция на бас", 0.0, 2.5, 0.1, 1.4)
+                },
+                Params = DefaultParams("accentColor", "#8b5cf6", "speed", 1.0, "audioBoost", 1.4)
             });
 
             if (needsWrite)
@@ -4675,6 +4723,573 @@ function loop(now){
       ctx.lineTo(segX2[o], segY2[o]);
     }
     ctx.stroke();
+  }
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetFamiliarRibbonsHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#060510;display:block;}</style>" + CommonBridgeScript + @"</head><body><canvas id='c'></canvas><script>
+var cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: false });
+var W = 0, H = 0;
+function resize(){
+  var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+}
+window.addEventListener('resize', resize); resize();
+
+// Pre-allocated 3D Lissajous ribbon ring buffers (7 strands x 84 trail points, zero per-frame allocations)
+var STRANDS = 7, TRAIL = 84, SEGS = 4, SEG_LEN = TRAIL / SEGS;
+var TOTAL_PTS = STRANDS * TRAIL;
+var bufX = new Float32Array(TOTAL_PTS), bufY = new Float32Array(TOTAL_PTS), bufZ = new Float32Array(TOTAL_PTS);
+var pxBuf = new Float32Array(TRAIL), pyBuf = new Float32Array(TRAIL), pdBuf = new Float32Array(TRAIL);
+var headIdx = 0;
+
+// Harmonic parameters per strand: coprime frequencies weave hypnotic 3D energy ribbons
+var stFx = new Float32Array([1.12, 1.48, 0.92, 1.66, 1.24, 0.78, 1.36]);
+var stFy = new Float32Array([1.54, 1.04, 1.38, 0.88, 1.72, 1.28, 0.96]);
+var stFz = new Float32Array([0.84, 1.26, 1.62, 1.18, 0.74, 1.44, 1.08]);
+var stPx = new Float32Array([0.0, 1.15, 2.35, 3.65, 4.75, 5.45, 0.65]);
+var stPy = new Float32Array([0.8, 2.10, 3.45, 0.45, 1.85, 4.15, 5.20]);
+var stPz = new Float32Array([1.6, 0.55, 2.85, 4.25, 3.10, 1.05, 4.95]);
+var stAmp = new Float32Array([1.08, 0.96, 1.16, 0.88, 1.02, 1.12, 0.92]);
+// Color kinds: 0 = Accent (#c084fc), 1 = Electric Cyan (#38bdf8), 2 = Neon Magenta (#e879f9), 3 = Electric Violet (#8b5cf6)
+var stKind = new Uint8Array([0, 1, 2, 3, 0, 1, 2]);
+
+// Pre-allocated stroke LUTs (4 color kinds x 4 tail-to-head segments)
+var glowLut = new Array(4 * SEGS), coreLut = new Array(4 * SEGS), hotLut = new Array(4 * SEGS);
+var glowW = new Float32Array([4.5, 8.5, 13.0, 17.5]);
+var coreW = new Float32Array([1.1, 2.2, 3.4, 4.6]);
+var hotW = new Float32Array([0.4, 0.7, 1.2, 1.8]);
+
+// Pre-allocated ambient energy motes
+var NM = 68;
+var mAng = new Float32Array(NM), mRad = new Float32Array(NM), mSpd = new Float32Array(NM), mZ = new Float32Array(NM), mSz = new Float32Array(NM);
+for (var mi = 0; mi < NM; mi++) {
+  mAng[mi] = Math.random() * 6.2831853;
+  mRad[mi] = 0.25 + Math.random() * 1.15;
+  mSpd[mi] = (0.14 + Math.random() * 0.34) * (mi % 2 === 0 ? 1 : -1);
+  mZ[mi] = (Math.random() - 0.5) * 1.8;
+  mSz[mi] = 1.0 + Math.random() * 2.0;
+}
+
+// Pre-baked offscreen glow sprites (ambient backdrop + ribbon tip flares, zero shadowBlur overhead!)
+var bgGlowCv = document.createElement('canvas'); bgGlowCv.width = 256; bgGlowCv.height = 256;
+var bgGlowCtx = bgGlowCv.getContext('2d');
+var flareCv0 = document.createElement('canvas'); flareCv0.width = 64; flareCv0.height = 64;
+var flareCtx0 = flareCv0.getContext('2d');
+var flareCv1 = document.createElement('canvas'); flareCv1.width = 64; flareCv1.height = 64;
+var flareCtx1 = flareCv1.getContext('2d');
+var flareCv2 = document.createElement('canvas'); flareCv2.width = 64; flareCv2.height = 64;
+var flareCtx2 = flareCv2.getContext('2d');
+
+function bakeFlare(fCtx, r, g, b) {
+  fCtx.clearRect(0, 0, 64, 64);
+  var gr = fCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,0.96)');
+  gr.addColorStop(0.22, 'rgba(' + Math.min(255, r + 50) + ',' + Math.min(255, g + 50) + ',' + Math.min(255, b + 50) + ',0.78)');
+  gr.addColorStop(0.55, 'rgba(' + r + ',' + g + ',' + b + ',0.30)');
+  gr.addColorStop(1, 'rgba(' + r + ',' + g + ',' + b + ',0)');
+  fCtx.fillStyle = gr; fCtx.fillRect(0, 0, 64, 64);
+}
+bakeFlare(flareCtx1, 56, 189, 248);
+bakeFlare(flareCtx2, 232, 121, 249);
+
+function fillKindLuts(kindIdx, r, g, b) {
+  var base = kindIdx * SEGS;
+  for (var sg = 0; sg < SEGS; sg++) {
+    var f = (sg + 1) / SEGS;
+    glowLut[base + sg] = 'rgba(' + r + ',' + g + ',' + b + ',' + (0.04 + f * f * 0.16).toFixed(3) + ')';
+    coreLut[base + sg] = 'rgba(' + Math.min(255, r + 24) + ',' + Math.min(255, g + 22) + ',' + Math.min(255, b + 24) + ',' + (0.14 + f * f * 0.72).toFixed(3) + ')';
+    hotLut[base + sg] = 'rgba(' + Math.min(255, r + 95) + ',' + Math.min(255, g + 95) + ',' + Math.min(255, b + 95) + ',' + (f * f * 0.85).toFixed(3) + ')';
+  }
+}
+fillKindLuts(1, 56, 189, 248);
+fillKindLuts(2, 232, 121, 249);
+fillKindLuts(3, 139, 92, 246);
+
+var lastAccHex = '', accMoteCol = 'rgba(192,132,252,0.68)';
+function rebuildAccent(hex) {
+  hex = (hex || '#c084fc').replace('#', '');
+  var parsed = parseInt(hex, 16);
+  if (hex.length !== 6 || isNaN(parsed)) { hex = 'c084fc'; parsed = 0xc084fc; }
+  var cr = (parsed >> 16) & 255, cg = (parsed >> 8) & 255, cb = parsed & 255;
+  fillKindLuts(0, cr, cg, cb);
+  accMoteCol = 'rgba(' + cr + ',' + cg + ',' + cb + ',0.68)';
+  bakeFlare(flareCtx0, cr, cg, cb);
+  bgGlowCtx.clearRect(0, 0, 256, 256);
+  var bg = bgGlowCtx.createRadialGradient(128, 128, 6, 128, 128, 128);
+  bg.addColorStop(0, 'rgba(' + cr + ',' + cg + ',' + cb + ',0.24)');
+  bg.addColorStop(0.35, 'rgba(139,92,246,0.16)');
+  bg.addColorStop(0.68, 'rgba(56,189,248,0.08)');
+  bg.addColorStop(1, 'rgba(6,5,16,0)');
+  bgGlowCtx.fillStyle = bg; bgGlowCtx.fillRect(0, 0, 256, 256);
+}
+rebuildAccent('#c084fc'); lastAccHex = '#c084fc';
+
+var simT = 0, stepAcc = 0, STEP = 1 / 90;
+var sBass = 0, sMid = 0, sTreb = 0;
+
+function pushStep(tNow, bassE, midE, trebE) {
+  headIdx = (headIdx + 1) % TRAIL;
+  var twist = tNow * 0.42;
+  for (var s = 0; s < STRANDS; s++) {
+    var a1 = tNow * stFx[s] + stPx[s];
+    var a2 = tNow * stFy[s] + stPy[s];
+    var a3 = tNow * stFz[s] + stPz[s];
+    var pulse = 1.0 + bassE * 0.34 + 0.14 * Math.sin(tNow * 0.72 + s * 1.1);
+    var amp = stAmp[s] * pulse;
+    var shimmer = (midE * 0.18 + trebE * 0.12) * Math.sin(tNow * 5.2 + s * 2.1);
+    var wx = (Math.sin(a1) + 0.36 * Math.cos(a2 * 1.65 + twist)) * amp * 1.18;
+    var wy = (Math.sin(a2) + 0.32 * Math.sin(a3 * 1.45 - twist * 0.8) + shimmer) * amp * 0.76;
+    var wz = (Math.cos(a3) + 0.38 * Math.sin(a1 * 1.25 + midE * 1.4)) * amp * 0.88;
+    var off = s * TRAIL + headIdx;
+    bufX[off] = wx; bufY[off] = wy; bufZ[off] = wz;
+  }
+}
+
+// Pre-warm trail ring buffers so ribbons are fully formed on frame 1
+for (var pw = 0; pw < TRAIL; pw++) {
+  simT += STEP * 0.78;
+  pushStep(simT, 0.08, 0.05, 0.04);
+}
+
+function loop(now) {
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if (!window.__auraShouldRender(now)) return;
+  if (W <= 0 || H <= 0) return;
+
+  var p = window.__aura.params || {};
+  var acc = p.accentColor || '#c084fc';
+  if (acc !== lastAccHex) { lastAccHex = acc; rebuildAccent(acc); }
+  var spd = p.speed !== undefined ? p.speed : 1.0;
+  var boost = p.audioBoost !== undefined ? p.audioBoost : 1.4;
+  var dt = window.__aura.dt || 0.016667;
+
+  var aud = window.__aura.audio;
+  var rawBass = ((aud && aud.bass) || 0) * boost;
+  var rawMid = ((aud && aud.mid) || 0) * boost;
+  var rawTreb = ((aud && aud.treble) || 0) * boost;
+  if (rawBass > 2.2) rawBass = 2.2;
+  if (rawMid > 2.0) rawMid = 2.0;
+  if (rawTreb > 2.0) rawTreb = 2.0;
+
+  var atk = 1 - Math.exp(-22 * dt), rel = 1 - Math.exp(-7 * dt);
+  sBass += (rawBass - sBass) * (rawBass > sBass ? atk : rel);
+  sMid += (rawMid - sMid) * (rawMid > sMid ? atk : rel);
+  sTreb += (rawTreb - sTreb) * (rawTreb > sTreb ? atk : rel);
+
+  // Frame-rate independent fixed stepping so 60Hz & 120Hz have identical trail geometry
+  stepAcc += dt;
+  var steps = 0;
+  while (stepAcc >= STEP && steps < 3) {
+    stepAcc -= STEP;
+    simT += STEP * (0.72 + sBass * 0.92 + sMid * 0.25) * spd;
+    pushStep(simT, sBass, sMid, sTreb);
+    steps++;
+  }
+  if (stepAcc > STEP * 3) stepAcc = 0;
+
+  var w = W, h = H;
+  var mx = (window.__aura.mouse.x - 0.5), my = (window.__aura.mouse.y - 0.5);
+  var cx = w * 0.5 + mx * w * 0.06, cy = h * 0.5 + my * h * 0.06;
+  var scale = Math.min(w, h) * 0.34;
+
+  // Deep Midnight Violet space backdrop
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#060510';
+  ctx.fillRect(0, 0, w, h);
+
+  // Ambient central nebula halo reacting to bass & cursor parallax
+  var bgR = Math.min(w, h) * (0.48 + sBass * 0.18);
+  ctx.drawImage(bgGlowCv, cx - bgR, cy - bgR, bgR * 2, bgR * 2);
+
+  // 3D camera rotation driven by gentle drift + interactive cursor parallax
+  var rotY = simT * 0.22 + mx * 1.15;
+  var rotX = Math.sin(simT * 0.17) * 0.28 + my * 0.95;
+  var cyR = Math.cos(rotY), syR = Math.sin(rotY);
+  var cxR = Math.cos(rotX), sxR = Math.sin(rotX);
+
+  ctx.globalCompositeOperation = 'lighter';
+
+  // Floating energy motes (batched by 3 palette colors, zero allocs)
+  var moteRot = dt * (0.4 + sBass * 0.9) * spd;
+  for (var mc = 0; mc < 3; mc++) {
+    ctx.fillStyle = mc === 0 ? accMoteCol : (mc === 1 ? 'rgba(56,189,248,0.62)' : 'rgba(232,121,249,0.58)');
+    ctx.beginPath();
+    for (var mi = mc; mi < NM; mi += 3) {
+      mAng[mi] += mSpd[mi] * moteRot;
+      var mr = mRad[mi] * (1.0 + sBass * 0.16);
+      var x0 = Math.cos(mAng[mi]) * mr * 1.25;
+      var y0 = Math.sin(mAng[mi]) * mr * 0.82;
+      var z0 = mZ[mi];
+      var x1 = x0 * cyR + z0 * syR, z1 = -x0 * syR + z0 * cyR;
+      var y2 = y0 * cxR - z1 * sxR, z2 = y0 * sxR + z1 * cxR;
+      var persp = 3.2 / (3.4 - z2);
+      if (persp <= 0.15) continue;
+      var sx = cx + x1 * scale * persp, sy = cy + y2 * scale * persp;
+      var rad = mSz[mi] * persp * (0.65 + sBass * 0.35);
+      ctx.moveTo(sx + rad, sy);
+      ctx.arc(sx, sy, rad, 0, 6.2831853);
+    }
+    ctx.fill();
+  }
+
+  // Render all 7 glowing 3D energy ribbons (path built once per segment, stroked 2-3x!)
+  var bassWidth = 1.0 + sBass * 0.58;
+  var oldest = (headIdx + 1) % TRAIL;
+  for (var s = 0; s < STRANDS; s++) {
+    var baseOff = s * TRAIL;
+    var slot = oldest;
+    for (var a = 0; a < TRAIL; a++) {
+      var off = baseOff + slot;
+      var x0 = bufX[off], y0 = bufY[off], z0 = bufZ[off];
+      var x1 = x0 * cyR + z0 * syR, z1 = -x0 * syR + z0 * cyR;
+      var y2 = y0 * cxR - z1 * sxR, z2 = y0 * sxR + z1 * cxR;
+      var persp = 3.2 / (3.4 - z2);
+      pxBuf[a] = cx + x1 * scale * persp;
+      pyBuf[a] = cy + y2 * scale * persp;
+      pdBuf[a] = persp;
+      slot++;
+      if (slot === TRAIL) slot = 0;
+    }
+
+    var kBase = stKind[s] * SEGS;
+    for (var sg = 0; sg < SEGS; sg++) {
+      var i0 = sg * SEG_LEN;
+      var i1 = (sg === SEGS - 1) ? (TRAIL - 1) : ((sg + 1) * SEG_LEN);
+      ctx.beginPath();
+      ctx.moveTo(pxBuf[i0], pyBuf[i0]);
+      for (var i = i0 + 1; i <= i1; i++) {
+        ctx.lineTo(pxBuf[i], pyBuf[i]);
+      }
+      var lIdx = kBase + sg;
+      ctx.strokeStyle = glowLut[lIdx];
+      ctx.lineWidth = glowW[sg] * bassWidth;
+      ctx.stroke();
+
+      ctx.strokeStyle = coreLut[lIdx];
+      ctx.lineWidth = coreW[sg] * bassWidth;
+      ctx.stroke();
+
+      if (sg >= 2) {
+        ctx.strokeStyle = hotLut[lIdx];
+        ctx.lineWidth = hotW[sg] * (1.0 + sBass * 0.35);
+        ctx.stroke();
+      }
+    }
+
+    // Leading energy flare sprite at ribbon tip
+    var hx = pxBuf[TRAIL - 1], hy = pyBuf[TRAIL - 1], hp = pdBuf[TRAIL - 1];
+    var fSize = (16 + sBass * 18) * hp;
+    var fImg = stKind[s] === 1 ? flareCv1 : (stKind[s] === 2 ? flareCv2 : flareCv0);
+    ctx.drawImage(fImg, hx - fSize, hy - fSize, fSize * 2, fSize * 2);
+  }
+
+  ctx.globalCompositeOperation = 'source-over';
+}
+requestAnimationFrame(loop);
+</script></body></html>";
+        }
+
+        private static string GetFamiliarDotRingHtml()
+        {
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#060510;display:block;}</style>" + CommonBridgeScript + @"</head><body><canvas id='c'></canvas><script>
+var cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: false });
+var W = 0, H = 0;
+function resize(){
+  var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize); resize();
+
+// Pre-computed LUTs for 64 radial LED spokes & 96-point topographic contours (zero inner-loop trig, zero GC)
+var SPOKES = 64, RINGS = 18, COLS = 64, ROWS = 9;
+var spCos = new Float32Array(SPOKES), spSin = new Float32Array(SPOKES), spBand = new Uint8Array(SPOKES);
+for (var i = 0; i < SPOKES; i++) {
+  var ang = (i / SPOKES) * 6.2831853 - 1.5707963;
+  spCos[i] = Math.cos(ang);
+  spSin[i] = Math.sin(ang);
+  // Symmetric mirror of 32 WASAPI bands around the vertical axis
+  spBand[i] = i < 32 ? i : (63 - i);
+}
+
+var TOPO_RINGS = 8, TOPO_PTS = 96;
+var tCos1 = new Float32Array(TOPO_PTS), tSin1 = new Float32Array(TOPO_PTS);
+var tCos2 = new Float32Array(TOPO_PTS), tSin2 = new Float32Array(TOPO_PTS);
+var tCos3 = new Float32Array(TOPO_PTS), tSin3 = new Float32Array(TOPO_PTS);
+var tCos5 = new Float32Array(TOPO_PTS), tSin5 = new Float32Array(TOPO_PTS);
+for (var ti = 0; ti < TOPO_PTS; ti++) {
+  var a = (ti / TOPO_PTS) * 6.2831853;
+  tCos1[ti] = Math.cos(a); tSin1[ti] = Math.sin(a);
+  tCos2[ti] = Math.cos(a * 2); tSin2[ti] = Math.sin(a * 2);
+  tCos3[ti] = Math.cos(a * 3); tSin3[ti] = Math.sin(a * 3);
+  tCos5[ti] = Math.cos(a * 5); tSin5[ti] = Math.sin(a * 5);
+}
+var TOPO_COL = new Array(TOPO_RINGS);
+for (var tr = 0; tr < TOPO_RINGS; tr++) {
+  var al = 0.045 + (1 - tr / TOPO_RINGS) * 0.11;
+  TOPO_COL[tr] = (tr % 3 === 2) ? ('rgba(56,189,248,' + (al * 0.72).toFixed(3) + ')') : ('rgba(139,92,246,' + al.toFixed(3) + ')');
+}
+
+// Smooth audio envelopes & peak-hold trackers (32 WASAPI bands)
+var sBands = new Float32Array(32), pBands = new Float32Array(32);
+
+// 7 pre-allocated color-batched dot buffers (7 fills vs 1,728 individual arc fills!)
+// 0: Dormant matrix | 1: Accent Violet | 2: Neon Magenta-Violet | 3: Electric Cyan | 4: Ice Peak | 5: Violet Glow | 6: Cyan Glow
+var BK = 7, MAX_DOTS = 1850;
+var bX = new Float32Array(BK * MAX_DOTS), bY = new Float32Array(BK * MAX_DOTS), bR = new Float32Array(BK * MAX_DOTS);
+var bCnt = new Int32Array(BK);
+var BK_COL = [
+  'rgba(139,92,246,0.16)',
+  'rgba(139,92,246,0.88)',
+  'rgba(220,121,249,0.92)',
+  'rgba(56,189,248,0.94)',
+  'rgba(224,242,254,0.98)',
+  'rgba(139,92,246,0.18)',
+  'rgba(56,189,248,0.22)'
+];
+
+// Pre-baked central ambient Midnight Violet + Electric Cyan glow sprite
+var auraCv = document.createElement('canvas'); auraCv.width = 256; auraCv.height = 256;
+var auraCtx = auraCv.getContext('2d');
+var lastAccHex = '', ringStrokeCol = 'rgba(139,92,246,0.42)';
+
+function rebuildAccent(hex) {
+  hex = (hex || '#8b5cf6').replace('#', '');
+  var parsed = parseInt(hex, 16);
+  if (hex.length !== 6 || isNaN(parsed)) { hex = '8b5cf6'; parsed = 0x8b5cf6; }
+  var cr = (parsed >> 16) & 255, cg = (parsed >> 8) & 255, cb = parsed & 255;
+  BK_COL[0] = 'rgba(' + cr + ',' + cg + ',' + cb + ',0.16)';
+  BK_COL[1] = 'rgba(' + cr + ',' + cg + ',' + cb + ',0.88)';
+  BK_COL[5] = 'rgba(' + cr + ',' + cg + ',' + cb + ',0.18)';
+  ringStrokeCol = 'rgba(' + cr + ',' + cg + ',' + cb + ',0.44)';
+  for (var tr = 0; tr < TOPO_RINGS; tr++) {
+    var al = 0.045 + (1 - tr / TOPO_RINGS) * 0.11;
+    TOPO_COL[tr] = (tr % 3 === 2) ? ('rgba(56,189,248,' + (al * 0.72).toFixed(3) + ')') : ('rgba(' + cr + ',' + cg + ',' + cb + ',' + al.toFixed(3) + ')');
+  }
+  auraCtx.clearRect(0, 0, 256, 256);
+  var gr = auraCtx.createRadialGradient(128, 128, 18, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(6,5,16,0.92)');
+  gr.addColorStop(0.32, 'rgba(' + cr + ',' + cg + ',' + cb + ',0.24)');
+  gr.addColorStop(0.58, 'rgba(56,189,248,0.14)');
+  gr.addColorStop(0.82, 'rgba(232,121,249,0.06)');
+  gr.addColorStop(1, 'rgba(6,5,16,0)');
+  auraCtx.fillStyle = gr; auraCtx.fillRect(0, 0, 256, 256);
+}
+rebuildAccent('#8b5cf6'); lastAccHex = '#8b5cf6';
+
+function pushDot(bk, x, y, r) {
+  var cnt = bCnt[bk];
+  if (cnt >= MAX_DOTS) return;
+  var off = bk * MAX_DOTS + cnt;
+  bX[off] = x; bY[off] = y; bR[off] = r;
+  bCnt[bk] = cnt + 1;
+}
+
+var simT = 0, sBass = 0;
+
+function loop(now) {
+  window.__aura.rafId = requestAnimationFrame(loop);
+  if (!window.__auraShouldRender(now)) return;
+  if (W <= 0 || H <= 0) return;
+
+  var p = window.__aura.params || {};
+  var acc = p.accentColor || '#8b5cf6';
+  if (acc !== lastAccHex) { lastAccHex = acc; rebuildAccent(acc); }
+  var spd = p.speed !== undefined ? p.speed : 1.0;
+  var boost = p.audioBoost !== undefined ? p.audioBoost : 1.4;
+  var dt = window.__aura.dt || 0.016667;
+
+  var aud = window.__aura.audio;
+  var bands = (aud && aud.bands) || null;
+  var rawBass = ((aud && aud.bass) || 0) * boost;
+  if (rawBass > 2.2) rawBass = 2.2;
+
+  var atk = 1 - Math.exp(-26 * dt), rel = 1 - Math.exp(-8.5 * dt);
+  sBass += (rawBass - sBass) * (rawBass > sBass ? atk : rel);
+  simT += dt * (0.75 + sBass * 0.45) * spd;
+
+  var peakDecay = 0.58 * dt;
+  for (var b = 0; b < 32; b++) {
+    var idle = 0.09 + 0.055 * Math.sin(simT * 1.45 + b * 0.28) + 0.035 * Math.cos(simT * 2.15 - b * 0.42);
+    var v = (bands ? (bands[b] || 0) : 0) * boost;
+    // Slight high-frequency lift so treble LEDs shimmer crisply alongside bass
+    v *= (0.92 + (b / 31) * 0.42);
+    if (v < idle) v = idle;
+    if (v > 1.0) v = 1.0;
+    sBands[b] += (v - sBands[b]) * (v > sBands[b] ? atk : rel);
+    if (sBands[b] >= pBands[b]) pBands[b] = sBands[b];
+    else { pBands[b] -= peakDecay; if (pBands[b] < sBands[b]) pBands[b] = sBands[b]; }
+  }
+
+  var w = W, h = H, minD = Math.min(w, h);
+  var mx = (window.__aura.mouse.x - 0.5), my = (window.__aura.mouse.y - 0.5);
+  var cx = w * 0.5 + mx * 24, cy = h * 0.46 + my * 20;
+  var topoCx = w * 0.5 - mx * 18, topoCy = h * 0.46 - my * 16;
+
+  // 1. Deep Midnight Violet backdrop
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#060510';
+  ctx.fillRect(0, 0, w, h);
+
+  // 2. Dark topographic contour rings (trig-free inner loop via harmonic LUTs!)
+  ctx.lineWidth = 1.15;
+  var topoBase = minD * 0.16;
+  var topoStep = minD * 0.068;
+  for (var tr = 0; tr < TOPO_RINGS; tr++) {
+    var r0 = topoBase + tr * topoStep + sBass * (8 + tr * 3.2);
+    var ph2 = simT * (0.38 + tr * 0.04) + tr * 0.9;
+    var ph3 = -simT * (0.29 + tr * 0.03) + tr * 1.4;
+    var ph5 = simT * 0.52 - tr * 0.7;
+    var c2p = Math.cos(ph2), s2p = Math.sin(ph2);
+    var c3p = Math.cos(ph3), s3p = Math.sin(ph3);
+    var c5p = Math.cos(ph5), s5p = Math.sin(ph5);
+    var a2 = (0.048 + tr * 0.009) * r0;
+    var a3 = (0.032 + tr * 0.007) * r0;
+    var a5 = (0.014 + sBass * 0.022) * r0;
+
+    ctx.strokeStyle = TOPO_COL[tr];
+    ctx.beginPath();
+    for (var ti = 0; ti < TOPO_PTS; ti++) {
+      var w2 = tSin2[ti] * c2p + tCos2[ti] * s2p;
+      var w3 = tSin3[ti] * c3p + tCos3[ti] * s3p;
+      var w5 = tSin5[ti] * c5p + tCos5[ti] * s5p;
+      var rr = r0 + w2 * a2 + w3 * a3 + w5 * a5;
+      var tx = topoCx + tCos1[ti] * rr * 1.14;
+      var ty = topoCy + tSin1[ti] * rr * 0.92;
+      if (ti === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  // 3. Ambient central radial aura breathing with bass
+  var auraR = minD * (0.38 + sBass * 0.09);
+  ctx.drawImage(auraCv, cx - auraR, cy - auraR, auraR * 2, auraR * 2);
+
+  // Subtle precision inner core rings
+  var innerR = minD * (0.145 + sBass * 0.012);
+  ctx.strokeStyle = ringStrokeCol;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, innerR - 6, 0, 6.2831853);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(56,189,248,0.28)';
+  ctx.lineWidth = 1.0;
+  ctx.beginPath();
+  ctx.arc(cx, cy, innerR - 14, 0, 6.2831853);
+  ctx.stroke();
+
+  // 4. Populate 64 radial spokes x 18 concentric LED dots into color buckets
+  bCnt.fill(0);
+  var ringGap = minD * 0.0112;
+  var dotBase = Math.max(1.4, minD * 0.0024);
+  var rotAng = simT * 0.08 + mx * 0.24;
+  var rCos = Math.cos(rotAng), rSin = Math.sin(rotAng);
+
+  for (var s = 0; s < SPOKES; s++) {
+    var bi = spBand[s];
+    var amp = sBands[bi];
+    var pk = pBands[bi];
+    var lit = Math.floor(amp * RINGS);
+    if (lit < 1) lit = 1;
+    if (lit > RINGS) lit = RINGS;
+    var pkRing = Math.min(RINGS - 1, Math.floor(pk * RINGS));
+
+    // Rotate spoke unit vector via precomputed LUT + frame angle
+    var ux = spCos[s] * rCos - spSin[s] * rSin;
+    var uy = spCos[s] * rSin + spSin[s] * rCos;
+
+    for (var r = 0; r < RINGS; r++) {
+      var dist = innerR + r * ringGap;
+      var dx = cx + ux * dist;
+      var dy = cy + uy * dist;
+      var dr = dotBase * (0.85 + (r / RINGS) * 0.65);
+
+      if (r < lit) {
+        var ratio = r / (RINGS - 1);
+        var bk = ratio < 0.42 ? 1 : (ratio < 0.72 ? 2 : (ratio < 0.90 ? 3 : 4));
+        pushDot(bk, dx, dy, dr * (1.0 + amp * 0.28));
+        if (r === lit - 1 && lit >= 6) {
+          pushDot(bk >= 3 ? 6 : 5, dx, dy, dr * 3.1);
+        }
+      } else if (r === pkRing && pk > 0.26) {
+        pushDot(4, dx, dy, dr * 1.15);
+        pushDot(6, dx, dy, dr * 3.4);
+      } else if (r < 7 || (r % 3 === 0)) {
+        pushDot(0, dx, dy, dr * 0.68);
+      }
+    }
+  }
+
+  // 5. Bottom subtle dot-matrix spectrum wave (64 columns x 9 rows)
+  var waveW = Math.min(w * 0.76, 1180);
+  var startX = (w - waveW) * 0.5;
+  var colStep = waveW / (COLS - 1);
+  var rowStep = Math.max(6.5, minD * 0.0095);
+  var baseY = h - 22;
+  var wDotR = Math.max(1.3, minD * 0.0021);
+
+  for (var c = 0; c < COLS; c++) {
+    var cbi = c < 32 ? (31 - c) : (c - 32);
+    var camp = sBands[cbi];
+    var cLit = Math.floor(camp * ROWS);
+    if (cLit < 1) cLit = 1;
+    if (cLit > ROWS) cLit = ROWS;
+    var wx = startX + c * colStep;
+    for (var rw = 0; rw < ROWS; rw++) {
+      var wy = baseY - rw * rowStep;
+      if (rw < cLit) {
+        var rRat = rw / (ROWS - 1);
+        var wbk = rRat < 0.45 ? 1 : (rRat < 0.78 ? 2 : 3);
+        pushDot(wbk, wx, wy, wDotR * (0.9 + rRat * 0.35));
+        if (rw === cLit - 1 && cLit >= 4) {
+          pushDot(wbk >= 3 ? 6 : 5, wx, wy, wDotR * 2.9);
+        }
+      } else if (rw < 3) {
+        pushDot(0, wx, wy, wDotR * 0.62);
+      }
+    }
+  }
+
+  // 6. Flush soft additive blooms first (buckets 5 & 6), then crisp LED dots (buckets 0..4)
+  ctx.globalCompositeOperation = 'lighter';
+  for (var gb = 5; gb < BK; gb++) {
+    var gCnt = bCnt[gb];
+    if (gCnt === 0) continue;
+    ctx.fillStyle = BK_COL[gb];
+    ctx.beginPath();
+    var gBase = gb * MAX_DOTS;
+    for (var k = 0; k < gCnt; k++) {
+      var go = gBase + k, gx = bX[go], gy = bY[go], gr = bR[go];
+      ctx.moveTo(gx + gr, gy);
+      ctx.arc(gx, gy, gr, 0, 6.2831853);
+    }
+    ctx.fill();
+  }
+
+  ctx.globalCompositeOperation = 'source-over';
+  for (var bk = 0; bk < 5; bk++) {
+    var cnt = bCnt[bk];
+    if (cnt === 0) continue;
+    ctx.fillStyle = BK_COL[bk];
+    ctx.beginPath();
+    var base = bk * MAX_DOTS;
+    for (var m = 0; m < cnt; m++) {
+      var o = base + m, px = bX[o], py = bY[o], pr = bR[o];
+      ctx.moveTo(px + pr, py);
+      ctx.arc(px, py, pr, 0, 6.2831853);
+    }
+    ctx.fill();
   }
 }
 requestAnimationFrame(loop);

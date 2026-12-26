@@ -7,6 +7,9 @@ using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Globalization;
 using System.IO;
+using System.Net;
+using System.Text;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace AuraWall
@@ -25,11 +28,42 @@ namespace AuraWall
         public Color SecondaryAccent = Color.FromArgb(56, 189, 248); // Electric Cyan #38BDF8
         public Action<string[]> OnConvertFiles;
 
-        // Persistent lightweight session stores for File Shelf & Clipboard Vault
+        // Persistent lightweight session stores for File Shelf, Clipboard Vault & Lyrics Cache
         private static readonly List<string> _shelfFiles = new List<string>();
         private static readonly List<string> _clipHistory = new List<string>();
+        private static readonly Dictionary<string, string> _lyricsCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly HashSet<string> _lyricsInFlight = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly object _lyricsLock = new object();
         private const int MaxShelfFiles = 6;
         private const int MaxClipItems = 6;
+        private const float LyricLineH = 16.5f;
+        private const float LyricViewportH = 72f;
+
+        private sealed class TimeoutWebClient : WebClient
+        {
+            private readonly int _timeoutMs;
+
+            public TimeoutWebClient(int timeoutMs)
+            {
+                _timeoutMs = timeoutMs;
+            }
+
+            protected override WebRequest GetWebRequest(Uri address)
+            {
+                WebRequest req = base.GetWebRequest(address);
+                if (req != null)
+                {
+                    req.Timeout = _timeoutMs;
+                    HttpWebRequest http = req as HttpWebRequest;
+                    if (http != null)
+                    {
+                        http.ReadWriteTimeout = _timeoutMs;
+                        http.UserAgent = "AuraWall/1.0 (Desktop Music Lyrics)";
+                    }
+                }
+                return req;
+            }
+        }
 
         // Persistent Focus / Pomodoro state (stays accurate at 0% CPU even while Island is hidden)
         private static int _focusPresetMin = 25;
@@ -39,9 +73,12 @@ namespace AuraWall
         private static DateTime _focusEndUtc = DateTime.MinValue;
         private static readonly int[] FocusPresets = new int[] { 5, 15, 25, 45 };
 
-        private int _activeTab = 0; // 0=Media, 1=Shelf, 2=Clipboard, 3=Focus/Cal, 4=Controls/Viz
+        private int _activeTab = 0; // 0=Media, 1=Shelf, 2=Clipboard, 3=Focus/Cal, 4=Controls/Setups
         private string _trackTitle = "";
         private string _trackArtist = "";
+        private string _rawTitle = "";
+        private string _rawArtist = "";
+        private bool _hasRealTrack = false;
         private bool _isPlaying = false;
         private string _audioDeviceName = "";
         private List<Tuple<string, string>> _audioOuts = new List<Tuple<string, string>>();
@@ -53,12 +90,20 @@ namespace AuraWall
         private bool _repeatOn = false;
         private bool _dragOver = false;
 
+        // Lyrics state for Tab 0 ("Music + Lyrics. NO ALT+TAB.")
+        private bool _lyricsMode = false;
+        private bool _lyricsLoading = false;
+        private string _lyricsKeyLoaded = "";
+        private string[] _lyricsLines = new string[0];
+        private float _lyricsMaxScroll = 0f;
+
         private Action _onPrev;
         private Action _onPlayPause;
         private Action _onNext;
         private Action<int> _onSetVolume;
         private Action<string> _onSelectAudioOut;
         private Action<string> _onApplyPreset;
+        private Action<string> _onApplySetup;
         private Action _onOpenSettings;
 
         // Per-pixel layered surface (zero TransparencyKey jaggies)
@@ -70,6 +115,8 @@ namespace AuraWall
         private readonly Font _fTiny = new Font("Consolas", 7.8f, FontStyle.Regular);
         private readonly Font _fTinyBold = new Font("Consolas", 7.6f, FontStyle.Bold);
         private readonly Font _fSmall = new Font("Segoe UI Semibold", 8.4f, FontStyle.Regular);
+        private readonly Font _fLyric = new Font("Segoe UI", 8.5f, FontStyle.Regular);
+        private readonly Font _fLyricBold = new Font("Segoe UI Semibold", 8.7f, FontStyle.Bold);
         private readonly Font _fBigClock = new Font("Segoe UI Light", 22f, FontStyle.Regular);
         private readonly Font _fTimer = new Font("Consolas", 11.0f, FontStyle.Bold);
 
@@ -119,6 +166,8 @@ namespace AuraWall
         private readonly Spring1D _volSpring = new Spring1D(70f, 420f, 32f, 0.05f);
         private readonly Spring1D _tabSpring = new Spring1D(0f, 320f, 28f, 0.002f);
         private readonly Spring1D _copiedSpring = Spring1D.Bouncy(0f);
+        private readonly Spring1D _lyricsSpring = Spring1D.Snappy(0f);
+        private readonly Spring1D _lyricsScrollSpring = new Spring1D(0f, 340f, 28f, 0.25f);
         private float _copiedHoldSec = 0f;
 
         private float _phase = 0f;
@@ -162,6 +211,7 @@ namespace AuraWall
             MouseMove += OnIslandMouseMove;
             MouseDown += OnIslandMouseDown;
             MouseUp += delegate { _draggingVol = false; };
+            MouseWheel += OnIslandMouseWheel;
             MouseLeave += delegate { if (_hoverHit != -1) { _hoverHit = -1; RedrawLayered(); } };
 
             DragEnter += OnIslandDragEnter;
@@ -351,7 +401,8 @@ namespace AuraWall
             Action<string> onSelectAudioOut,
             Action<string> onApplyPreset,
             Action onOpenSettings,
-            Action<string[]> onConvertFiles = null)
+            Action<string[]> onConvertFiles = null,
+            Action<string> onApplySetup = null)
         {
             if (Visible && !_closing)
             {
@@ -384,8 +435,10 @@ namespace AuraWall
             _onSetVolume = onSetVolume;
             _onSelectAudioOut = onSelectAudioOut;
             _onApplyPreset = onApplyPreset;
+            _onApplySetup = onApplySetup;
             _onOpenSettings = onOpenSettings;
             if (onConvertFiles != null) OnConvertFiles = onConvertFiles;
+            if (_lyricsMode) RequestLyricsForCurrentTrack();
 
             Screen scr = Screen.FromPoint(anchorTopCenter);
             int x = anchorTopCenter.X - Width / 2;
@@ -423,7 +476,13 @@ namespace AuraWall
         public void UpdateLiveMedia(string trackRaw, bool isPlaying, int volumePct, int cpuPct, int ramPct)
         {
             if (!Visible || IsDisposed) return;
+            string prevKey = MakeLyricsKey(_rawArtist, _rawTitle);
             ParseTrack(trackRaw);
+            string nextKey = MakeLyricsKey(_rawArtist, _rawTitle);
+            if (_lyricsMode && !string.Equals(prevKey, nextKey, StringComparison.Ordinal))
+            {
+                RequestLyricsForCurrentTrack();
+            }
             _isPlaying = isPlaying;
             if (!_draggingVol)
             {
@@ -444,23 +503,313 @@ namespace AuraWall
         {
             if (string.IsNullOrWhiteSpace(raw))
             {
+                _hasRealTrack = false;
+                _rawArtist = "";
+                _rawTitle = "";
                 _trackTitle = T("No Media Playing", "Нет активного медиа", "Медіа не відтворюється");
                 _trackArtist = T("Ready · Click Play or open Spotify", "Готово · Нажмите Play или Spotify", "Готово · Натисніть Play або Spotify");
                 return;
             }
+            _hasRealTrack = true;
             string s = raw.Trim();
             int sep = s.IndexOf(" - ", StringComparison.Ordinal);
             if (sep < 0) sep = s.IndexOf(" — ", StringComparison.Ordinal);
             if (sep > 0 && sep + 3 < s.Length)
             {
-                _trackArtist = s.Substring(0, sep).Trim();
-                _trackTitle = s.Substring(sep + 3).Trim();
+                _rawArtist = s.Substring(0, sep).Trim();
+                _rawTitle = s.Substring(sep + 3).Trim();
+                _trackArtist = _rawArtist;
+                _trackTitle = _rawTitle;
             }
             else
             {
+                _rawArtist = "";
+                _rawTitle = s;
                 _trackTitle = s;
                 _trackArtist = T("Now Playing", "Сейчас играет", "Зараз грає");
             }
+        }
+
+        private static string MakeLyricsKey(string artist, string title)
+        {
+            string a = (artist ?? "").Trim().ToLowerInvariant();
+            string t = (title ?? "").Trim().ToLowerInvariant();
+            return a + "\n" + t;
+        }
+
+        private void RequestLyricsForCurrentTrack()
+        {
+            if (!_hasRealTrack || string.IsNullOrWhiteSpace(_rawTitle))
+            {
+                _lyricsLoading = false;
+                _lyricsKeyLoaded = "";
+                _lyricsLines = new string[0];
+                _lyricsMaxScroll = 0f;
+                _lyricsScrollSpring.Snap(0f);
+                return;
+            }
+
+            string artist = _rawArtist ?? "";
+            string title = _rawTitle ?? "";
+            string key = MakeLyricsKey(artist, title);
+
+            string cached;
+            bool alreadyInFlight = false;
+            lock (_lyricsLock)
+            {
+                if (_lyricsCache.TryGetValue(key, out cached))
+                {
+                    _lyricsLoading = false;
+                    if (!string.Equals(_lyricsKeyLoaded, key, StringComparison.Ordinal))
+                    {
+                        ApplyLyricsText(key, cached);
+                    }
+                    return;
+                }
+                if (_lyricsInFlight.Contains(key))
+                {
+                    alreadyInFlight = true;
+                }
+                else
+                {
+                    _lyricsInFlight.Add(key);
+                }
+            }
+
+            _lyricsLoading = true;
+            _lyricsKeyLoaded = key;
+            _lyricsLines = new string[0];
+            _lyricsMaxScroll = 0f;
+            _lyricsScrollSpring.Snap(0f);
+
+            if (alreadyInFlight) return;
+
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string fetched = "";
+                try
+                {
+                    try { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; } catch { }
+                    string url = "https://lrclib.net/api/get?artist_name=" + Uri.EscapeDataString(artist) +
+                                 "&track_name=" + Uri.EscapeDataString(title);
+                    using (TimeoutWebClient wc = new TimeoutWebClient(3000))
+                    {
+                        wc.Encoding = Encoding.UTF8;
+                        string json = wc.DownloadString(url);
+                        string plain = ExtractJsonStringField(json, "plainLyrics");
+                        if (string.IsNullOrWhiteSpace(plain))
+                        {
+                            string synced = ExtractJsonStringField(json, "syncedLyrics");
+                            if (!string.IsNullOrWhiteSpace(synced))
+                            {
+                                plain = StripLrcTimestamps(synced);
+                            }
+                        }
+                        if (!string.IsNullOrWhiteSpace(plain))
+                        {
+                            fetched = plain.Trim();
+                        }
+                    }
+                }
+                catch
+                {
+                    fetched = "";
+                }
+                finally
+                {
+                    lock (_lyricsLock)
+                    {
+                        _lyricsCache[key] = fetched;
+                        _lyricsInFlight.Remove(key);
+                    }
+                }
+
+                try
+                {
+                    if (!IsDisposed && IsHandleCreated)
+                    {
+                        BeginInvoke(new Action(OnLyricsFetchCompleted));
+                    }
+                }
+                catch { }
+            });
+        }
+
+        private void OnLyricsFetchCompleted()
+        {
+            if (IsDisposed) return;
+            string currentKey = MakeLyricsKey(_rawArtist, _rawTitle);
+            string cached;
+            bool found;
+            lock (_lyricsLock)
+            {
+                found = _lyricsCache.TryGetValue(currentKey, out cached);
+            }
+            if (found)
+            {
+                _lyricsLoading = false;
+                ApplyLyricsText(currentKey, cached);
+                RedrawLayered();
+            }
+        }
+
+        private void ApplyLyricsText(string key, string rawLyrics)
+        {
+            bool changed = !string.Equals(_lyricsKeyLoaded, key, StringComparison.Ordinal);
+            _lyricsKeyLoaded = key;
+
+            if (string.IsNullOrWhiteSpace(rawLyrics))
+            {
+                _lyricsLines = new string[0];
+                _lyricsMaxScroll = 0f;
+                _lyricsScrollSpring.Snap(0f);
+                return;
+            }
+
+            List<string> wrapped = new List<string>();
+            string[] rawLines = rawLyrics.Replace("\r\n", "\n").Replace("\r", "\n").Split('\n');
+            bool prevEmpty = true;
+            for (int i = 0; i < rawLines.Length; i++)
+            {
+                string line = rawLines[i].Trim();
+                if (line.Length == 0)
+                {
+                    if (!prevEmpty && wrapped.Count > 0)
+                    {
+                        wrapped.Add("");
+                        prevEmpty = true;
+                    }
+                    continue;
+                }
+                prevEmpty = false;
+                WrapLyricLine(line, 44, wrapped);
+            }
+
+            _lyricsLines = wrapped.ToArray();
+            float totalH = _lyricsLines.Length * LyricLineH;
+            _lyricsMaxScroll = Math.Max(0f, totalH - LyricViewportH + 8f);
+            if (changed || _lyricsScrollSpring.Target > _lyricsMaxScroll)
+            {
+                _lyricsScrollSpring.Snap(0f);
+            }
+        }
+
+        private static void WrapLyricLine(string line, int maxChars, List<string> dest)
+        {
+            if (line.Length <= maxChars)
+            {
+                dest.Add(line);
+                return;
+            }
+            int pos = 0;
+            while (pos < line.Length)
+            {
+                int rem = line.Length - pos;
+                if (rem <= maxChars)
+                {
+                    dest.Add(line.Substring(pos).Trim());
+                    break;
+                }
+                int cut = line.LastIndexOf(' ', pos + maxChars, maxChars);
+                if (cut <= pos) cut = pos + maxChars;
+                string seg = line.Substring(pos, cut - pos).Trim();
+                if (seg.Length > 0) dest.Add(seg);
+                pos = cut;
+                while (pos < line.Length && line[pos] == ' ') pos++;
+            }
+        }
+
+        private static string StripLrcTimestamps(string synced)
+        {
+            StringBuilder sb = new StringBuilder(synced.Length);
+            string[] lines = synced.Replace("\r\n", "\n").Replace("\r", "\n").Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string ln = lines[i];
+                int idx = 0;
+                while (idx < ln.Length && ln[idx] == '[')
+                {
+                    int close = ln.IndexOf(']', idx);
+                    if (close < 0) break;
+                    idx = close + 1;
+                }
+                string text = (idx < ln.Length) ? ln.Substring(idx).Trim() : "";
+                if (sb.Length > 0) sb.Append('\n');
+                sb.Append(text);
+            }
+            return sb.ToString();
+        }
+
+        private static string ExtractJsonStringField(string json, string fieldName)
+        {
+            if (string.IsNullOrEmpty(json) || string.IsNullOrEmpty(fieldName)) return null;
+            string token = "\"" + fieldName + "\"";
+            int searchFrom = 0;
+            while (searchFrom < json.Length)
+            {
+                int keyPos = json.IndexOf(token, searchFrom, StringComparison.Ordinal);
+                if (keyPos < 0) return null;
+                int p = keyPos + token.Length;
+                while (p < json.Length && char.IsWhiteSpace(json[p])) p++;
+                if (p >= json.Length || json[p] != ':')
+                {
+                    searchFrom = keyPos + token.Length;
+                    continue;
+                }
+                p++;
+                while (p < json.Length && char.IsWhiteSpace(json[p])) p++;
+                if (p >= json.Length) return null;
+
+                if (json[p] == 'n') return null; // null literal
+                if (json[p] != '"') return null;
+                p++; // skip opening quote
+
+                StringBuilder sb = new StringBuilder();
+                while (p < json.Length)
+                {
+                    char c = json[p++];
+                    if (c == '"') return sb.ToString();
+                    if (c == '\\' && p < json.Length)
+                    {
+                        char esc = json[p++];
+                        if (esc == '"') sb.Append('"');
+                        else if (esc == '\\') sb.Append('\\');
+                        else if (esc == '/') sb.Append('/');
+                        else if (esc == 'n') sb.Append('\n');
+                        else if (esc == 'r') sb.Append('\r');
+                        else if (esc == 't') sb.Append('\t');
+                        else if (esc == 'b') sb.Append('\b');
+                        else if (esc == 'f') sb.Append('\f');
+                        else if (esc == 'u' && p + 4 <= json.Length)
+                        {
+                            int code;
+                            if (int.TryParse(json.Substring(p, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out code))
+                            {
+                                sb.Append((char)code);
+                                p += 4;
+                            }
+                        }
+                        else sb.Append(esc);
+                    }
+                    else
+                    {
+                        sb.Append(c);
+                    }
+                }
+                return sb.ToString();
+            }
+            return null;
+        }
+
+        private void OnIslandMouseWheel(object sender, MouseEventArgs e)
+        {
+            if (_activeTab != 0 || !_lyricsMode || _lyricsMaxScroll <= 0f) return;
+            float delta = (e.Delta > 0) ? -33f : 33f;
+            float next = _lyricsScrollSpring.Target + delta;
+            if (next < 0f) next = 0f;
+            else if (next > _lyricsMaxScroll) next = _lyricsMaxScroll;
+            _lyricsScrollSpring.Target = next;
+            EnsureClockSubscribed();
         }
 
         public void AnimateClose()
@@ -485,6 +834,8 @@ namespace AuraWall
             bool openMoving = _openSpring.Step(dt);
             bool volMoving = _volSpring.Step(dt);
             bool tabMoving = _tabSpring.Step(dt);
+            bool lyricsMoving = _lyricsSpring.Step(dt);
+            bool lyricsScrollMoving = _lyricsScrollSpring.Step(dt);
 
             if (_copiedHoldSec > 0f)
             {
@@ -543,7 +894,7 @@ namespace AuraWall
                 liveTick = true;
             }
 
-            if (openMoving || volMoving || tabMoving || copiedMoving || liveTick)
+            if (openMoving || volMoving || tabMoving || copiedMoving || lyricsMoving || lyricsScrollMoving || liveTick)
             {
                 RedrawLayered();
             }
@@ -689,7 +1040,7 @@ namespace AuraWall
                 return;
             }
 
-            // Tab 0 Media controls: 1..6
+            // Tab 0 Media controls: 1..7
             if (id == 1) { _shuffleOn = !_shuffleOn; RedrawLayered(); return; }
             if (id == 2) { _fakeTrackPos = 0.08f; if (_onPrev != null) _onPrev(); RedrawLayered(); return; }
             if (id == 3) { _isPlaying = !_isPlaying; if (_onPlayPause != null) _onPlayPause(); RedrawLayered(); return; }
@@ -704,6 +1055,15 @@ namespace AuraWall
                     if (_onSelectAudioOut != null) _onSelectAudioOut(_audioOuts[_audioOutIdx].Item1);
                     RedrawLayered();
                 }
+                return;
+            }
+            if (id == 7)
+            {
+                _lyricsMode = !_lyricsMode;
+                _lyricsSpring.Target = _lyricsMode ? 1f : 0f;
+                if (_lyricsMode) RequestLyricsForCurrentTrack();
+                EnsureClockSubscribed();
+                RedrawLayered();
                 return;
             }
 
@@ -807,7 +1167,7 @@ namespace AuraWall
                 return;
             }
 
-            // Tab 4 Controls & 3D Visualizers: 20 Mute, 21 Settings, 30..33 Visualizers
+            // Tab 4 Controls & One-Click Setups: 20 Mute, 21 Settings, 30..33 Setups
             if (id == 20)
             {
                 _volumePct = (_volumePct == 0) ? 70 : 0;
@@ -823,10 +1183,17 @@ namespace AuraWall
                 AnimateClose();
                 return;
             }
-            if (id == 30 && _onApplyPreset != null) { _onApplyPreset("familiar_torus"); AnimateClose(); }
-            else if (id == 31 && _onApplyPreset != null) { _onApplyPreset("familiar_saturn"); AnimateClose(); }
-            else if (id == 32 && _onApplyPreset != null) { _onApplyPreset("familiar_warp"); AnimateClose(); }
-            else if (id == 33 && _onApplyPreset != null) { _onApplyPreset("familiar_aurora"); AnimateClose(); }
+            if (id == 30) { ApplySetup("setup_violet"); }
+            else if (id == 31) { ApplySetup("setup_ribbons"); }
+            else if (id == 32) { ApplySetup("setup_cyan"); }
+            else if (id == 33) { ApplySetup("setup_minimal"); }
+        }
+
+        private void ApplySetup(string setupId)
+        {
+            if (_onApplySetup != null) _onApplySetup(setupId);
+            else if (_onApplyPreset != null) _onApplyPreset(setupId);
+            AnimateClose();
         }
 
         private void RedrawLayered()
@@ -972,89 +1339,199 @@ namespace AuraWall
                     g.FillPath(_bAccentGradV, bp);
             }
 
-            // 4) Glowing Violet -> Cyan sinusoidal waveform progress bar (zero-allocation reusable GraphicsPath)
-            int waveX = card.X + 18;
-            int waveY = card.Y + 96;
-            int waveW = card.Width - 36;
-            int splitIdx = Math.Max(2, Math.Min(_wavePts.Length - 2, (int)(_wavePts.Length * _fakeTrackPos)));
-            for (int i = 0; i < _wavePts.Length; i++)
+            float lyricsT = MotionCurves.Clamp01(_lyricsSpring.Value);
+            if (lyricsT >= 0.45f)
             {
-                float t = i / (float)(_wavePts.Length - 1);
-                float amp = (_isPlaying && i <= splitIdx) ? 4.0f : 0.7f;
-                float yOff = (float)Math.Sin(t * 28.0 + _phase * 1.15) * amp;
-                _wavePts[i] = new PointF(waveX + t * waveW, waveY + yOff);
-            }
-
-            _waveActivePath.Reset();
-            _waveActivePath.StartFigure();
-            for (int i = 0; i < splitIdx; i++)
-            {
-                _waveActivePath.AddLine(_wavePts[i], _wavePts[i + 1]);
-            }
-            g.DrawPath(_pAccentWaveGlow, _waveActivePath);
-            g.DrawPath(_pAccentWave, _waveActivePath);
-
-            if (splitIdx < _wavePts.Length - 1)
-            {
-                _waveRestPath.Reset();
-                _waveRestPath.StartFigure();
-                for (int i = splitIdx; i < _wavePts.Length - 1; i++)
+                // 4-5) Smooth scrollable Lyrics viewport ("Music + Lyrics. NO ALT+TAB.")
+                float slideY = (1f - lyricsT) * 10f;
+                Rectangle box = new Rectangle(card.X + 16, card.Y + 78 + (int)Math.Round(slideY), card.Width - 32, 84);
+                using (GraphicsPath lp = GdiPool.MakeRoundRect(box, 12))
                 {
-                    _waveRestPath.AddLine(_wavePts[i], _wavePts[i + 1]);
+                    g.FillPath(_bWell, lp);
+                    g.DrawPath(GdiPool.GetPen(Color.FromArgb(72, AccentColor), 1f), lp);
                 }
-                g.DrawPath(_pWaveMuted, _waveRestPath);
-            }
 
-            // Glowing Electric Cyan playhead orb
-            PointF head = _wavePts[splitIdx];
-            g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(62, SecondaryAccent)), head.X - 7.5f, head.Y - 7.5f, 15f, 15f);
-            g.FillEllipse(GdiPool.GetBrush(SecondaryAccent), head.X - 3.5f, head.Y - 3.5f, 7f, 7f);
-
-            // Elapsed / remaining timestamps
-            int totalSec = 204;
-            int curSec = (int)(totalSec * _fakeTrackPos);
-            int remSec = Math.Max(0, totalSec - curSec);
-            string sCur = (curSec / 60) + ":" + (curSec % 60).ToString("D2");
-            string sRem = "-" + (remSec / 60) + ":" + (remSec % 60).ToString("D2");
-            g.DrawString(sCur, _fTiny, _bDim, waveX, waveY + 9);
-            SizeF remSz = g.MeasureString(sRem, _fTiny);
-            g.DrawString(sRem, _fTiny, _bDim, waveX + waveW - remSz.Width, waveY + 9);
-
-            // 5) Transport controls (Shuffle, Prev, Play/Pause, Next, Repeat)
-            int cy = card.Y + 138;
-            int cx = card.X + card.Width / 2;
-            for (int i = 0; i < 5; i++)
-            {
-                int bx = cx + (i - 2) * 50;
-                int sz = (i == 2) ? 36 : 30;
-                Rectangle br = new Rectangle(bx - sz / 2, cy - sz / 2, sz, sz);
-                int hitId = i + 1;
-                _hitZones.Add(Tuple.Create(br, hitId));
-                if (i == 2)
+                if (!_hasRealTrack)
                 {
-                    using (GraphicsPath pp = GdiPool.MakeRoundRect(br, sz / 2))
+                    g.DrawString(
+                        T("Play a song to view lyrics", "Включите трек для текста", "Увімкніть трек для тексту"),
+                        _fSmall, _bMuted, box, _sfCenter);
+                }
+                else if (_lyricsLoading)
+                {
+                    g.DrawString(
+                        T("Searching lyrics...", "Поиск текста песни...", "Пошук тексту пісні..."),
+                        _fSmall, GdiPool.GetBrush(SecondaryAccent), box, _sfCenter);
+                }
+                else if (_lyricsLines.Length == 0)
+                {
+                    g.DrawString(
+                        T("No lyrics found for this track", "Текст для этого трека не найден", "Текст для цього треку не знайдено"),
+                        _fSmall, _bMuted, box, _sfCenter);
+                }
+                else
+                {
+                    Rectangle clipRect = new Rectangle(box.X + 10, box.Y + 6, box.Width - 24, box.Height - 12);
+                    GraphicsState saved = g.Save();
+                    try
                     {
-                        g.FillPath(_hoverHit == hitId ? _bPillActive : _bHover, pp);
-                        g.DrawPath(GdiPool.GetPen(Color.FromArgb(110, AccentColor), 1f), pp);
+                        g.SetClip(clipRect);
+                        float scrollY = _lyricsScrollSpring.Value;
+                        int firstLine = Math.Max(0, (int)Math.Floor(scrollY / LyricLineH) - 1);
+                        int lastLine = Math.Min(_lyricsLines.Length - 1, firstLine + 7);
+                        float focusY = clipRect.Y + clipRect.Height * 0.34f;
+
+                        for (int i = firstLine; i <= lastLine; i++)
+                        {
+                            float ly = clipRect.Y + i * LyricLineH - scrollY;
+                            if (ly + LyricLineH < clipRect.Y || ly > clipRect.Bottom) continue;
+                            string line = _lyricsLines[i];
+                            if (line.Length == 0) continue;
+
+                            float dist = Math.Abs((ly + LyricLineH * 0.5f) - focusY);
+                            Font lineFont = (dist < 11f) ? _fLyricBold : _fLyric;
+                            Brush lineBrush = (dist < 11f) ? _bWhite : ((dist < 28f) ? _bMuted : _bDim);
+                            g.DrawString(line, lineFont, lineBrush, new RectangleF(clipRect.X, ly, clipRect.Width, LyricLineH + 2f), _sfEllipsis);
+                        }
+                    }
+                    finally
+                    {
+                        g.Restore(saved);
+                    }
+
+                    // Sleek thin scrollbar pill on right edge
+                    if (_lyricsMaxScroll > 0.5f)
+                    {
+                        int trackX = box.Right - 7;
+                        int trackY = box.Y + 8;
+                        int trackH = box.Height - 16;
+                        g.FillRectangle(GdiPool.GetBrush(Color.FromArgb(34, 175, 160, 255)), trackX, trackY, 3, trackH);
+                        float frac = MotionCurves.Clamp01(_lyricsScrollSpring.Value / _lyricsMaxScroll);
+                        int thumbH = Math.Max(14, (int)Math.Round(trackH * (LyricViewportH / (LyricViewportH + _lyricsMaxScroll))));
+                        int thumbY = trackY + (int)Math.Round((trackH - thumbH) * frac);
+                        using (GraphicsPath tp = GdiPool.MakeRoundRect(new Rectangle(trackX, thumbY, 3, thumbH), 1))
+                            g.FillPath(GdiPool.GetBrush(SecondaryAccent), tp);
                     }
                 }
-                else if (_hoverHit == hitId)
+            }
+            else
+            {
+                // 4) Glowing Violet -> Cyan sinusoidal waveform progress bar (zero-allocation reusable GraphicsPath)
+                int waveX = card.X + 18;
+                int waveY = card.Y + 96;
+                int waveW = card.Width - 36;
+                int splitIdx = Math.Max(2, Math.Min(_wavePts.Length - 2, (int)(_wavePts.Length * _fakeTrackPos)));
+                for (int i = 0; i < _wavePts.Length; i++)
                 {
-                    using (GraphicsPath hp = GdiPool.MakeRoundRect(br, sz / 2))
-                        g.FillPath(_bHover, hp);
+                    float t = i / (float)(_wavePts.Length - 1);
+                    float amp = (_isPlaying && i <= splitIdx) ? 4.0f : 0.7f;
+                    float yOff = (float)Math.Sin(t * 28.0 + _phase * 1.15) * amp;
+                    _wavePts[i] = new PointF(waveX + t * waveW, waveY + yOff);
                 }
-                DrawTransportGlyph(g, br, i);
+
+                _waveActivePath.Reset();
+                _waveActivePath.StartFigure();
+                for (int i = 0; i < splitIdx; i++)
+                {
+                    _waveActivePath.AddLine(_wavePts[i], _wavePts[i + 1]);
+                }
+                g.DrawPath(_pAccentWaveGlow, _waveActivePath);
+                g.DrawPath(_pAccentWave, _waveActivePath);
+
+                if (splitIdx < _wavePts.Length - 1)
+                {
+                    _waveRestPath.Reset();
+                    _waveRestPath.StartFigure();
+                    for (int i = splitIdx; i < _wavePts.Length - 1; i++)
+                    {
+                        _waveRestPath.AddLine(_wavePts[i], _wavePts[i + 1]);
+                    }
+                    g.DrawPath(_pWaveMuted, _waveRestPath);
+                }
+
+                // Glowing Electric Cyan playhead orb
+                PointF head = _wavePts[splitIdx];
+                g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(62, SecondaryAccent)), head.X - 7.5f, head.Y - 7.5f, 15f, 15f);
+                g.FillEllipse(GdiPool.GetBrush(SecondaryAccent), head.X - 3.5f, head.Y - 3.5f, 7f, 7f);
+
+                // Elapsed / remaining timestamps
+                int totalSec = 204;
+                int curSec = (int)(totalSec * _fakeTrackPos);
+                int remSec = Math.Max(0, totalSec - curSec);
+                string sCur = (curSec / 60) + ":" + (curSec % 60).ToString("D2");
+                string sRem = "-" + (remSec / 60) + ":" + (remSec % 60).ToString("D2");
+                g.DrawString(sCur, _fTiny, _bDim, waveX, waveY + 9);
+                SizeF remSz = g.MeasureString(sRem, _fTiny);
+                g.DrawString(sRem, _fTiny, _bDim, waveX + waveW - remSz.Width, waveY + 9);
+
+                // 5) Transport controls (Shuffle, Prev, Play/Pause, Next, Repeat)
+                int cy = card.Y + 138;
+                int cx = card.X + card.Width / 2;
+                for (int i = 0; i < 5; i++)
+                {
+                    int bx = cx + (i - 2) * 50;
+                    int sz = (i == 2) ? 36 : 30;
+                    Rectangle br = new Rectangle(bx - sz / 2, cy - sz / 2, sz, sz);
+                    int hitId = i + 1;
+                    _hitZones.Add(Tuple.Create(br, hitId));
+                    if (i == 2)
+                    {
+                        using (GraphicsPath pp = GdiPool.MakeRoundRect(br, sz / 2))
+                        {
+                            g.FillPath(_hoverHit == hitId ? _bPillActive : _bHover, pp);
+                            g.DrawPath(GdiPool.GetPen(Color.FromArgb(110, AccentColor), 1f), pp);
+                        }
+                    }
+                    else if (_hoverHit == hitId)
+                    {
+                        using (GraphicsPath hp = GdiPool.MakeRoundRect(br, sz / 2))
+                            g.FillPath(_bHover, hp);
+                    }
+                    DrawTransportGlyph(g, br, i);
+                }
             }
 
-            // 6) Bottom audio output device switcher
-            Rectangle devRect = new Rectangle(card.X + 16, card.Bottom - 28, card.Width - 32, 20);
+            // 6) Bottom row: audio output device switcher (left) + compact transport (when lyrics ON) + Lyrics pill button (right)
+            Rectangle lyricsBtn = new Rectangle(card.Right - 84, card.Bottom - 28, 68, 20);
+            int devW = _lyricsMode ? (card.Width - 186) : (card.Width - 108);
+            Rectangle devRect = new Rectangle(card.X + 16, card.Bottom - 28, devW, 20);
             _hitZones.Add(Tuple.Create(devRect, 6));
+            _hitZones.Add(Tuple.Create(lyricsBtn, 7));
+
             if (_hoverHit == 6)
             {
                 using (GraphicsPath dp = GdiPool.MakeRoundRect(devRect, 7))
                     g.FillPath(_bHover, dp);
             }
-            g.DrawString("🔊  " + _audioDeviceName, _fTiny, _hoverHit == 6 ? _bWhite : _bMuted, new RectangleF(devRect.X + 6, devRect.Y + 2, devRect.Width - 12, 16), _sfEllipsis);
+            g.DrawString("🔊  " + _audioDeviceName, _fTiny, _hoverHit == 6 ? _bWhite : _bMuted, new RectangleF(devRect.X + 6, devRect.Y + 2, devRect.Width - 10, 16), _sfEllipsis);
+
+            if (_lyricsMode)
+            {
+                // Compact Prev / Play-Pause / Next controls right next to Lyrics pill
+                int miniStartX = devRect.Right + 6;
+                for (int m = 0; m < 3; m++)
+                {
+                    Rectangle mr = new Rectangle(miniStartX + m * 24, card.Bottom - 28, 22, 20);
+                    int mHit = 2 + m; // reuses Prev(2), PlayPause(3), Next(4)
+                    _hitZones.Add(Tuple.Create(mr, mHit));
+                    if (_hoverHit == mHit)
+                    {
+                        using (GraphicsPath mp = GdiPool.MakeRoundRect(mr, 6))
+                            g.FillPath(_bHover, mp);
+                    }
+                    DrawMiniTransportGlyph(g, mr, m);
+                }
+            }
+
+            using (GraphicsPath lpBtn = GdiPool.MakeRoundRect(lyricsBtn, 10))
+            {
+                g.FillPath(_lyricsMode ? _bPillActive : (_hoverHit == 7 ? _bHover : _bWell), lpBtn);
+                g.DrawPath(_lyricsMode
+                    ? GdiPool.GetPen(Color.FromArgb(150, SecondaryAccent), 1f)
+                    : (_hoverHit == 7 ? GdiPool.GetPen(Color.FromArgb(115, AccentColor), 1f) : _pWellBorder), lpBtn);
+            }
+            string lyricsLbl = T("♪ Lyrics", "♪ Текст", "♪ Текст");
+            g.DrawString(lyricsLbl, _fTinyBold, _lyricsMode ? GdiPool.GetBrush(SecondaryAccent) : (_hoverHit == 7 ? _bWhite : _bMuted), lyricsBtn, _sfCenter);
         }
 
         private void PaintShelfTab(Graphics g, Rectangle card)
@@ -1307,7 +1784,7 @@ namespace AuraWall
 
         private void PaintControlsVisualizersTab(Graphics g, Rectangle card)
         {
-            g.DrawString(T("CONTROLS & 3D VISUALIZERS", "УПРАВЛЕНИЕ И 3D-ВИЗУАЛИЗАТОРЫ", "КЕРУВАННЯ ТА 3D-ВІЗУАЛІЗАТОРИ"), _fTinyBold, GdiPool.GetBrush(SecondaryAccent), card.X + 18, card.Y + 13);
+            g.DrawString(T("CONTROLS & ONE-CLICK SETUPS", "УПРАВЛЕНИЕ И СЕТАПЫ", "КЕРУВАННЯ ТА СЕТАПИ"), _fTinyBold, GdiPool.GetBrush(SecondaryAccent), card.X + 18, card.Y + 13);
             g.DrawString("CPU " + _cpuPct + "% · RAM " + _ramPct + "%", _fTiny, _bDim, card.Right - 122, card.Y + 13);
 
             // Smooth spring Volume bar + Mute + Settings
@@ -1342,7 +1819,7 @@ namespace AuraWall
             }
             g.DrawString("⚙", _fSmall, _bWhite, rSet, _sfCenter);
 
-            // 2x2 AuraWall 3D Visualizer preset cards
+            // 2x2 One-Click Full Desktop Setup cards ("One click. NEW SETUP.")
             for (int i = 0; i < 4; i++)
             {
                 int col = i % 2;
@@ -1350,37 +1827,82 @@ namespace AuraWall
                 Rectangle r = new Rectangle(card.X + 18 + col * 190, card.Y + 64 + row * 60, 182, 52);
                 int hitId = 30 + i;
                 _hitZones.Add(Tuple.Create(r, hitId));
+                Color dotCol = GetSetupColor(i);
                 using (GraphicsPath rp = GdiPool.MakeRoundRect(r, 12))
                 {
                     g.FillPath(_hoverHit == hitId ? _bHover : _bWell, rp);
-                    g.DrawPath(_hoverHit == hitId ? GdiPool.GetPen(Color.FromArgb(145, AccentColor), 1f) : _pWellBorder, rp);
+                    g.DrawPath(_hoverHit == hitId ? GdiPool.GetPen(Color.FromArgb(165, dotCol), 1f) : _pWellBorder, rp);
                 }
 
-                Color dotCol = (i % 2 == 0) ? AccentColor : SecondaryAccent;
-                g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(55, dotCol)), r.X + 9, r.Y + 18, 14, 14);
+                g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(62, dotCol)), r.X + 9, r.Y + 18, 14, 14);
                 g.FillEllipse(GdiPool.GetBrush(dotCol), r.X + 12, r.Y + 21, 8, 8);
 
-                string name = GetVizName(i);
-                string sub = GetVizSub(i);
+                string name = GetSetupName(i);
+                string sub = GetSetupSub(i);
                 g.DrawString(name, _fSmall, _bWhite, new RectangleF(r.X + 28, r.Y + 9, r.Width - 34, 18), _sfEllipsis);
                 g.DrawString(sub, _fTiny, _bMuted, new RectangleF(r.X + 28, r.Y + 28, r.Width - 34, 15), _sfEllipsis);
             }
         }
 
-        private static string GetVizName(int idx)
+        private static Color GetSetupColor(int idx)
         {
-            if (idx == 0) return T("Dot-Matrix Torus", "Матричный Тор", "Матричний Тор");
-            if (idx == 1) return T("Ringed Saturn", "Кольца Сатурна", "Кільця Сатурна");
-            if (idx == 2) return T("Warp Starfield", "Варп-Звёзды", "Варп-Зірки");
-            return T("Aurora Borealis", "Северное Сияние", "Північне Сяйво");
+            if (idx == 0) return Color.FromArgb(139, 92, 246);  // Aura Violet
+            if (idx == 1) return Color.FromArgb(232, 74, 214);  // Neon Ribbons (Magenta/Violet)
+            if (idx == 2) return Color.FromArgb(56, 189, 248);  // Cosmic Cyan
+            return Color.FromArgb(203, 213, 225);               // Minimal Focus
         }
 
-        private static string GetVizSub(int idx)
+        private static string GetSetupName(int idx)
         {
-            if (idx == 0) return T("3D Luminous LED", "3D LED-сфера", "3D LED-сфера");
-            if (idx == 1) return T("3D Gas Giant", "3D Космос", "3D Космос");
-            if (idx == 2) return T("Hyperdrive Flow", "Гипердрайв", "Гіпердрайв");
-            return T("Northern Lights", "Сияние неба", "Сяйво неба");
+            if (idx == 0) return "Aura Violet";
+            if (idx == 1) return "Neon Ribbons";
+            if (idx == 2) return "Cosmic Cyan";
+            return "Minimal Focus";
+        }
+
+        private static string GetSetupSub(int idx)
+        {
+            if (idx == 0) return T("Torus 3D · Violet", "Тор 3D · Фиолетовый", "Тор 3D · Фіолетовий");
+            if (idx == 1) return T("Energy Ribbons · Magenta", "Ленты · Маджента", "Стрічки · Маджента");
+            if (idx == 2) return T("Saturn 3D · Cyan", "Сатурн 3D · Циан", "Сатурн 3D · Ціан");
+            return T("Clean Focus Mode", "Чистый фокус-режим", "Чистий фокус-режим");
+        }
+
+        private void DrawMiniTransportGlyph(Graphics g, Rectangle r, int idx)
+        {
+            int cx = r.X + r.Width / 2;
+            int cy = r.Y + r.Height / 2;
+            if (idx == 0) // Prev
+            {
+                g.FillRectangle(_bMuted, cx - 5, cy - 4, 2, 8);
+                _triPts[0] = new Point(cx + 4, cy - 4);
+                _triPts[1] = new Point(cx - 2, cy);
+                _triPts[2] = new Point(cx + 4, cy + 4);
+                g.FillPolygon(_bMuted, _triPts);
+            }
+            else if (idx == 1) // Play / Pause
+            {
+                if (_isPlaying)
+                {
+                    g.FillRectangle(_bWhite, cx - 3, cy - 4, 2, 8);
+                    g.FillRectangle(_bWhite, cx + 1, cy - 4, 2, 8);
+                }
+                else
+                {
+                    _triPts[0] = new Point(cx - 3, cy - 4);
+                    _triPts[1] = new Point(cx + 4, cy);
+                    _triPts[2] = new Point(cx - 3, cy + 4);
+                    g.FillPolygon(_bWhite, _triPts);
+                }
+            }
+            else // Next
+            {
+                _triPts[0] = new Point(cx - 4, cy - 4);
+                _triPts[1] = new Point(cx + 2, cy);
+                _triPts[2] = new Point(cx - 4, cy + 4);
+                g.FillPolygon(_bMuted, _triPts);
+                g.FillRectangle(_bMuted, cx + 3, cy - 4, 2, 8);
+            }
         }
 
         private void DrawTransportGlyph(Graphics g, Rectangle r, int idx)
@@ -1488,7 +2010,7 @@ namespace AuraWall
                 try { if (_bCardGrad != null) { _bCardGrad.Dispose(); _bCardGrad = null; } } catch { }
                 try { if (_bDockGrad != null) { _bDockGrad.Dispose(); _bDockGrad = null; } } catch { }
                 try { _waveActivePath.Dispose(); _waveRestPath.Dispose(); _sfEllipsis.Dispose(); _sfCenter.Dispose(); _sfLeftMid.Dispose(); } catch { }
-                try { _fTitle.Dispose(); _fSub.Dispose(); _fTiny.Dispose(); _fTinyBold.Dispose(); _fSmall.Dispose(); _fBigClock.Dispose(); _fTimer.Dispose(); } catch { }
+                try { _fTitle.Dispose(); _fSub.Dispose(); _fTiny.Dispose(); _fTinyBold.Dispose(); _fSmall.Dispose(); _fLyric.Dispose(); _fLyricBold.Dispose(); _fBigClock.Dispose(); _fTimer.Dispose(); } catch { }
                 try { _bWhite.Dispose(); _bMuted.Dispose(); _bDim.Dispose(); _bWell.Dispose(); _bHover.Dispose(); _bPillActive.Dispose(); _bShadowOuter.Dispose(); _bShadowInner.Dispose(); } catch { }
                 try { _pGlassRim.Dispose(); _pRimTop.Dispose(); _pWellBorder.Dispose(); _pWaveMuted.Dispose(); _pIcon.Dispose(); _pIconDim.Dispose(); _pDashed.Dispose(); } catch { }
             }

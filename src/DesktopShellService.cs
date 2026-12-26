@@ -10485,7 +10485,7 @@ namespace AuraWall
         private IntPtr _lastUserFgHwnd = IntPtr.Zero;
         private IntPtr _prevFgForDock = IntPtr.Zero;
         private AnalogClockWidgetForm _wgtCal;
-        private DesktopWidgetForm _wgtWth;
+        private CockpitTelemetryWidgetForm _wgtWth;
         private Signal01WidgetForm _wgtMed;
         private Timer _shellTimer;
         private Timer _taskbarGuardTimer;
@@ -10806,6 +10806,7 @@ namespace AuraWall
                         _barsHiddenForFs = fsTop;
                         if (_wgtMed != null && !_wgtMed.IsDisposed) _wgtMed.SetPausedForFullscreen(fsTop);
                         if (_wgtCal != null && !_wgtCal.IsDisposed) _wgtCal.SetPausedForFullscreen(fsTop);
+                        if (_wgtWth != null && !_wgtWth.IsDisposed) _wgtWth.SetPausedForFullscreen(fsTop);
                         DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
                         if (fsTop)
                         {
@@ -11490,7 +11491,7 @@ namespace AuraWall
 
             if (w.ShowWeatherSys)
             {
-                if (_wgtWth == null || _wgtWth.IsDisposed) _wgtWth = new DesktopWidgetForm("weathersys", delegate(Point pt) { w.WthX = pt.X; w.WthY = pt.Y; ConfigStore.SaveDebounced(_engine.State); }, null) { Location = new Point(w.WthX, w.WthY) };
+                if (_wgtWth == null || _wgtWth.IsDisposed) _wgtWth = new CockpitTelemetryWidgetForm(delegate(Point pt) { w.WthX = pt.X; w.WthY = pt.Y; ConfigStore.SaveDebounced(_engine.State); }) { Location = new Point(w.WthX, w.WthY), AccentColor = GetShellAccent() };
                 if (!_wgtWth.Visible) _wgtWth.Show();
             }
             else if (_wgtWth != null && !_wgtWth.IsDisposed) _wgtWth.Hide();
@@ -12199,7 +12200,8 @@ namespace AuraWall
                             if (GlobalOpenRadialConverter != null) GlobalOpenRadialConverter(false);
                         }
                         catch { }
-                    });
+                    },
+                    ApplyDesktopSetup);
             }
             else if (msg == "popupSysmon" && _topRightForm != null)
             {
@@ -12391,7 +12393,7 @@ namespace AuraWall
                     Color acc = GetShellAccent();
                     int opPct = sh.Dock != null && sh.Dock.Opacity > 0 ? sh.Dock.Opacity : 85;
                     if (_wgtCal != null && !_wgtCal.IsDisposed && _wgtCal.Visible) _wgtCal.AccentColor = acc;
-                    if (_wgtWth != null && !_wgtWth.IsDisposed && _wgtWth.Visible) _wgtWth.UpdateStyleAndData(acc, opPct, _engine.CurrentWeatherShort, _cachedCpu, _cachedRam, _cachedNet, _engine.CurrentTrack, _engine.CurrentTrackSource);
+                    if (_wgtWth != null && !_wgtWth.IsDisposed && _wgtWth.Visible) { _wgtWth.AccentColor = acc; _wgtWth.UpdateTelemetry(_cachedCpu, _cachedRam, _engine.CurrentWeatherShort, _cachedNet); }
                     if (_wgtMed != null && !_wgtMed.IsDisposed && _wgtMed.Visible) { _wgtMed.AccentColor = acc; _wgtMed.UpdateMedia(_engine.CurrentTrack, _engine.IsMediaPlaying); }
                 }
 
@@ -12468,6 +12470,59 @@ namespace AuraWall
                 ConfigStore.SaveDebounced(_engine.State);
             }
             return moved;
+        }
+
+        private void ApplyDesktopSetup(string setupId)
+        {
+            try
+            {
+                DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
+                if (sh == null) return;
+                if (sh.Widgets == null) sh.Widgets = new DesktopWidgetsConfig();
+                if (sh.Dock == null) sh.Dock = new DockConfig();
+
+                if (setupId == "setup_violet")
+                {
+                    sh.Dock.AccentColor = "#8b5cf6";
+                    sh.Widgets.ShowCalendar = true;
+                    sh.Widgets.ShowWeatherSys = true;
+                    sh.Widgets.ShowMediaCard = true;
+                    _engine.ApplyWallpaper("familiar_torus", 0);
+                }
+                else if (setupId == "setup_ribbons")
+                {
+                    sh.Dock.AccentColor = "#c084fc";
+                    sh.Widgets.ShowCalendar = true;
+                    sh.Widgets.ShowWeatherSys = false;
+                    sh.Widgets.ShowMediaCard = true;
+                    _engine.ApplyWallpaper("familiar_ribbons", 0);
+                }
+                else if (setupId == "setup_cyan")
+                {
+                    sh.Dock.AccentColor = "#38bdf8";
+                    sh.Widgets.ShowCalendar = true;
+                    sh.Widgets.ShowWeatherSys = true;
+                    sh.Widgets.ShowMediaCard = false;
+                    _engine.ApplyWallpaper("familiar_saturn", 0);
+                }
+                else if (setupId == "setup_minimal")
+                {
+                    sh.Dock.AccentColor = "#8b5cf6";
+                    sh.Widgets.ShowCalendar = false;
+                    sh.Widgets.ShowWeatherSys = false;
+                    sh.Widgets.ShowMediaCard = false;
+                    _engine.ApplyWallpaper("familiar_dotring", 0);
+                }
+                else
+                {
+                    string mapped = (setupId == "familiar_aurora") ? "preset_aurora" : setupId;
+                    _engine.ApplyWallpaper(mapped, 0);
+                }
+
+                ConfigStore.SaveDebounced(_engine.State);
+                SyncAll();
+            }
+            catch { }
         }
 
         public void Dispose()
