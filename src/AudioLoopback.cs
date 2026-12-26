@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 
 namespace AuraWall
@@ -24,50 +25,232 @@ namespace AuraWall
         private const int AUDCLNT_STREAMFLAGS_LOOPBACK = 0x00020000;
         private const int CLSCTX_ALL = 0x17;
         private const int FftSize = 512;
+        private const int FftMask = FftSize - 1;
+        private const int FftStages = 9; // log2(512)
+        private const int BandCount = 32;
 
         private Thread _thread;
         private volatile bool _running;
+        private volatile bool _disposed;
         private readonly object _lock = new object();
-        private AudioData _latest = new AudioData();
+        private readonly ManualResetEvent _stopEvent = new ManualResetEvent(false);
 
-        private float[] _ringBuffer = new float[FftSize];
+        private readonly AudioData _latest = new AudioData();
+        private volatile float _latestPeak;
+        private bool _isDecayedSilent = true;
+
+        // Pre-allocated DSP & ring buffers (zero per-frame heap allocations)
+        private readonly float[] _ringBuffer = new float[FftSize];
         private int _ringPos = 0;
-        private float[] _smoothBands = new float[32];
+        private readonly float[] _smoothBands = new float[BandCount];
+        private readonly double[] _fftReal = new double[FftSize];
+        private readonly double[] _fftImag = new double[FftSize];
+        private readonly double[] _hannWindow = new double[FftSize];
+        private readonly int[] _bitRev = new int[FftSize];
+        private readonly double[] _stageCos = new double[FftStages];
+        private readonly double[] _stageSin = new double[FftStages];
+        private readonly float[] _rawBands = new float[BandCount];
+        private readonly int[] _bandStartBins = new int[BandCount];
+        private readonly int[] _bandEndBins = new int[BandCount];
+        private readonly float[] _readBands = new float[BandCount];
+        private byte[] _managedBuf = new byte[65536];
 
         public bool IsActive { get; private set; }
         public string LastError { get; private set; }
 
+        public AudioLoopback()
+        {
+            // Pre-compute Hann window
+            double invNMinus1 = 2.0 * Math.PI / (FftSize - 1);
+            for (int i = 0; i < FftSize; i++)
+            {
+                _hannWindow[i] = 0.5 * (1.0 - Math.Cos(invNMinus1 * i));
+            }
+
+            // Pre-compute bit-reversal permutation table
+            int j = 0;
+            for (int i = 0; i < FftSize; i++)
+            {
+                _bitRev[i] = j;
+                int m = FftSize >> 1;
+                while (m >= 1 && j >= m)
+                {
+                    j -= m;
+                    m >>= 1;
+                }
+                j += m;
+            }
+
+            // Pre-compute FFT stage twiddle steps
+            for (int stage = 0; stage < FftStages; stage++)
+            {
+                int s = 1 << stage;
+                double angle = -Math.PI / s;
+                _stageCos[stage] = Math.Cos(angle);
+                _stageSin[stage] = Math.Sin(angle);
+            }
+
+            // Pre-compute logarithmic band bin boundaries
+            int half = FftSize >> 1;
+            for (int b = 0; b < BandCount; b++)
+            {
+                int startBin = (int)Math.Floor(Math.Pow(half, (double)b / BandCount));
+                int endBin = (int)Math.Floor(Math.Pow(half, (double)(b + 1) / BandCount));
+                if (startBin < 1) startBin = 1;
+                if (endBin <= startBin) endBin = startBin + 1;
+                if (endBin > half) endBin = half;
+                _bandStartBins[b] = startBin;
+                _bandEndBins[b] = endBin;
+            }
+        }
+
         public void Start()
         {
-            if (_running) return;
+            if (_running || _disposed) return;
             _running = true;
+            try { _stopEvent.Reset(); } catch { }
             _thread = new Thread(CaptureLoop);
             _thread.IsBackground = true;
+            _thread.Name = "AuraWall_WASAPI";
             _thread.SetApartmentState(ApartmentState.MTA);
             _thread.Start();
         }
 
         public void Stop()
         {
-            _running = false;
-            if (_thread != null && _thread.IsAlive)
+            if (!_running)
             {
-                _thread.Join(500);
+                IsActive = false;
+                return;
+            }
+            _running = false;
+            try { _stopEvent.Set(); } catch { }
+            Thread t = _thread;
+            if (t != null && t.IsAlive && Thread.CurrentThread != t)
+            {
+                t.Join(250);
             }
             IsActive = false;
         }
 
-        public AudioData GetLatest()
+        public float GetLatestPeak()
         {
+            return _latestPeak;
+        }
+
+        public void CopyLatestTo(AudioData target)
+        {
+            if (target == null) return;
             lock (_lock)
             {
-                AudioData copy = new AudioData();
-                Array.Copy(_latest.Bands, copy.Bands, 32);
-                copy.Bass = _latest.Bass;
-                copy.Mid = _latest.Mid;
-                copy.Treble = _latest.Treble;
-                copy.Peak = _latest.Peak;
-                return copy;
+                Buffer.BlockCopy(_latest.Bands, 0, target.Bands, 0, BandCount * sizeof(float));
+                target.Bass = _latest.Bass;
+                target.Mid = _latest.Mid;
+                target.Treble = _latest.Treble;
+                target.Peak = _latest.Peak;
+            }
+        }
+
+        public AudioData GetLatest()
+        {
+            AudioData copy = new AudioData();
+            CopyLatestTo(copy);
+            return copy;
+        }
+
+        // Zero-intermediate-allocation JSON serializer for high-frequency audio telemetry
+        public string FormatLatestJson(float sensitivity, StringBuilder sb, out bool isSilent)
+        {
+            float bass, mid, treble, peak;
+            lock (_lock)
+            {
+                peak = _latest.Peak;
+                if (peak < 0.002f)
+                {
+                    isSilent = true;
+                    bass = 0f;
+                    mid = 0f;
+                    treble = 0f;
+                    Array.Clear(_readBands, 0, BandCount);
+                }
+                else
+                {
+                    isSilent = false;
+                    Buffer.BlockCopy(_latest.Bands, 0, _readBands, 0, BandCount * sizeof(float));
+                    bass = _latest.Bass;
+                    mid = _latest.Mid;
+                    treble = _latest.Treble;
+                }
+            }
+
+            bool scale = !isSilent && Math.Abs(sensitivity - 1.0f) > 0.01f;
+            if (scale)
+            {
+                bass = bass * sensitivity; if (bass > 1f) bass = 1f;
+                mid = mid * sensitivity; if (mid > 1f) mid = 1f;
+                treble = treble * sensitivity; if (treble > 1f) treble = 1f;
+                peak = peak * sensitivity; if (peak > 1f) peak = 1f;
+            }
+
+            sb.Length = 0;
+            sb.Append("{\"__t\":\"a\",\"bands\":[");
+            for (int i = 0; i < BandCount; i++)
+            {
+                if (i > 0) sb.Append(',');
+                float v = _readBands[i];
+                if (scale)
+                {
+                    v = v * sensitivity;
+                    if (v > 1f) v = 1f;
+                }
+                AppendUnitFloat3(sb, v);
+            }
+            sb.Append("],\"bass\":");
+            AppendUnitFloat3(sb, bass);
+            sb.Append(",\"mid\":");
+            AppendUnitFloat3(sb, mid);
+            sb.Append(",\"treble\":");
+            AppendUnitFloat3(sb, treble);
+            sb.Append(",\"peak\":");
+            AppendUnitFloat3(sb, peak);
+            sb.Append('}');
+            return sb.ToString();
+        }
+
+        // Appends a [0..1] float with 3 decimal digits directly as chars (0 allocations)
+        private static void AppendUnitFloat3(StringBuilder sb, float v)
+        {
+            if (v <= 0.0005f)
+            {
+                sb.Append('0');
+                return;
+            }
+            if (v >= 0.9995f)
+            {
+                sb.Append('1');
+                return;
+            }
+            int scaled = (int)(v * 1000f + 0.5f);
+            if (scaled <= 0)
+            {
+                sb.Append('0');
+                return;
+            }
+            if (scaled >= 1000)
+            {
+                sb.Append('1');
+                return;
+            }
+            sb.Append("0.");
+            int d1 = scaled / 100;
+            int rem = scaled - d1 * 100;
+            int d2 = rem / 10;
+            int d3 = rem - d2 * 10;
+            sb.Append((char)('0' + d1));
+            if (d2 != 0 || d3 != 0)
+            {
+                sb.Append((char)('0' + d2));
+                if (d3 != 0) sb.Append((char)('0' + d3));
             }
         }
 
@@ -78,8 +261,8 @@ namespace AuraWall
                 RunCaptureSession();
                 if (_running)
                 {
-                    // Auto-reconnect after audio device switch/unplug
-                    for (int i = 0; i < 20 && _running; i++) Thread.Sleep(100);
+                    // Auto-reconnect after audio device switch/unplug (wakes immediately on Stop())
+                    if (_stopEvent.WaitOne(2000)) break;
                 }
             }
         }
@@ -90,6 +273,8 @@ namespace AuraWall
             IMMDevice device = null;
             IAudioClient audioClient = null;
             IAudioCaptureClient captureClient = null;
+            IntPtr formatPtr = IntPtr.Zero;
+            bool clientStarted = false;
             try
             {
                 Guid clsidEnumerator = new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E");
@@ -113,7 +298,6 @@ namespace AuraWall
                 }
 
                 audioClient = (IAudioClient)clientObj;
-                IntPtr formatPtr;
                 hr = audioClient.GetMixFormat(out formatPtr);
                 if (hr != 0 || formatPtr == IntPtr.Zero)
                 {
@@ -129,7 +313,6 @@ namespace AuraWall
 
                 if (channels <= 0 || blockAlign <= 0)
                 {
-                    Marshal.FreeCoTaskMem(formatPtr);
                     LastError = "Invalid audio format";
                     return;
                 }
@@ -144,6 +327,7 @@ namespace AuraWall
                     IntPtr.Zero);
 
                 Marshal.FreeCoTaskMem(formatPtr);
+                formatPtr = IntPtr.Zero;
 
                 if (hr != 0)
                 {
@@ -167,12 +351,12 @@ namespace AuraWall
                     LastError = "IAudioClient.Start failed";
                     return;
                 }
-
+                clientStarted = true;
                 IsActive = true;
 
                 while (_running)
                 {
-                    Thread.Sleep(16);
+                    if (_stopEvent.WaitOne(16)) break;
 
                     uint packetLength = 0;
                     hr = captureClient.GetNextPacketSize(out packetLength);
@@ -198,11 +382,19 @@ namespace AuraWall
                         }
                         else if (silent && numFrames > 0)
                         {
-                            int count = Math.Min((int)numFrames, FftSize);
-                            for (int i = 0; i < count; i++)
+                            int count = (int)numFrames;
+                            if (count >= FftSize)
                             {
-                                _ringBuffer[_ringPos] = 0f;
-                                _ringPos = (_ringPos + 1) % FftSize;
+                                Array.Clear(_ringBuffer, 0, FftSize);
+                                _ringPos = 0;
+                            }
+                            else
+                            {
+                                for (int i = 0; i < count; i++)
+                                {
+                                    _ringBuffer[_ringPos] = 0f;
+                                    _ringPos = (_ringPos + 1) & FftMask;
+                                }
                             }
                             hadSamples = true;
                         }
@@ -224,15 +416,14 @@ namespace AuraWall
             finally
             {
                 IsActive = false;
-                if (audioClient != null) { try { audioClient.Stop(); } catch { } }
+                if (formatPtr != IntPtr.Zero) { try { Marshal.FreeCoTaskMem(formatPtr); } catch { } }
+                if (clientStarted && audioClient != null) { try { audioClient.Stop(); } catch { } }
                 if (captureClient != null) { try { Marshal.ReleaseComObject(captureClient); } catch { } }
                 if (audioClient != null) { try { Marshal.ReleaseComObject(audioClient); } catch { } }
                 if (device != null) { try { Marshal.ReleaseComObject(device); } catch { } }
                 if (enumerator != null) { try { Marshal.ReleaseComObject(enumerator); } catch { } }
             }
         }
-
-        private byte[] _managedBuf = new byte[65536];
 
         private void ProcessSamplesSafe(IntPtr dataPtr, int frames, int channels, int bitsPerSample, int stride, bool isFloat)
         {
@@ -243,96 +434,117 @@ namespace AuraWall
 
             Marshal.Copy(dataPtr, _managedBuf, 0, totalBytes);
 
-            int bytesPerSample = bitsPerSample / 8;
+            int bytesPerSample = bitsPerSample >> 3;
             if (bytesPerSample <= 0) return;
 
-            for (int i = 0; i < frames; i++)
-            {
-                int frameOffset = i * stride;
-                float mono = 0f;
-                if (isFloat && bitsPerSample == 32)
-                {
-                    for (int c = 0; c < channels; c++)
-                    {
-                        int off = frameOffset + c * 4;
-                        if (off + 4 <= totalBytes) mono += BitConverter.ToSingle(_managedBuf, off);
-                    }
-                    mono /= channels;
-                }
-                else if (bitsPerSample == 16)
-                {
-                    for (int c = 0; c < channels; c++)
-                    {
-                        int off = frameOffset + c * 2;
-                        if (off + 2 <= totalBytes) mono += BitConverter.ToInt16(_managedBuf, off) / 32768f;
-                    }
-                    mono /= channels;
-                }
+            float invChannels = 1f / channels;
+            byte[] buf = _managedBuf;
+            float[] ring = _ringBuffer;
+            int pos = _ringPos;
 
-                if (float.IsNaN(mono) || float.IsInfinity(mono)) mono = 0f;
-                _ringBuffer[_ringPos] = mono;
-                _ringPos = (_ringPos + 1) % FftSize;
+            // If packet has more frames than FftSize, only the most recent FftSize frames affect the FFT window
+            int startFrame = frames > FftSize ? (frames - FftSize) : 0;
+
+            if (isFloat && bitsPerSample == 32 && channels * 4 <= stride)
+            {
+                for (int i = startFrame; i < frames; i++)
+                {
+                    int frameOffset = i * stride;
+                    float mono = 0f;
+                    for (int c = 0; c < channels; c++)
+                    {
+                        mono += BitConverter.ToSingle(buf, frameOffset + (c << 2));
+                    }
+                    mono *= invChannels;
+                    if (float.IsNaN(mono) || float.IsInfinity(mono)) mono = 0f;
+                    ring[pos] = mono;
+                    pos = (pos + 1) & FftMask;
+                }
             }
+            else if (bitsPerSample == 16 && channels * 2 <= stride)
+            {
+                const float invInt16 = 1f / 32768f;
+                float scale = invInt16 * invChannels;
+                for (int i = startFrame; i < frames; i++)
+                {
+                    int frameOffset = i * stride;
+                    float mono = 0f;
+                    for (int c = 0; c < channels; c++)
+                    {
+                        mono += BitConverter.ToInt16(buf, frameOffset + (c << 1));
+                    }
+                    mono *= scale;
+                    ring[pos] = mono;
+                    pos = (pos + 1) & FftMask;
+                }
+            }
+            _ringPos = pos;
         }
 
         private void DecaySpectrum()
         {
+            if (_isDecayedSilent) return;
             lock (_lock)
             {
                 float peak = 0f;
-                for (int i = 0; i < 32; i++)
+                for (int i = 0; i < BandCount; i++)
                 {
-                    _smoothBands[i] *= 0.85f;
-                    if (_smoothBands[i] < 0.001f) _smoothBands[i] = 0f;
-                    _latest.Bands[i] = _smoothBands[i];
-                    if (_smoothBands[i] > peak) peak = _smoothBands[i];
+                    float v = _smoothBands[i] * 0.85f;
+                    if (v < 0.001f) v = 0f;
+                    _smoothBands[i] = v;
+                    _latest.Bands[i] = v;
+                    if (v > peak) peak = v;
                 }
-                _latest.Bass *= 0.85f;
-                _latest.Mid *= 0.85f;
-                _latest.Treble *= 0.85f;
+                _latest.Bass = _latest.Bass < 0.001f ? 0f : _latest.Bass * 0.85f;
+                _latest.Mid = _latest.Mid < 0.001f ? 0f : _latest.Mid * 0.85f;
+                _latest.Treble = _latest.Treble < 0.001f ? 0f : _latest.Treble * 0.85f;
                 _latest.Peak = peak;
+                _latestPeak = peak;
+                if (peak == 0f)
+                {
+                    _latest.Bass = 0f;
+                    _latest.Mid = 0f;
+                    _latest.Treble = 0f;
+                    _isDecayedSilent = true;
+                }
             }
         }
 
         private void ComputeSpectrum()
         {
-            double[] real = new double[FftSize];
-            double[] imag = new double[FftSize];
+            double[] real = _fftReal;
+            double[] imag = _fftImag;
+            double[] hann = _hannWindow;
+            float[] ring = _ringBuffer;
+            int[] bitRev = _bitRev;
+            int ringStart = _ringPos;
 
-            // Apply Hann window from ring buffer
+            // Combined Hann windowing + bit-reversal scatter in a single pass
+            double energyCheck = 0.0;
             for (int i = 0; i < FftSize; i++)
             {
-                int idx = (_ringPos + i) % FftSize;
-                double hann = 0.5 * (1.0 - Math.Cos(2.0 * Math.PI * i / (FftSize - 1)));
-                real[i] = _ringBuffer[idx] * hann;
-                imag[i] = 0.0;
+                float sample = ring[(ringStart + i) & FftMask];
+                energyCheck += sample * sample;
+                int dst = bitRev[i];
+                real[dst] = sample * hann[i];
+                imag[dst] = 0.0;
             }
 
-            // Iterative Cooley-Tukey FFT
-            int n = FftSize;
-            int j = 0;
-            for (int i = 0; i < n; i++)
+            // Fast-path true digital silence -> decay smoothly without running 512-pt FFT
+            if (energyCheck < 1e-10)
             {
-                if (i < j)
-                {
-                    double tr = real[i]; real[i] = real[j]; real[j] = tr;
-                    double ti = imag[i]; imag[i] = imag[j]; imag[j] = ti;
-                }
-                int m = n >> 1;
-                while (m >= 1 && j >= m)
-                {
-                    j -= m;
-                    m >>= 1;
-                }
-                j += m;
+                DecaySpectrum();
+                return;
             }
 
-            for (int s = 1; s < n; s <<= 1)
+            // Iterative Cooley-Tukey FFT using pre-computed stage twiddles
+            for (int stage = 0; stage < FftStages; stage++)
             {
-                double angle = -Math.PI / s;
-                double wStepR = Math.Cos(angle);
-                double wStepI = Math.Sin(angle);
-                for (int k = 0; k < n; k += (s << 1))
+                int s = 1 << stage;
+                int step = s << 1;
+                double wStepR = _stageCos[stage];
+                double wStepI = _stageSin[stage];
+                for (int k = 0; k < FftSize; k += step)
                 {
                     double wR = 1.0;
                     double wI = 0.0;
@@ -340,12 +552,16 @@ namespace AuraWall
                     {
                         int even = k + m;
                         int odd = even + s;
-                        double tR = wR * real[odd] - wI * imag[odd];
-                        double tI = wR * imag[odd] + wI * real[odd];
-                        real[odd] = real[even] - tR;
-                        imag[odd] = imag[even] - tI;
-                        real[even] += tR;
-                        imag[even] += tI;
+                        double oR = real[odd];
+                        double oI = imag[odd];
+                        double tR = wR * oR - wI * oI;
+                        double tI = wR * oI + wI * oR;
+                        double eR = real[even];
+                        double eI = imag[even];
+                        real[odd] = eR - tR;
+                        imag[odd] = eI - tI;
+                        real[even] = eR + tR;
+                        imag[even] = eI + tI;
                         double nextWR = wR * wStepR - wI * wStepI;
                         wI = wR * wStepI + wI * wStepR;
                         wR = nextWR;
@@ -353,57 +569,56 @@ namespace AuraWall
                 }
             }
 
-            // Map 256 bins into 32 logarithmic bands
-            int half = FftSize / 2;
-            float[] rawBands = new float[32];
-            for (int b = 0; b < 32; b++)
+            // Map 256 bins into 32 logarithmic bands using pre-computed bin boundaries
+            const double normScale = 1.0 / (FftSize * 0.25);
+            for (int b = 0; b < BandCount; b++)
             {
-                int startBin = (int)Math.Floor(Math.Pow(half, (double)b / 32.0));
-                int endBin = (int)Math.Floor(Math.Pow(half, (double)(b + 1) / 32.0));
-                if (startBin < 1) startBin = 1;
-                if (endBin <= startBin) endBin = startBin + 1;
-                if (endBin > half) endBin = half;
-
+                int startBin = _bandStartBins[b];
+                int endBin = _bandEndBins[b];
                 double sum = 0.0;
                 for (int bin = startBin; bin < endBin; bin++)
                 {
-                    double mag = Math.Sqrt(real[bin] * real[bin] + imag[bin] * imag[bin]) / (FftSize * 0.25);
-                    sum += mag;
+                    double re = real[bin];
+                    double im = imag[bin];
+                    sum += Math.Sqrt(re * re + im * im) * normScale;
                 }
                 double avg = sum / (endBin - startBin);
-                // Logarithmic compression for visual balance
                 float val = (float)Math.Min(1.0, Math.Pow(avg * 2.4, 0.65));
-                rawBands[b] = val;
+                _rawBands[b] = val;
             }
 
+            _isDecayedSilent = false;
             lock (_lock)
             {
                 float bass = 0f, mid = 0f, treble = 0f, peak = 0f;
-                for (int i = 0; i < 32; i++)
+                for (int i = 0; i < BandCount; i++)
                 {
+                    float raw = _rawBands[i];
+                    float cur = _smoothBands[i];
                     // Fast attack, smooth release
-                    if (rawBands[i] > _smoothBands[i])
-                        _smoothBands[i] = _smoothBands[i] * 0.35f + rawBands[i] * 0.65f;
-                    else
-                        _smoothBands[i] = _smoothBands[i] * 0.78f + rawBands[i] * 0.22f;
+                    cur = (raw > cur) ? (cur * 0.35f + raw * 0.65f) : (cur * 0.78f + raw * 0.22f);
+                    _smoothBands[i] = cur;
+                    _latest.Bands[i] = cur;
+                    if (cur > peak) peak = cur;
 
-                    _latest.Bands[i] = _smoothBands[i];
-                    if (_smoothBands[i] > peak) peak = _smoothBands[i];
-
-                    if (i < 6) bass += _smoothBands[i];
-                    else if (i < 18) mid += _smoothBands[i];
-                    else treble += _smoothBands[i];
+                    if (i < 6) bass += cur;
+                    else if (i < 18) mid += cur;
+                    else treble += cur;
                 }
-                _latest.Bass = Math.Min(1f, bass / 6f);
-                _latest.Mid = Math.Min(1f, mid / 12f);
-                _latest.Treble = Math.Min(1f, treble / 14f);
+                _latest.Bass = bass > 6f ? 1f : (bass / 6f);
+                _latest.Mid = mid > 12f ? 1f : (mid / 12f);
+                _latest.Treble = treble > 14f ? 1f : (treble / 14f);
                 _latest.Peak = peak;
+                _latestPeak = peak;
             }
         }
 
         public void Dispose()
         {
+            if (_disposed) return;
+            _disposed = true;
             Stop();
+            try { _stopEvent.Close(); } catch { }
         }
 
         [StructLayout(LayoutKind.Sequential)]

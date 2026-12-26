@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -16,6 +17,7 @@ namespace AuraWall
         public Screen TargetScreen { get; private set; }
         public int MonitorIndex { get; private set; }
         public WallpaperItem CurrentWallpaper { get; private set; }
+        public bool IsPaused { get { return _isPaused; } }
         public event Action<string, double, double> OnWidgetAction;
 
         private WebView2 _webView;
@@ -29,9 +31,9 @@ namespace AuraWall
         private int _loadSeq;
         private int _crashCount;
         private DateTime _lastCrashUtc = DateTime.MinValue;
-        private bool _sendingAudio;
-        private bool _sendingMouse;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
+        private readonly StringBuilder _mouseSb = new StringBuilder(64);
+        private readonly StringBuilder _ipcSb = new StringBuilder(256);
 
         private bool IsWebViewUsable
         {
@@ -97,13 +99,23 @@ namespace AuraWall
                 if (lastErr != null) throw lastErr;
                 if (IsDisposed || _webView.IsDisposed || _webView.CoreWebView2 == null) return;
 
-                _webView.Bounds = new Rectangle(0, 0, TargetScreen.Bounds.Width, TargetScreen.Bounds.Height);
-                _webView.Visible = true;
+                if (_webView.Width != TargetScreen.Bounds.Width || _webView.Height != TargetScreen.Bounds.Height)
+                {
+                    _webView.Bounds = new Rectangle(0, 0, TargetScreen.Bounds.Width, TargetScreen.Bounds.Height);
+                }
+                if (!_webView.Visible) _webView.Visible = true;
 
-                _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
-                _webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
-                _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
-                _webView.CoreWebView2.Settings.IsZoomControlEnabled = false;
+                CoreWebView2Settings settings = _webView.CoreWebView2.Settings;
+                settings.AreDefaultContextMenusEnabled = false;
+                settings.AreDevToolsEnabled = false;
+                settings.IsStatusBarEnabled = false;
+                settings.IsZoomControlEnabled = false;
+                settings.AreBrowserAcceleratorKeysEnabled = false;
+                settings.IsBuiltInErrorPageEnabled = false;
+                settings.IsGeneralAutofillEnabled = false;
+                settings.IsPasswordAutosaveEnabled = false;
+                settings.IsPinchZoomEnabled = false;
+                settings.IsSwipeNavigationEnabled = false;
 
                 await RegisterTransitionScriptAsync(_transitionStyle);
 
@@ -174,7 +186,7 @@ namespace AuraWall
 
         private async void CoreWebView2_NavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
         {
-            if (!_isReady || CurrentWallpaper == null) return;
+            if (!_isReady || CurrentWallpaper == null || !IsWebViewUsable) return;
             try
             {
                 await _webView.CoreWebView2.ExecuteScriptAsync(
@@ -219,16 +231,35 @@ namespace AuraWall
             }
         }
 
+        // Ultra-fast native WebView2 structured-message dispatcher (zero V8 script compilation per frame)
+        private const string NativeMessageBridgeJs =
+            "(function(){" +
+            "if(window.__awMsgBridge)return;" +
+            "window.__awMsgBridge=1;" +
+            "if(window.chrome && window.chrome.webview){" +
+            "  window.chrome.webview.addEventListener('message',function(ev){" +
+            "    var d=ev&&ev.data; if(!d)return;" +
+            "    var t=d.__t;" +
+            "    if(t==='a'){ if(window.__auraAudioData) window.__auraAudioData(d); }" +
+            "    else if(t==='m'){ if(window.__auraMouse) window.__auraMouse(d.x,d.y,!!d.d); }" +
+            "    else if(t==='s'){ if(window.__auraSysStats) window.__auraSysStats(d.v); }" +
+            "    else if(t==='mw'){ if(window.__auraMediaWeather) window.__auraMediaWeather(d.v); }" +
+            "    else if(d.bands!==undefined){ if(window.__auraAudioData) window.__auraAudioData(d); }" +
+            "  });" +
+            "}" +
+            "})();";
+
         private static string BuildTransitionScript(string style)
         {
             string s = string.IsNullOrWhiteSpace(style) ? "cinematic" : style.Trim().ToLowerInvariant();
             if (s == "none")
             {
-                return "window.__auraExitTransition = function(){};";
+                return NativeMessageBridgeJs + "window.__auraExitTransition = function(){};";
             }
 
             // GPU-only entrance & exit transition injected before first frame of ANY wallpaper (video, image, WebGL, scene, URL)
             return
+                NativeMessageBridgeJs +
                 "(function(){" +
                 "var MODE='" + s + "';" +
                 "window.__auraExitTransition=function(){" +
@@ -311,7 +342,7 @@ namespace AuraWall
             CurrentWallpaper = item;
             if (!IsWebViewUsable || item == null) return;
 
-            _loadSeq++;
+            int seq = Interlocked.Increment(ref _loadSeq);
             try
             {
                 // NOTE: Never fire async ExecuteScriptAsync("__auraDispose()") right before Navigate/NavigateToString —
@@ -320,33 +351,75 @@ namespace AuraWall
                 if (item.Type == "url")
                 {
                     _webView.CoreWebView2.Navigate(item.EntryPath);
+                    return;
                 }
-                else if (item.Type == "video" || item.Type == "image")
+
+                string entryPath = item.EntryPath;
+                string wpType = item.Type;
+                string wpId = item.Id;
+                int monIdx = MonitorIndex;
+
+                // Offload all disk checks, reads, and media wrapper generation off the UI thread
+                System.Threading.Tasks.Task.Run(delegate
                 {
-                    if (File.Exists(item.EntryPath))
+                    try
                     {
-                        string mediaUri = new Uri(item.EntryPath).AbsoluteUri;
-                        string html = PresetGenerator.GenerateMediaWrapperHtml(mediaUri, item.Type == "video");
-                        string cacheFile = Path.Combine(ConfigStore.DataDir, "media_host_" + MonitorIndex + ".html");
-                        File.WriteAllText(cacheFile, html, Encoding.UTF8);
-                        _webView.CoreWebView2.Navigate(new Uri(cacheFile).AbsoluteUri + "?t=" + DateTime.UtcNow.Ticks);
+                        if (wpType == "video" || wpType == "image")
+                        {
+                            bool exists = !string.IsNullOrEmpty(entryPath) && File.Exists(entryPath);
+                            string navUrl = null;
+                            if (exists)
+                            {
+                                string mediaUri = new Uri(entryPath).AbsoluteUri;
+                                string html = PresetGenerator.GenerateMediaWrapperHtml(mediaUri, wpType == "video");
+                                string cacheFile = Path.Combine(ConfigStore.DataDir, "media_host_" + monIdx + ".html");
+                                string tmpFile = cacheFile + ".tmp";
+                                File.WriteAllText(tmpFile, html, Encoding.UTF8);
+                                File.Copy(tmpFile, cacheFile, true);
+                                try { File.Delete(tmpFile); } catch { }
+                                navUrl = new Uri(cacheFile).AbsoluteUri + "?t=" + DateTime.UtcNow.Ticks;
+                            }
+
+                            if (!IsDisposed && IsHandleCreated)
+                            {
+                                BeginInvoke(new Action(delegate
+                                {
+                                    if (seq != _loadSeq || !IsWebViewUsable) return;
+                                    try
+                                    {
+                                        if (navUrl != null)
+                                            _webView.CoreWebView2.Navigate(navUrl);
+                                        else
+                                            _webView.CoreWebView2.NavigateToString(
+                                                "<html><body style='margin:0;background:radial-gradient(circle at 30% 30%,#0b192c,#050811);color:#64748b;font-family:Segoe UI;display:flex;align-items:flex-end;justify-content:flex-end;padding:24px;'>Файл обоев не найден (Safe Fallback)</body></html>");
+                                    }
+                                    catch (Exception exNav) { Program.LogError("WallpaperHostForm.LoadWallpaper Nav: " + exNav); }
+                                }));
+                            }
+                        }
+                        else if (!string.IsNullOrEmpty(entryPath) && File.Exists(entryPath))
+                        {
+                            string sceneHtml = File.ReadAllText(entryPath, Encoding.UTF8);
+                            if (!IsDisposed && IsHandleCreated)
+                            {
+                                BeginInvoke(new Action(delegate
+                                {
+                                    if (seq != _loadSeq || !IsWebViewUsable) return;
+                                    try { _webView.CoreWebView2.NavigateToString(sceneHtml); }
+                                    catch (Exception exNav) { Program.LogError("WallpaperHostForm.LoadWallpaper Scene: " + exNav); }
+                                }));
+                            }
+                        }
+                        else
+                        {
+                            Program.LogError("LoadWallpaper: EntryPath missing for " + wpId + " (" + entryPath + ")");
+                        }
                     }
-                    else
+                    catch (Exception exBg)
                     {
-                        _webView.CoreWebView2.NavigateToString(
-                            "<html><body style='margin:0;background:radial-gradient(circle at 30% 30%,#0b192c,#050811);color:#64748b;font-family:Segoe UI;display:flex;align-items:flex-end;justify-content:flex-end;padding:24px;'>Файл обоев не найден (Safe Fallback)</body></html>");
+                        Program.LogError("WallpaperHostForm.LoadWallpaper BG: " + exBg);
                     }
-                }
-                else if (!string.IsNullOrEmpty(item.EntryPath) && File.Exists(item.EntryPath))
-                {
-                    // Instant, zero-network, zero-origin-block load for all built-in presets & HTML scenes!
-                    string sceneHtml = File.ReadAllText(item.EntryPath, Encoding.UTF8);
-                    _webView.CoreWebView2.NavigateToString(sceneHtml);
-                }
-                else
-                {
-                    Program.LogError("LoadWallpaper: EntryPath missing for " + item.Id + " (" + item.EntryPath + ")");
-                }
+                });
             }
             catch (Exception ex)
             {
@@ -397,52 +470,86 @@ namespace AuraWall
 
         public void PushSysStats(string statsJson)
         {
-            if (!IsWebViewUsable || _isPaused) return;
+            if (!IsWebViewUsable || _isPaused || string.IsNullOrEmpty(statsJson)) return;
             try
             {
-                _webView.CoreWebView2.ExecuteScriptAsync(
-                    "if(window.__auraSysStats) window.__auraSysStats(" + statsJson + ");");
+                _ipcSb.Length = 0;
+                _ipcSb.Append("{\"__t\":\"s\",\"v\":");
+                _ipcSb.Append(statsJson);
+                _ipcSb.Append('}');
+                _webView.CoreWebView2.PostWebMessageAsJson(_ipcSb.ToString());
             }
             catch { }
         }
 
         public void PushMediaAndWeather(string json)
         {
+            if (!IsWebViewUsable || _isPaused || string.IsNullOrEmpty(json)) return;
+            try
+            {
+                _ipcSb.Length = 0;
+                _ipcSb.Append("{\"__t\":\"mw\",\"v\":");
+                _ipcSb.Append(json);
+                _ipcSb.Append('}');
+                _webView.CoreWebView2.PostWebMessageAsJson(_ipcSb.ToString());
+            }
+            catch { }
+        }
+
+        public void PushAudio(string audioJson)
+        {
+            if (!IsWebViewUsable || _isPaused || string.IsNullOrEmpty(audioJson)) return;
+            try
+            {
+                _webView.CoreWebView2.PostWebMessageAsJson(audioJson);
+            }
+            catch { }
+        }
+
+        public void PushMouse(double nx, double ny, bool down)
+        {
             if (!IsWebViewUsable || _isPaused) return;
             try
             {
-                _webView.CoreWebView2.ExecuteScriptAsync(
-                    "if(window.__auraMediaWeather) window.__auraMediaWeather(" + json + ");");
+                _mouseSb.Length = 0;
+                _mouseSb.Append("{\"__t\":\"m\",\"x\":");
+                AppendUnitFloat4(_mouseSb, nx);
+                _mouseSb.Append(",\"y\":");
+                AppendUnitFloat4(_mouseSb, ny);
+                _mouseSb.Append(",\"d\":");
+                _mouseSb.Append(down ? '1' : '0');
+                _mouseSb.Append('}');
+                _webView.CoreWebView2.PostWebMessageAsJson(_mouseSb.ToString());
             }
             catch { }
         }
 
-        public async void PushAudio(string audioJson)
+        private static void AppendUnitFloat4(StringBuilder sb, double v)
         {
-            if (!IsWebViewUsable || _isPaused || _sendingAudio) return;
-            _sendingAudio = true;
-            try
+            if (v <= 0.00005)
             {
-                await _webView.CoreWebView2.ExecuteScriptAsync(
-                    "if(window.__auraAudioData) window.__auraAudioData(" + audioJson + ");");
+                sb.Append('0');
+                return;
             }
-            catch { }
-            finally { _sendingAudio = false; }
-        }
-
-        public async void PushMouse(double nx, double ny, bool down)
-        {
-            if (!IsWebViewUsable || _isPaused || _sendingMouse) return;
-            _sendingMouse = true;
-            try
+            if (v >= 0.99995)
             {
-                await _webView.CoreWebView2.ExecuteScriptAsync(
-                    string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                        "if(window.__auraMouse) window.__auraMouse({0:F4},{1:F4},{2});",
-                        nx, ny, down ? "true" : "false"));
+                sb.Append('1');
+                return;
             }
-            catch { }
-            finally { _sendingMouse = false; }
+            int scaled = (int)(v * 10000.0 + 0.5);
+            if (scaled <= 0) { sb.Append('0'); return; }
+            if (scaled >= 10000) { sb.Append('1'); return; }
+            sb.Append("0.");
+            int d1 = scaled / 1000;
+            int rem = scaled - d1 * 1000;
+            int d2 = rem / 100;
+            rem -= d2 * 100;
+            int d3 = rem / 10;
+            int d4 = rem - d3 * 10;
+            sb.Append((char)('0' + d1));
+            sb.Append((char)('0' + d2));
+            sb.Append((char)('0' + d3));
+            sb.Append((char)('0' + d4));
         }
 
         public async System.Threading.Tasks.Task<string> CaptureSnapshotAsync()

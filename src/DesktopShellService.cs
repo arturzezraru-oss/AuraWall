@@ -282,38 +282,61 @@ namespace AuraWall
             [PreserveSig] int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string pszDeviceName, bool bVisible);
         }
 
-        public static List<string> GetRunningMediaPlayers()
+        private static List<string> _cachedMediaPlayers = new List<string>();
+        private static int _lastMediaPlayersTick;
+        private static int _mediaPlayersBusy;
+
+        public static void RefreshRunningMediaPlayersAsync()
         {
-            List<string> res = new List<string>();
-            string[] known = new string[] { "Spotify", "chrome", "msedge", "firefox", "opera", "brave", "yandex", "aimp", "vlc", "foobar2000", "MusicBee", "iTunes", "Telegram" };
-            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            Process[] procs = null;
-            try
+            if (Interlocked.CompareExchange(ref _mediaPlayersBusy, 1, 0) != 0) return;
+            ThreadPool.QueueUserWorkItem(delegate
             {
-                procs = Process.GetProcesses();
-                foreach (Process p in procs)
+                try
                 {
+                    List<string> res = new List<string>();
+                    string[] known = new string[] { "Spotify", "chrome", "msedge", "firefox", "opera", "brave", "yandex", "aimp", "vlc", "foobar2000", "MusicBee", "iTunes", "Telegram" };
+                    HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    Process[] procs = null;
                     try
                     {
-                        string pn = p.ProcessName ?? "";
-                        foreach (string k in known)
+                        procs = Process.GetProcesses();
+                        foreach (Process p in procs)
                         {
-                            if (pn.Equals(k, StringComparison.OrdinalIgnoreCase) && seen.Add(k))
+                            try
                             {
-                                string label = k == "chrome" ? "Chrome" : (k == "msedge" ? "Edge" : (k == "firefox" ? "Firefox" : (k == "opera" ? "Opera" : (k == "brave" ? "Brave" : (k == "vlc" ? "VLC" : (k == "aimp" ? "AIMP" : (k == "yandex" ? "Yandex" : k)))))));
-                                res.Add(label);
+                                string pn = p.ProcessName ?? "";
+                                foreach (string k in known)
+                                {
+                                    if (pn.Equals(k, StringComparison.OrdinalIgnoreCase) && seen.Add(k))
+                                    {
+                                        string label = k == "chrome" ? "Chrome" : (k == "msedge" ? "Edge" : (k == "firefox" ? "Firefox" : (k == "opera" ? "Opera" : (k == "brave" ? "Brave" : (k == "vlc" ? "VLC" : (k == "aimp" ? "AIMP" : (k == "yandex" ? "Yandex" : k)))))));
+                                        res.Add(label);
+                                    }
+                                }
                             }
+                            catch { }
                         }
                     }
                     catch { }
+                    finally
+                    {
+                        if (procs != null) { foreach (Process p in procs) { try { p.Dispose(); } catch { } } }
+                    }
+                    _cachedMediaPlayers = res;
+                    _lastMediaPlayersTick = Environment.TickCount;
                 }
-            }
-            catch { }
-            finally
-            {
-                if (procs != null) { foreach (Process p in procs) { try { p.Dispose(); } catch { } } }
-            }
-            return res;
+                catch { }
+                finally { Interlocked.Exchange(ref _mediaPlayersBusy, 0); }
+            });
+        }
+
+        public static List<string> GetRunningMediaPlayers()
+        {
+            int now = Environment.TickCount;
+            if (_lastMediaPlayersTick == 0 || unchecked(now - _lastMediaPlayersTick) > 4000)
+                RefreshRunningMediaPlayersAsync();
+            List<string> snap = _cachedMediaPlayers;
+            return snap != null ? new List<string>(snap) : new List<string>();
         }
 
         private static readonly object _comLock = new object();
@@ -641,6 +664,39 @@ namespace AuraWall
                 SHAppBarMessage(1 /* ABM_REMOVE */, ref abd);
             }
             catch { }
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, uint dwProcessId);
+
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern bool QueryFullProcessImageName(IntPtr hProcess, int dwFlags, StringBuilder lpExeName, ref int lpdwSize);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CloseHandle(IntPtr hObject);
+
+        public static string GetProcessExePathFast(uint pid)
+        {
+            if (pid == 0) return "";
+            IntPtr hProc = IntPtr.Zero;
+            try
+            {
+                hProc = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, pid);
+                if (hProc != IntPtr.Zero)
+                {
+                    StringBuilder sb = new StringBuilder(320);
+                    int len = sb.Capacity;
+                    if (QueryFullProcessImageName(hProc, 0, sb, ref len) && len > 0)
+                        return sb.ToString(0, len);
+                }
+            }
+            catch { }
+            finally
+            {
+                if (hProc != IntPtr.Zero) { try { CloseHandle(hProc); } catch { } }
+            }
+            return "";
         }
 
         [DllImport("user32.dll")]
@@ -1885,7 +1941,7 @@ namespace AuraWall
             public DateTime ModifiedUtc;
             public Bitmap Icon;
             public RectangleF Bounds;
-            public float Hover;
+            public Spring1D HoverSpring = Spring1D.Snappy(0f);
         }
 
         public DesktopContainer Config { get; private set; }
@@ -1937,11 +1993,11 @@ namespace AuraWall
         private Point _resizeStart;
         private Size _sizeStart;
 
-        private Timer _animTimer;
-        private Timer _rollTimer;
-        private int _rollFromH;
-        private int _rollToH;
-        private float _rollProg;
+        private Action<float> _frameHandler;
+        private bool _frameSubscribed;
+        private readonly Spring1D _hdrAlphaSpring = Spring1D.Snappy(0f);
+        private Spring1D _rollSpring;
+        private bool _rollAnimating;
 
         private static readonly Font _fTitle = new Font("Segoe UI", 9.5f, FontStyle.Bold);
         private static readonly Font _fCount = new Font("Segoe UI", 7.8f, FontStyle.Bold);
@@ -1972,13 +2028,37 @@ namespace AuraWall
             DoubleBuffered = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             Opacity = Math.Max(0.28, Math.Min(0.96, cfg.Opacity / 100.0));
-            Bounds = new Rectangle(cfg.X, cfg.Y, Math.Max(230, cfg.Width), cfg.RolledUp ? HeaderH : _expandedHeight);
-
-            _animTimer = new Timer { Interval = 12 };
-            _animTimer.Tick += AnimTick;
+            int initH = cfg.RolledUp ? HeaderH : _expandedHeight;
+            Bounds = new Rectangle(cfg.X, cfg.Y, Math.Max(230, cfg.Width), initH);
+            _rollSpring = new Spring1D(initH, 320f, 30f, 0.45f);
+            _frameHandler = OnFrameTick;
 
             BuildUi();
             RefreshItems();
+        }
+
+        private void EnsureFrameSubscribed()
+        {
+            if (!_frameSubscribed && !IsDisposed && Visible)
+            {
+                _frameSubscribed = true;
+                UiFrameClock.Subscribe(_frameHandler);
+            }
+        }
+
+        private void UnsubscribeFrame()
+        {
+            if (_frameSubscribed)
+            {
+                _frameSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
+            }
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible) UnsubscribeFrame();
         }
 
         protected override CreateParams CreateParams
@@ -2049,9 +2129,8 @@ namespace AuraWall
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             float r = Math.Max(8f, Math.Min(26f, Config != null ? Config.BorderRadius : 18f));
             Color acc = GetAccent();
-            using (GraphicsPath p = MakeR(new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f), r))
-            using (Pen bp = new Pen(_dragOver ? Color.FromArgb(200, acc) : Color.FromArgb(44, 255, 255, 255), _dragOver ? 1.8f : 1f))
-                e.Graphics.DrawPath(bp, p);
+            using (GraphicsPath p = GdiPool.MakeRoundRectF(new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f), r))
+                e.Graphics.DrawPath(GdiPool.GetPen(_dragOver ? Color.FromArgb(200, acc) : Color.FromArgb(44, 255, 255, 255), _dragOver ? 1.8f : 1f), p);
         }
 
         private void EnableDoubleBuffer(Control c)
@@ -2125,7 +2204,7 @@ namespace AuraWall
             _canvas.MouseMove += CanvasMouseMove;
             _canvas.MouseLeave += delegate
             {
-                if (_hovIdx != -1) { _hovIdx = -1; if (!_animTimer.Enabled) _animTimer.Start(); }
+                if (_hovIdx != -1) { _hovIdx = -1; EnsureFrameSubscribed(); }
                 UpdateMouseInside();
                 CheckHoverRollLeave();
             };
@@ -2199,7 +2278,8 @@ namespace AuraWall
             if (inside != _mouseInside)
             {
                 _mouseInside = inside;
-                if (_animTimer != null && !_animTimer.Enabled) _animTimer.Start();
+                _hdrAlphaSpring.Target = inside ? 1f : 0f;
+                EnsureFrameSubscribed();
             }
         }
 
@@ -2241,12 +2321,10 @@ namespace AuraWall
                 g.FillRectangle(ab, 0, 0, w, 2);
 
             // Bottom subtle divider
-            using (Pen div = new Pen(Color.FromArgb((int)(12 + 18 * ha), 255, 255, 255), 1f))
-                g.DrawLine(div, 0, h - 1, w, h - 1);
+            g.DrawLine(GdiPool.GetPen(Color.FromArgb((int)(12 + 18 * ha), 255, 255, 255), 1f), 0, h - 1, w, h - 1);
 
             // Accent status dot
-            using (SolidBrush db = new SolidBrush(Color.FromArgb((int)(165 + 90 * ha), acc)))
-                g.FillEllipse(db, 12f, (h - 7f) * 0.5f, 7f, 7f);
+            g.FillEllipse(GdiPool.GetBrush(Color.FromArgb((int)(165 + 90 * ha), acc)), 12f, (h - 7f) * 0.5f, 7f, 7f);
 
             // Action buttons on right (fade in smoothly on hover or when rolled up/locked)
             _hdrBtnRects.Clear();
@@ -2282,21 +2360,18 @@ namespace AuraWall
                     bool activeBtn = (acts[i] == "search" && _searchVisible) || (acts[i] == "lock" && Config.Locked);
                     if (hov || activeBtn)
                     {
-                        using (GraphicsPath bp = MakeR(br, 7f))
-                        using (SolidBrush bb = new SolidBrush(activeBtn ? Color.FromArgb((int)(46 * btnVis), acc) : Color.FromArgb((int)(30 * btnVis), 255, 255, 255)))
-                            g.FillPath(bb, bp);
+                        using (GraphicsPath bp = GdiPool.MakeRoundRectF(br, 7f))
+                            g.FillPath(GdiPool.GetBrush(activeBtn ? Color.FromArgb((int)(46 * btnVis), acc) : Color.FromArgb((int)(30 * btnVis), 255, 255, 255)), bp);
                     }
                     Color baseFg = activeBtn ? acc : (hov ? Color.White : Color.FromArgb(165, 178, 200));
-                    using (SolidBrush fb = new SolidBrush(Color.FromArgb((int)(255 * btnVis), baseFg)))
-                        g.DrawString(glyphs[i], _fHdrIco, fb, br, _sfCenter);
+                    g.DrawString(glyphs[i], _fHdrIco, GdiPool.GetBrush(Color.FromArgb((int)(255 * btnVis), baseFg)), br, _sfCenter);
                 }
             }
 
             // Title + item count pill
             float maxTitleW = Math.Max(40f, bx - 64f);
             string titleStr = string.IsNullOrWhiteSpace(Config.Title) ? "Container" : Config.Title;
-            using (SolidBrush tb = new SolidBrush(Color.FromArgb(244, 247, 252)))
-                g.DrawString(titleStr, _fTitle, tb, new RectangleF(25f, 0f, maxTitleW, h), _sfLeft);
+            g.DrawString(titleStr, _fTitle, GdiPool.GetBrush(Color.FromArgb(244, 247, 252)), new RectangleF(25f, 0f, maxTitleW, h), _sfLeft);
 
             float measuredW = Math.Min(maxTitleW, g.MeasureString(titleStr, _fTitle).Width);
             string cntStr = _entries.Count.ToString();
@@ -2304,11 +2379,9 @@ namespace AuraWall
             RectangleF pillR = new RectangleF(28f + measuredW, (h - 17f) * 0.5f, pillW, 17f);
             if (pillR.Right < bx - 4f)
             {
-                using (GraphicsPath pp = MakeR(pillR, 8.5f))
-                using (SolidBrush pb = new SolidBrush(Color.FromArgb(32, acc)))
-                    g.FillPath(pb, pp);
-                using (SolidBrush cb = new SolidBrush(acc))
-                    g.DrawString(cntStr, _fCount, cb, pillR, _sfCenter);
+                using (GraphicsPath pp = GdiPool.MakeRoundRectF(pillR, 8.5f))
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(32, acc)), pp);
+                g.DrawString(cntStr, _fCount, GdiPool.GetBrush(acc), pillR, _sfCenter);
             }
         }
 
@@ -2487,18 +2560,13 @@ namespace AuraWall
                 _tabIds.Add(t.Id);
                 if (active || idx == _tabHovIdx)
                 {
-                    using (GraphicsPath tp = MakeR(tr, 9f))
-                    using (SolidBrush tb = new SolidBrush(active ? Color.FromArgb(44, acc) : Color.FromArgb(24, 255, 255, 255)))
-                        g.FillPath(tb, tp);
-                    if (active)
+                    using (GraphicsPath tp = GdiPool.MakeRoundRectF(tr, 9f))
                     {
-                        using (GraphicsPath tp = MakeR(tr, 9f))
-                        using (Pen rim = new Pen(Color.FromArgb(115, acc), 1f))
-                            g.DrawPath(rim, tp);
+                        g.FillPath(GdiPool.GetBrush(active ? Color.FromArgb(44, acc) : Color.FromArgb(24, 255, 255, 255)), tp);
+                        if (active) g.DrawPath(GdiPool.GetPen(Color.FromArgb(115, acc), 1f), tp);
                     }
                 }
-                using (SolidBrush fb = new SolidBrush(active ? acc : Color.FromArgb(165, 178, 200)))
-                    g.DrawString(lbl, active ? _fTabBold : _fTab, fb, tr, _sfCenter);
+                g.DrawString(lbl, active ? _fTabBold : _fTab, GdiPool.GetBrush(active ? acc : Color.FromArgb(165, 178, 200)), tr, _sfCenter);
                 x += tw + 5f;
             }
             // "+ Tab" quick-add pill button
@@ -2508,18 +2576,14 @@ namespace AuraWall
                 int addIdx = _tabRects.Count;
                 _tabRects.Add(addR);
                 _tabIds.Add("__add_tab__");
-                using (GraphicsPath ap = MakeR(addR, 8f))
-                using (SolidBrush ab = new SolidBrush(addIdx == _tabHovIdx ? Color.FromArgb(40, acc) : Color.FromArgb(18, 255, 255, 255)))
-                using (Pen apen = new Pen(Color.FromArgb(45, 255, 255, 255), 1f))
-                using (SolidBrush af = new SolidBrush(addIdx == _tabHovIdx ? acc : Color.FromArgb(180, 195, 217)))
+                using (GraphicsPath ap = GdiPool.MakeRoundRectF(addR, 8f))
                 {
-                    g.FillPath(ab, ap);
-                    g.DrawPath(apen, ap);
-                    g.DrawString("+", _fTabBold, af, addR, _sfCenter);
+                    g.FillPath(GdiPool.GetBrush(addIdx == _tabHovIdx ? Color.FromArgb(40, acc) : Color.FromArgb(18, 255, 255, 255)), ap);
+                    g.DrawPath(GdiPool.GetPen(Color.FromArgb(45, 255, 255, 255), 1f), ap);
                 }
+                g.DrawString("+", _fTabBold, GdiPool.GetBrush(addIdx == _tabHovIdx ? acc : Color.FromArgb(180, 195, 217)), addR, _sfCenter);
             }
-            using (Pen div = new Pen(Color.FromArgb(20, 255, 255, 255), 1f))
-                g.DrawLine(div, 0, _tabBar.Height - 1, _tabBar.Width, _tabBar.Height - 1);
+            g.DrawLine(GdiPool.GetPen(Color.FromArgb(20, 255, 255, 255), 1f), 0, _tabBar.Height - 1, _tabBar.Width, _tabBar.Height - 1);
         }
 
         private void TabBarMouseMove(object sender, MouseEventArgs e)
@@ -2639,23 +2703,20 @@ namespace AuraWall
 
             if (_entries.Count == 0 && !_dragOver)
             {
-                using (SolidBrush eb = new SolidBrush(Color.FromArgb(130, 148, 163, 184)))
-                    g.DrawString("Drop files or click +", _fEmpty, eb, new RectangleF(14, 14, _canvas.Width - 28, _canvas.Height - 28), _sfCenter);
+                g.DrawString("Drop files or click +", _fEmpty, GdiPool.GetBrush(Color.FromArgb(130, 148, 163, 184)), new RectangleF(14, 14, _canvas.Width - 28, _canvas.Height - 28), _sfCenter);
             }
 
             for (int i = 0; i < _entries.Count; i++)
             {
                 FenceEntry it = _entries[i];
                 if (it.Bounds.Bottom < -4 || it.Bounds.Top > _canvas.Height + 4) continue;
-                float ha = it.Hover;
+                float ha = MotionCurves.Clamp01(it.HoverSpring.Value);
                 if (ha > 0.02f)
                 {
-                    using (GraphicsPath hp = MakeR(it.Bounds, isList ? 9f : 12f))
-                    using (SolidBrush hb = new SolidBrush(Color.FromArgb((int)(34 * ha), acc)))
-                    using (Pen hpen = new Pen(Color.FromArgb((int)(78 * ha), acc), 1f))
+                    using (GraphicsPath hp = GdiPool.MakeRoundRectF(it.Bounds, isList ? 9f : 12f))
                     {
-                        g.FillPath(hb, hp);
-                        g.DrawPath(hpen, hp);
+                        g.FillPath(GdiPool.GetBrush(Color.FromArgb((int)(34 * ha), acc)), hp);
+                        g.DrawPath(GdiPool.GetPen(Color.FromArgb((int)(78 * ha), acc), 1f), hp);
                     }
                 }
                 if (isList)
@@ -2663,16 +2724,13 @@ namespace AuraWall
                     if (it.Icon != null)
                         g.DrawImage(it.Icon, it.Bounds.X + 7f, it.Bounds.Y + (it.Bounds.Height - 20f) * 0.5f, 20f, 20f);
                     float badgeW = string.IsNullOrEmpty(it.ExtBadge) ? 0f : 42f;
-                    using (SolidBrush tb = new SolidBrush(Color.FromArgb(236, 241, 248)))
-                        g.DrawString(it.DisplayName, _fList, tb, new RectangleF(it.Bounds.X + 34f, it.Bounds.Y, it.Bounds.Width - 42f - badgeW, it.Bounds.Height), _sfLeft);
+                    g.DrawString(it.DisplayName, _fList, GdiPool.GetBrush(Color.FromArgb(236, 241, 248)), new RectangleF(it.Bounds.X + 34f, it.Bounds.Y, it.Bounds.Width - 42f - badgeW, it.Bounds.Height), _sfLeft);
                     if (badgeW > 0f)
                     {
                         RectangleF br = new RectangleF(it.Bounds.Right - badgeW - 6f, it.Bounds.Y + (it.Bounds.Height - 16f) * 0.5f, badgeW, 16f);
-                        using (GraphicsPath bp = MakeR(br, 5f))
-                        using (SolidBrush bb = new SolidBrush(Color.FromArgb(24, 255, 255, 255)))
-                            g.FillPath(bb, bp);
-                        using (SolidBrush bf = new SolidBrush(Color.FromArgb(148, 163, 184)))
-                            g.DrawString(it.ExtBadge, _fBadge, bf, br, _sfCenter);
+                        using (GraphicsPath bp = GdiPool.MakeRoundRectF(br, 5f))
+                            g.FillPath(GdiPool.GetBrush(Color.FromArgb(24, 255, 255, 255)), bp);
+                        g.DrawString(it.ExtBadge, _fBadge, GdiPool.GetBrush(Color.FromArgb(148, 163, 184)), br, _sfCenter);
                     }
                 }
                 else
@@ -2682,8 +2740,7 @@ namespace AuraWall
                     float iy = it.Bounds.Y + 6f - ha * 1.5f;
                     if (it.Icon != null) g.DrawImage(it.Icon, ix, iy, drawIco, drawIco);
                     RectangleF tr = new RectangleF(it.Bounds.X + 3f, it.Bounds.Y + drawIco + 9f, it.Bounds.Width - 6f, 26f);
-                    using (SolidBrush tb = new SolidBrush(ha > 0.2f ? Color.White : Color.FromArgb(222, 230, 242)))
-                        g.DrawString(it.DisplayName, _fTile, tb, tr, _sfTile);
+                    g.DrawString(it.DisplayName, _fTile, GdiPool.GetBrush(ha > 0.2f ? Color.White : Color.FromArgb(222, 230, 242)), tr, _sfTile);
                 }
             }
 
@@ -2695,36 +2752,31 @@ namespace AuraWall
                 float thumbH = Math.Max(26f, trackH * ratio);
                 float thumbY = 8f + (trackH - thumbH) * (_scrollY / (float)_maxScrollY);
                 RectangleF sbRect = new RectangleF(_canvas.Width - 7f, thumbY, 4f, thumbH);
-                using (GraphicsPath sp = MakeR(sbRect, 2f))
-                using (SolidBrush sb = new SolidBrush(Color.FromArgb(90, 255, 255, 255)))
-                    g.FillPath(sb, sp);
+                using (GraphicsPath sp = GdiPool.MakeRoundRectF(sbRect, 2f))
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(90, 255, 255, 255)), sp);
             }
 
             // Drag & Drop highlight overlay
             if (_dragOver)
             {
                 RectangleF dr = new RectangleF(8, 8, _canvas.Width - 16, _canvas.Height - 16);
-                using (GraphicsPath dp = MakeR(dr, 12f))
-                using (SolidBrush dbg = new SolidBrush(Color.FromArgb(40, acc)))
+                using (GraphicsPath dp = GdiPool.MakeRoundRectF(dr, 12f))
                 using (Pen dpen = new Pen(Color.FromArgb(200, acc), 1.5f) { DashStyle = DashStyle.Dash })
                 {
-                    g.FillPath(dbg, dp);
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(40, acc)), dp);
                     g.DrawPath(dpen, dp);
                 }
-                using (SolidBrush dt = new SolidBrush(Color.White))
-                    g.DrawString("+ Drop files here", _fTitle, dt, dr, _sfCenter);
+                g.DrawString("+ Drop files here", _fTitle, GdiPool.GetBrush(Color.White), dr, _sfCenter);
             }
 
             // Subtle resize grip dots in bottom-right corner (when unlocked)
             if (!Config.Locked)
             {
-                using (SolidBrush gb = new SolidBrush(Color.FromArgb(100, acc)))
-                {
-                    float rx = _canvas.Width - 6f, ry = _canvas.Height - 6f;
-                    g.FillEllipse(gb, rx - 3, ry - 3, 2.5f, 2.5f);
-                    g.FillEllipse(gb, rx - 8, ry - 3, 2.5f, 2.5f);
-                    g.FillEllipse(gb, rx - 3, ry - 8, 2.5f, 2.5f);
-                }
+                SolidBrush gb = GdiPool.GetBrush(Color.FromArgb(100, acc));
+                float rx = _canvas.Width - 6f, ry = _canvas.Height - 6f;
+                g.FillEllipse(gb, rx - 3, ry - 3, 2.5f, 2.5f);
+                g.FillEllipse(gb, rx - 8, ry - 3, 2.5f, 2.5f);
+                g.FillEllipse(gb, rx - 3, ry - 8, 2.5f, 2.5f);
             }
         }
 
@@ -2755,7 +2807,7 @@ namespace AuraWall
             if (hit != _hovIdx)
             {
                 _hovIdx = hit;
-                if (!_animTimer.Enabled) _animTimer.Start();
+                EnsureFrameSubscribed();
             }
         }
 
@@ -2822,34 +2874,51 @@ namespace AuraWall
             try { Process.Start(new ProcessStartInfo { FileName = p, UseShellExecute = true }); } catch { }
         }
 
-        private void AnimTick(object sender, EventArgs e)
+        private void OnFrameTick(float dt)
         {
+            if (IsDisposed || !Visible) { UnsubscribeFrame(); return; }
             bool more = false;
-            float hdrTgt = _mouseInside ? 1f : 0f;
-            if (Math.Abs(hdrTgt - _hdrControlsAlpha) > 0.015f)
+
+            _hdrAlphaSpring.Target = _mouseInside ? 1f : 0f;
+            bool hdrMoving = _hdrAlphaSpring.Step(dt);
+            float nextHdrAlpha = MotionCurves.Clamp01(_hdrAlphaSpring.Value);
+            if (hdrMoving || Math.Abs(nextHdrAlpha - _hdrControlsAlpha) > 0.002f)
             {
-                _hdrControlsAlpha += (hdrTgt - _hdrControlsAlpha) * 0.24f;
-                more = true;
+                _hdrControlsAlpha = nextHdrAlpha;
                 if (_header != null && !_header.IsDisposed) _header.Invalidate();
+                if (hdrMoving) more = true;
             }
-            else if (_hdrControlsAlpha != hdrTgt)
-            {
-                _hdrControlsAlpha = hdrTgt;
-                if (_header != null && !_header.IsDisposed) _header.Invalidate();
-            }
+
+            bool canvasDirty = false;
             for (int i = 0; i < _entries.Count; i++)
             {
-                float tgt = (i == _hovIdx) ? 1f : 0f;
-                float cur = _entries[i].Hover;
-                if (Math.Abs(tgt - cur) > 0.01f)
+                Spring1D hs = _entries[i].HoverSpring;
+                hs.Target = (i == _hovIdx) ? 1f : 0f;
+                if (hs.Step(dt))
                 {
-                    _entries[i].Hover = cur + (tgt - cur) * 0.28f;
+                    canvasDirty = true;
                     more = true;
                 }
-                else _entries[i].Hover = tgt;
             }
-            if (_canvas != null && !_canvas.IsDisposed) _canvas.Invalidate();
-            if (!more) _animTimer.Stop();
+            if (canvasDirty && _canvas != null && !_canvas.IsDisposed) _canvas.Invalidate();
+
+            if (_rollAnimating && _rollSpring != null)
+            {
+                bool rollMoving = _rollSpring.Step(dt);
+                int nh = Math.Max(HeaderH, (int)Math.Round(_rollSpring.Value));
+                if (this.Height != nh) this.Height = nh;
+                if (rollMoving)
+                {
+                    more = true;
+                }
+                else
+                {
+                    _rollAnimating = false;
+                    ApplyRollStateImmediate();
+                }
+            }
+
+            if (!more) UnsubscribeFrame();
         }
 
         private void ToggleRollUp()
@@ -2861,14 +2930,12 @@ namespace AuraWall
 
         private void StopRollAnim()
         {
-            if (_rollTimer != null) { try { _rollTimer.Stop(); _rollTimer.Dispose(); } catch { } _rollTimer = null; }
+            _rollAnimating = false;
         }
 
         private void AnimateRollTo(bool rolledUp)
         {
-            StopRollAnim();
-            _rollFromH = this.Height;
-            _rollToH = rolledUp ? HeaderH : _expandedHeight;
+            int targetH = rolledUp ? HeaderH : _expandedHeight;
             if (!rolledUp)
             {
                 _tabBar.Visible = Config.Tabs != null && Config.Tabs.Count > 1;
@@ -2876,30 +2943,30 @@ namespace AuraWall
                 _canvas.Visible = true;
             }
             _header.Invalidate();
-            if (_rollFromH == _rollToH) { ApplyRollStateImmediate(); return; }
-            _rollProg = 0f;
-            _rollTimer = new Timer { Interval = 8 };
-            _rollTimer.Tick += delegate
+            if (_rollSpring == null) _rollSpring = new Spring1D(this.Height, 320f, 30f, 0.45f);
+            if (!_rollAnimating) _rollSpring.Snap(this.Height);
+            _rollSpring.Stiffness = rolledUp ? 380f : 300f;
+            _rollSpring.Damping = rolledUp ? 36f : 28f;
+            _rollSpring.Target = targetH;
+            if (this.Height == targetH && _rollSpring.IsSettled)
             {
-                if (IsDisposed) { StopRollAnim(); return; }
-                _rollProg = Math.Min(1f, _rollProg + 0.11f);
-                float ease = 1f - (float)Math.Pow(1f - _rollProg, 3f);
-                this.Height = _rollFromH + (int)Math.Round((_rollToH - _rollFromH) * ease);
-                if (_rollProg >= 1f)
-                {
-                    StopRollAnim();
-                    ApplyRollStateImmediate();
-                }
-            };
-            _rollTimer.Start();
+                _rollAnimating = false;
+                ApplyRollStateImmediate();
+                return;
+            }
+            _rollAnimating = true;
+            EnsureFrameSubscribed();
         }
 
         private void ApplyRollStateImmediate()
         {
+            _rollAnimating = false;
             _tabBar.Visible = !Config.RolledUp && Config.Tabs != null && Config.Tabs.Count > 1;
             _searchWrap.Visible = !Config.RolledUp && _searchVisible;
             _canvas.Visible = !Config.RolledUp;
-            this.Height = Config.RolledUp ? HeaderH : _expandedHeight;
+            int tgtH = Config.RolledUp ? HeaderH : _expandedHeight;
+            this.Height = tgtH;
+            if (_rollSpring != null) _rollSpring.Snap(tgtH);
             if (_header != null) _header.Invalidate();
         }
 
@@ -3045,7 +3112,7 @@ namespace AuraWall
         {
             ClearWatcher();
             StopRollAnim();
-            if (_animTimer != null) _animTimer.Stop();
+            UnsubscribeFrame();
             base.OnFormClosing(e);
         }
 
@@ -3055,7 +3122,7 @@ namespace AuraWall
             {
                 ClearWatcher();
                 StopRollAnim();
-                if (_animTimer != null) { _animTimer.Stop(); _animTimer.Dispose(); _animTimer = null; }
+                UnsubscribeFrame();
                 if (_ctxMenu != null && !_ctxMenu.IsDisposed) { try { _ctxMenu.Close(); _ctxMenu.Dispose(); } catch { } _ctxMenu = null; }
             }
             base.Dispose(disposing);
@@ -3194,6 +3261,9 @@ namespace AuraWall
     internal class DockTooltipForm : Form
     {
         private string _text = "";
+        private static readonly Font _tipFont = new Font("Segoe UI", 8.5f, FontStyle.Bold);
+        private static readonly StringFormat _tipSf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+
         public DockTooltipForm()
         {
             FormBorderStyle = FormBorderStyle.None;
@@ -3217,9 +3287,8 @@ namespace AuraWall
             int w, h = 34;
             using (Bitmap tmp = new Bitmap(1, 1))
             using (Graphics g = Graphics.FromImage(tmp))
-            using (Font f = new Font("Segoe UI", 8.5f, FontStyle.Bold))
             {
-                SizeF sz = g.MeasureString(_text, f);
+                SizeF sz = g.MeasureString(_text, _tipFont);
                 w = Math.Max(56, (int)Math.Ceiling(sz.Width) + 30);
             }
             Screen scr = Screen.FromPoint(screenPt);
@@ -3243,33 +3312,14 @@ namespace AuraWall
                         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
                         RectangleF r = new RectangleF(4f, 4f, Width - 8f, Height - 8f);
                         RectangleF sh = new RectangleF(r.X, r.Y + 2f, r.Width, r.Height);
-                        using (GraphicsPath sp = new GraphicsPath())
+                        using (GraphicsPath sp = GdiPool.MakeRoundRectF(sh, sh.Height * 0.5f))
+                            g.FillPath(GdiPool.GetBrush(Color.FromArgb(95, 0, 0, 0)), sp);
+                        using (GraphicsPath p = GdiPool.MakeRoundRectF(r, r.Height * 0.5f))
                         {
-                            float sd = sh.Height;
-                            sp.AddArc(sh.X, sh.Y, sd, sd, 180, 90);
-                            sp.AddArc(sh.Right - sd, sh.Y, sd, sd, 270, 90);
-                            sp.AddArc(sh.Right - sd, sh.Bottom - sd, sd, sd, 0, 90);
-                            sp.AddArc(sh.X, sh.Bottom - sd, sd, sd, 90, 90);
-                            sp.CloseFigure();
-                            using (SolidBrush sbg = new SolidBrush(Color.FromArgb(95, 0, 0, 0))) g.FillPath(sbg, sp);
+                            g.FillPath(GdiPool.GetBrush(Color.FromArgb(242, 19, 21, 28)), p);
+                            g.DrawPath(GdiPool.GetPen(Color.FromArgb(64, 255, 255, 255), 1f), p);
                         }
-                        using (GraphicsPath p = new GraphicsPath())
-                        {
-                            float d = r.Height;
-                            p.AddArc(r.X, r.Y, d, d, 180, 90);
-                            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-                            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-                            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-                            p.CloseFigure();
-                            using (SolidBrush bg = new SolidBrush(Color.FromArgb(242, 19, 21, 28))) g.FillPath(bg, p);
-                            using (Pen bd = new Pen(Color.FromArgb(64, 255, 255, 255), 1f)) g.DrawPath(bd, p);
-                        }
-                        using (Font f = new Font("Segoe UI", 8.5f, FontStyle.Bold))
-                        using (SolidBrush fg = new SolidBrush(Color.FromArgb(245, 248, 252)))
-                        using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                        {
-                            g.DrawString(_text, f, fg, r, sf);
-                        }
+                        g.DrawString(_text, _tipFont, GdiPool.GetBrush(Color.FromArgb(245, 248, 252)), r, _tipSf);
                     }
                     IntPtr sdc = ShellNative.GetDC(IntPtr.Zero);
                     IntPtr mdc = ShellNative.CreateCompatibleDC(sdc);
@@ -3313,22 +3363,13 @@ namespace AuraWall
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             RectangleF r = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
-            float d = Math.Min(Radius * 2f, Math.Min(r.Width, r.Height));
-            using (GraphicsPath p = new GraphicsPath())
+            using (GraphicsPath p = GdiPool.MakeRoundRectF(r, Radius))
             {
-                p.AddArc(r.X, r.Y, d, d, 180, 90);
-                p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-                p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-                p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-                p.CloseFigure();
                 Color bot = Color.FromArgb(CardColor.A, Math.Max(0, CardColor.R - 5), Math.Max(0, CardColor.G - 5), Math.Max(0, CardColor.B - 6));
                 using (LinearGradientBrush br = new LinearGradientBrush(r, CardColor, bot, 90f)) g.FillPath(br, p);
-                using (Pen pen = new Pen(BorderColor, 1f)) g.DrawPath(pen, p);
+                g.DrawPath(GdiPool.GetPen(BorderColor, 1f), p);
                 if (r.Width > Radius * 2f)
-                {
-                    using (Pen rim = new Pen(Color.FromArgb(22, 255, 255, 255), 1f))
-                        g.DrawLine(rim, r.X + Radius, r.Y + 1f, r.Right - Radius, r.Y + 1f);
-                }
+                    g.DrawLine(GdiPool.GetPen(Color.FromArgb(28, 255, 255, 255), 1f), r.X + Radius, r.Y + 1f, r.Right - Radius, r.Y + 1f);
             }
         }
     }
@@ -3338,10 +3379,12 @@ namespace AuraWall
         public Color AccentColor = Color.FromArgb(56, 189, 248);
         public Color BaseBg = Color.FromArgb(34, 38, 49);
         public int Radius = 10;
-        private float _hov;
+        private readonly Spring1D _hovSpring = Spring1D.Snappy(0f);
         private bool _isOver;
         private bool _isDown;
-        private Timer _t;
+        private Action<float> _frameHandler;
+        private bool _frameSubscribed;
+        private static readonly StringFormat _sfCenter = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         public event Action Clicked;
         public event Action RightClicked;
 
@@ -3353,18 +3396,44 @@ namespace AuraWall
             Font = new Font("Segoe UI", 8.2f, FontStyle.Bold);
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
-            _t = new Timer { Interval = 10 };
-            _t.Tick += delegate
-            {
-                float tgt = _isOver ? 1f : 0f;
-                _hov += (tgt - _hov) * 0.22f;
-                Invalidate();
-                if (Math.Abs(tgt - _hov) < 0.02f) { _hov = tgt; _t.Stop(); }
-            };
+            _frameHandler = OnFrameTick;
         }
 
-        protected override void OnMouseEnter(EventArgs e) { _isOver = true; if (!_t.Enabled) _t.Start(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { _isOver = false; _isDown = false; if (!_t.Enabled) _t.Start(); base.OnMouseLeave(e); }
+        private void EnsureAnim()
+        {
+            if (!_frameSubscribed && !IsDisposed && Visible)
+            {
+                _frameSubscribed = true;
+                UiFrameClock.Subscribe(_frameHandler);
+            }
+        }
+
+        private void StopAnim()
+        {
+            if (_frameSubscribed)
+            {
+                _frameSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
+            }
+        }
+
+        private void OnFrameTick(float dt)
+        {
+            if (IsDisposed || !Visible) { StopAnim(); return; }
+            _hovSpring.Target = _isOver ? 1f : 0f;
+            bool moving = _hovSpring.Step(dt);
+            Invalidate();
+            if (!moving) StopAnim();
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible) StopAnim();
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _isOver = true; _hovSpring.Target = 1f; EnsureAnim(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _isOver = false; _isDown = false; _hovSpring.Target = 0f; EnsureAnim(); base.OnMouseLeave(e); }
         protected override void OnMouseDown(MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left) { _isDown = true; Capture = true; Invalidate(); }
@@ -3392,33 +3461,26 @@ namespace AuraWall
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            float hov = MotionCurves.Clamp01(_hovSpring.Value);
             float inset = _isDown ? 1.2f : 0.5f;
             RectangleF r = new RectangleF(inset, inset, Width - inset * 2f, Height - inset * 2f);
-            float d = Math.Min(Radius * 2f, Math.Min(r.Width, r.Height));
-            using (GraphicsPath p = new GraphicsPath())
+            using (GraphicsPath p = GdiPool.MakeRoundRectF(r, Radius))
             {
-                p.AddArc(r.X, r.Y, d, d, 180, 90);
-                p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-                p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-                p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-                p.CloseFigure();
-                int rr = (int)(BaseBg.R + (AccentColor.R - BaseBg.R) * (_hov * 0.34f));
-                int gg = (int)(BaseBg.G + (AccentColor.G - BaseBg.G) * (_hov * 0.34f));
-                int bb = (int)(BaseBg.B + (AccentColor.B - BaseBg.B) * (_hov * 0.34f));
+                int rr = (int)(BaseBg.R + (AccentColor.R - BaseBg.R) * (hov * 0.34f));
+                int gg = (int)(BaseBg.G + (AccentColor.G - BaseBg.G) * (hov * 0.34f));
+                int bb = (int)(BaseBg.B + (AccentColor.B - BaseBg.B) * (hov * 0.34f));
                 Color cTop = Color.FromArgb(240, Math.Min(255, rr + 6), Math.Min(255, gg + 6), Math.Min(255, bb + 7));
                 Color cBot = Color.FromArgb(240, Math.Max(0, rr - 4), Math.Max(0, gg - 4), Math.Max(0, bb - 4));
                 using (LinearGradientBrush br = new LinearGradientBrush(r, cTop, cBot, 90f)) g.FillPath(br, p);
-                Color bdCol = _hov > 0.05f ? Color.FromArgb((int)(45 + 140 * _hov), AccentColor) : Color.FromArgb(30, 255, 255, 255);
-                using (Pen pen = new Pen(bdCol, 1f)) g.DrawPath(pen, p);
+                Color bdCol = hov > 0.05f ? Color.FromArgb((int)(45 + 140 * hov), AccentColor) : Color.FromArgb(30, 255, 255, 255);
+                g.DrawPath(GdiPool.GetPen(bdCol, 1f), p);
             }
-            using (SolidBrush tb = new SolidBrush(_hov > 0.2f ? Color.White : ForeColor))
-            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                g.DrawString(Text, Font, tb, r, sf);
+            g.DrawString(Text, Font, GdiPool.GetBrush(hov > 0.2f ? Color.White : ForeColor), r, _sfCenter);
         }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing && _t != null) { _t.Stop(); _t.Dispose(); }
+            if (disposing) StopAnim();
             base.Dispose(disposing);
         }
     }
@@ -3429,11 +3491,12 @@ namespace AuraWall
         public bool IsMic;
         public bool Compact;
         private bool _muted;
-        private float _muteAnim; // 0 = sound on, 1 = muted
-        private float _hov;
+        private readonly Spring1D _muteSpring;
+        private readonly Spring1D _hovSpring = Spring1D.Snappy(0f);
         private bool _isOver;
         private bool _isDown;
-        private Timer _t;
+        private Action<float> _frameHandler;
+        private bool _frameSubscribed;
         public event Action Toggled;
 
         public bool IsMuted
@@ -3442,35 +3505,59 @@ namespace AuraWall
             set
             {
                 _muted = value;
-                if (!_t.Enabled) _t.Start();
+                _muteSpring.Target = value ? 1f : 0f;
+                EnsureAnim();
             }
         }
 
         public AnimatedMuteButton(bool initialMuted)
         {
             _muted = initialMuted;
-            _muteAnim = initialMuted ? 1f : 0f;
+            _muteSpring = Spring1D.Snappy(initialMuted ? 1f : 0f);
             DoubleBuffered = true;
             Cursor = Cursors.Hand;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
-            _t = new Timer { Interval = 10 };
-            _t.Tick += delegate
-            {
-                bool more = false;
-                float tm = _muted ? 1f : 0f;
-                if (Math.Abs(tm - _muteAnim) > 0.01f) { _muteAnim += (tm - _muteAnim) * 0.22f; more = true; }
-                else _muteAnim = tm;
-                float th = _isOver ? 1f : 0f;
-                if (Math.Abs(th - _hov) > 0.01f) { _hov += (th - _hov) * 0.22f; more = true; }
-                else _hov = th;
-                Invalidate();
-                if (!more) _t.Stop();
-            };
+            _frameHandler = OnFrameTick;
         }
 
-        protected override void OnMouseEnter(EventArgs e) { _isOver = true; if (!_t.Enabled) _t.Start(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { _isOver = false; _isDown = false; if (!_t.Enabled) _t.Start(); base.OnMouseLeave(e); }
+        private void EnsureAnim()
+        {
+            if (!_frameSubscribed && !IsDisposed && Visible)
+            {
+                _frameSubscribed = true;
+                UiFrameClock.Subscribe(_frameHandler);
+            }
+        }
+
+        private void StopAnim()
+        {
+            if (_frameSubscribed)
+            {
+                _frameSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
+            }
+        }
+
+        private void OnFrameTick(float dt)
+        {
+            if (IsDisposed || !Visible) { StopAnim(); return; }
+            _muteSpring.Target = _muted ? 1f : 0f;
+            _hovSpring.Target = _isOver ? 1f : 0f;
+            bool m1 = _muteSpring.Step(dt);
+            bool m2 = _hovSpring.Step(dt);
+            Invalidate();
+            if (!m1 && !m2) StopAnim();
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible) StopAnim();
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _isOver = true; _hovSpring.Target = 1f; EnsureAnim(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _isOver = false; _isDown = false; _hovSpring.Target = 0f; EnsureAnim(); base.OnMouseLeave(e); }
         protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _isDown = true; Invalidate(); } base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { if (_isDown) { _isDown = false; Invalidate(); } base.OnMouseUp(e); }
         protected override void OnMouseClick(MouseEventArgs e) { if (e.Button == MouseButtons.Left && Toggled != null) Toggled(); base.OnMouseClick(e); }
@@ -3479,6 +3566,8 @@ namespace AuraWall
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            float muteAnim = MotionCurves.Clamp01(_muteSpring.Value);
+            float hov = MotionCurves.Clamp01(_hovSpring.Value);
             RectangleF r = new RectangleF(1f, 1f, Width - 2f, Height - 2f);
             float rad = 13f;
             Color red = Color.FromArgb(248, 113, 113);
@@ -3486,86 +3575,69 @@ namespace AuraWall
             {
                 Color baseC = Color.FromArgb(34, 38, 49);
                 Color tgtC = _muted ? red : AccentColor;
-                float mix = _muted ? (0.28f + 0.14f * _hov) : (0.14f + 0.22f * _hov);
+                float mix = _muted ? (0.28f + 0.14f * hov) : (0.14f + 0.22f * hov);
                 int rr = (int)(baseC.R + (tgtC.R - baseC.R) * mix);
                 int gg = (int)(baseC.G + (tgtC.G - baseC.G) * mix);
                 int bb = (int)(baseC.B + (tgtC.B - baseC.B) * mix);
-                using (GraphicsPath p = new GraphicsPath())
+                using (GraphicsPath p = GdiPool.MakeRoundRectF(r, rad))
                 {
-                    float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
-                    p.AddArc(r.X, r.Y, d, d, 180, 90);
-                    p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-                    p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-                    p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-                    p.CloseFigure();
-                    using (SolidBrush br = new SolidBrush(Color.FromArgb(238, rr, gg, bb))) g.FillPath(br, p);
-                    using (Pen bd = new Pen(Color.FromArgb((int)(55 + 145 * Math.Max(_muteAnim, _hov)), tgtC), 1.2f)) g.DrawPath(bd, p);
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(238, rr, gg, bb)), p);
+                    g.DrawPath(GdiPool.GetPen(Color.FromArgb((int)(55 + 145 * Math.Max(muteAnim, hov)), tgtC), 1.2f), p);
                 }
             }
-            else if (_hov > 0.05f)
+            else if (hov > 0.05f)
             {
-                using (SolidBrush hb = new SolidBrush(Color.FromArgb((int)(36 * _hov), 255, 255, 255)))
-                    g.FillEllipse(hb, 2f, 2f, Width - 4f, Height - 4f);
+                g.FillEllipse(GdiPool.GetBrush(Color.FromArgb((int)(36 * hov), 255, 255, 255)), 2f, 2f, Width - 4f, Height - 4f);
             }
 
             float cx = Width * 0.5f;
             float cy = Height * 0.5f;
-            float icoColMix = _muteAnim;
             Color spkCol = Color.FromArgb(
-                (int)(228 + (red.R - 228) * icoColMix),
-                (int)(234 + (red.G - 234) * icoColMix),
-                (int)(242 + (red.B - 242) * icoColMix));
+                (int)(228 + (red.R - 228) * muteAnim),
+                (int)(234 + (red.G - 234) * muteAnim),
+                (int)(242 + (red.B - 242) * muteAnim));
             if (IsMic)
             {
-                using (Pen mp = new Pen(spkCol, 1.7f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                {
-                    g.DrawRectangle(mp, cx - 2.8f, cy - 7.5f, 5.6f, 8.5f);
-                    g.DrawArc(mp, cx - 5.5f, cy - 3.5f, 11f, 8.5f, 0, 180);
-                    g.DrawLine(mp, cx, cy + 5f, cx, cy + 8f);
-                    g.DrawLine(mp, cx - 3f, cy + 8f, cx + 3f, cy + 8f);
-                }
+                Pen mp = GdiPool.GetRoundPen(spkCol, 1.7f);
+                g.DrawRectangle(mp, cx - 2.8f, cy - 7.5f, 5.6f, 8.5f);
+                g.DrawArc(mp, cx - 5.5f, cy - 3.5f, 11f, 8.5f, 0, 180);
+                g.DrawLine(mp, cx, cy + 5f, cx, cy + 8f);
+                g.DrawLine(mp, cx - 3f, cy + 8f, cx + 3f, cy + 8f);
             }
             else
             {
-                using (SolidBrush sb = new SolidBrush(spkCol))
+                PointF[] spk = new PointF[]
                 {
-                    PointF[] spk = new PointF[]
-                    {
-                        new PointF(cx - 8f, cy - 2.8f),
-                        new PointF(cx - 3.8f, cy - 2.8f),
-                        new PointF(cx + 1.0f, cy - 7f),
-                        new PointF(cx + 1.0f, cy + 7f),
-                        new PointF(cx - 3.8f, cy + 2.8f),
-                        new PointF(cx - 8f, cy + 2.8f)
-                    };
-                    g.FillPolygon(sb, spk);
-                }
-                float waveAlpha = Math.Max(0f, 1f - _muteAnim * 1.4f);
+                    new PointF(cx - 8f, cy - 2.8f),
+                    new PointF(cx - 3.8f, cy - 2.8f),
+                    new PointF(cx + 1.0f, cy - 7f),
+                    new PointF(cx + 1.0f, cy + 7f),
+                    new PointF(cx - 3.8f, cy + 2.8f),
+                    new PointF(cx - 8f, cy + 2.8f)
+                };
+                g.FillPolygon(GdiPool.GetBrush(spkCol), spk);
+                float waveAlpha = Math.Max(0f, 1f - muteAnim * 1.4f);
                 if (waveAlpha > 0.02f)
                 {
-                    using (Pen wp = new Pen(Color.FromArgb((int)(230 * waveAlpha), Compact ? spkCol : AccentColor), 1.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    {
-                        float s1 = 1f - _muteAnim * 0.3f;
-                        g.DrawArc(wp, cx + 0.8f, cy - 4.5f * s1, 5.5f * s1, 9f * s1, -55, 110);
-                        g.DrawArc(wp, cx + 2.2f, cy - 7.5f * s1, 8.5f * s1, 15f * s1, -55, 110);
-                    }
+                    Pen wp = GdiPool.GetRoundPen(Color.FromArgb((int)(230 * waveAlpha), Compact ? spkCol : AccentColor), 1.6f);
+                    float s1 = 1f - muteAnim * 0.3f;
+                    g.DrawArc(wp, cx + 0.8f, cy - 4.5f * s1, 5.5f * s1, 9f * s1, -55, 110);
+                    g.DrawArc(wp, cx + 2.2f, cy - 7.5f * s1, 8.5f * s1, 15f * s1, -55, 110);
                 }
             }
-            if (_muteAnim > 0.02f)
+            if (muteAnim > 0.02f)
             {
                 float x1 = cx - 8.5f, y1 = cy - 8.5f;
-                float x2 = x1 + 17f * _muteAnim;
-                float y2 = y1 + 17f * _muteAnim;
-                using (Pen bgSlash = new Pen(Color.FromArgb(220, 19, 21, 28), 3.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    g.DrawLine(bgSlash, x1, y1, x2, y2);
-                using (Pen slash = new Pen(red, 2.0f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    g.DrawLine(slash, x1, y1, x2, y2);
+                float x2 = x1 + 17f * muteAnim;
+                float y2 = y1 + 17f * muteAnim;
+                g.DrawLine(GdiPool.GetRoundPen(Color.FromArgb(220, 19, 21, 28), 3.8f), x1, y1, x2, y2);
+                g.DrawLine(GdiPool.GetRoundPen(red, 2.0f), x1, y1, x2, y2);
             }
         }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing && _t != null) { _t.Stop(); _t.Dispose(); }
+            if (disposing) StopAnim();
             base.Dispose(disposing);
         }
     }
@@ -3576,7 +3648,8 @@ namespace AuraWall
         public int VolumePct = 50;
         public bool IsMuted = false;
         private readonly float[] _bars = new float[16];
-        private Timer _t;
+        private Action<float> _frameHandler;
+        private bool _frameSubscribed;
         private double _phase;
 
         public AnimatedAudioEqStrip()
@@ -3585,19 +3658,39 @@ namespace AuraWall
             Height = 20;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
-            _t = new Timer { Interval = 24 };
-            _t.Tick += delegate
+            _frameHandler = OnFrameTick;
+        }
+
+        private void SyncClock()
+        {
+            bool want = Visible && !IsDisposed && IsHandleCreated;
+            if (want && !_frameSubscribed)
             {
-                _phase += 0.16;
-                float amp = IsMuted ? 0f : (VolumePct / 100f);
-                for (int i = 0; i < _bars.Length; i++)
-                {
-                    float tgt = amp <= 0.01f ? 0.08f : (0.14f + amp * (0.35f + 0.50f * (float)Math.Abs(Math.Sin(_phase + i * 0.65))));
-                    _bars[i] += (tgt - _bars[i]) * 0.25f;
-                }
-                Invalidate();
-            };
-            _t.Start();
+                _frameSubscribed = true;
+                UiFrameClock.Subscribe(_frameHandler);
+            }
+            else if (!want && _frameSubscribed)
+            {
+                _frameSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
+            }
+        }
+
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); SyncClock(); }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); SyncClock(); }
+
+        private void OnFrameTick(float dt)
+        {
+            if (IsDisposed || !Visible) { SyncClock(); return; }
+            _phase += dt * 6.8;
+            float amp = IsMuted ? 0f : (VolumePct / 100f);
+            float alpha = 1f - (float)Math.Exp(-dt * 12.0);
+            for (int i = 0; i < _bars.Length; i++)
+            {
+                float tgt = amp <= 0.01f ? 0.08f : (0.14f + amp * (0.35f + 0.50f * (float)Math.Abs(Math.Sin(_phase + i * 0.65))));
+                _bars[i] += (tgt - _bars[i]) * alpha;
+            }
+            Invalidate();
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -3608,21 +3701,23 @@ namespace AuraWall
             float gap = 5f;
             float bw = Math.Max(3f, (Width - (n - 1) * gap) / n);
             Color col = IsMuted ? Color.FromArgb(95, 248, 113, 113) : Color.FromArgb(190, AccentColor);
-            using (SolidBrush br = new SolidBrush(col))
+            SolidBrush br = GdiPool.GetBrush(col);
+            for (int i = 0; i < n; i++)
             {
-                for (int i = 0; i < n; i++)
-                {
-                    float h = Math.Max(2.5f, (Height - 2f) * _bars[i]);
-                    float x = i * (bw + gap);
-                    float y = Height - h;
-                    g.FillRectangle(br, x, y, bw, h);
-                }
+                float h = Math.Max(2.5f, (Height - 2f) * _bars[i]);
+                float x = i * (bw + gap);
+                float y = Height - h;
+                g.FillRectangle(br, x, y, bw, h);
             }
         }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing && _t != null) { _t.Stop(); _t.Dispose(); }
+            if (disposing && _frameSubscribed)
+            {
+                _frameSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
+            }
             base.Dispose(disposing);
         }
     }
@@ -3656,38 +3751,24 @@ namespace AuraWall
         protected override void OnMouseMove(MouseEventArgs e) { if (_drag) UpdateFromX(e.X); }
         protected override void OnMouseUp(MouseEventArgs e) { _drag = false; }
 
-        private static GraphicsPath PillPath(RectangleF r, float rad)
-        {
-            GraphicsPath p = new GraphicsPath();
-            float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
-            if (d <= 0.5f) { p.AddRectangle(r); return p; }
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
-        }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             RectangleF r = new RectangleF(1f, 2f, Width - 2f, Height - 4f);
             float rad = 7f;
-            using (GraphicsPath bgp = PillPath(r, rad))
+            using (GraphicsPath bgp = GdiPool.MakeRoundRectF(r, rad))
             {
-                using (SolidBrush bg = new SolidBrush(Color.FromArgb(22, 34, 48))) g.FillPath(bg, bgp);
+                g.FillPath(GdiPool.GetBrush(Color.FromArgb(22, 34, 48)), bgp);
                 float fw = r.Width * (_val / 100f);
                 if (fw > 1f)
                 {
                     g.SetClip(bgp);
                     Color fillC = IsMuted ? Color.FromArgb(145, 248, 113, 113) : AccentColor;
-                    using (SolidBrush fg = new SolidBrush(fillC))
-                        g.FillRectangle(fg, r.X, r.Y, fw, r.Height);
+                    g.FillRectangle(GdiPool.GetBrush(fillC), r.X, r.Y, fw, r.Height);
                     g.ResetClip();
                 }
-                using (Pen bd = new Pen(Color.FromArgb(24, 255, 255, 255), 1f)) g.DrawPath(bd, bgp);
+                g.DrawPath(GdiPool.GetPen(Color.FromArgb(24, 255, 255, 255), 1f), bgp);
             }
         }
     }
@@ -3697,44 +3778,72 @@ namespace AuraWall
         public string IconKind = "wifi"; // bt, wifi, hotspot, hdr, moon, eye
         public Color AccentColor = Color.FromArgb(0, 148, 255);
         private bool _active;
-        private float _actAnim;
-        private float _hov;
+        private readonly Spring1D _actSpring;
+        private readonly Spring1D _hovSpring = Spring1D.Snappy(0f);
         private bool _isOver;
         private bool _isDown;
-        private Timer _t;
+        private Action<float> _frameHandler;
+        private bool _frameSubscribed;
+        private static readonly Font _hdrFont = new Font("Segoe UI", 10.5f, FontStyle.Bold);
+        private static readonly StringFormat _sfCenter = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         public event Action Clicked;
         public event Action RightClicked;
 
         public bool IsActive
         {
             get { return _active; }
-            set { _active = value; if (!_t.Enabled) _t.Start(); }
+            set { _active = value; _actSpring.Target = value ? 1f : 0f; EnsureAnim(); }
         }
 
         public QuickToggleTile(bool initialActive)
         {
             _active = initialActive;
-            _actAnim = initialActive ? 1f : 0f;
+            _actSpring = Spring1D.Snappy(initialActive ? 1f : 0f);
             DoubleBuffered = true;
             Cursor = Cursors.Hand;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
             Font = new Font("Segoe UI", 8.8f, FontStyle.Bold);
-            _t = new Timer { Interval = 10 };
-            _t.Tick += delegate
-            {
-                bool more = false;
-                float ta = _active ? 1f : 0f;
-                if (Math.Abs(ta - _actAnim) > 0.01f) { _actAnim += (ta - _actAnim) * 0.22f; more = true; } else _actAnim = ta;
-                float th = _isOver ? 1f : 0f;
-                if (Math.Abs(th - _hov) > 0.01f) { _hov += (th - _hov) * 0.22f; more = true; } else _hov = th;
-                Invalidate();
-                if (!more) _t.Stop();
-            };
+            _frameHandler = OnFrameTick;
         }
 
-        protected override void OnMouseEnter(EventArgs e) { _isOver = true; if (!_t.Enabled) _t.Start(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { _isOver = false; _isDown = false; if (!_t.Enabled) _t.Start(); base.OnMouseLeave(e); }
+        private void EnsureAnim()
+        {
+            if (!_frameSubscribed && !IsDisposed && Visible)
+            {
+                _frameSubscribed = true;
+                UiFrameClock.Subscribe(_frameHandler);
+            }
+        }
+
+        private void StopAnim()
+        {
+            if (_frameSubscribed)
+            {
+                _frameSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
+            }
+        }
+
+        private void OnFrameTick(float dt)
+        {
+            if (IsDisposed || !Visible) { StopAnim(); return; }
+            _actSpring.Target = _active ? 1f : 0f;
+            _hovSpring.Target = _isOver ? 1f : 0f;
+            bool m1 = _actSpring.Step(dt);
+            bool m2 = _hovSpring.Step(dt);
+            Invalidate();
+            if (!m1 && !m2) StopAnim();
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible) StopAnim();
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _isOver = true; _hovSpring.Target = 1f; EnsureAnim(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _isOver = false; _isDown = false; _hovSpring.Target = 0f; EnsureAnim(); base.OnMouseLeave(e); }
         protected override void OnMouseDown(MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left) { _isDown = true; Capture = true; Invalidate(); }
@@ -3757,91 +3866,73 @@ namespace AuraWall
             base.OnMouseUp(e);
         }
 
-        private static GraphicsPath RRect(RectangleF r, float rad)
-        {
-            GraphicsPath p = new GraphicsPath();
-            float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
-        }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            float actAnim = MotionCurves.Clamp01(_actSpring.Value);
+            float hov = MotionCurves.Clamp01(_hovSpring.Value);
             RectangleF r = new RectangleF(1f, 1f, Width - 2f, Height - 2f);
             Color offBg = Color.FromArgb(28, 30, 38);
-            int rr = (int)(offBg.R + (AccentColor.R - offBg.R) * _actAnim + _hov * 10f);
-            int gg = (int)(offBg.G + (AccentColor.G - offBg.G) * _actAnim + _hov * 10f);
-            int bb = (int)(offBg.B + (AccentColor.B - offBg.B) * _actAnim + _hov * 10f);
+            int rr = (int)(offBg.R + (AccentColor.R - offBg.R) * actAnim + hov * 10f);
+            int gg = (int)(offBg.G + (AccentColor.G - offBg.G) * actAnim + hov * 10f);
+            int bb = (int)(offBg.B + (AccentColor.B - offBg.B) * actAnim + hov * 10f);
             Color bgC = Color.FromArgb(245, Math.Min(255, rr), Math.Min(255, gg), Math.Min(255, bb));
-            using (GraphicsPath gp = RRect(r, 14f))
-            using (SolidBrush br = new SolidBrush(bgC))
-            using (Pen bd = new Pen(Color.FromArgb(_active ? 40 : (int)(26 + 45 * _hov), 255, 255, 255), 1f))
+            using (GraphicsPath gp = GdiPool.MakeRoundRectF(r, 14f))
             {
-                g.FillPath(br, gp);
-                g.DrawPath(bd, gp);
+                g.FillPath(GdiPool.GetBrush(bgC), gp);
+                g.DrawPath(GdiPool.GetPen(Color.FromArgb(_active ? 40 : (int)(26 + 45 * hov), 255, 255, 255), 1f), gp);
             }
 
-            Color fg = _actAnim > 0.5f ? Color.FromArgb(14, 18, 26) : Color.FromArgb(236, 240, 248);
+            Color fg = actAnim > 0.5f ? Color.FromArgb(14, 18, 26) : Color.FromArgb(236, 240, 248);
             float cx = Width * 0.5f;
             float cy = 28f;
-            using (Pen p = new Pen(fg, 2.0f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            using (SolidBrush sb = new SolidBrush(fg))
+            Pen p = GdiPool.GetRoundPen(fg, 2.0f);
+            SolidBrush sb = GdiPool.GetBrush(fg);
+            if (IconKind == "wifi")
             {
-                if (IconKind == "wifi")
-                {
-                    g.DrawArc(p, cx - 12f, cy - 6f, 24f, 24f, 225, 90);
-                    g.DrawArc(p, cx - 8f, cy - 2f, 16f, 16f, 225, 90);
-                    g.DrawArc(p, cx - 4f, cy + 2f, 8f, 8f, 225, 90);
-                    g.FillEllipse(sb, cx - 2f, cy + 7.5f, 4f, 4f);
-                }
-                else if (IconKind == "bt")
-                {
-                    g.DrawLine(p, cx, cy - 10f, cx, cy + 10f);
-                    g.DrawLine(p, cx, cy - 10f, cx + 6f, cy - 4.5f);
-                    g.DrawLine(p, cx + 6f, cy - 4.5f, cx - 5f, cy + 5f);
-                    g.DrawLine(p, cx, cy + 10f, cx + 6f, cy + 4.5f);
-                    g.DrawLine(p, cx + 6f, cy + 4.5f, cx - 5f, cy - 5f);
-                }
-                else if (IconKind == "hotspot")
-                {
-                    g.FillEllipse(sb, cx - 2.5f, cy - 2.5f, 5f, 5f);
-                    g.DrawArc(p, cx - 7f, cy - 7f, 14f, 14f, 140, 260);
-                    g.DrawArc(p, cx - 11.5f, cy - 11.5f, 23f, 23f, 140, 260);
-                }
-                else if (IconKind == "hdr")
-                {
-                    using (Font hf = new Font("Segoe UI", 10.5f, FontStyle.Bold))
-                    using (StringFormat hsf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                        g.DrawString("HDR", hf, sb, new RectangleF(cx - 24f, cy - 12f, 48f, 24f), hsf);
-                }
-                else if (IconKind == "moon")
-                {
-                    g.FillEllipse(sb, cx - 10f, cy - 10f, 20f, 20f);
-                    using (SolidBrush cut = new SolidBrush(bgC)) g.FillEllipse(cut, cx - 4f, cy - 12f, 18f, 18f);
-                }
-                else if (IconKind == "eye")
-                {
-                    g.DrawArc(p, cx - 12f, cy - 7f, 24f, 16f, 200, 140);
-                    g.DrawArc(p, cx - 12f, cy - 9f, 24f, 16f, 20, 140);
-                    g.FillEllipse(sb, cx - 3.5f, cy - 3.5f, 7f, 7f);
-                }
+                g.DrawArc(p, cx - 12f, cy - 6f, 24f, 24f, 225, 90);
+                g.DrawArc(p, cx - 8f, cy - 2f, 16f, 16f, 225, 90);
+                g.DrawArc(p, cx - 4f, cy + 2f, 8f, 8f, 225, 90);
+                g.FillEllipse(sb, cx - 2f, cy + 7.5f, 4f, 4f);
+            }
+            else if (IconKind == "bt")
+            {
+                g.DrawLine(p, cx, cy - 10f, cx, cy + 10f);
+                g.DrawLine(p, cx, cy - 10f, cx + 6f, cy - 4.5f);
+                g.DrawLine(p, cx + 6f, cy - 4.5f, cx - 5f, cy + 5f);
+                g.DrawLine(p, cx, cy + 10f, cx + 6f, cy + 4.5f);
+                g.DrawLine(p, cx + 6f, cy + 4.5f, cx - 5f, cy - 5f);
+            }
+            else if (IconKind == "hotspot")
+            {
+                g.FillEllipse(sb, cx - 2.5f, cy - 2.5f, 5f, 5f);
+                g.DrawArc(p, cx - 7f, cy - 7f, 14f, 14f, 140, 260);
+                g.DrawArc(p, cx - 11.5f, cy - 11.5f, 23f, 23f, 140, 260);
+            }
+            else if (IconKind == "hdr")
+            {
+                g.DrawString("HDR", _hdrFont, sb, new RectangleF(cx - 24f, cy - 12f, 48f, 24f), _sfCenter);
+            }
+            else if (IconKind == "moon")
+            {
+                g.FillEllipse(sb, cx - 10f, cy - 10f, 20f, 20f);
+                g.FillEllipse(GdiPool.GetBrush(bgC), cx - 4f, cy - 12f, 18f, 18f);
+            }
+            else if (IconKind == "eye")
+            {
+                g.DrawArc(p, cx - 12f, cy - 7f, 24f, 16f, 200, 140);
+                g.DrawArc(p, cx - 12f, cy - 9f, 24f, 16f, 20, 140);
+                g.FillEllipse(sb, cx - 3.5f, cy - 3.5f, 7f, 7f);
             }
 
-            using (SolidBrush tb = new SolidBrush(fg))
-            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                g.DrawString(Text, Font, tb, new RectangleF(6f, 44f, Width - 12f, Height - 48f), sf);
+            g.DrawString(Text, Font, sb, new RectangleF(6f, 44f, Width - 12f, Height - 48f), _sfCenter);
         }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing && _t != null) { _t.Stop(); _t.Dispose(); }
+            if (disposing) StopAnim();
             base.Dispose(disposing);
         }
     }
@@ -3849,14 +3940,14 @@ namespace AuraWall
     internal class GlassSlider : Control
     {
         private int _val = 50;
-        private float _animVal = 50f;
+        private readonly Spring1D _valSpring = new Spring1D(50f, 380f, 34f, 0.08f);
         private bool _initialized;
         private bool _drag;
         private bool _isHover;
-        private float _thumbScale = 1.0f;
-        private float _targetScale = 1.0f;
+        private readonly Spring1D _scaleSpring = Spring1D.Snappy(1.0f);
         private int _lastInteractTick;
-        private Timer _animTimer;
+        private Action<float> _frameHandler;
+        private bool _frameSubscribed;
 
         public bool IsMuted;
         public bool IsDragging { get { return _drag; } }
@@ -3877,12 +3968,13 @@ namespace AuraWall
                 _val = clamped;
                 if (!_initialized)
                 {
-                    _animVal = clamped;
+                    _valSpring.Snap(clamped);
                     _initialized = true;
                     Invalidate();
                 }
                 else
                 {
+                    _valSpring.Target = clamped;
                     EnsureAnim();
                 }
             }
@@ -3895,35 +3987,43 @@ namespace AuraWall
             Cursor = Cursors.Hand;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
-
-            _animTimer = new Timer { Interval = 8 };
-            _animTimer.Tick += OnAnimTick;
+            _frameHandler = OnFrameTick;
         }
 
         private void EnsureAnim()
         {
-            if (_animTimer != null && !_animTimer.Enabled && !IsDisposed) _animTimer.Start();
+            if (!_frameSubscribed && !IsDisposed && Visible)
+            {
+                _frameSubscribed = true;
+                UiFrameClock.Subscribe(_frameHandler);
+            }
         }
 
-        private void OnAnimTick(object sender, EventArgs e)
+        private void StopAnim()
         {
-            float valLerp = _drag ? 0.45f : 0.24f;
-            float diff = _val - _animVal;
-            if (Math.Abs(diff) < 0.12f) _animVal = _val;
-            else _animVal += diff * valLerp;
-
-            float sDiff = _targetScale - _thumbScale;
-            if (Math.Abs(sDiff) < 0.008f) _thumbScale = _targetScale;
-            else _thumbScale += sDiff * 0.26f;
-
-            Invalidate();
-
-            if (Math.Abs(_val - _animVal) < 0.12f && Math.Abs(_targetScale - _thumbScale) < 0.008f)
+            if (_frameSubscribed)
             {
-                _animVal = _val;
-                _thumbScale = _targetScale;
-                _animTimer.Stop();
+                _frameSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
             }
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible) StopAnim();
+        }
+
+        private void OnFrameTick(float dt)
+        {
+            if (IsDisposed || !Visible) { StopAnim(); return; }
+            _valSpring.Stiffness = _drag ? 760f : 380f;
+            _valSpring.Damping = _drag ? 50f : 34f;
+            _valSpring.Target = _val;
+            bool m1 = _valSpring.Step(dt);
+            bool m2 = _scaleSpring.Step(dt);
+            Invalidate();
+            if (!m1 && !m2) StopAnim();
         }
 
         private void UpdateFromX(int x)
@@ -3935,6 +4035,7 @@ namespace AuraWall
             if (nv != _val)
             {
                 _val = nv;
+                _valSpring.Target = nv;
                 _initialized = true;
                 EnsureAnim();
                 if (ValueChanged != null) ValueChanged(_val);
@@ -3944,7 +4045,7 @@ namespace AuraWall
         protected override void OnMouseEnter(EventArgs e)
         {
             _isHover = true;
-            _targetScale = _drag ? 1.24f : 1.14f;
+            _scaleSpring.Target = _drag ? 1.24f : 1.14f;
             EnsureAnim();
             base.OnMouseEnter(e);
         }
@@ -3952,7 +4053,7 @@ namespace AuraWall
         protected override void OnMouseLeave(EventArgs e)
         {
             _isHover = false;
-            if (!_drag) { _targetScale = 1.0f; EnsureAnim(); }
+            if (!_drag) { _scaleSpring.Target = 1.0f; EnsureAnim(); }
             base.OnMouseLeave(e);
         }
 
@@ -3962,7 +4063,7 @@ namespace AuraWall
             {
                 _drag = true;
                 Capture = true;
-                _targetScale = 1.24f;
+                _scaleSpring.Target = 1.24f;
                 UpdateFromX(e.X);
                 EnsureAnim();
             }
@@ -3982,7 +4083,7 @@ namespace AuraWall
                 _drag = false;
                 Capture = false;
                 _lastInteractTick = Environment.TickCount;
-                _targetScale = _isHover ? 1.14f : 1.0f;
+                _scaleSpring.Target = _isHover ? 1.14f : 1.0f;
                 EnsureAnim();
             }
             base.OnMouseUp(e);
@@ -3995,6 +4096,7 @@ namespace AuraWall
             if (nv != _val)
             {
                 _val = nv;
+                _valSpring.Target = nv;
                 _initialized = true;
                 EnsureAnim();
                 if (ValueChanged != null) ValueChanged(_val);
@@ -4012,40 +4114,32 @@ namespace AuraWall
                 bgp.AddArc(pad, cy - th * 0.5f, th, th, 90, 180);
                 bgp.AddArc(pad + tw - th, cy - th * 0.5f, th, th, 270, 180);
                 bgp.CloseFigure();
-                using (SolidBrush bg = new SolidBrush(Color.FromArgb(46, 255, 255, 255))) g.FillPath(bg, bgp);
+                g.FillPath(GdiPool.GetBrush(Color.FromArgb(46, 255, 255, 255)), bgp);
             }
             Color barCol = IsMuted ? Color.FromArgb(115, 128, 148) : AccentColor;
-            float frac = Math.Max(0f, Math.Min(1f, _animVal / 100f));
+            float frac = MotionCurves.Clamp01(_valSpring.Value / 100f);
             float fw = Math.Max(th, tw * frac);
             using (GraphicsPath fgp = new GraphicsPath())
             {
                 fgp.AddArc(pad, cy - th * 0.5f, th, th, 90, 180);
                 fgp.AddArc(pad + fw - th, cy - th * 0.5f, th, th, 270, 180);
                 fgp.CloseFigure();
-                using (SolidBrush fg = new SolidBrush(barCol)) g.FillPath(fg, fgp);
+                g.FillPath(GdiPool.GetBrush(barCol), fgp);
             }
             float tx = pad + tw * frac;
-            float thumbDia = 11f * _thumbScale;
+            float thumbDia = 11f * Math.Max(0.8f, _scaleSpring.Value);
             if (!IsMuted)
             {
                 float haloDia = thumbDia + 6f;
-                using (SolidBrush glow = new SolidBrush(Color.FromArgb(_drag ? 82 : 52, barCol)))
-                    g.FillEllipse(glow, tx - haloDia * 0.5f, cy - haloDia * 0.5f, haloDia, haloDia);
+                g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(_drag ? 82 : 52, barCol)), tx - haloDia * 0.5f, cy - haloDia * 0.5f, haloDia, haloDia);
             }
-            using (SolidBrush thumb = new SolidBrush(IsMuted ? Color.FromArgb(190, 200, 214) : Color.White))
-                g.FillEllipse(thumb, tx - thumbDia * 0.5f, cy - thumbDia * 0.5f, thumbDia, thumbDia);
-            using (Pen kp = new Pen(barCol, 1.5f))
-                g.DrawEllipse(kp, tx - thumbDia * 0.5f, cy - thumbDia * 0.5f, thumbDia, thumbDia);
+            g.FillEllipse(GdiPool.GetBrush(IsMuted ? Color.FromArgb(190, 200, 214) : Color.White), tx - thumbDia * 0.5f, cy - thumbDia * 0.5f, thumbDia, thumbDia);
+            g.DrawEllipse(GdiPool.GetPen(barCol, 1.5f), tx - thumbDia * 0.5f, cy - thumbDia * 0.5f, thumbDia, thumbDia);
         }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing && _animTimer != null)
-            {
-                _animTimer.Stop();
-                _animTimer.Dispose();
-                _animTimer = null;
-            }
+            if (disposing) StopAnim();
             base.Dispose(disposing);
         }
     }
@@ -4063,11 +4157,12 @@ namespace AuraWall
     {
         private readonly List<GlassMenuItem> _items = new List<GlassMenuItem>();
         private readonly List<RectangleF> _rects = new List<RectangleF>();
-        private float[] _hovAnim = new float[0];
+        private Spring1D[] _hovSprings = new Spring1D[0];
         private int _hovIdx = -1;
         private Color _accent = Color.FromArgb(56, 189, 248);
-        private Timer _anim;
-        private double _openProg;
+        private Action<float> _frameHandler;
+        private bool _frameSubscribed;
+        private readonly Spring1D _openSpring = new Spring1D(0f, 440f, 36f, 0.002f);
         private int _startY;
         private int _targetY;
         private int _shownTick;
@@ -4093,27 +4188,52 @@ namespace AuraWall
                 if (Math.Abs(Environment.TickCount - _shownTick) < 260) return;
                 CloseMenu();
             };
-            _anim = new Timer { Interval = 8 };
-            _anim.Tick += delegate
+            _frameHandler = OnFrameTick;
+        }
+
+        private void EnsureAnim()
+        {
+            if (!_frameSubscribed && !IsDisposed && Visible)
             {
-                bool more = false;
-                if (_openProg < 1.0)
-                {
-                    _openProg = Math.Min(1.0, _openProg + 0.18);
-                    double ease = 1.0 - Math.Pow(1.0 - _openProg, 3.0);
-                    Opacity = 0.1 + 0.88 * ease;
-                    Top = _startY + (int)Math.Round((_targetY - _startY) * ease);
-                    more = true;
-                }
-                for (int i = 0; i < _hovAnim.Length; i++)
-                {
-                    float tgt = (i == _hovIdx) ? 1f : 0f;
-                    if (Math.Abs(tgt - _hovAnim[i]) > 0.01f) { _hovAnim[i] += (tgt - _hovAnim[i]) * 0.25f; more = true; }
-                    else _hovAnim[i] = tgt;
-                }
-                Invalidate();
-                if (!more) _anim.Stop();
-            };
+                _frameSubscribed = true;
+                UiFrameClock.Subscribe(_frameHandler);
+            }
+        }
+
+        private void StopAnim()
+        {
+            if (_frameSubscribed)
+            {
+                _frameSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
+            }
+        }
+
+        private void OnFrameTick(float dt)
+        {
+            if (IsDisposed || !Visible) { StopAnim(); return; }
+            bool more = false;
+            if (_openSpring.Step(dt))
+            {
+                float p = MotionCurves.Clamp01(_openSpring.Value);
+                Opacity = 0.10 + 0.88 * p;
+                Top = _startY + (int)Math.Round((_targetY - _startY) * _openSpring.Value);
+                more = true;
+            }
+            else if (Top != _targetY || Opacity < 0.97)
+            {
+                Opacity = 0.98;
+                Top = _targetY;
+            }
+
+            bool dirty = false;
+            for (int i = 0; i < _hovSprings.Length; i++)
+            {
+                _hovSprings[i].Target = (i == _hovIdx) ? 1f : 0f;
+                if (_hovSprings[i].Step(dt)) { dirty = true; more = true; }
+            }
+            if (dirty) Invalidate();
+            if (!more) StopAnim();
         }
 
         protected override CreateParams CreateParams
@@ -4139,7 +4259,8 @@ namespace AuraWall
             _items.Clear();
             _rects.Clear();
             if (items != null) _items.AddRange(items);
-            _hovAnim = new float[_items.Count];
+            _hovSprings = new Spring1D[_items.Count];
+            for (int i = 0; i < _items.Count; i++) _hovSprings[i] = Spring1D.Snappy(0f);
             _hovIdx = -1;
 
             int w = 224;
@@ -4177,21 +4298,30 @@ namespace AuraWall
             _startY = openUp ? (_targetY + 8) : (_targetY - 8);
             Location = new Point(px, _startY);
             _shownTick = Environment.TickCount;
-            _openProg = 0.0;
-            Opacity = 0.96;
+            _openSpring.Snap(0f);
+            _openSpring.Target = 1f;
+            Opacity = 0.14;
             Show();
             ShellNative.SetWindowPos(this.Handle, new IntPtr(-1), px, _startY, w, h, 0x0040);
             ShellNative.SetForegroundWindow(this.Handle);
             Activate();
-            _anim.Start();
+            EnsureAnim();
+            Invalidate();
         }
 
         private void CloseMenu()
         {
+            StopAnim();
             if (Visible) Hide();
             Action cb = _onClosed;
             _onClosed = null;
             if (cb != null) cb();
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible) StopAnim();
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
@@ -4206,7 +4336,7 @@ namespace AuraWall
             {
                 _hovIdx = hit;
                 Cursor = hit >= 0 ? Cursors.Hand : Cursors.Default;
-                if (!_anim.Enabled) _anim.Start();
+                EnsureAnim();
             }
         }
 
@@ -4214,7 +4344,7 @@ namespace AuraWall
         {
             base.OnMouseLeave(e);
             _hovIdx = -1;
-            if (!_anim.Enabled) _anim.Start();
+            EnsureAnim();
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
@@ -4236,18 +4366,6 @@ namespace AuraWall
             }
         }
 
-        private static GraphicsPath RRect(RectangleF r, float rad)
-        {
-            GraphicsPath p = new GraphicsPath();
-            float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
-        }
-
         protected override void OnKeyDown(KeyEventArgs e)
         {
             base.OnKeyDown(e);
@@ -4259,8 +4377,7 @@ namespace AuraWall
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-            using (Pen bd = new Pen(Color.FromArgb(40, 255, 255, 255), 1f))
-                g.DrawRectangle(bd, 0, 0, Width - 1, Height - 1);
+            g.DrawRectangle(GdiPool.GetPen(Color.FromArgb(40, 255, 255, 255), 1f), 0, 0, Width - 1, Height - 1);
 
             Color red = Color.FromArgb(248, 113, 113);
             for (int i = 0; i < _items.Count; i++)
@@ -4269,30 +4386,25 @@ namespace AuraWall
                 RectangleF r = _rects[i];
                 if (it.IsSeparator)
                 {
-                    using (SolidBrush sb = new SolidBrush(Color.FromArgb(30, 255, 255, 255)))
-                        g.FillRectangle(sb, r);
+                    g.FillRectangle(GdiPool.GetBrush(Color.FromArgb(30, 255, 255, 255)), r);
                     continue;
                 }
-                float ha = i < _hovAnim.Length ? _hovAnim[i] : 0f;
+                float ha = i < _hovSprings.Length ? MotionCurves.Clamp01(_hovSprings[i].Value) : 0f;
                 Color hc = it.IsDanger ? red : _accent;
                 if (ha > 0.01f)
                 {
-                    using (GraphicsPath rp = RRect(r, 9f))
-                    using (SolidBrush hb = new SolidBrush(Color.FromArgb((int)(46 * ha), hc.R, hc.G, hc.B)))
-                    using (Pen hp = new Pen(Color.FromArgb((int)(110 * ha), hc.R, hc.G, hc.B), 1f))
+                    using (GraphicsPath rp = GdiPool.MakeRoundRectF(r, 9f))
                     {
-                        g.FillPath(hb, rp);
-                        g.DrawPath(hp, rp);
+                        g.FillPath(GdiPool.GetBrush(Color.FromArgb((int)(46 * ha), hc.R, hc.G, hc.B)), rp);
+                        g.DrawPath(GdiPool.GetPen(Color.FromArgb((int)(110 * ha), hc.R, hc.G, hc.B), 1f), rp);
                     }
                 }
                 Color fg = it.IsDanger ? Color.FromArgb(252, 165, 165) : (ha > 0.25f ? Color.White : Color.FromArgb(226, 232, 240));
                 float rightPad = string.IsNullOrEmpty(it.Shortcut) ? 20f : 78f;
-                using (SolidBrush tb = new SolidBrush(fg))
-                    g.DrawString(it.Text, ha > 0.25f ? _fontBold : _font, tb, new RectangleF(r.X + 12f, r.Y, Math.Max(40f, r.Width - rightPad), r.Height), _sf);
+                g.DrawString(it.Text, ha > 0.25f ? _fontBold : _font, GdiPool.GetBrush(fg), new RectangleF(r.X + 12f, r.Y, Math.Max(40f, r.Width - rightPad), r.Height), _sf);
                 if (!string.IsNullOrEmpty(it.Shortcut))
                 {
-                    using (SolidBrush kb = new SolidBrush(Color.FromArgb(140, 154, 176)))
-                        g.DrawString(it.Shortcut, _fontKey, kb, new RectangleF(r.X + 12f, r.Y, r.Width - 22f, r.Height), _sfRight);
+                    g.DrawString(it.Shortcut, _fontKey, GdiPool.GetBrush(Color.FromArgb(140, 154, 176)), new RectangleF(r.X + 12f, r.Y, r.Width - 22f, r.Height), _sfRight);
                 }
             }
         }
@@ -4301,7 +4413,7 @@ namespace AuraWall
         {
             if (disposing)
             {
-                if (_anim != null) { _anim.Stop(); _anim.Dispose(); }
+                StopAnim();
                 if (_font != null) _font.Dispose();
                 if (_fontBold != null) _fontBold.Dispose();
                 if (_fontKey != null) _fontKey.Dispose();
@@ -4329,8 +4441,9 @@ namespace AuraWall
     internal class GlassScrollList : Control
     {
         private readonly List<GlassListRow> _rows = new List<GlassListRow>();
-        private float[] _rowAnim = new float[0];
-        private Timer _animT;
+        private Spring1D[] _rowSprings = new Spring1D[0];
+        private Action<float> _frameHandler;
+        private bool _frameSubscribed;
         private int _scrollY;
         private int _hovIdx = -1;
         private bool _hovClose;
@@ -4349,29 +4462,56 @@ namespace AuraWall
             Cursor = Cursors.Hand;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             BackColor = Color.FromArgb(19, 21, 28);
-            _animT = new Timer { Interval = 10 };
-            _animT.Tick += delegate
+            _frameHandler = OnFrameTick;
+        }
+
+        private void EnsureAnim()
+        {
+            if (!_frameSubscribed && !IsDisposed && Visible)
             {
-                bool more = false;
-                for (int i = 0; i < _rowAnim.Length; i++)
-                {
-                    float tgt = (i == _hovIdx) ? 1f : 0f;
-                    if (Math.Abs(tgt - _rowAnim[i]) > 0.01f) { _rowAnim[i] += (tgt - _rowAnim[i]) * 0.24f; more = true; }
-                    else _rowAnim[i] = tgt;
-                }
-                Invalidate();
-                if (!more) _animT.Stop();
-            };
+                _frameSubscribed = true;
+                UiFrameClock.Subscribe(_frameHandler);
+            }
+        }
+
+        private void StopAnim()
+        {
+            if (_frameSubscribed)
+            {
+                _frameSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
+            }
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible) StopAnim();
+        }
+
+        private void OnFrameTick(float dt)
+        {
+            if (IsDisposed || !Visible) { StopAnim(); return; }
+            bool more = false;
+            for (int i = 0; i < _rowSprings.Length; i++)
+            {
+                _rowSprings[i].Target = (i == _hovIdx) ? 1f : 0f;
+                if (_rowSprings[i].Step(dt)) more = true;
+            }
+            Invalidate();
+            if (!more) StopAnim();
         }
 
         public void SetRows(List<GlassListRow> rows)
         {
             _rows.Clear();
             if (rows != null) _rows.AddRange(rows);
-            _rowAnim = new float[_rows.Count];
+            _rowSprings = new Spring1D[_rows.Count];
+            for (int i = 0; i < _rows.Count; i++) _rowSprings[i] = Spring1D.Snappy(0f);
             _scrollY = 0;
             _hovIdx = -1;
             _hovClose = false;
+            StopAnim();
             Invalidate();
         }
 
@@ -4409,7 +4549,7 @@ namespace AuraWall
                 _hovIdx = idx;
                 _hovClose = hc;
                 Cursor = idx >= 0 ? Cursors.Hand : Cursors.Default;
-                if (!_animT.Enabled) _animT.Start();
+                EnsureAnim();
                 Invalidate();
             }
         }
@@ -4417,7 +4557,7 @@ namespace AuraWall
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            if (_hovIdx != -1 || _hovClose) { _hovIdx = -1; _hovClose = false; if (!_animT.Enabled) _animT.Start(); }
+            if (_hovIdx != -1 || _hovClose) { _hovIdx = -1; _hovClose = false; EnsureAnim(); }
         }
 
         protected override void OnMouseClick(MouseEventArgs e)
@@ -4435,18 +4575,6 @@ namespace AuraWall
             }
         }
 
-        private static GraphicsPath RRect(RectangleF r, float rad)
-        {
-            GraphicsPath p = new GraphicsPath();
-            float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
-        }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -4462,12 +4590,11 @@ namespace AuraWall
                 GlassListRow row = _rows[i];
                 if (row.IsHeader)
                 {
-                    using (SolidBrush hb = new SolidBrush(Color.FromArgb(168, 182, 204)))
-                        g.DrawString(row.Title ?? "", _fontBold, hb, new RectangleF(2f, y + 6f, Width - rightPad - 4f, RowH - 6f), _sf);
+                    g.DrawString(row.Title ?? "", _fontBold, GdiPool.GetBrush(Color.FromArgb(168, 182, 204)), new RectangleF(2f, y + 6f, Width - rightPad - 4f, RowH - 6f), _sf);
                     continue;
                 }
                 bool hov = (i == _hovIdx);
-                float ha = (i < _rowAnim.Length) ? _rowAnim[i] : (hov ? 1f : 0f);
+                float ha = (i < _rowSprings.Length) ? MotionCurves.Clamp01(_rowSprings[i].Value) : (hov ? 1f : 0f);
                 RectangleF rr = new RectangleF(1f + ha * 2f, y, Width - rightPad - 2f - ha * 2f, RowH);
 
                 Color bg = row.IsActive
@@ -4477,29 +4604,24 @@ namespace AuraWall
                     ? Color.FromArgb(125, AccentColor.R, AccentColor.G, AccentColor.B)
                     : Color.FromArgb((int)(18 + 46 * ha), 255, 255, 255);
 
-                using (GraphicsPath rp = RRect(rr, 10f))
-                using (SolidBrush br = new SolidBrush(bg))
-                using (Pen bp = new Pen(bdr, 1f))
+                using (GraphicsPath rp = GdiPool.MakeRoundRectF(rr, 10f))
                 {
-                    g.FillPath(br, rp);
-                    g.DrawPath(bp, rp);
+                    g.FillPath(GdiPool.GetBrush(bg), rp);
+                    g.DrawPath(GdiPool.GetPen(bdr, 1f), rp);
                 }
 
                 if (row.IsActive)
                 {
-                    using (SolidBrush bar = new SolidBrush(AccentColor))
-                        g.FillRectangle(bar, rr.X + 3f, rr.Y + 9f, 3f, rr.Height - 18f);
+                    g.FillRectangle(GdiPool.GetBrush(AccentColor), rr.X + 3f, rr.Y + 9f, 3f, rr.Height - 18f);
                 }
 
                 float tx = rr.X + (row.IsActive ? 11f : 9f);
                 if (!string.IsNullOrEmpty(row.BadgeText))
                 {
                     RectangleF br = new RectangleF(tx, rr.Y + (RowH - 22f) * 0.5f, 26f, 22f);
-                    using (GraphicsPath bp = RRect(br, 6f))
-                    using (SolidBrush bbg = new SolidBrush(row.IsActive ? AccentColor : Color.FromArgb(38, 42, 56)))
-                        g.FillPath(bbg, bp);
-                    using (SolidBrush bfg = new SolidBrush(row.IsActive ? Color.FromArgb(14, 18, 26) : Color.FromArgb(195, 206, 224)))
-                        g.DrawString(row.BadgeText, _fontBold, bfg, br, _sfCenter);
+                    using (GraphicsPath bp = GdiPool.MakeRoundRectF(br, 6f))
+                        g.FillPath(GdiPool.GetBrush(row.IsActive ? AccentColor : Color.FromArgb(38, 42, 56)), bp);
+                    g.DrawString(row.BadgeText, _fontBold, GdiPool.GetBrush(row.IsActive ? Color.FromArgb(14, 18, 26) : Color.FromArgb(195, 206, 224)), br, _sfCenter);
                     tx += 34f;
                 }
                 else if (row.Icon != null)
@@ -4512,15 +4634,12 @@ namespace AuraWall
                 float textW = Math.Max(20f, rightLimit - tx);
                 if (!string.IsNullOrEmpty(row.Subtitle))
                 {
-                    using (SolidBrush tb = new SolidBrush(Color.FromArgb(238, 242, 248)))
-                        g.DrawString(row.Title ?? "", row.IsActive || hov ? _fontBold : _font, tb, new RectangleF(tx, rr.Y + 2f, textW, 18f), _sf);
-                    using (SolidBrush sb = new SolidBrush(Color.FromArgb(148, 163, 184)))
-                        g.DrawString(row.Subtitle, _fontSub, sb, new RectangleF(tx, rr.Y + 18f, textW, 14f), _sf);
+                    g.DrawString(row.Title ?? "", row.IsActive || hov ? _fontBold : _font, GdiPool.GetBrush(Color.FromArgb(238, 242, 248)), new RectangleF(tx, rr.Y + 2f, textW, 18f), _sf);
+                    g.DrawString(row.Subtitle, _fontSub, GdiPool.GetBrush(Color.FromArgb(148, 163, 184)), new RectangleF(tx, rr.Y + 18f, textW, 14f), _sf);
                 }
                 else
                 {
-                    using (SolidBrush tb = new SolidBrush(row.IsActive || hov ? Color.White : Color.FromArgb(224, 232, 242)))
-                        g.DrawString(row.Title ?? "", row.IsActive ? _fontBold : _font, tb, new RectangleF(tx, rr.Y, textW, RowH), _sf);
+                    g.DrawString(row.Title ?? "", row.IsActive ? _fontBold : _font, GdiPool.GetBrush(row.IsActive || hov ? Color.White : Color.FromArgb(224, 232, 242)), new RectangleF(tx, rr.Y, textW, RowH), _sf);
                 }
 
                 if (row.ShowClose)
@@ -4532,26 +4651,22 @@ namespace AuraWall
                         Color cbg = row.IsPlusAction
                             ? (ch ? AccentColor : Color.FromArgb((int)(28 + 24 * ha), 255, 255, 255))
                             : (ch ? Color.FromArgb(190, 239, 68, 68) : Color.FromArgb((int)(28 * ha), 255, 255, 255));
-                        using (SolidBrush cb = new SolidBrush(cbg))
-                            g.FillEllipse(cb, cr);
+                        g.FillEllipse(GdiPool.GetBrush(cbg), cr);
                     }
                     Color pCol = row.IsPlusAction
                         ? (ch ? Color.White : Color.FromArgb(215, 224, 238))
                         : (ch ? Color.White : (hov ? Color.FromArgb(248, 113, 113) : Color.FromArgb(140, 155, 175)));
-                    using (Pen xp = new Pen(pCol, 1.5f))
+                    Pen xp = GdiPool.GetRoundPen(pCol, 1.5f);
+                    float cx = cr.X + cr.Width * 0.5f, cy = cr.Y + cr.Height * 0.5f;
+                    if (row.IsPlusAction)
                     {
-                        xp.StartCap = LineCap.Round; xp.EndCap = LineCap.Round;
-                        float cx = cr.X + cr.Width * 0.5f, cy = cr.Y + cr.Height * 0.5f;
-                        if (row.IsPlusAction)
-                        {
-                            g.DrawLine(xp, cx - 3.8f, cy, cx + 3.8f, cy);
-                            g.DrawLine(xp, cx, cy - 3.8f, cx, cy + 3.8f);
-                        }
-                        else
-                        {
-                            g.DrawLine(xp, cx - 3.5f, cy - 3.5f, cx + 3.5f, cy + 3.5f);
-                            g.DrawLine(xp, cx + 3.5f, cy - 3.5f, cx - 3.5f, cy + 3.5f);
-                        }
+                        g.DrawLine(xp, cx - 3.8f, cy, cx + 3.8f, cy);
+                        g.DrawLine(xp, cx, cy - 3.8f, cx, cy + 3.8f);
+                    }
+                    else
+                    {
+                        g.DrawLine(xp, cx - 3.5f, cy - 3.5f, cx + 3.5f, cy + 3.5f);
+                        g.DrawLine(xp, cx + 3.5f, cy - 3.5f, cx - 3.5f, cy + 3.5f);
                     }
                 }
             }
@@ -4563,9 +4678,8 @@ namespace AuraWall
                 float thumbH = Math.Max(24f, trackH * (Height / totalH));
                 float thumbY = 4f + (trackH - thumbH) * (_scrollY / (float)maxScr);
                 RectangleF tr = new RectangleF(Width - 5f, thumbY, 3.5f, thumbH);
-                using (GraphicsPath tp = RRect(tr, 2f))
-                using (SolidBrush tb = new SolidBrush(Color.FromArgb(100, 180, 195, 220)))
-                    g.FillPath(tb, tp);
+                using (GraphicsPath tp = GdiPool.MakeRoundRectF(tr, 2f))
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(100, 180, 195, 220)), tp);
             }
         }
 
@@ -4573,7 +4687,7 @@ namespace AuraWall
         {
             if (disposing)
             {
-                if (_animT != null) { _animT.Stop(); _animT.Dispose(); }
+                StopAnim();
                 _font.Dispose();
                 _fontBold.Dispose();
                 _fontSub.Dispose();
@@ -4590,7 +4704,11 @@ namespace AuraWall
         private DateTime _calMonth = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
         private Panel _body;
         private Timer _volSyncTimer;
-        private Timer _popAnimTimer;
+        private Action<float> _frameHandler;
+        private bool _frameSubscribed;
+        private readonly Spring1D _popSpring = new Spring1D(0f, 440f, 36f, 0.002f);
+        private int _popStartY;
+        private int _popTargetY;
         private bool _popClosing;
         private long _openedAtTicks;
         private static bool _cachedWifiOn = true;
@@ -4788,35 +4906,69 @@ namespace AuraWall
             });
         }
 
-        private void StopPopAnim()
+        private void EnsurePopAnim()
         {
-            if (_popAnimTimer != null) { try { _popAnimTimer.Stop(); _popAnimTimer.Dispose(); } catch { } _popAnimTimer = null; }
+            if (!_frameSubscribed && !IsDisposed && Visible)
+            {
+                _frameSubscribed = true;
+                UiFrameClock.Subscribe(_frameHandler);
+            }
         }
 
-        private void AnimateClosePopup()
+        private void StopPopAnim()
         {
-            if (!Visible || _popClosing) return;
-            StopPopAnim();
-            _popClosing = true;
-            double prog = 0.0;
-            int fromY = Top;
-            _popAnimTimer = new Timer { Interval = 8 };
-            _popAnimTimer.Tick += delegate
+            if (_frameSubscribed)
             {
-                if (IsDisposed) { StopPopAnim(); return; }
-                prog = Math.Min(1.0, prog + 0.18); // Emil ease-out exit (~90ms, instant start)
-                double easeOut = 1.0 - Math.Pow(1.0 - prog, 3.0);
-                Opacity = Math.Max(0.0, 0.97 * (1.0 - easeOut));
-                Top = fromY - (int)Math.Round(8.0 * easeOut);
-                if (prog >= 1.0)
+                _frameSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
+            }
+        }
+
+        private void OnPopFrameTick(float dt)
+        {
+            if (IsDisposed || !Visible) { StopPopAnim(); return; }
+            bool moving = _popSpring.Step(dt);
+            float p = MotionCurves.Clamp01(_popSpring.Value);
+            if (_popClosing)
+            {
+                Opacity = Math.Max(0.0, 0.97 * p);
+                Top = _popTargetY - (int)Math.Round(8f * (1f - p));
+                if (!moving || p <= 0.015f)
                 {
                     StopPopAnim();
                     _popClosing = false;
                     Hide();
                     ClearBody();
                 }
-            };
-            _popAnimTimer.Start();
+            }
+            else
+            {
+                Opacity = 0.10 + 0.87 * p;
+                Top = _popStartY + (int)Math.Round((_popTargetY - _popStartY) * _popSpring.Value);
+                if (!moving)
+                {
+                    Opacity = 0.97;
+                    Top = _popTargetY;
+                    StopPopAnim();
+                }
+            }
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible) StopPopAnim();
+        }
+
+        private void AnimateClosePopup()
+        {
+            if (!Visible || _popClosing) return;
+            _popClosing = true;
+            _popTargetY = Top;
+            _popSpring.Stiffness = 540f;
+            _popSpring.Damping = 42f;
+            _popSpring.Target = 0f;
+            EnsurePopAnim();
         }
 
         public TopBarPopupForm()
@@ -4828,6 +4980,7 @@ namespace AuraWall
             BackColor = Color.FromArgb(19, 21, 28);
             ForeColor = Color.FromArgb(241, 245, 249);
             Size = new Size(276, 268);
+            _frameHandler = OnPopFrameTick;
             Deactivate += delegate
             {
                 if (Math.Abs(Environment.TickCount - _openedAtTicks) < 240) return;
@@ -4836,8 +4989,7 @@ namespace AuraWall
             _body = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(19, 21, 28), Padding = new Padding(14) };
             _body.Paint += delegate(object s, PaintEventArgs pe)
             {
-                using (Pen border = new Pen(Color.FromArgb(30, 255, 255, 255), 1f))
-                    pe.Graphics.DrawRectangle(border, 0, 0, _body.Width - 1, _body.Height - 1);
+                pe.Graphics.DrawRectangle(GdiPool.GetPen(Color.FromArgb(30, 255, 255, 255), 1f), 0, 0, _body.Width - 1, _body.Height - 1);
             };
             Controls.Add(_body);
         }
@@ -4914,26 +5066,19 @@ namespace AuraWall
             }
             Screen scr = Screen.FromPoint(screenPt);
             int x = Math.Max(scr.Bounds.Left + 10, Math.Min(scr.Bounds.Right - Width - 10, screenPt.X - Width / 2));
-            int targetY = screenPt.Y;
-            int startY = Math.Max(scr.Bounds.Top, targetY - 10);
-            Location = new Point(x, startY);
+            _popTargetY = screenPt.Y;
+            _popStartY = Math.Max(scr.Bounds.Top, _popTargetY - 10);
+            Location = new Point(x, _popStartY);
+            _popSpring.Stiffness = 440f;
+            _popSpring.Damping = 36f;
+            _popSpring.Snap(0f);
+            _popSpring.Target = 1f;
             Opacity = 0.14;
             Show();
             ShellNative.SetForegroundWindow(this.Handle);
             Activate();
             BringToFront();
-            double prog = 0.0;
-            _popAnimTimer = new Timer { Interval = 8 };
-            _popAnimTimer.Tick += delegate
-            {
-                if (IsDisposed || !Visible) { StopPopAnim(); return; }
-                prog = Math.Min(1.0, prog + 0.14);
-                double ease = 1.0 - Math.Pow(1.0 - prog, 3.0);
-                Opacity = 0.10 + 0.87 * ease;
-                Top = startY + (int)Math.Round((targetY - startY) * ease);
-                if (prog >= 1.0) { Opacity = 0.97; Top = targetY; StopPopAnim(); }
-            };
-            _popAnimTimer.Start();
+            EnsurePopAnim();
         }
 
         protected override void Dispose(bool disposing)
@@ -5869,40 +6014,63 @@ namespace AuraWall
             ClearBody();
             Color ac = AccentColor;
             Label hdr = new Label { Text = ShellL10n.T("topProcs"), Dock = DockStyle.Top, Height = 26, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.8f, FontStyle.Bold), ForeColor = ac };
-            Label netLbl = new Label { Text = ShellL10n.T("network") + ": " + ShellNative.GetNetworkSpeedShort(), Dock = DockStyle.Bottom, Height = 24, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) };
+            Label netLbl = new Label { Text = ShellL10n.T("network") + ": ...", Dock = DockStyle.Bottom, Height = 24, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold), ForeColor = Color.FromArgb(148, 163, 184) };
             GlassScrollList list = new GlassScrollList { Dock = DockStyle.Fill, AccentColor = ac };
-            List<GlassListRow> rows = new List<GlassListRow>();
-
-            Process[] procs = null;
-            try
-            {
-                procs = Process.GetProcesses();
-                List<Process> top = procs.OrderByDescending(p => { try { return p.WorkingSet64; } catch { return 0L; } }).Take(8).ToList();
-                foreach (Process pr in top)
-                {
-                    int pidRef = 0;
-                    string pName = "";
-                    long mb = 0;
-                    try { pidRef = pr.Id; pName = pr.ProcessName; mb = pr.WorkingSet64 / (1024 * 1024); } catch { continue; }
-                    rows.Add(new GlassListRow
-                    {
-                        Title = pName,
-                        Subtitle = mb + " MB RAM",
-                        IsActive = false,
-                        ShowClose = true,
-                        OnClose = delegate { try { using (Process kp = Process.GetProcessById(pidRef)) kp.Kill(); BuildSysmon(); } catch { } }
-                    });
-                }
-            }
-            catch { }
-            finally
-            {
-                if (procs != null) { foreach (Process pr in procs) { try { pr.Dispose(); } catch { } } }
-            }
-            list.SetRows(rows);
             _body.Controls.Add(list);
             _body.Controls.Add(hdr);
             _body.Controls.Add(netLbl);
+
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string netTxt = ShellL10n.T("network") + ": " + ShellNative.GetNetworkSpeedShort();
+                List<Tuple<int, string, long>> snap = new List<Tuple<int, string, long>>();
+                Process[] procs = null;
+                try
+                {
+                    procs = Process.GetProcesses();
+                    List<Process> top = procs.OrderByDescending(p => { try { return p.WorkingSet64; } catch { return 0L; } }).Take(8).ToList();
+                    foreach (Process pr in top)
+                    {
+                        try
+                        {
+                            snap.Add(Tuple.Create(pr.Id, pr.ProcessName, pr.WorkingSet64 / (1024 * 1024)));
+                        }
+                        catch { }
+                    }
+                }
+                catch { }
+                finally
+                {
+                    if (procs != null) { foreach (Process pr in procs) { try { pr.Dispose(); } catch { } } }
+                }
+
+                try
+                {
+                    if (IsDisposed || !IsHandleCreated) return;
+                    BeginInvoke((Action)delegate
+                    {
+                        if (IsDisposed || list.IsDisposed || _mode != "sysmon") return;
+                        if (!netLbl.IsDisposed) netLbl.Text = netTxt;
+                        List<GlassListRow> rows = new List<GlassListRow>();
+                        for (int i = 0; i < snap.Count; i++)
+                        {
+                            int pidRef = snap[i].Item1;
+                            string pName = snap[i].Item2;
+                            long mb = snap[i].Item3;
+                            rows.Add(new GlassListRow
+                            {
+                                Title = pName,
+                                Subtitle = mb + " MB RAM",
+                                IsActive = false,
+                                ShowClose = true,
+                                OnClose = delegate { try { using (Process kp = Process.GetProcessById(pidRef)) kp.Kill(); BuildSysmon(); } catch { } }
+                            });
+                        }
+                        list.SetRows(rows);
+                    });
+                }
+                catch { }
+            });
         }
     }
 
@@ -5919,15 +6087,14 @@ namespace AuraWall
         }
 
         private readonly List<AppEntry> _items = new List<AppEntry>();
-        private float[] _hoverAnim = new float[0];
-        private float[] _dotWidths = new float[0];
+        private Spring1D[] _hoverSprings = new Spring1D[0];
+        private Spring1D[] _dotSprings = new Spring1D[0];
         private int _hoverIdx = -1;
         private int _downIdx = -1;
 
-        // Horizontal swipeable pagination with 144Hz damped spring + flick velocity
+        // Horizontal swipeable pagination with 120Hz+ damped Spring1D + flick velocity
         private int _currentPage = 0;
-        private float _pageX = 0f;
-        private float _pageVel = 0f;
+        private readonly Spring1D _pageSpring = new Spring1D(0f, 300f, 32f, 0.4f);
         private bool _draggingPage = false;
         private Point _dragStartPt;
         private float _dragStartPageX;
@@ -6005,9 +6172,9 @@ namespace AuraWall
             catch { return null; }
         }
 
-        private readonly Timer _anim;
+        private Action<float> _frameHandler;
+        private bool _frameSubscribed;
         private readonly Stopwatch _sw = Stopwatch.StartNew();
-        private long _lastTicks;
 
         private readonly Font _tileFontFs = new Font("Segoe UI", 8.8f, FontStyle.Bold);
         private readonly Font _tileFontCmp = new Font("Segoe UI", 8.3f, FontStyle.Bold);
@@ -6142,8 +6309,31 @@ namespace AuraWall
                 _bentoHaloBr[c] = new SolidBrush(Color.FromArgb(46, ac));
                 _bentoHovPen[c] = new Pen(Color.FromArgb(195, ac), 1.3f);
             }
-            _anim = new Timer { Interval = 7 }; // ~144Hz target
-            _anim.Tick += AnimTick;
+            _frameHandler = OnFrameTick;
+        }
+
+        private void EnsureAnim()
+        {
+            if (!_frameSubscribed && !IsDisposed && Visible)
+            {
+                _frameSubscribed = true;
+                UiFrameClock.Subscribe(_frameHandler);
+            }
+        }
+
+        private void StopAnim()
+        {
+            if (_frameSubscribed)
+            {
+                _frameSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
+            }
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible) StopAnim();
         }
 
         private RectangleF ComputeCardRect()
@@ -6215,8 +6405,7 @@ namespace AuraWall
         public void TriggerReveal()
         {
             _revealProg = 0f;
-            _lastTicks = _sw.ElapsedTicks;
-            if (!_anim.Enabled) _anim.Start();
+            EnsureAnim();
             Invalidate();
         }
 
@@ -6224,16 +6413,16 @@ namespace AuraWall
         {
             _items.Clear();
             if (list != null) _items.AddRange(list);
-            _hoverAnim = new float[_items.Count];
+            _hoverSprings = new Spring1D[_items.Count];
+            for (int i = 0; i < _items.Count; i++) _hoverSprings[i] = Spring1D.Snappy(0f);
             _hoverIdx = -1;
             _downIdx = -1;
             _cardRect = ComputeCardRect();
             int totalP = GetPageCount();
             if (_currentPage >= totalP) _currentPage = Math.Max(0, totalP - 1);
-            _dotWidths = new float[totalP];
-            for (int p = 0; p < totalP; p++) _dotWidths[p] = (p == _currentPage) ? 18f : 7f;
-            _pageX = _currentPage * GetPageSpanW();
-            _pageVel = 0f;
+            _dotSprings = new Spring1D[totalP];
+            for (int p = 0; p < totalP; p++) _dotSprings[p] = new Spring1D(p == _currentPage ? 18f : 7f, 360f, 30f, 0.08f);
+            _pageSpring.Snap(_currentPage * GetPageSpanW());
             Invalidate();
         }
 
@@ -6246,8 +6435,8 @@ namespace AuraWall
         {
             int maxP = Math.Max(0, GetPageCount() - 1);
             _currentPage = Math.Max(0, Math.Min(maxP, page));
-            _lastTicks = _sw.ElapsedTicks;
-            if (!_anim.Enabled) _anim.Start();
+            _pageSpring.Target = _currentPage * GetPageSpanW();
+            EnsureAnim();
         }
 
         private int GetCols() { return FullscreenLayout ? 6 : 4; }
@@ -6280,7 +6469,7 @@ namespace AuraWall
             float gridW = cols * tileW + (cols - 1) * gap;
             float gridH = rows * tileH + (rows - 1) * gap;
             float span = GetPageSpanW();
-            float startX = _cardRect.X + (_cardRect.Width - gridW) * 0.5f + page * span - _pageX;
+            float startX = _cardRect.X + (_cardRect.Width - gridW) * 0.5f + page * span - _pageSpring.Value;
             float startY = _cardRect.Y + padTop + Math.Max(0f, (innerH - gridH) * 0.5f);
 
             // Row 0: Wide 2x1 Featured Bento Tiles (3 in fullscreen, 2 in compact); Rows 1-3: Spacious 1x1 Design Tiles
@@ -6303,89 +6492,60 @@ namespace AuraWall
             float totalW = 0f;
             for (int i = 0; i < pageCount; i++)
             {
-                float dw = (i < _dotWidths.Length) ? _dotWidths[i] : (i == _currentPage ? 18f : 7f);
+                float dw = (i < _dotSprings.Length) ? _dotSprings[i].Value : (i == _currentPage ? 18f : 7f);
                 totalW += dw + (i > 0 ? 7f : 0f);
             }
             float x = _cardRect.X + (_cardRect.Width - totalW) * 0.5f;
             float y = _cardRect.Bottom - 24f;
             for (int i = 0; i < p; i++)
             {
-                float dw = (i < _dotWidths.Length) ? _dotWidths[i] : (i == _currentPage ? 18f : 7f);
+                float dw = (i < _dotSprings.Length) ? _dotSprings[i].Value : (i == _currentPage ? 18f : 7f);
                 x += dw + 7f;
             }
-            float w = (p < _dotWidths.Length) ? _dotWidths[p] : (p == _currentPage ? 18f : 7f);
+            float w = (p < _dotSprings.Length) ? _dotSprings[p].Value : (p == _currentPage ? 18f : 7f);
             return new RectangleF(x - 3f, y - 5f, w + 6f, 16f);
         }
 
-        private void AnimTick(object sender, EventArgs e)
+        private void OnFrameTick(float dt)
         {
-            long now = _sw.ElapsedTicks;
-            double dt = _lastTicks > 0 ? (now - _lastTicks) / (double)Stopwatch.Frequency : 0.007;
-            _lastTicks = now;
-            if (dt > 0.032) dt = 0.032;
-            float fdt = (float)dt;
+            if (IsDisposed || !Visible) { StopAnim(); return; }
             bool more = false;
 
             if (_revealProg < 1f)
             {
-                _revealProg = Math.Min(1f, _revealProg + fdt * 7.2f);
+                _revealProg = Math.Min(1f, _revealProg + dt * 5.8f);
                 more = true;
             }
 
             float span = GetPageSpanW();
             if (!_draggingPage)
             {
-                float targetX = _currentPage * span;
-                float diff = targetX - _pageX;
-                if (Math.Abs(diff) > 0.5f || Math.Abs(_pageVel) > 3f)
-                {
-                    float stiffness = 290f;
-                    float damping = 32f;
-                    float accel = diff * stiffness - _pageVel * damping;
-                    _pageVel += accel * fdt;
-                    _pageX += _pageVel * fdt;
-                    more = true;
-                }
-                else
-                {
-                    _pageX = targetX;
-                    _pageVel = 0f;
-                }
+                _pageSpring.Target = _currentPage * span;
+                if (_pageSpring.Step(dt)) more = true;
             }
 
             int pages = GetPageCount();
-            if (_dotWidths.Length != pages)
+            if (_dotSprings.Length != pages)
             {
-                _dotWidths = new float[pages];
-                for (int p = 0; p < pages; p++) _dotWidths[p] = (p == _currentPage) ? 18f : 7f;
+                _dotSprings = new Spring1D[pages];
+                for (int p = 0; p < pages; p++) _dotSprings[p] = new Spring1D(p == _currentPage ? 18f : 7f, 360f, 30f, 0.08f);
             }
-            for (int p = 0; p < _dotWidths.Length; p++)
+            for (int p = 0; p < _dotSprings.Length; p++)
             {
-                float tgtW = (p == _currentPage) ? 18f : 7f;
-                if (Math.Abs(tgtW - _dotWidths[p]) > 0.15f)
-                {
-                    _dotWidths[p] += (tgtW - _dotWidths[p]) * 0.30f;
-                    more = true;
-                }
-                else _dotWidths[p] = tgtW;
+                _dotSprings[p].Target = (p == _currentPage) ? 18f : 7f;
+                if (_dotSprings[p].Step(dt)) more = true;
             }
 
-            for (int i = 0; i < _hoverAnim.Length; i++)
+            for (int i = 0; i < _hoverSprings.Length; i++)
             {
-                float tgt = (i == _hoverIdx) ? 1f : 0f;
-                float cur = _hoverAnim[i];
-                if (Math.Abs(tgt - cur) > 0.015f)
-                {
-                    _hoverAnim[i] = cur + (tgt - cur) * 0.32f;
-                    more = true;
-                }
-                else _hoverAnim[i] = tgt;
+                _hoverSprings[i].Target = (i == _hoverIdx) ? 1f : 0f;
+                if (_hoverSprings[i].Step(dt)) more = true;
             }
 
             // Partial invalidation: only repaint the central glass card region! (5x fewer pixels on 2560x1440!)
             Rectangle dirty = Rectangle.Inflate(Rectangle.Round(_cardRect), 4, 4);
             Invalidate(dirty);
-            if (!more) _anim.Stop();
+            if (!more) StopAnim();
         }
 
         protected override void OnSizeChanged(EventArgs e)
@@ -6394,8 +6554,7 @@ namespace AuraWall
             _cardRect = ComputeCardRect();
             int maxP = Math.Max(0, GetPageCount() - 1);
             if (_currentPage > maxP) _currentPage = maxP;
-            _pageX = _currentPage * GetPageSpanW();
-            _pageVel = 0f;
+            _pageSpring.Snap(_currentPage * GetPageSpanW());
             if (_bgCache != null) { _bgCache.Dispose(); _bgCache = null; }
             Invalidate();
         }
@@ -6426,7 +6585,8 @@ namespace AuraWall
                 float maxX = Math.Max(0, pages - 1) * span;
                 if (rawX < 0f) rawX *= 0.25f;
                 else if (rawX > maxX) rawX = maxX + (rawX - maxX) * 0.25f;
-                _pageX = rawX;
+                _pageSpring.Value = rawX;
+                _pageSpring.Velocity = 0f;
                 Invalidate(Rectangle.Inflate(Rectangle.Round(_cardRect), 4, 4));
                 return;
             }
@@ -6463,9 +6623,8 @@ namespace AuraWall
                 _hovArrow = nArrow;
                 _hovDot = nDot;
                 Cursor = (hit >= 0 || nArrow != 0 || nDot >= 0) ? Cursors.Hand : Cursors.Default;
-                _lastTicks = _sw.ElapsedTicks;
                 if (arrowChg) Invalidate();
-                if (!_anim.Enabled) _anim.Start();
+                EnsureAnim();
             }
         }
 
@@ -6480,7 +6639,7 @@ namespace AuraWall
             {
                 _draggingPage = true;
                 _dragStartPt = e.Location;
-                _dragStartPageX = _pageX;
+                _dragStartPageX = _pageSpring.Value;
                 _lastDragX = e.X;
                 _lastDragTicks = _sw.ElapsedTicks;
                 _dragFlickVel = 0f;
@@ -6497,13 +6656,13 @@ namespace AuraWall
                 float span = GetPageSpanW();
                 if (_wasDragSwipe && span > 0)
                 {
-                    float delta = _pageX - (_currentPage * span);
+                    float delta = _pageSpring.Value - (_currentPage * span);
                     int maxP = Math.Max(0, GetPageCount() - 1);
                     if ((delta > span * 0.14f || _dragFlickVel > 480f) && _currentPage < maxP) _currentPage++;
                     else if ((delta < -span * 0.14f || _dragFlickVel < -480f) && _currentPage > 0) _currentPage--;
-                    _pageVel = Math.Max(-2600f, Math.Min(2600f, _dragFlickVel * 0.45f));
-                    _lastTicks = _sw.ElapsedTicks;
-                    if (!_anim.Enabled) _anim.Start();
+                    _pageSpring.Target = _currentPage * span;
+                    _pageSpring.Velocity = Math.Max(-2600f, Math.Min(2600f, _dragFlickVel * 0.45f));
+                    EnsureAnim();
                 }
             }
             if (_downIdx != -1) { _downIdx = -1; Invalidate(Rectangle.Inflate(Rectangle.Round(_cardRect), 4, 4)); }
@@ -6513,7 +6672,7 @@ namespace AuraWall
         {
             base.OnMouseLeave(e);
             _hoverIdx = -1; _downIdx = -1; _hovArrow = 0; _hovDot = -1;
-            if (!_anim.Enabled) _anim.Start();
+            EnsureAnim();
         }
 
         protected override void OnMouseClick(MouseEventArgs e)
@@ -6588,30 +6747,26 @@ namespace AuraWall
             if (!FullscreenLayout && Width > 320)
             {
                 RectangleF sideClock = new RectangleF(12f, _cardRect.Y, 192f, 152f);
-                using (GraphicsPath scp = MakeRound(sideClock, 16f))
+                using (GraphicsPath scp = GdiPool.MakeRoundRectF(sideClock, 16f))
                 using (LinearGradientBrush scbg = new LinearGradientBrush(sideClock, Color.FromArgb(245, 22, 16, 48), Color.FromArgb(250, 14, 11, 30), 135f))
-                using (Pen scpen = new Pen(Color.FromArgb(95, 139, 92, 246), 1.1f))
                 {
                     g.FillPath(scbg, scp);
-                    g.DrawPath(scpen, scp);
+                    g.DrawPath(GdiPool.GetPen(Color.FromArgb(95, 139, 92, 246), 1.1f), scp);
                 }
                 DateTime nowDt = DateTime.Now;
                 g.DrawString("AURAWALL OS", _heroSubFont, _bentoBarBr[0], new RectangleF(sideClock.X + 16f, sideClock.Y + 14f, sideClock.Width - 32f, 16f), _sfLeft);
                 g.DrawString(nowDt.ToString("HH:mm"), _bentoClockFont, _brTextHov, new RectangleF(sideClock.X + 14f, sideClock.Y + 36f, sideClock.Width - 28f, 48f), _sfLeft);
                 g.DrawString(nowDt.ToString("dddd, d MMM"), _bentoDateFont, _brHeroSub, new RectangleF(sideClock.X + 16f, sideClock.Y + 88f, sideClock.Width - 32f, 22f), _sfLeft);
                 RectangleF badgeR = new RectangleF(sideClock.X + 16f, sideClock.Bottom - 32f, sideClock.Width - 32f, 20f);
-                using (GraphicsPath bp = MakeRound(badgeR, 7f))
-                using (SolidBrush bbg = new SolidBrush(Color.FromArgb(35, 0, 229, 255)))
-                    g.FillPath(bbg, bp);
+                using (GraphicsPath bp = GdiPool.MakeRoundRectF(badgeR, 7f))
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(35, 0, 229, 255)), bp);
                 g.DrawString("●  BENTO 144 FPS", _heroSubFont, _bentoBarBr[0], badgeR, _sfC);
 
                 RectangleF sideStats = new RectangleF(12f, sideClock.Bottom + 10f, 192f, Math.Max(120f, _cardRect.Bottom - sideClock.Bottom - 10f));
-                using (GraphicsPath ssp = MakeRound(sideStats, 16f))
-                using (SolidBrush ssbg = new SolidBrush(Color.FromArgb(242, 16, 13, 34)))
-                using (Pen sspen = new Pen(Color.FromArgb(32, 255, 255, 255), 1f))
+                using (GraphicsPath ssp = GdiPool.MakeRoundRectF(sideStats, 16f))
                 {
-                    g.FillPath(ssbg, ssp);
-                    g.DrawPath(sspen, ssp);
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(242, 16, 13, 34)), ssp);
+                    g.DrawPath(GdiPool.GetPen(Color.FromArgb(32, 255, 255, 255), 1f), ssp);
                 }
                 g.DrawString("WORKSPACE", _heroSubFont, _bentoBarBr[1], new RectangleF(sideStats.X + 16f, sideStats.Y + 16f, sideStats.Width - 32f, 16f), _sfLeft);
                 g.DrawString("APPS  •  " + _items.Count, _bentoStatFont, _brTextHov, new RectangleF(sideStats.X + 16f, sideStats.Y + 42f, sideStats.Width - 32f, 20f), _sfLeft);
@@ -6622,10 +6777,10 @@ namespace AuraWall
 
             // Clip tiles cleanly inside central floating glass card!
             GraphicsState saved = g.Save();
-            using (GraphicsPath clipP = MakeRound(new RectangleF(_cardRect.X + 4f, _cardRect.Y + 4f, _cardRect.Width - 8f, _cardRect.Height - 8f), 15f))
+            using (GraphicsPath clipP = GdiPool.MakeRoundRectF(new RectangleF(_cardRect.X + 4f, _cardRect.Y + 4f, _cardRect.Width - 8f, _cardRect.Height - 8f), 15f))
                 g.SetClip(clipP);
 
-            int visCenter = span > 0 ? Math.Max(0, Math.Min(pages - 1, (int)Math.Round(_pageX / span))) : _currentPage;
+            int visCenter = span > 0 ? Math.Max(0, Math.Min(pages - 1, (int)Math.Round(_pageSpring.Value / span))) : _currentPage;
             int iStart = Math.Max(0, (visCenter - 1) * perPage);
             int iEnd = Math.Min(_items.Count, (visCenter + 2) * perPage);
 
@@ -6637,11 +6792,11 @@ namespace AuraWall
                 int local = i % perPage;
                 bool isHeroTile = local < heroCount;
                 int localRow = isHeroTile ? 0 : (1 + (local - heroCount) / cols);
-                float rowProg = Math.Max(0f, Math.Min(1f, (_revealProg - localRow * 0.05f) / 0.72f));
-                float easeRev = 1f - (float)Math.Pow(1f - rowProg, 3f);
+                float rowProg = MotionCurves.Clamp01((_revealProg - localRow * 0.05f) / 0.72f);
+                float easeRev = MotionCurves.EaseOutEmil(rowProg);
                 if (easeRev < 0.04f) continue;
 
-                float ha = i < _hoverAnim.Length ? _hoverAnim[i] : 0f;
+                float ha = i < _hoverSprings.Length ? MotionCurves.Clamp01(_hoverSprings[i].Value) : 0f;
                 bool isPressed = (i == _downIdx);
                 float cardLift = ha * 4f - (isPressed ? 1.5f : 0f);
                 tr = new RectangleF(tr.X, tr.Y + (1f - easeRev) * 12f - cardLift, tr.Width, tr.Height);
@@ -6794,7 +6949,7 @@ namespace AuraWall
         {
             if (disposing)
             {
-                _anim.Stop(); _anim.Dispose();
+                StopAnim();
                 if (_bgCache != null) { _bgCache.Dispose(); _bgCache = null; }
                 if (_blurredBackdrop != null) { _blurredBackdrop.Dispose(); _blurredBackdrop = null; }
                 _heroTitleFont.Dispose(); _heroSubFont.Dispose(); _bentoClockFont.Dispose(); _bentoDateFont.Dispose(); _bentoStatFont.Dispose(); _sfLeft.Dispose();
@@ -7756,57 +7911,91 @@ namespace AuraWall
             }
         }
 
-        private Timer _winAnimTimer;
+        private Action<float> _winFrameHandler;
+        private bool _winFrameSubscribed;
+        private readonly Spring1D _winSpring = new Spring1D(0f, 440f, 36f, 0.002f);
         private bool _winClosing;
-        private float _winAnimProg;
         private int _winTargetY;
         private int _winStartY;
 
-        private void StopWinAnim()
+        private void EnsureWinAnim()
         {
-            if (_winAnimTimer != null) { try { _winAnimTimer.Stop(); _winAnimTimer.Dispose(); } catch { } _winAnimTimer = null; }
+            if (_winFrameHandler == null) _winFrameHandler = OnWinFrameTick;
+            if (!_winFrameSubscribed && !IsDisposed && Visible)
+            {
+                _winFrameSubscribed = true;
+                UiFrameClock.Subscribe(_winFrameHandler);
+            }
         }
 
-        public void AnimateClose()
+        private void StopWinAnim()
         {
-            if (!Visible || _winClosing) return;
-            StopWinAnim();
-            if (_fullscreenMode)
+            if (_winFrameSubscribed && _winFrameHandler != null)
             {
-                // On 2560x1440 Win11 Acrylic windows, animating Form.Opacity 20x triggers DWM blur reallocation;
-                // fast 4-step fade (~65ms) feels crisp and zero-lag!
-                _winClosing = true;
-                _winAnimProg = 0f;
-                _winAnimTimer = new Timer { Interval = 16 };
-                _winAnimTimer.Tick += delegate
-                {
-                    if (IsDisposed) { StopWinAnim(); return; }
-                    _winAnimProg = Math.Min(1f, _winAnimProg + 0.28f);
-                    Opacity = Math.Max(0.0, 0.94 * (1f - _winAnimProg));
-                    if (_winAnimProg >= 1f) { StopWinAnim(); _winClosing = false; Hide(); }
-                };
-                _winAnimTimer.Start();
-                return;
+                _winFrameSubscribed = false;
+                UiFrameClock.Unsubscribe(_winFrameHandler);
             }
-            _winClosing = true;
-            _winAnimProg = 0f;
-            int fromY = Top;
-            _winAnimTimer = new Timer { Interval = 10 };
-            _winAnimTimer.Tick += delegate
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible) StopWinAnim();
+        }
+
+        private void OnWinFrameTick(float dt)
+        {
+            if (IsDisposed || !Visible) { StopWinAnim(); return; }
+            bool moving = _winSpring.Step(dt);
+            float p = MotionCurves.Clamp01(_winSpring.Value);
+            if (_winClosing)
             {
-                if (IsDisposed) { StopWinAnim(); return; }
-                _winAnimProg = Math.Min(1f, _winAnimProg + 0.18f);
-                float easeOut = 1f - (float)Math.Pow(1f - _winAnimProg, 3f);
-                Opacity = Math.Max(0.0, 0.97 * (1f - easeOut));
-                Top = fromY + (int)(14f * easeOut);
-                if (_winAnimProg >= 1f)
+                if (_fullscreenMode)
+                {
+                    Opacity = Math.Max(0.0, 0.94 * p);
+                }
+                else
+                {
+                    Opacity = Math.Max(0.0, 0.97 * p);
+                    Top = _winTargetY + (int)Math.Round(14f * (1f - p));
+                }
+                if (!moving || p <= 0.02f)
                 {
                     StopWinAnim();
                     _winClosing = false;
                     Hide();
                 }
-            };
-            _winAnimTimer.Start();
+            }
+            else
+            {
+                if (_fullscreenMode)
+                {
+                    Opacity = 0.08 + 0.92 * MotionCurves.EaseOutEmil(p);
+                }
+                else
+                {
+                    Opacity = 0.04 + 0.96 * MotionCurves.EaseOutEmil(p);
+                    Top = _winStartY + (int)Math.Round((_winTargetY - _winStartY) * _winSpring.Value);
+                }
+                if (!moving)
+                {
+                    Opacity = 1.0;
+                    if (!_fullscreenMode) Top = _winTargetY;
+                    StopWinAnim();
+                }
+            }
+        }
+
+        public void AnimateClose()
+        {
+            if (!Visible || _winClosing) return;
+            _winClosing = true;
+            if (!_fullscreenMode) _winTargetY = Top;
+            // On 2560x1440 Win11 Acrylic windows, fast critically-damped exit avoids DWM blur lag
+            _winSpring.Stiffness = _fullscreenMode ? 680f : 520f;
+            _winSpring.Damping = _fullscreenMode ? 48f : 42f;
+            _winSpring.Target = 0f;
+            EnsureWinAnim();
         }
 
         public void ToggleAt(Rectangle dockBounds, string dockPos)
@@ -7833,33 +8022,11 @@ namespace AuraWall
             _winTargetY = this.Top;
             _winStartY = _fullscreenMode ? this.Top : (_winTargetY + (dockPos == "top" ? -18 : 22));
             Location = new Point(this.Left, _winStartY);
-            double targetOp = 1.0;
-            if (_fullscreenMode)
-            {
-                // Smooth CubicEase EaseOut reveal over real blurred backdrop, settling at Opacity=1.0 (zero DWM alpha lag!)
-                Opacity = 0.08;
-                _openedAtTicks = Environment.TickCount;
-                Show();
-                BringToFront();
-                ShellNative.SetForegroundWindow(this.Handle);
-                Activate();
-                _search.Focus();
-                _grid.TriggerReveal();
-
-                _winAnimProg = 0f;
-                _winAnimTimer = new Timer { Interval = 12 };
-                _winAnimTimer.Tick += delegate
-                {
-                    if (IsDisposed || !Visible) { StopWinAnim(); return; }
-                    _winAnimProg = Math.Min(1f, _winAnimProg + 0.16f);
-                    float ease = 1f - (float)Math.Pow(1f - _winAnimProg, 3f);
-                    Opacity = 0.08 + (targetOp - 0.08) * ease;
-                    if (_winAnimProg >= 1f) { Opacity = targetOp; StopWinAnim(); }
-                };
-                _winAnimTimer.Start();
-                return;
-            }
-            Opacity = 0.04;
+            _winSpring.Stiffness = _fullscreenMode ? 480f : 420f;
+            _winSpring.Damping = _fullscreenMode ? 38f : 34f;
+            _winSpring.Snap(0f);
+            _winSpring.Target = 1f;
+            Opacity = _fullscreenMode ? 0.08 : 0.04;
             _openedAtTicks = Environment.TickCount;
             Show();
             BringToFront();
@@ -7867,24 +8034,7 @@ namespace AuraWall
             Activate();
             _search.Focus();
             _grid.TriggerReveal();
-
-            _winAnimProg = 0f;
-            _winAnimTimer = new Timer { Interval = 10 };
-            _winAnimTimer.Tick += delegate
-            {
-                if (IsDisposed || !Visible) { StopWinAnim(); return; }
-                _winAnimProg = Math.Min(1f, _winAnimProg + 0.12f);
-                float ease = 1f - (float)Math.Pow(1f - _winAnimProg, 3f);
-                Opacity = 0.04 + (targetOp - 0.04) * ease;
-                Top = _winStartY + (int)((_winTargetY - _winStartY) * ease);
-                if (_winAnimProg >= 1f)
-                {
-                    Opacity = targetOp;
-                    Top = _winTargetY;
-                    StopWinAnim();
-                }
-            };
-            _winAnimTimer.Start();
+            EnsureWinAnim();
         }
 
         protected override void Dispose(bool disposing)
@@ -8034,8 +8184,7 @@ namespace AuraWall
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
-            using (SolidBrush hb = new SolidBrush(Color.FromArgb(235, 240, 248)))
-                g.DrawString(ShellL10n.T("recentSearch"), _fHdr, hb, 20f, 6f);
+            g.DrawString(ShellL10n.T("recentSearch"), _fHdr, GdiPool.GetBrush(Color.FromArgb(235, 240, 248)), 20f, 6f);
 
             for (int i = 0; i < _rows.Count; i++)
             {
@@ -8044,60 +8193,37 @@ namespace AuraWall
                 bool active = (i == _selIdx || i == _hovIdx);
                 if (active)
                 {
-                    using (GraphicsPath gp = new GraphicsPath())
+                    using (GraphicsPath gp = GdiPool.MakeRoundRectF(rr, 9f))
                     {
-                        float d = 18f;
-                        gp.AddArc(rr.X, rr.Y, d, d, 180, 90); gp.AddArc(rr.Right - d, rr.Y, d, d, 270, 90);
-                        gp.AddArc(rr.Right - d, rr.Bottom - d, d, d, 0, 90); gp.AddArc(rr.X, rr.Bottom - d, d, d, 90, 90);
-                        gp.CloseFigure();
-                        using (SolidBrush bg = new SolidBrush(Color.FromArgb(34, AccentColor.R, AccentColor.G, AccentColor.B))) g.FillPath(bg, gp);
-                        using (Pen bp = new Pen(Color.FromArgb(80, AccentColor), 1f)) g.DrawPath(bp, gp);
+                        g.FillPath(GdiPool.GetBrush(Color.FromArgb(34, AccentColor.R, AccentColor.G, AccentColor.B)), gp);
+                        g.DrawPath(GdiPool.GetPen(Color.FromArgb(80, AccentColor), 1f), gp);
                     }
                     // Sleek accent left bar & Enter keycap hint on active row
-                    using (GraphicsPath bar = new GraphicsPath())
-                    {
-                        float bx = rr.X + 3f, by = rr.Y + 11f, bw = 3f, bh = 22f;
-                        bar.AddArc(bx, by, bw, bw, 180, 180);
-                        bar.AddArc(bx, by + bh - bw, bw, bw, 0, 180);
-                        bar.CloseFigure();
-                        using (SolidBrush ab = new SolidBrush(AccentColor)) g.FillPath(ab, bar);
-                    }
+                    using (GraphicsPath bar = GdiPool.MakeRoundRectF(new RectangleF(rr.X + 3f, rr.Y + 11f, 3f, 22f), 1.5f))
+                        g.FillPath(GdiPool.GetBrush(AccentColor), bar);
                     RectangleF retBox = new RectangleF(rr.Right - 34f, rr.Y + 11f, 22f, 22f);
-                    using (GraphicsPath rp = new GraphicsPath())
+                    using (GraphicsPath rp = GdiPool.MakeRoundRectF(retBox, 5f))
                     {
-                        float rd = 10f;
-                        rp.AddArc(retBox.X, retBox.Y, rd, rd, 180, 90); rp.AddArc(retBox.Right - rd, retBox.Y, rd, rd, 270, 90);
-                        rp.AddArc(retBox.Right - rd, retBox.Bottom - rd, rd, rd, 0, 90); rp.AddArc(retBox.X, retBox.Bottom - rd, rd, rd, 90, 90);
-                        rp.CloseFigure();
-                        using (SolidBrush rb = new SolidBrush(Color.FromArgb(26, 255, 255, 255))) g.FillPath(rb, rp);
-                        using (Pen rpen = new Pen(Color.FromArgb(46, 255, 255, 255), 1f)) g.DrawPath(rpen, rp);
+                        g.FillPath(GdiPool.GetBrush(Color.FromArgb(26, 255, 255, 255)), rp);
+                        g.DrawPath(GdiPool.GetPen(Color.FromArgb(46, 255, 255, 255), 1f), rp);
                     }
-                    using (SolidBrush rtb = new SolidBrush(Color.FromArgb(200, 226, 232, 240)))
-                        g.DrawString("↵", _fSub, rtb, retBox.X + 6f, retBox.Y + 4f);
+                    g.DrawString("↵", _fSub, GdiPool.GetBrush(Color.FromArgb(200, 226, 232, 240)), retBox.X + 6f, retBox.Y + 4f);
                 }
                 RectangleF icoBox = new RectangleF(rr.X + 12f, rr.Y + 6f, 32f, 32f);
-                using (GraphicsPath ip = new GraphicsPath())
+                using (GraphicsPath ip = GdiPool.MakeRoundRectF(icoBox, 7f))
                 {
-                    float id = 14f;
-                    ip.AddArc(icoBox.X, icoBox.Y, id, id, 180, 90); ip.AddArc(icoBox.Right - id, icoBox.Y, id, id, 270, 90);
-                    ip.AddArc(icoBox.Right - id, icoBox.Bottom - id, id, id, 0, 90); ip.AddArc(icoBox.X, icoBox.Bottom - id, id, id, 90, 90);
-                    ip.CloseFigure();
-                    using (SolidBrush ibg = new SolidBrush(Color.FromArgb(28, 255, 255, 255))) g.FillPath(ibg, ip);
-                    using (Pen ipen = new Pen(Color.FromArgb(30, 255, 255, 255), 1f)) g.DrawPath(ipen, ip);
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(28, 255, 255, 255)), ip);
+                    g.DrawPath(GdiPool.GetPen(Color.FromArgb(30, 255, 255, 255), 1f), ip);
                 }
                 if (r.Icon != null) g.DrawImage(r.Icon, icoBox.X + 4f, icoBox.Y + 4f, 24f, 24f);
                 else
                 {
-                    using (Pen sp = new Pen(Color.FromArgb(220, 230, 244), 1.8f))
-                    {
-                        g.DrawEllipse(sp, icoBox.X + 8f, icoBox.Y + 8f, 11f, 11f);
-                        g.DrawLine(sp, icoBox.X + 17f, icoBox.Y + 17f, icoBox.X + 23f, icoBox.Y + 23f);
-                    }
+                    Pen sp = GdiPool.GetRoundPen(Color.FromArgb(220, 230, 244), 1.8f);
+                    g.DrawEllipse(sp, icoBox.X + 8f, icoBox.Y + 8f, 11f, 11f);
+                    g.DrawLine(sp, icoBox.X + 17f, icoBox.Y + 17f, icoBox.X + 23f, icoBox.Y + 23f);
                 }
-                using (SolidBrush tb = new SolidBrush(Color.White))
-                    g.DrawString(r.Title, _fTitle, tb, new RectangleF(rr.X + 54f, rr.Y + 4f, rr.Width - 96f, 20f), _sfLeft);
-                using (SolidBrush sb = new SolidBrush(Color.FromArgb(155, 165, 182)))
-                    g.DrawString(r.Subtitle, _fSub, sb, new RectangleF(rr.X + 54f, rr.Y + 23f, rr.Width - 96f, 16f), _sfLeft);
+                g.DrawString(r.Title, _fTitle, GdiPool.GetBrush(Color.White), new RectangleF(rr.X + 54f, rr.Y + 4f, rr.Width - 96f, 20f), _sfLeft);
+                g.DrawString(r.Subtitle, _fSub, GdiPool.GetBrush(Color.FromArgb(155, 165, 182)), new RectangleF(rr.X + 54f, rr.Y + 23f, rr.Width - 96f, 16f), _sfLeft);
             }
         }
 
@@ -8158,11 +8284,11 @@ namespace AuraWall
         private readonly List<RectangleF> _hitRects = new List<RectangleF>();
         private readonly List<string> _hitActions = new List<string>();
         private readonly List<DockRenderItem> _hitDockRefs = new List<DockRenderItem>();
-        private float[] _scales = new float[0];
-        private float[] _pillAnim = new float[24];
+        private Spring1D[] _scaleSprings = new Spring1D[0];
+        private readonly Spring1D[] _pillSprings = new Spring1D[24];
         private int _hoverIdx = -1;
         private int _bounceIdx = -1;
-        private float _bouncePhase;
+        private readonly Spring1D _bounceSpring = Spring1D.Bouncy(0f);
         private float? _ptrCoord;
         private int _dragDownIdx = -1;
         private Point _dragStartPt;
@@ -8170,9 +8296,9 @@ namespace AuraWall
         private bool _suppressNextClick;
         private Point _dragCurPt;
         private int _dragDropIdx = -1;
-        private Timer _animTimer;
-        private Stopwatch _animSw = Stopwatch.StartNew();
-        private long _lastAnimTicks;
+        private Action<float> _frameHandler;
+        private bool _frameSubscribed;
+        private readonly Stopwatch _animSw = Stopwatch.StartNew();
         private DockTooltipForm _tipForm;
         private DockPreviewForm _previewForm;
         public bool IsPreviewVisible { get { return _previewForm != null && !_previewForm.IsDisposed && _previewForm.Visible; } }
@@ -8181,19 +8307,20 @@ namespace AuraWall
         private long _lastTipActiveMs;
         private Timer _tipDelayTimer;
         private bool _autoHidden;
-        private float _hideAnim;
-        private float _hideVel;
+        private readonly Spring1D _hideSpring = new Spring1D(0f, 285f, 25f, 0.002f);
         private float _hideDelayLeft;
         private Rectangle _hideNormalBounds;
         private Bitmap _layerBmp;
         private readonly Font _fontBold = new Font("Segoe UI", 8.5f, FontStyle.Bold);
         private readonly Font _fontReg = new Font("Segoe UI", 8.5f, FontStyle.Regular);
+        private Font _dockIconFont;
+        private float _dockIconFontSz;
         private readonly StringFormat _sfCenter = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
         private int _glassOpacity = 85;
         private int _glowIntensity = 65;
         private bool _isMediaPlaying = true;
-        private float[] _indW = new float[0];
-        private float[] _indAct = new float[0];
+        private Spring1D[] _indWSprings = new Spring1D[0];
+        private Spring1D[] _indActSprings = new Spring1D[0];
         public bool SuppressHoverPreview;
 
         public void HideAllHoverPopups()
@@ -8257,7 +8384,25 @@ namespace AuraWall
             }
             if (changed)
             {
-                if (!_animTimer.Enabled) { _lastAnimTicks = _animSw.ElapsedTicks; _animTimer.Start(); }
+                EnsureAnim();
+            }
+        }
+
+        private void EnsureAnim()
+        {
+            if (!_frameSubscribed && !IsDisposed && Visible)
+            {
+                _frameSubscribed = true;
+                UiFrameClock.Subscribe(_frameHandler);
+            }
+        }
+
+        private void StopAnim()
+        {
+            if (_frameSubscribed)
+            {
+                _frameSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
             }
         }
 
@@ -8301,8 +8446,8 @@ namespace AuraWall
                     if (files != null && files.Length > 0 && OnDockFilesDropped != null) OnDockFilesDropped(files);
                 };
             }
-            _animTimer = new Timer { Interval = 8 };
-            _animTimer.Tick += AnimTimer_Tick;
+            for (int i = 0; i < _pillSprings.Length; i++) _pillSprings[i] = Spring1D.Snappy(0f);
+            _frameHandler = OnFrameTick;
         }
 
         protected override bool ShowWithoutActivation { get { return true; } }
@@ -8332,7 +8477,15 @@ namespace AuraWall
         protected override void OnVisibleChanged(EventArgs e)
         {
             base.OnVisibleChanged(e);
-            if (Visible) RedrawLayered();
+            if (Visible)
+            {
+                RedrawLayered();
+                if (!_hideSpring.IsSettled || _hideDelayLeft > 0f) EnsureAnim();
+            }
+            else
+            {
+                StopAnim();
+            }
         }
 
         public void RedrawLayered()
@@ -8365,7 +8518,7 @@ namespace AuraWall
                     ShellNative.SIZE sz = new ShellNative.SIZE { cx = Width, cy = Height };
                     ShellNative.POINT ptSrc = new ShellNative.POINT { x = 0, y = 0 };
                     ShellNative.POINT topPos = new ShellNative.POINT { x = Left, y = Top };
-                    float clampedH = Math.Max(0f, Math.Min(1f, _hideAnim));
+                    float clampedH = MotionCurves.Clamp01(_hideSpring.Value);
                     byte alpha = (clampedH > 0.005f) ? (byte)Math.Max(0, Math.Min(255, (int)(255f * (1f - clampedH * 0.96f)))) : (byte)255;
                     ShellNative.BLENDFUNCTION blend = new ShellNative.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = alpha, AlphaFormat = 1 };
                     ShellNative.UpdateLayeredWindow(this.Handle, screenDc, ref topPos, ref sz, memDc, ref ptSrc, 0, ref blend, 2);
@@ -8401,25 +8554,25 @@ namespace AuraWall
             _lastDockSig = sig;
             _dockItems.Clear();
             if (items != null) _dockItems.AddRange(items);
-            if (_scales.Length != _dockItems.Count)
+            if (_scaleSprings.Length != _dockItems.Count)
             {
-                float[] next = new float[_dockItems.Count];
-                float[] nextW = new float[_dockItems.Count];
-                float[] nextA = new float[_dockItems.Count];
+                Spring1D[] next = new Spring1D[_dockItems.Count];
+                Spring1D[] nextW = new Spring1D[_dockItems.Count];
+                Spring1D[] nextA = new Spring1D[_dockItems.Count];
                 for (int i = 0; i < next.Length; i++)
                 {
-                    next[i] = i < _scales.Length ? _scales[i] : 1f;
-                    nextW[i] = i < _indW.Length ? _indW[i] : (_dockItems[i].IsForeground ? 15f : (_dockItems[i].IsRunning ? 4.5f : 0f));
-                    nextA[i] = i < _indAct.Length ? _indAct[i] : (_dockItems[i].IsForeground ? 1f : 0f);
+                    next[i] = i < _scaleSprings.Length ? _scaleSprings[i] : Spring1D.Fluid(1f);
+                    nextW[i] = i < _indWSprings.Length ? _indWSprings[i] : new Spring1D(_dockItems[i].IsForeground ? 18f : (_dockItems[i].IsRunning ? 4.5f : 0f), 320f, 28f, 0.05f);
+                    nextA[i] = i < _indActSprings.Length ? _indActSprings[i] : Spring1D.Snappy(_dockItems[i].IsForeground ? 1f : 0f);
                 }
-                _scales = next;
-                _indW = nextW;
-                _indAct = nextA;
+                _scaleSprings = next;
+                _indWSprings = nextW;
+                _indActSprings = nextA;
                 same = false;
             }
             if (!same)
             {
-                if (!_animTimer.Enabled) { _lastAnimTicks = _animSw.ElapsedTicks; _animTimer.Start(); }
+                EnsureAnim();
                 RedrawLayered();
             }
         }
@@ -8429,12 +8582,18 @@ namespace AuraWall
             _hideNormalBounds = normalBounds;
             if (_autoHidden == hidden)
             {
-                if (!hidden && _hideAnim <= 0.01f && Math.Abs(_hideVel) < 0.02f && this.Bounds != normalBounds)
+                if (!hidden && _hideSpring.Value <= 0.01f && _hideSpring.IsSettled && _hideDelayLeft <= 0f && this.Bounds != normalBounds)
                     this.Bounds = normalBounds;
                 return;
             }
             _autoHidden = hidden;
             _hideDelayLeft = Math.Max(0f, delaySec);
+            // 2nd-order Damped Spring Physics (Emil Kowalski + Dynamic Island feel):
+            // Enter (!hidden): lively spring (stiffness=285, damping=25) with subtle ~3% organic overshoot
+            // Exit (hidden): crisp critically-damped fast exit (stiffness=420, damping=40, zero bounce)
+            _hideSpring.Stiffness = hidden ? 420f : 285f;
+            _hideSpring.Damping = hidden ? 40f : 25f;
+            _hideSpring.Target = hidden ? 1f : 0f;
             if (hidden)
             {
                 if (!_isTopBar) HideAllHoverPopups();
@@ -8444,16 +8603,17 @@ namespace AuraWall
                 if (this.Size != normalBounds.Size) this.Size = normalBounds.Size;
                 ApplyHideSlidePosition();
             }
-            if (!_animTimer.Enabled) { _lastAnimTicks = _animSw.ElapsedTicks; _animTimer.Start(); }
+            EnsureAnim();
         }
 
         private void ApplyHideSlidePosition()
         {
             if (_hideNormalBounds.Width <= 0) return;
+            float hv = _hideSpring.Value;
             if (_isTopBar)
             {
                 int slideDist = _hideNormalBounds.Height + 14;
-                int off = (int)Math.Round(slideDist * _hideAnim);
+                int off = (int)Math.Round(slideDist * hv);
                 int x = _hideNormalBounds.X;
                 int y = _hideNormalBounds.Y - off;
                 if (this.Left != x || this.Top != y) this.Location = new Point(x, y);
@@ -8461,7 +8621,7 @@ namespace AuraWall
             }
             if (_dockCfg == null) return;
             int dDist = Math.Max(70, _dockCfg.IconSize + 38);
-            int dOff = (int)Math.Round(dDist * _hideAnim);
+            int dOff = (int)Math.Round(dDist * hv);
             int dx = _hideNormalBounds.X;
             int dy = _hideNormalBounds.Y;
             if (_dockCfg.Position == "top") dy -= dOff;
@@ -8471,37 +8631,22 @@ namespace AuraWall
             if (this.Left != dx || this.Top != dy) this.Location = new Point(dx, dy);
         }
 
-        private bool StepHideSpring(double dt)
+        private bool StepHideSpring(float dt)
         {
             if (_hideDelayLeft > 0f)
             {
-                _hideDelayLeft = Math.Max(0f, _hideDelayLeft - (float)dt);
+                _hideDelayLeft = Math.Max(0f, _hideDelayLeft - dt);
                 return true;
             }
-            float tgt = _autoHidden ? 1f : 0f;
-            if (Math.Abs(tgt - _hideAnim) < 0.002f && Math.Abs(_hideVel) < 0.01f)
-            {
-                _hideAnim = tgt;
-                _hideVel = 0f;
-                return false;
-            }
-            // 2nd-order Damped Spring Physics (Emil Kowalski + Dynamic Island feel):
-            // Enter (!hidden): lively spring (stiffness=285, damping=25) with subtle ~3% organic overshoot
-            // Exit (hidden): crisp critically-damped fast exit (stiffness=420, damping=40, zero bounce)
-            float stiffness = _autoHidden ? 420f : 285f;
-            float damping = _autoHidden ? 40f : 25f;
-            float fdt = (float)Math.Min(0.025, dt);
-            float accel = (tgt - _hideAnim) * stiffness - _hideVel * damping;
-            _hideVel += accel * fdt;
-            _hideAnim += _hideVel * fdt;
-            if (_autoHidden && _hideAnim > 1f) { _hideAnim = 1f; _hideVel = 0f; }
+            _hideSpring.Target = _autoHidden ? 1f : 0f;
+            bool moving = _hideSpring.Step(dt);
+            if (_autoHidden && _hideSpring.Value > 1f) { _hideSpring.Snap(1f); moving = false; }
 
             if (_hideNormalBounds.Width > 0)
             {
-                if (_autoHidden && _hideAnim >= 0.992f && Math.Abs(_hideVel) < 0.05f)
+                if (_autoHidden && (!moving || (_hideSpring.Value >= 0.992f && Math.Abs(_hideSpring.Velocity) < 0.05f)))
                 {
-                    _hideAnim = 1f;
-                    _hideVel = 0f;
+                    _hideSpring.Snap(1f);
                     Screen scr = Screen.PrimaryScreen;
                     if (_isTopBar)
                     {
@@ -8522,7 +8667,7 @@ namespace AuraWall
                     ApplyHideSlidePosition();
                 }
             }
-            return true;
+            return moving;
         }
 
         public void SetTopBarConfig(TopBarConfig tb, string island = "all")
@@ -8722,7 +8867,7 @@ namespace AuraWall
             {
                 bool vert = _dockCfg.Position == "left" || _dockCfg.Position == "right";
                 _ptrCoord = vert ? e.Y : e.X;
-                if (!_animTimer.Enabled) _animTimer.Start();
+                EnsureAnim();
             }
             int found = -1;
             for (int i = 0; i < _hitRects.Count; i++)
@@ -8733,7 +8878,7 @@ namespace AuraWall
             {
                 _hoverIdx = found;
                 Cursor = found >= 0 ? Cursors.Hand : Cursors.Default;
-                if (_isTopBar && !_animTimer.Enabled) _animTimer.Start();
+                if (_isTopBar) EnsureAnim();
                 if (!_isTopBar && _tipForm != null)
                 {
                     if (SuppressHoverPreview)
@@ -8778,7 +8923,7 @@ namespace AuraWall
             _lastTipIdx = -1;
             Cursor = Cursors.Default;
             HideAllHoverPopups();
-            if (!_animTimer.Enabled) { _lastAnimTicks = _animSw.ElapsedTicks; _animTimer.Start(); }
+            EnsureAnim();
             RedrawLayered();
         }
 
@@ -8794,8 +8939,10 @@ namespace AuraWall
                     if (e.Button == MouseButtons.Left)
                     {
                         _bounceIdx = i;
-                        _bouncePhase = 1f;
-                        if (!_animTimer.Enabled) { _lastAnimTicks = _animSw.ElapsedTicks; _animTimer.Start(); }
+                        _bounceSpring.Snap(0f);
+                        _bounceSpring.Target = 0f;
+                        _bounceSpring.Impulse(14f);
+                        EnsureAnim();
                         if (OnDockItemClick != null) OnDockItemClick(_hitDockRefs[i]);
                     }
                     else if (e.Button == MouseButtons.Middle)
@@ -8829,37 +8976,32 @@ namespace AuraWall
             }
         }
 
-        private void AnimTimer_Tick(object sender, EventArgs e)
+        private void OnFrameTick(float dt)
         {
-            long nowT = _animSw.ElapsedTicks;
-            double dt = _lastAnimTicks > 0 ? Math.Min(0.05, (nowT - _lastAnimTicks) / (double)Stopwatch.Frequency) : 0.008;
-            _lastAnimTicks = nowT;
-            float smooth = 1f - (float)Math.Exp(-dt * 14.0);
+            if (IsDisposed || !Visible) { StopAnim(); return; }
 
             if (_isTopBar)
             {
                 bool any = StepHideSpring(dt);
-                for (int i = 0; i < _pillAnim.Length; i++)
+                for (int i = 0; i < _pillSprings.Length; i++)
                 {
-                    float tgt = (i == _hoverIdx) ? 1f : 0f;
-                    float nxt = _pillAnim[i] + (tgt - _pillAnim[i]) * smooth;
-                    _pillAnim[i] = nxt;
-                    if (Math.Abs(tgt - nxt) > 0.008f) any = true;
+                    _pillSprings[i].Target = (i == _hoverIdx) ? 1f : 0f;
+                    if (_pillSprings[i].Step(dt)) any = true;
                 }
                 RedrawLayered();
-                if (!any && _hoverIdx < 0) _animTimer.Stop();
+                if (!any) StopAnim();
                 return;
             }
-            if (_dockCfg == null || _dockItems.Count == 0 || _scales.Length == 0)
+            if (_dockCfg == null || _dockItems.Count == 0 || _scaleSprings.Length == 0)
             {
-                _animTimer.Stop();
+                StopAnim();
                 return;
             }
             bool vert = _dockCfg.Position == "left" || _dockCfg.Position == "right";
             double maxMag = Math.Max(1.0, Math.Min(1.75, _dockCfg.Magnification));
             double rad = Math.Max(50, _dockCfg.MagnifyRadius);
             bool more = false;
-            for (int i = 0; i < _scales.Length; i++)
+            for (int i = 0; i < _scaleSprings.Length; i++)
             {
                 float tgt = 1f;
                 if (_ptrCoord.HasValue && i < _dockItems.Count && i < _hitRects.Count && !_dockItems[i].IsSeparator)
@@ -8872,88 +9014,70 @@ namespace AuraWall
                         tgt = (float)(1.0 + (maxMag - 1.0) * 0.5 * (1.0 + Math.Cos(Math.PI * d / rad)));
                     }
                 }
-                float nxt = _scales[i] + (tgt - _scales[i]) * smooth;
-                _scales[i] = nxt;
-                if (Math.Abs(tgt - nxt) > 0.004f) more = true;
+                _scaleSprings[i].Target = tgt;
+                if (_scaleSprings[i].Step(dt)) more = true;
 
-                if (i < _dockItems.Count && i < _indW.Length && i < _indAct.Length)
+                if (i < _dockItems.Count && i < _indWSprings.Length && i < _indActSprings.Length)
                 {
                     DockRenderItem di = _dockItems[i];
-                    float tgtW = di.IsRunning ? (di.IsForeground ? 18f : 4.5f) : 0f;
-                    float tgtA = di.IsForeground ? 1f : 0f;
-                    float indSmooth = 1f - (float)Math.Exp(-dt * 9.5);
-                    _indW[i] += (tgtW - _indW[i]) * indSmooth;
-                    _indAct[i] += (tgtA - _indAct[i]) * indSmooth;
-                    if (Math.Abs(tgtW - _indW[i]) > 0.06f || Math.Abs(tgtA - _indAct[i]) > 0.008f) more = true;
-                    else { _indW[i] = tgtW; _indAct[i] = tgtA; }
+                    _indWSprings[i].Target = di.IsRunning ? (di.IsForeground ? 18f : 4.5f) : 0f;
+                    _indActSprings[i].Target = di.IsForeground ? 1f : 0f;
+                    if (_indWSprings[i].Step(dt)) more = true;
+                    if (_indActSprings[i].Step(dt)) more = true;
                 }
             }
-            if (_bouncePhase > 0.01f)
+            if (_bounceIdx >= 0)
             {
-                _bouncePhase = Math.Max(0f, _bouncePhase - (float)(dt * 3.2));
-                more = true;
+                if (_bounceSpring.Step(dt)) more = true;
+                else _bounceIdx = -1;
             }
-            else _bounceIdx = -1;
 
             if (StepHideSpring(dt)) more = true;
             RedrawLayered();
-            if (!more && !_ptrCoord.HasValue) _animTimer.Stop();
-        }
-
-        private static GraphicsPath RoundedRect(RectangleF r, float radius)
-        {
-            GraphicsPath p = new GraphicsPath();
-            float d = Math.Min(radius * 2f, Math.Min(r.Width, r.Height));
-            if (d <= 0.5f) { p.AddRectangle(r); return p; }
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
+            if (!more) StopAnim();
         }
 
         private void DrawSoftGlowPill(Graphics g, RectangleF pillRect, float rad, Color ac)
         {
-            // Clean multi-layer macOS/Seelen floating dark shadow (no muddy neon halo!)
+            // Clean multi-layer Familiar 2.0 floating dark shadow (zero muddy aura)
             float[] shSpreads = new float[] { 7f, 4f, 1.5f };
-            int[] shAlphas = new int[] { 20, 34, 54 };
+            int[] shAlphas = new int[] { 18, 32, 52 };
             for (int i = 0; i < shSpreads.Length; i++)
             {
                 float sp = shSpreads[i];
                 RectangleF shR = new RectangleF(pillRect.X - sp * 0.6f, pillRect.Y + sp * 0.55f, pillRect.Width + sp * 1.2f, pillRect.Height + sp * 0.7f);
-                using (GraphicsPath shp = RoundedRect(shR, rad + sp * 0.4f))
-                using (SolidBrush shb = new SolidBrush(Color.FromArgb(shAlphas[i], 0, 0, 0)))
-                    g.FillPath(shb, shp);
+                using (GraphicsPath shp = GdiPool.MakeRoundRectF(shR, rad + sp * 0.4f))
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(shAlphas[i], 0, 0, 0)), shp);
             }
 
-            // Optional refined accent under-reflection ONLY when user raises GlowIntensity > 0
+            // Optional subtle accent reflection ONLY when user raises GlowIntensity > 0
             float glowMul = (_dockCfg != null && !_isTopBar ? _dockCfg.GlowIntensity : _glowIntensity) / 100f;
             if (glowMul > 0.04f)
             {
-                RectangleF gr = new RectangleF(pillRect.X - 1.5f, pillRect.Y + 1.5f, pillRect.Width + 3f, pillRect.Height + 2.5f);
-                using (GraphicsPath gp = RoundedRect(gr, rad + 1.5f))
-                using (SolidBrush gb = new SolidBrush(Color.FromArgb(Math.Min(48, (int)(36 * glowMul)), ac.R, ac.G, ac.B)))
-                    g.FillPath(gb, gp);
+                RectangleF gr = new RectangleF(pillRect.X - 1.2f, pillRect.Y + 1.2f, pillRect.Width + 2.4f, pillRect.Height + 2.0f);
+                using (GraphicsPath gp = GdiPool.MakeRoundRectF(gr, rad + 1.2f))
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(Math.Min(42, (int)(32 * glowMul)), ac.R, ac.G, ac.B)), gp);
             }
 
-            // Sleek Charcoal-Obsidian frosted glass body + crisp double-bezel specular rim
+            // Familiar 2.0 Obsidian Frosted Capsule + razor-sharp 1px luminous top specular rim
             int opPct = _dockCfg != null && !_isTopBar ? Math.Max(35, Math.Min(100, _dockCfg.Opacity > 0 ? _dockCfg.Opacity : 85)) : _glassOpacity;
             int aTop = Math.Min(245, (int)(opPct * 2.38));
             int aBot = Math.Min(250, (int)(opPct * 2.52));
-            using (GraphicsPath bgPath = RoundedRect(pillRect, rad))
-            using (LinearGradientBrush bgBr = new LinearGradientBrush(pillRect, Color.FromArgb(aTop, 30, 33, 42), Color.FromArgb(aBot, 16, 18, 24), 90f))
-            using (Pen outerRim = new Pen(Color.FromArgb(145, 6, 8, 12), 1.3f))
-            using (Pen borderPen = new Pen(glowMul > 0.04f ? Color.FromArgb(Math.Min(135, (int)(52 + 80 * glowMul)), ac) : Color.FromArgb(46, 255, 255, 255), 1.0f))
-            using (Pen topRim = new Pen(Color.FromArgb(56, 255, 255, 255), 1.0f))
+            using (GraphicsPath bgPath = GdiPool.MakeRoundRectF(pillRect, rad))
+            using (LinearGradientBrush bgBr = new LinearGradientBrush(pillRect, Color.FromArgb(aTop, 28, 31, 40), Color.FromArgb(aBot, 15, 17, 23), 90f))
             {
                 g.FillPath(bgBr, bgPath);
-                g.DrawPath(outerRim, bgPath);
+                g.DrawPath(GdiPool.GetPen(Color.FromArgb(155, 6, 8, 12), 1.2f), bgPath);
                 RectangleF innerR = new RectangleF(pillRect.X + 1.0f, pillRect.Y + 1.0f, pillRect.Width - 2.0f, pillRect.Height - 2.0f);
-                using (GraphicsPath inPath = RoundedRect(innerR, Math.Max(4f, rad - 1f)))
-                    g.DrawPath(borderPen, inPath);
+                Color innerRimCol = glowMul > 0.04f
+                    ? Color.FromArgb(Math.Min(120, (int)(44 + 72 * glowMul)), ac)
+                    : Color.FromArgb(42, 255, 255, 255);
+                using (GraphicsPath inPath = GdiPool.MakeRoundRectF(innerR, Math.Max(4f, rad - 1f)))
+                    g.DrawPath(GdiPool.GetPen(innerRimCol, 1.0f), inPath);
                 if (pillRect.Width > rad * 2f)
-                    g.DrawLine(topRim, pillRect.X + rad, pillRect.Y + 1.3f, pillRect.Right - rad, pillRect.Y + 1.3f);
+                {
+                    g.DrawLine(GdiPool.GetPen(Color.FromArgb(92, 255, 255, 255), 1.0f), pillRect.X + rad, pillRect.Y + 1.0f, pillRect.Right - rad, pillRect.Y + 1.0f);
+                }
             }
         }
 
@@ -8961,7 +9085,7 @@ namespace AuraWall
         {
             if (_autoHidden)
             {
-                using (SolidBrush sb = new SolidBrush(Color.FromArgb(160, GetAccent()))) g.FillRectangle(sb, 0, 0, Width, Height);
+                g.FillRectangle(GdiPool.GetBrush(Color.FromArgb(160, GetAccent())), 0, 0, Width, Height);
                 return;
             }
 
@@ -8995,7 +9119,7 @@ namespace AuraWall
                 if (_dockItems[i].IsSeparator) totalLen += 14f;
                 else
                 {
-                    float sc0 = (i < _scales.Length) ? _scales[i] : 1f;
+                    float sc0 = (i < _scaleSprings.Length) ? Math.Max(0.85f, _scaleSprings[i].Value) : 1f;
                     totalLen += baseSz * sc0 + gap;
                 }
             }
@@ -9017,154 +9141,147 @@ namespace AuraWall
             float dockRad = Math.Max(8f, Math.Min(28f, _dockCfg.CornerRadius > 0 ? _dockCfg.CornerRadius : 20));
             DrawSoftGlowPill(g, pillRect, dockRad, accent);
 
-            float cur = (vert ? pillRect.Top : pillRect.Left) + (pillLen - totalLen) * 0.5f;
-            using (Font iconFont = new Font("Segoe UI Emoji", Math.Max(13f, baseSz * 0.44f), FontStyle.Regular))
-            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            float wantFontSz = Math.Max(13f, baseSz * 0.44f);
+            if (_dockIconFont == null || Math.Abs(_dockIconFontSz - wantFontSz) > 0.2f)
             {
-                for (int i = 0; i < _dockItems.Count; i++)
+                if (_dockIconFont != null) _dockIconFont.Dispose();
+                _dockIconFont = new Font("Segoe UI Emoji", wantFontSz, FontStyle.Regular);
+                _dockIconFontSz = wantFontSz;
+            }
+
+            float cur = (vert ? pillRect.Top : pillRect.Left) + (pillLen - totalLen) * 0.5f;
+            for (int i = 0; i < _dockItems.Count; i++)
+            {
+                DockRenderItem it = _dockItems[i];
+                if (it.IsSeparator)
                 {
-                    DockRenderItem it = _dockItems[i];
-                    if (it.IsSeparator)
-                    {
-                        RectangleF sr = vert
-                            ? new RectangleF(pillRect.Left + pillThick * 0.22f, cur + 6f, pillThick * 0.56f, 1.5f)
-                            : new RectangleF(cur + 6f, pillRect.Top + pillThick * 0.22f, 1.5f, pillThick * 0.56f);
-                        using (SolidBrush sb = new SolidBrush(Color.FromArgb(65, 255, 255, 255))) g.FillRectangle(sb, sr);
-                        _hitRects.Add(RectangleF.Empty);
-                        _hitActions.Add("");
-                        _hitDockRefs.Add(null);
-                        cur += 14f;
-                        continue;
-                    }
-
-                    float sc = (i < _scales.Length) ? _scales[i] : 1f;
-                    float bounceY = 0f;
-                    if (i == _bounceIdx && _bouncePhase > 0.01f)
-                    {
-                        float bp = _bouncePhase;
-                        sc *= (1f - 0.14f * (float)Math.Sin(bp * Math.PI));
-                        bounceY = (float)Math.Sin(bp * Math.PI) * 10f;
-                    }
-                    float sz = baseSz * sc;
-                    float lift = (sc - 1f) * 26f + bounceY;
-                    float x, y;
-                    if (!vert)
-                    {
-                        x = cur + gap * 0.5f;
-                        y = pillRect.Top + (pillThick - baseSz) * 0.5f - 2f - ((_dockCfg.Position == "top") ? -lift * 0.5f : (sz - baseSz) * 0.65f + lift * 0.35f);
-                    }
-                    else
-                    {
-                        x = pillRect.Left + (pillThick - baseSz) * 0.5f + ((_dockCfg.Position == "left") ? lift * 0.4f : -lift * 0.4f - (sz - baseSz) * 0.5f);
-                        y = cur + gap * 0.5f;
-                    }
-                    RectangleF ir = new RectangleF(x, y, sz, sz);
-                    bool hov = (_hoverIdx == i);
-
-                    // Clean floating icons: no boxy frames; subtle frosted spotlight only on hover or active app
-                    if (hov || it.IsForeground)
-                    {
-                        RectangleF spotR = new RectangleF(ir.X - 2f, ir.Y - 2f, ir.Width + 4f, ir.Height + 4f);
-                        using (GraphicsPath ip = RoundedRect(spotR, 12f))
-                        using (SolidBrush ib = new SolidBrush(hov ? Color.FromArgb(44, 255, 255, 255) : Color.FromArgb(20, 255, 255, 255)))
-                        using (Pen ipen = new Pen(hov ? Color.FromArgb(85, accent.R, accent.G, accent.B) : Color.FromArgb(32, 255, 255, 255), 1f))
-                        {
-                            g.FillPath(ib, ip);
-                            g.DrawPath(ipen, ip);
-                        }
-                    }
-
-                    Bitmap ico = ShellIconCache.GetIconBitmap(it.Target, 96);
-                    if (ico != null)
-                    {
-                        float isz = sz * 0.90f;
-                        // Subtle icon under-shadow for 3D floating depth
-                        using (SolidBrush ish = new SolidBrush(Color.FromArgb(42, 0, 0, 0)))
-                            g.FillEllipse(ish, x + (sz - isz * 0.72f) * 0.5f, y + sz - 4f, isz * 0.72f, 5f);
-                        g.DrawImage(ico, x + (sz - isz) * 0.5f, y + (sz - isz) * 0.5f, isz, isz);
-                    }
-                    else
-                    {
-                        using (SolidBrush tb = new SolidBrush(Color.FromArgb(241, 245, 249)))
-                        {
-                            g.DrawString(string.IsNullOrEmpty(it.IconGlyph) ? "◈" : it.IconGlyph, iconFont, tb, ir, sf);
-                        }
-                    }
-
-                    if (it.IsRunning || (i < _indW.Length && _indW[i] > 0.4f))
-                    {
-                        int wc = Math.Max(1, Math.Min(3, it.WindowCount));
-                        if (wc == 1 || it.IsForeground || !it.IsRunning)
-                        {
-                            float dotW = (i < _indW.Length) ? Math.Max(0.5f, _indW[i]) : (it.IsForeground ? 18f : 4.5f);
-                            float actBlend = (i < _indAct.Length) ? Math.Max(0f, Math.Min(1f, _indAct[i])) : (it.IsForeground ? 1f : 0f);
-                            float dotH = 3.4f + 0.7f * actBlend;
-                            int dr = (int)(226 + (accent.R - 226) * actBlend);
-                            int dg = (int)(232 + (accent.G - 232) * actBlend);
-                            int dbC = (int)(240 + (accent.B - 240) * actBlend);
-                            int da = (int)(185 + 70 * actBlend);
-                            RectangleF dot = vert
-                                ? new RectangleF(_dockCfg.Position == "left" ? pillRect.Left + 3f : pillRect.Right - 6.5f, y + (sz - dotW) * 0.5f, dotH, dotW)
-                                : new RectangleF(x + (sz - dotW) * 0.5f, pillRect.Bottom - 6f - 0.3f * actBlend, dotW, dotH);
-                            if (actBlend > 0.08f)
-                            {
-                                RectangleF glowR = new RectangleF(dot.X - 3f, dot.Y - 1.5f, dot.Width + 6f, dot.Height + 3f);
-                                using (GraphicsPath gpGlow = RoundedRect(glowR, 3.5f))
-                                using (SolidBrush gb = new SolidBrush(Color.FromArgb((int)(80 * actBlend), accent.R, accent.G, accent.B)))
-                                    g.FillPath(gb, gpGlow);
-                            }
-                            using (GraphicsPath dp = RoundedRect(dot, 2.2f))
-                            using (SolidBrush db = new SolidBrush(Color.FromArgb(da, dr, dg, dbC)))
-                            {
-                                g.FillPath(db, dp);
-                            }
-                        }
-                        else
-                        {
-                            for (int wi = 0; wi < wc; wi++)
-                            {
-                                float off = (wi - (wc - 1) * 0.5f) * 6f;
-                                RectangleF dot = vert
-                                    ? new RectangleF(_dockCfg.Position == "left" ? pillRect.Left + 3f : pillRect.Right - 6.5f, y + sz * 0.5f + off - 1.75f, 3.5f, 3.5f)
-                                    : new RectangleF(x + sz * 0.5f + off - 1.75f, pillRect.Bottom - 6f, 3.5f, 3.5f);
-                                using (SolidBrush db = new SolidBrush(Color.FromArgb(210, 226, 232, 240))) g.FillEllipse(db, dot);
-                            }
-                        }
-                    }
-
-                    _hitRects.Add(new RectangleF(vert ? pillRect.Left : cur, vert ? cur : pillRect.Top - 16f, vert ? pillThick : sz + gap, vert ? sz + gap : pillThick + 20f));
-                    _hitActions.Add("dockItem");
-                    _hitDockRefs.Add(it);
-                    cur += sz + gap;
+                    RectangleF sr = vert
+                        ? new RectangleF(pillRect.Left + pillThick * 0.22f, cur + 6f, pillThick * 0.56f, 1.5f)
+                        : new RectangleF(cur + 6f, pillRect.Top + pillThick * 0.22f, 1.5f, pillThick * 0.56f);
+                    g.FillRectangle(GdiPool.GetBrush(Color.FromArgb(65, 255, 255, 255)), sr);
+                    _hitRects.Add(RectangleF.Empty);
+                    _hitActions.Add("");
+                    _hitDockRefs.Add(null);
+                    cur += 14f;
+                    continue;
                 }
 
-                // Draw drag-to-reorder insertion indicator & floating icon preview
-                if (_isDraggingDock && _dragDownIdx >= 0 && _dragDownIdx < _dockItems.Count)
+                float sc = (i < _scaleSprings.Length) ? Math.Max(0.85f, _scaleSprings[i].Value) : 1f;
+                float bounceY = 0f;
+                if (i == _bounceIdx)
                 {
-                    if (_dragDropIdx >= 0 && _dragDropIdx < _hitRects.Count && _dragDropIdx != _dragDownIdx)
+                    float bv = Math.Max(-0.25f, Math.Min(1.4f, _bounceSpring.Value));
+                    sc *= (1f - 0.10f * Math.Max(0f, bv));
+                    bounceY = Math.Max(0f, bv) * 14f;
+                }
+                float sz = baseSz * sc;
+                float lift = (sc - 1f) * 26f + bounceY;
+                float x, y;
+                if (!vert)
+                {
+                    x = cur + gap * 0.5f;
+                    y = pillRect.Top + (pillThick - baseSz) * 0.5f - 2f - ((_dockCfg.Position == "top") ? -lift * 0.5f : (sz - baseSz) * 0.65f + lift * 0.35f);
+                }
+                else
+                {
+                    x = pillRect.Left + (pillThick - baseSz) * 0.5f + ((_dockCfg.Position == "left") ? lift * 0.4f : -lift * 0.4f - (sz - baseSz) * 0.5f);
+                    y = cur + gap * 0.5f;
+                }
+                RectangleF ir = new RectangleF(x, y, sz, sz);
+                bool hov = (_hoverIdx == i);
+
+                // Clean floating icons: no boxy frames; subtle frosted spotlight only on hover or active app
+                if (hov || it.IsForeground)
+                {
+                    RectangleF spotR = new RectangleF(ir.X - 2f, ir.Y - 2f, ir.Width + 4f, ir.Height + 4f);
+                    using (GraphicsPath ip = GdiPool.MakeRoundRectF(spotR, 12f))
                     {
-                        RectangleF dr = _hitRects[_dragDropIdx];
-                        RectangleF ins = vert
-                            ? new RectangleF(pillRect.Left + 8f, (_dragDropIdx > _dragDownIdx ? dr.Bottom : dr.Top) - 2f, pillThick - 16f, 3.5f)
-                            : new RectangleF((_dragDropIdx > _dragDownIdx ? dr.Right : dr.Left) - 2f, pillRect.Top + 8f, 3.5f, pillThick - 16f);
-                        using (GraphicsPath ip = RoundedRect(ins, 2f))
-                        using (SolidBrush ib = new SolidBrush(accent))
-                            g.FillPath(ib, ip);
+                        g.FillPath(GdiPool.GetBrush(hov ? Color.FromArgb(44, 255, 255, 255) : Color.FromArgb(20, 255, 255, 255)), ip);
+                        g.DrawPath(GdiPool.GetPen(hov ? Color.FromArgb(85, accent.R, accent.G, accent.B) : Color.FromArgb(32, 255, 255, 255), 1f), ip);
                     }
-                    Bitmap dragIco = ShellIconCache.GetIconBitmap(_dockItems[_dragDownIdx].Target, 96);
-                    if (dragIco != null)
+                }
+
+                Bitmap ico = ShellIconCache.GetIconBitmap(it.Target, 96);
+                if (ico != null)
+                {
+                    float isz = sz * 0.90f;
+                    // Subtle icon under-shadow for 3D floating depth
+                    g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(42, 0, 0, 0)), x + (sz - isz * 0.72f) * 0.5f, y + sz - 4f, isz * 0.72f, 5f);
+                    g.DrawImage(ico, x + (sz - isz) * 0.5f, y + (sz - isz) * 0.5f, isz, isz);
+                }
+                else
+                {
+                    g.DrawString(string.IsNullOrEmpty(it.IconGlyph) ? "◈" : it.IconGlyph, _dockIconFont, GdiPool.GetBrush(Color.FromArgb(241, 245, 249)), ir, _sfCenter);
+                }
+
+                float curIndW = (i < _indWSprings.Length) ? _indWSprings[i].Value : (it.IsForeground ? 18f : (it.IsRunning ? 4.5f : 0f));
+                if (it.IsRunning || curIndW > 0.4f)
+                {
+                    int wc = Math.Max(1, Math.Min(3, it.WindowCount));
+                    if (wc == 1 || it.IsForeground || !it.IsRunning)
                     {
-                        float dsz = baseSz * 1.12f;
-                        RectangleF fr = new RectangleF(_dragCurPt.X - dsz * 0.5f, _dragCurPt.Y - dsz * 0.5f - 6f, dsz, dsz);
-                        using (GraphicsPath fp = RoundedRect(new RectangleF(fr.X - 4f, fr.Y - 4f, fr.Width + 8f, fr.Height + 8f), 14f))
-                        using (SolidBrush fb = new SolidBrush(Color.FromArgb(65, accent.R, accent.G, accent.B)))
-                        using (Pen fpen = new Pen(Color.FromArgb(190, accent), 1.5f))
+                        float dotW = Math.Max(0.5f, curIndW);
+                        float actBlend = (i < _indActSprings.Length) ? MotionCurves.Clamp01(_indActSprings[i].Value) : (it.IsForeground ? 1f : 0f);
+                        float dotH = 3.4f + 0.7f * actBlend;
+                        int dr = (int)(226 + (accent.R - 226) * actBlend);
+                        int dg = (int)(232 + (accent.G - 232) * actBlend);
+                        int dbC = (int)(240 + (accent.B - 240) * actBlend);
+                        int da = (int)(185 + 70 * actBlend);
+                        RectangleF dot = vert
+                            ? new RectangleF(_dockCfg.Position == "left" ? pillRect.Left + 3f : pillRect.Right - 6.5f, y + (sz - dotW) * 0.5f, dotH, dotW)
+                            : new RectangleF(x + (sz - dotW) * 0.5f, pillRect.Bottom - 6f - 0.3f * actBlend, dotW, dotH);
+                        if (actBlend > 0.08f)
                         {
-                            g.FillPath(fb, fp);
-                            g.DrawPath(fpen, fp);
+                            RectangleF glowR = new RectangleF(dot.X - 3f, dot.Y - 1.5f, dot.Width + 6f, dot.Height + 3f);
+                            using (GraphicsPath gpGlow = GdiPool.MakeRoundRectF(glowR, 3.5f))
+                                g.FillPath(GdiPool.GetBrush(Color.FromArgb((int)(80 * actBlend), accent.R, accent.G, accent.B)), gpGlow);
                         }
-                        g.DrawImage(dragIco, fr);
+                        using (GraphicsPath dp = GdiPool.MakeRoundRectF(dot, 2.2f))
+                            g.FillPath(GdiPool.GetBrush(Color.FromArgb(da, dr, dg, dbC)), dp);
                     }
+                    else
+                    {
+                        SolidBrush dotBr = GdiPool.GetBrush(Color.FromArgb(210, 226, 232, 240));
+                        for (int wi = 0; wi < wc; wi++)
+                        {
+                            float off = (wi - (wc - 1) * 0.5f) * 6f;
+                            RectangleF dot = vert
+                                ? new RectangleF(_dockCfg.Position == "left" ? pillRect.Left + 3f : pillRect.Right - 6.5f, y + sz * 0.5f + off - 1.75f, 3.5f, 3.5f)
+                                : new RectangleF(x + sz * 0.5f + off - 1.75f, pillRect.Bottom - 6f, 3.5f, 3.5f);
+                            g.FillEllipse(dotBr, dot);
+                        }
+                    }
+                }
+
+                _hitRects.Add(new RectangleF(vert ? pillRect.Left : cur, vert ? cur : pillRect.Top - 16f, vert ? pillThick : sz + gap, vert ? sz + gap : pillThick + 20f));
+                _hitActions.Add("dockItem");
+                _hitDockRefs.Add(it);
+                cur += sz + gap;
+            }
+
+            // Draw drag-to-reorder insertion indicator & floating icon preview
+            if (_isDraggingDock && _dragDownIdx >= 0 && _dragDownIdx < _dockItems.Count)
+            {
+                if (_dragDropIdx >= 0 && _dragDropIdx < _hitRects.Count && _dragDropIdx != _dragDownIdx)
+                {
+                    RectangleF dr = _hitRects[_dragDropIdx];
+                    RectangleF ins = vert
+                        ? new RectangleF(pillRect.Left + 8f, (_dragDropIdx > _dragDownIdx ? dr.Bottom : dr.Top) - 2f, pillThick - 16f, 3.5f)
+                        : new RectangleF((_dragDropIdx > _dragDownIdx ? dr.Right : dr.Left) - 2f, pillRect.Top + 8f, 3.5f, pillThick - 16f);
+                    using (GraphicsPath ip = GdiPool.MakeRoundRectF(ins, 2f))
+                        g.FillPath(GdiPool.GetBrush(accent), ip);
+                }
+                Bitmap dragIco = ShellIconCache.GetIconBitmap(_dockItems[_dragDownIdx].Target, 96);
+                if (dragIco != null)
+                {
+                    float dsz = baseSz * 1.12f;
+                    RectangleF fr = new RectangleF(_dragCurPt.X - dsz * 0.5f, _dragCurPt.Y - dsz * 0.5f - 6f, dsz, dsz);
+                    using (GraphicsPath fp = GdiPool.MakeRoundRectF(new RectangleF(fr.X - 4f, fr.Y - 4f, fr.Width + 8f, fr.Height + 8f), 14f))
+                    {
+                        g.FillPath(GdiPool.GetBrush(Color.FromArgb(65, accent.R, accent.G, accent.B)), fp);
+                        g.DrawPath(GdiPool.GetPen(Color.FromArgb(190, accent), 1.5f), fp);
+                    }
+                    g.DrawImage(dragIco, fr);
                 }
             }
         }
@@ -9173,104 +9290,98 @@ namespace AuraWall
         {
             float cx = r.X + r.Width * 0.5f;
             float cy = r.Y + r.Height * 0.5f;
-            using (Pen p = new Pen(col, 1.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            using (SolidBrush br = new SolidBrush(col))
+            Pen p = GdiPool.GetRoundPen(col, 1.5f);
+            SolidBrush br = GdiPool.GetBrush(col);
+            if (kind == "search")
             {
-                if (kind == "search")
+                g.DrawEllipse(p, cx - 5.5f, cy - 5.5f, 8.5f, 8.5f);
+                g.DrawLine(p, cx + 1.5f, cy + 1.5f, cx + 5.5f, cy + 5.5f);
+            }
+            else if (kind == "tile")
+            {
+                g.FillRectangle(br, cx - 5.5f, cy - 5.5f, 4.5f, 4.5f);
+                g.FillRectangle(br, cx + 1f, cy - 5.5f, 4.5f, 4.5f);
+                g.FillRectangle(br, cx - 5.5f, cy + 1f, 4.5f, 4.5f);
+                g.FillRectangle(br, cx + 1f, cy + 1f, 4.5f, 4.5f);
+            }
+            else if (kind == "wifi")
+            {
+                g.DrawArc(p, cx - 7f, cy - 4f, 14f, 14f, 225, 90);
+                g.DrawArc(p, cx - 4.5f, cy - 1.5f, 9f, 9f, 225, 90);
+                g.FillEllipse(br, cx - 1.4f, cy + 3.2f, 2.8f, 2.8f);
+            }
+            else if (kind == "vol")
+            {
+                PointF[] spk = new PointF[] { new PointF(cx - 5.5f, cy - 2f), new PointF(cx - 2.5f, cy - 2f), new PointF(cx + 0.8f, cy - 5f), new PointF(cx + 0.8f, cy + 5f), new PointF(cx - 2.5f, cy + 2f), new PointF(cx - 5.5f, cy + 2f) };
+                g.FillPolygon(br, spk);
+                if (_isMuted)
                 {
-                    g.DrawEllipse(p, cx - 5.5f, cy - 5.5f, 8.5f, 8.5f);
-                    g.DrawLine(p, cx + 1.5f, cy + 1.5f, cx + 5.5f, cy + 5.5f);
+                    g.DrawLine(GdiPool.GetRoundPen(Color.FromArgb(248, 113, 113), 1.8f), cx - 5.5f, cy - 5.5f, cx + 6f, cy + 5.5f);
                 }
-                else if (kind == "tile")
+                else
                 {
-                    g.FillRectangle(br, cx - 5.5f, cy - 5.5f, 4.5f, 4.5f);
-                    g.FillRectangle(br, cx + 1f, cy - 5.5f, 4.5f, 4.5f);
-                    g.FillRectangle(br, cx - 5.5f, cy + 1f, 4.5f, 4.5f);
-                    g.FillRectangle(br, cx + 1f, cy + 1f, 4.5f, 4.5f);
+                    g.DrawArc(p, cx + 0.5f, cy - 3.5f, 4.5f, 7f, -55, 110);
+                    g.DrawArc(p, cx + 1.5f, cy - 5.5f, 6.5f, 11f, -55, 110);
                 }
-                else if (kind == "wifi")
+            }
+            else if (kind == "bat")
+            {
+                RectangleF body = new RectangleF(cx - 8f, cy - 4.5f, 14f, 9f);
+                g.DrawRectangle(p, body.X, body.Y, body.Width, body.Height);
+                g.FillRectangle(br, body.Right + 1f, cy - 2f, 2f, 4f);
+                float fillW = Math.Max(1.5f, (body.Width - 3.5f) * (Math.Max(0, Math.Min(100, batPct)) / 100f));
+                g.FillRectangle(GdiPool.GetBrush(batPct < 20 ? Color.FromArgb(248, 113, 113) : col), body.X + 1.8f, body.Y + 1.8f, fillW, body.Height - 3.6f);
+            }
+            else if (kind == "tray")
+            {
+                g.DrawEllipse(p, cx - 6f, cy - 6f, 12f, 12f);
+                g.DrawLine(p, cx - 3f, cy - 1.2f, cx, cy + 2f);
+                g.DrawLine(p, cx, cy + 2f, cx + 3f, cy - 1.2f);
+            }
+            else if (kind == "cc")
+            {
+                g.DrawLine(p, cx - 6f, cy - 3f, cx + 6f, cy - 3f);
+                g.DrawLine(p, cx - 6f, cy + 3f, cx + 6f, cy + 3f);
+                g.FillEllipse(br, cx + 0.5f, cy - 5.2f, 4.4f, 4.4f);
+                g.FillEllipse(br, cx - 4.5f, cy + 0.8f, 4.4f, 4.4f);
+            }
+            else if (kind == "prev")
+            {
+                g.FillRectangle(br, cx - 4.5f, cy - 4f, 1.8f, 8f);
+                g.FillPolygon(br, new PointF[] { new PointF(cx + 4.5f, cy - 4.2f), new PointF(cx - 2f, cy), new PointF(cx + 4.5f, cy + 4.2f) });
+            }
+            else if (kind == "play")
+            {
+                g.FillPolygon(br, new PointF[] { new PointF(cx - 3.5f, cy - 4.5f), new PointF(cx + 4.5f, cy), new PointF(cx - 3.5f, cy + 4.5f) });
+            }
+            else if (kind == "pause")
+            {
+                g.FillRectangle(br, cx - 3.6f, cy - 4.2f, 2.5f, 8.4f);
+                g.FillRectangle(br, cx + 1.1f, cy - 4.2f, 2.5f, 8.4f);
+            }
+            else if (kind == "next")
+            {
+                g.FillPolygon(br, new PointF[] { new PointF(cx - 4.5f, cy - 4.2f), new PointF(cx + 2f, cy), new PointF(cx - 4.5f, cy + 4.2f) });
+                g.FillRectangle(br, cx + 2.8f, cy - 4f, 1.8f, 8f);
+            }
+            else if (kind == "workspaces")
+            {
+                int cnt = Math.Max(2, Math.Min(5, _totalWs));
+                int act = Math.Max(0, Math.Min(cnt - 1, _activeWs));
+                float wx = r.X + 4f;
+                SolidBrush dotBr = GdiPool.GetBrush(Color.FromArgb(145, 226, 232, 240));
+                for (int di = 0; di < cnt; di++)
                 {
-                    g.DrawArc(p, cx - 7f, cy - 4f, 14f, 14f, 225, 90);
-                    g.DrawArc(p, cx - 4.5f, cy - 1.5f, 9f, 9f, 225, 90);
-                    g.FillEllipse(br, cx - 1.4f, cy + 3.2f, 2.8f, 2.8f);
-                }
-                else if (kind == "vol")
-                {
-                    PointF[] spk = new PointF[] { new PointF(cx - 5.5f, cy - 2f), new PointF(cx - 2.5f, cy - 2f), new PointF(cx + 0.8f, cy - 5f), new PointF(cx + 0.8f, cy + 5f), new PointF(cx - 2.5f, cy + 2f), new PointF(cx - 5.5f, cy + 2f) };
-                    g.FillPolygon(br, spk);
-                    if (_isMuted)
+                    if (di == act)
                     {
-                        using (Pen mp = new Pen(Color.FromArgb(248, 113, 113), 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                            g.DrawLine(mp, cx - 5.5f, cy - 5.5f, cx + 6f, cy + 5.5f);
+                        using (GraphicsPath wp = GdiPool.MakeRoundRectF(new RectangleF(wx, cy - 2.5f, 14f, 5f), 2.5f))
+                            g.FillPath(br, wp);
+                        wx += 18f;
                     }
                     else
                     {
-                        g.DrawArc(p, cx + 0.5f, cy - 3.5f, 4.5f, 7f, -55, 110);
-                        g.DrawArc(p, cx + 1.5f, cy - 5.5f, 6.5f, 11f, -55, 110);
-                    }
-                }
-                else if (kind == "bat")
-                {
-                    RectangleF body = new RectangleF(cx - 8f, cy - 4.5f, 14f, 9f);
-                    g.DrawRectangle(p, body.X, body.Y, body.Width, body.Height);
-                    g.FillRectangle(br, body.Right + 1f, cy - 2f, 2f, 4f);
-                    float fillW = Math.Max(1.5f, (body.Width - 3.5f) * (Math.Max(0, Math.Min(100, batPct)) / 100f));
-                    using (SolidBrush fb = new SolidBrush(batPct < 20 ? Color.FromArgb(248, 113, 113) : col))
-                        g.FillRectangle(fb, body.X + 1.8f, body.Y + 1.8f, fillW, body.Height - 3.6f);
-                }
-                else if (kind == "tray")
-                {
-                    g.DrawEllipse(p, cx - 6f, cy - 6f, 12f, 12f);
-                    g.DrawLine(p, cx - 3f, cy - 1.2f, cx, cy + 2f);
-                    g.DrawLine(p, cx, cy + 2f, cx + 3f, cy - 1.2f);
-                }
-                else if (kind == "cc")
-                {
-                    g.DrawLine(p, cx - 6f, cy - 3f, cx + 6f, cy - 3f);
-                    g.DrawLine(p, cx - 6f, cy + 3f, cx + 6f, cy + 3f);
-                    g.FillEllipse(br, cx + 0.5f, cy - 5.2f, 4.4f, 4.4f);
-                    g.FillEllipse(br, cx - 4.5f, cy + 0.8f, 4.4f, 4.4f);
-                }
-                else if (kind == "prev")
-                {
-                    g.FillRectangle(br, cx - 4.5f, cy - 4f, 1.8f, 8f);
-                    g.FillPolygon(br, new PointF[] { new PointF(cx + 4.5f, cy - 4.2f), new PointF(cx - 2f, cy), new PointF(cx + 4.5f, cy + 4.2f) });
-                }
-                else if (kind == "play")
-                {
-                    g.FillPolygon(br, new PointF[] { new PointF(cx - 3.5f, cy - 4.5f), new PointF(cx + 4.5f, cy), new PointF(cx - 3.5f, cy + 4.5f) });
-                }
-                else if (kind == "pause")
-                {
-                    g.FillRectangle(br, cx - 3.6f, cy - 4.2f, 2.5f, 8.4f);
-                    g.FillRectangle(br, cx + 1.1f, cy - 4.2f, 2.5f, 8.4f);
-                }
-                else if (kind == "next")
-                {
-                    g.FillPolygon(br, new PointF[] { new PointF(cx - 4.5f, cy - 4.2f), new PointF(cx + 2f, cy), new PointF(cx - 4.5f, cy + 4.2f) });
-                    g.FillRectangle(br, cx + 2.8f, cy - 4f, 1.8f, 8f);
-                }
-                else if (kind == "workspaces")
-                {
-                    int cnt = Math.Max(2, Math.Min(5, _totalWs));
-                    int act = Math.Max(0, Math.Min(cnt - 1, _activeWs));
-                    float wx = r.X + 4f;
-                    using (SolidBrush dotBr = new SolidBrush(Color.FromArgb(145, 226, 232, 240)))
-                    {
-                        for (int di = 0; di < cnt; di++)
-                        {
-                            if (di == act)
-                            {
-                                using (GraphicsPath wp = RoundedRect(new RectangleF(wx, cy - 2.5f, 14f, 5f), 2.5f))
-                                    g.FillPath(br, wp);
-                                wx += 18f;
-                            }
-                            else
-                            {
-                                g.FillEllipse(dotBr, wx, cy - 2f, 4.2f, 4.2f);
-                                wx += 8f;
-                            }
-                        }
+                        g.FillEllipse(dotBr, wx, cy - 2f, 4.2f, 4.2f);
+                        wx += 8f;
                     }
                 }
             }
@@ -9278,8 +9389,7 @@ namespace AuraWall
 
         private void DrawSep(Graphics g, float x, float cy)
         {
-            using (Pen sp = new Pen(Color.FromArgb(36, 255, 255, 255), 1f))
-                g.DrawLine(sp, x, cy - 6f, x, cy + 6f);
+            g.DrawLine(GdiPool.GetPen(Color.FromArgb(36, 255, 255, 255), 1f), x, cy - 6f, x, cy + 6f);
         }
 
         private float DrawBarItem(Graphics g, string text, string iconKind, Font f, Color fgCol, float x, float y, float h, string action, float fixedW = 0f)
@@ -9287,13 +9397,12 @@ namespace AuraWall
             float w = fixedW > 0 ? fixedW : Math.Max(26f, g.MeasureString(text ?? "", f).Width + (string.IsNullOrEmpty(iconKind) ? 14f : 28f));
             RectangleF r = new RectangleF(x, y, w, h);
             int idx = _hitRects.Count;
-            float anim = (!string.IsNullOrEmpty(action) && idx < _pillAnim.Length) ? _pillAnim[idx] : 0f;
+            float anim = (!string.IsNullOrEmpty(action) && idx < _pillSprings.Length) ? MotionCurves.Clamp01(_pillSprings[idx].Value) : 0f;
             if (anim > 0.02f)
             {
                 Color ac = GetAccent();
-                using (GraphicsPath hp = RoundedRect(r, h * 0.45f))
-                using (SolidBrush hb = new SolidBrush(Color.FromArgb((int)(42 * anim), ac.R, ac.G, ac.B)))
-                    g.FillPath(hb, hp);
+                using (GraphicsPath hp = GdiPool.MakeRoundRectF(r, h * 0.45f))
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb((int)(42 * anim), ac.R, ac.G, ac.B)), hp);
             }
             if (!string.IsNullOrEmpty(iconKind))
             {
@@ -9301,14 +9410,12 @@ namespace AuraWall
                 DrawVectorGlyph(g, iconKind, ir, fgCol, _bat);
                 if (!string.IsNullOrEmpty(text))
                 {
-                    using (SolidBrush tb = new SolidBrush(fgCol))
-                        g.DrawString(text, f, tb, new RectangleF(r.X + 21f, r.Y, r.Width - 23f, r.Height), _sfCenter);
+                    g.DrawString(text, f, GdiPool.GetBrush(fgCol), new RectangleF(r.X + 21f, r.Y, r.Width - 23f, r.Height), _sfCenter);
                 }
             }
             else if (!string.IsNullOrEmpty(text))
             {
-                using (SolidBrush tb = new SolidBrush(fgCol))
-                    g.DrawString(text, f, tb, r, _sfCenter);
+                g.DrawString(text, f, GdiPool.GetBrush(fgCol), r, _sfCenter);
             }
             if (!string.IsNullOrEmpty(action))
             {
@@ -9393,10 +9500,11 @@ namespace AuraWall
                 {
                     rx -= 16f;
                     double tSec = Environment.TickCount / 180.0;
+                    SolidBrush eqBr = GdiPool.GetBrush(_isMediaPlaying ? ac : Color.FromArgb(130, 148, 163, 184));
                     for (int bi = 0; bi < 3; bi++)
                     {
                         float bh = _isMediaPlaying ? (4f + (float)(Math.Abs(Math.Sin(tSec + bi * 1.1)) * (ph - 10f))) : 3.5f;
-                        using (SolidBrush eqBr = new SolidBrush(_isMediaPlaying ? ac : Color.FromArgb(130, 148, 163, 184))) g.FillRectangle(eqBr, rx + bi * 4f, py + (ph - bh) * 0.5f, 2.6f, bh);
+                        g.FillRectangle(eqBr, rx + bi * 4f, py + (ph - bh) * 0.5f, 2.6f, bh);
                     }
                 }
             }
@@ -9406,11 +9514,12 @@ namespace AuraWall
         {
             if (disposing)
             {
-                if (_animTimer != null) { _animTimer.Stop(); _animTimer.Dispose(); }
+                StopAnim();
                 if (_tipDelayTimer != null) { _tipDelayTimer.Stop(); _tipDelayTimer.Dispose(); }
                 if (_layerBmp != null) { _layerBmp.Dispose(); _layerBmp = null; }
                 if (_fontBold != null) _fontBold.Dispose();
                 if (_fontReg != null) _fontReg.Dispose();
+                if (_dockIconFont != null) { _dockIconFont.Dispose(); _dockIconFont = null; }
                 if (_sfCenter != null) _sfCenter.Dispose();
                 if (_tipForm != null) { try { _tipForm.Close(); _tipForm.Dispose(); } catch { } }
                 if (_previewForm != null) { try { _previewForm.Close(); _previewForm.Dispose(); } catch { } }
@@ -9446,14 +9555,9 @@ namespace AuraWall
 
                 uint pid;
                 ShellNative.GetWindowThreadProcessId(hWnd, out pid);
-                try
-                {
-                    using (Process p = Process.GetProcessById((int)pid))
-                    {
-                        if (excluded.Contains(p.ProcessName)) return true;
-                    }
-                }
-                catch { return true; }
+                if (pid == 0) return true;
+                string procName = Win32Desktop.GetProcessNameFast(pid);
+                if (string.IsNullOrEmpty(procName) || excluded.Contains(procName)) return true;
 
                 allWindows.Add(hWnd);
                 return allWindows.Count < 24;
@@ -9864,7 +9968,7 @@ namespace AuraWall
             public RectangleF CloseRect;
             public IntPtr Thumb;
             public Bitmap Icon;
-            public float Hover;
+            public Spring1D HoverSpring = Spring1D.Snappy(0f);
         }
 
         private class WsCard
@@ -9873,7 +9977,7 @@ namespace AuraWall
             public bool IsNewBtn;
             public RectangleF Rect;
             public RectangleF CloseRect;
-            public float Hover;
+            public Spring1D HoverSpring = Spring1D.Snappy(0f);
         }
 
         private readonly List<WinTile> _winTiles = new List<WinTile>();
@@ -9887,11 +9991,12 @@ namespace AuraWall
         private Action<IntPtr> _onFocusWin;
         private Action<IntPtr> _onCloseWin;
 
-        private float _animProg;
+        private readonly Spring1D _openSpring = new Spring1D(0f, 380f, 32f, 0.002f);
         private bool _closing;
         private int _hovWs = -1;
         private int _hovWin = -1;
-        private Timer _animTimer;
+        private Action<float> _frameHandler;
+        private bool _frameSubscribed;
         private readonly Font _fTitle = new Font("Segoe UI", 14f, FontStyle.Bold);
         private readonly Font _fCard = new Font("Segoe UI", 9.5f, FontStyle.Bold);
         private readonly Font _fWin = new Font("Segoe UI", 8.8f, FontStyle.Bold);
@@ -9909,9 +10014,31 @@ namespace AuraWall
             DoubleBuffered = true;
             KeyPreview = true;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            _frameHandler = OnFrameTick;
+        }
 
-            _animTimer = new Timer { Interval = 8 };
-            _animTimer.Tick += AnimTick;
+        private void EnsureAnim()
+        {
+            if (!_frameSubscribed && !IsDisposed && Visible)
+            {
+                _frameSubscribed = true;
+                UiFrameClock.Subscribe(_frameHandler);
+            }
+        }
+
+        private void StopAnim()
+        {
+            if (_frameSubscribed)
+            {
+                _frameSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
+            }
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible) StopAnim();
         }
 
         protected override CreateParams CreateParams
@@ -9937,7 +10064,10 @@ namespace AuraWall
             _onFocusWin = onFocusWin;
             _onCloseWin = onCloseWin;
             _closing = false;
-            _animProg = 0f;
+            _openSpring.Stiffness = 380f;
+            _openSpring.Damping = 32f;
+            _openSpring.Snap(0f);
+            _openSpring.Target = 1f;
             _hovWs = -1;
             _hovWin = -1;
 
@@ -9948,7 +10078,7 @@ namespace AuraWall
             Show();
             Activate();
             RegisterAllThumbs();
-            _animTimer.Start();
+            EnsureAnim();
         }
 
         private Action _afterClose;
@@ -9959,7 +10089,10 @@ namespace AuraWall
             _closing = true;
             _afterClose = after;
             ClearThumbs();
-            if (!_animTimer.Enabled) _animTimer.Start();
+            _openSpring.Stiffness = 540f;
+            _openSpring.Damping = 44f;
+            _openSpring.Target = 0f;
+            EnsureAnim();
         }
 
         private void BuildLayout(List<RunningWindowInfo> wins)
@@ -10049,7 +10182,7 @@ namespace AuraWall
             if (wt.Thumb == IntPtr.Zero) return;
             try
             {
-                float lift = wt.Hover * 6f;
+                float lift = MotionCurves.Clamp01(wt.HoverSpring.Value) * 6f;
                 float yOff = (1f - ease) * 24f - lift;
                 RectangleF body = new RectangleF(wt.Rect.X + 8f, wt.Rect.Y + 36f + yOff, wt.Rect.Width - 16f, wt.Rect.Height - 44f);
                 ShellNative.SIZE srcSz;
@@ -10089,17 +10222,19 @@ namespace AuraWall
             }
         }
 
-        private void AnimTick(object sender, EventArgs e)
+        private void OnFrameTick(float dt)
         {
-            if (IsDisposed || !Visible) { _animTimer.Stop(); return; }
+            if (IsDisposed || !Visible) { StopAnim(); return; }
             bool more = false;
+            bool openMoving = _openSpring.Step(dt);
+            float ease = MotionCurves.Clamp01(_openSpring.Value);
             if (_closing)
             {
-                _animProg = Math.Max(0f, _animProg - 0.11f);
-                Opacity = Math.Max(0.0, 0.985 * _animProg);
-                if (_animProg <= 0.01f)
+                Opacity = Math.Max(0.0, 0.985 * ease);
+                if (!openMoving || ease <= 0.015f)
                 {
-                    _animTimer.Stop();
+                    StopAnim();
+                    _closing = false;
                     Hide();
                     Action cb = _afterClose;
                     _afterClose = null;
@@ -10110,31 +10245,24 @@ namespace AuraWall
             }
             else
             {
-                if (_animProg < 1f)
-                {
-                    _animProg = Math.Min(1f, _animProg + 0.075f);
-                    more = true;
-                }
-                float ease = 1f - (float)Math.Pow(1f - _animProg, 3f);
+                if (openMoving) more = true;
                 Opacity = 0.02 + 0.965 * ease;
 
                 for (int i = 0; i < _wsCards.Count; i++)
                 {
-                    float tgt = (i == _hovWs) ? 1f : 0f;
-                    if (Math.Abs(tgt - _wsCards[i].Hover) > 0.01f) { _wsCards[i].Hover += (tgt - _wsCards[i].Hover) * 0.22f; more = true; }
-                    else _wsCards[i].Hover = tgt;
+                    _wsCards[i].HoverSpring.Target = (i == _hovWs) ? 1f : 0f;
+                    if (_wsCards[i].HoverSpring.Step(dt)) more = true;
                 }
                 for (int i = 0; i < _winTiles.Count; i++)
                 {
-                    float tgt = (i == _hovWin) ? 1f : 0f;
-                    bool ch = Math.Abs(tgt - _winTiles[i].Hover) > 0.01f;
-                    if (ch) { _winTiles[i].Hover += (tgt - _winTiles[i].Hover) * 0.22f; more = true; }
-                    else _winTiles[i].Hover = tgt;
-                    if (_animProg < 1f || ch) UpdateThumbRect(_winTiles[i], ease);
+                    _winTiles[i].HoverSpring.Target = (i == _hovWin) ? 1f : 0f;
+                    bool ch = _winTiles[i].HoverSpring.Step(dt);
+                    if (ch) more = true;
+                    if (openMoving || ch) UpdateThumbRect(_winTiles[i], ease);
                 }
             }
             Invalidate();
-            if (!more) _animTimer.Stop();
+            if (!more) StopAnim();
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
@@ -10173,7 +10301,7 @@ namespace AuraWall
                 _hovWs = nWs;
                 _hovWin = nWin;
                 Cursor = (nWs >= 0 || nWin >= 0) ? Cursors.Hand : Cursors.Default;
-                if (!_animTimer.Enabled) _animTimer.Start();
+                EnsureAnim();
             }
         }
 
@@ -10215,18 +10343,6 @@ namespace AuraWall
             BeginClose(null);
         }
 
-        private static GraphicsPath MakeR(RectangleF r, float rad)
-        {
-            GraphicsPath p = new GraphicsPath();
-            float d = Math.Min(rad * 2f, Math.Min(r.Width, r.Height));
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
-        }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -10234,7 +10350,7 @@ namespace AuraWall
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
 
-            float ease = 1f - (float)Math.Pow(1f - _animProg, 3f);
+            float ease = MotionCurves.Clamp01(_openSpring.Value);
             float topSlide = -(1f - ease) * 26f;
 
             // Subtle top ambient accent glow
@@ -10242,55 +10358,52 @@ namespace AuraWall
                 g.FillRectangle(topBg, 0, 0, Width, 240);
 
             // Header title
-            using (SolidBrush tb = new SolidBrush(Color.FromArgb(245, 248, 252)))
-                g.DrawString("◈  " + ShellL10n.T("workspaces"), _fTitle, tb, new RectangleF(0, 18f + topSlide, Width, 32f), _sfCenter);
+            g.DrawString("◈  " + ShellL10n.T("workspaces"), _fTitle, GdiPool.GetBrush(Color.FromArgb(245, 248, 252)), new RectangleF(0, 18f + topSlide, Width, 32f), _sfCenter);
 
             // Virtual Desktop cards strip
             for (int i = 0; i < _wsCards.Count; i++)
             {
                 WsCard c = _wsCards[i];
-                float lift = c.Hover * 4f;
+                float ch = MotionCurves.Clamp01(c.HoverSpring.Value);
+                float lift = ch * 4f;
                 RectangleF r = new RectangleF(c.Rect.X, c.Rect.Y + topSlide - lift, c.Rect.Width, c.Rect.Height);
                 bool act = (!c.IsNewBtn && c.Index == _activeWs);
 
-                if (act || c.Hover > 0.05f)
+                if (act || ch > 0.05f)
                 {
                     RectangleF gr = new RectangleF(r.X - 4f, r.Y - 4f, r.Width + 8f, r.Height + 8f);
-                    int ga = act ? 55 : (int)(38 * c.Hover);
-                    using (GraphicsPath gp = MakeR(gr, 18f))
-                    using (SolidBrush gb = new SolidBrush(Color.FromArgb(ga, _accent.R, _accent.G, _accent.B)))
-                        g.FillPath(gb, gp);
+                    int ga = act ? 55 : (int)(38 * ch);
+                    using (GraphicsPath gp = GdiPool.MakeRoundRectF(gr, 18f))
+                        g.FillPath(GdiPool.GetBrush(Color.FromArgb(ga, _accent.R, _accent.G, _accent.B)), gp);
                 }
 
-                using (GraphicsPath cp = MakeR(r, 15f))
+                using (GraphicsPath cp = GdiPool.MakeRoundRectF(r, 15f))
                 {
                     if (c.IsNewBtn)
                     {
-                        using (SolidBrush bg = new SolidBrush(Color.FromArgb((int)(24 + 28 * c.Hover), 255, 255, 255))) g.FillPath(bg, cp);
-                        using (Pen dp = new Pen(Color.FromArgb((int)(75 + 120 * c.Hover), _accent.R, _accent.G, _accent.B), 1.4f) { DashStyle = DashStyle.Dash }) g.DrawPath(dp, cp);
-                        using (SolidBrush lb = new SolidBrush(Color.FromArgb(230, 240, 250))) g.DrawString(ShellL10n.T("newDesktop"), _fCard, lb, r, _sfCenter);
+                        g.FillPath(GdiPool.GetBrush(Color.FromArgb((int)(24 + 28 * ch), 255, 255, 255)), cp);
+                        using (Pen dp = new Pen(Color.FromArgb((int)(75 + 120 * ch), _accent.R, _accent.G, _accent.B), 1.4f) { DashStyle = DashStyle.Dash }) g.DrawPath(dp, cp);
+                        g.DrawString(ShellL10n.T("newDesktop"), _fCard, GdiPool.GetBrush(Color.FromArgb(230, 240, 250)), r, _sfCenter);
                     }
                     else
                     {
                         Color c1 = act ? Color.FromArgb(220, Math.Min(255, 28 + _accent.R / 5), Math.Min(255, 32 + _accent.G / 5), Math.Min(255, 44 + _accent.B / 5)) : Color.FromArgb(215, 28, 32, 42);
                         Color c2 = Color.FromArgb(225, 18, 20, 28);
                         using (LinearGradientBrush bg = new LinearGradientBrush(r, c1, c2, 90f)) g.FillPath(bg, cp);
-                        using (Pen bp = new Pen(act ? _accent : Color.FromArgb((int)(42 + 120 * c.Hover), 255, 255, 255), act ? 1.8f : 1.1f)) g.DrawPath(bp, cp);
+                        g.DrawPath(GdiPool.GetPen(act ? _accent : Color.FromArgb((int)(42 + 120 * ch), 255, 255, 255), act ? 1.8f : 1.1f), cp);
 
                         // Mini screen indicator bar
                         RectangleF mini = new RectangleF(r.X + r.Width * 0.25f, r.Bottom - 16f, r.Width * 0.5f, 4f);
-                        using (GraphicsPath mp = MakeR(mini, 2f))
-                        using (SolidBrush mb = new SolidBrush(act ? _accent : Color.FromArgb(70, 255, 255, 255)))
-                            g.FillPath(mb, mp);
+                        using (GraphicsPath mp = GdiPool.MakeRoundRectF(mini, 2f))
+                            g.FillPath(GdiPool.GetBrush(act ? _accent : Color.FromArgb(70, 255, 255, 255)), mp);
 
-                        using (SolidBrush lb = new SolidBrush(act ? Color.White : Color.FromArgb(215, 224, 236)))
-                            g.DrawString(ShellL10n.T("desktopN") + " " + (c.Index + 1), _fCard, lb, new RectangleF(r.X, r.Y + 4f, r.Width, r.Height - 18f), _sfCenter);
+                        g.DrawString(ShellL10n.T("desktopN") + " " + (c.Index + 1), _fCard, GdiPool.GetBrush(act ? Color.White : Color.FromArgb(215, 224, 236)), new RectangleF(r.X, r.Y + 4f, r.Width, r.Height - 18f), _sfCenter);
 
-                        if (c.Hover > 0.2f && _totalWs > 1)
+                        if (ch > 0.2f && _totalWs > 1)
                         {
                             RectangleF cr = new RectangleF(r.Right - 24f, r.Y + 6f, 18f, 18f);
-                            using (SolidBrush cb = new SolidBrush(Color.FromArgb((int)(160 * c.Hover), 239, 68, 68))) g.FillEllipse(cb, cr);
-                            using (SolidBrush xb = new SolidBrush(Color.White)) g.DrawString("×", _fWin, xb, cr, _sfCenter);
+                            g.FillEllipse(GdiPool.GetBrush(Color.FromArgb((int)(160 * ch), 239, 68, 68)), cr);
+                            g.DrawString("×", _fWin, GdiPool.GetBrush(Color.White), cr, _sfCenter);
                         }
                     }
                 }
@@ -10301,22 +10414,20 @@ namespace AuraWall
             for (int i = 0; i < _winTiles.Count; i++)
             {
                 WinTile wt = _winTiles[i];
-                float lift = wt.Hover * 6f;
+                float wh = MotionCurves.Clamp01(wt.HoverSpring.Value);
+                float lift = wh * 6f;
                 RectangleF r = new RectangleF(wt.Rect.X, wt.Rect.Y + winSlide - lift, wt.Rect.Width, wt.Rect.Height);
 
-                if (wt.Hover > 0.05f)
+                if (wh > 0.05f)
                 {
                     RectangleF gr = new RectangleF(r.X - 4f, r.Y - 4f, r.Width + 8f, r.Height + 8f);
-                    using (GraphicsPath gp = MakeR(gr, 18f))
-                    using (SolidBrush gb = new SolidBrush(Color.FromArgb((int)(48 * wt.Hover), _accent.R, _accent.G, _accent.B)))
-                        g.FillPath(gb, gp);
+                    using (GraphicsPath gp = GdiPool.MakeRoundRectF(gr, 18f))
+                        g.FillPath(GdiPool.GetBrush(Color.FromArgb((int)(48 * wh), _accent.R, _accent.G, _accent.B)), gp);
                 }
-                using (GraphicsPath wp = MakeR(r, 14f))
-                using (SolidBrush bg = new SolidBrush(Color.FromArgb(225, 24, 27, 36)))
-                using (Pen bp = new Pen(wt.Hover > 0.05f ? Color.FromArgb((int)(90 + 140 * wt.Hover), _accent) : Color.FromArgb(40, 255, 255, 255), wt.Hover > 0.05f ? 1.6f : 1.0f))
+                using (GraphicsPath wp = GdiPool.MakeRoundRectF(r, 14f))
                 {
-                    g.FillPath(bg, wp);
-                    g.DrawPath(bp, wp);
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(225, 24, 27, 36)), wp);
+                    g.DrawPath(GdiPool.GetPen(wh > 0.05f ? Color.FromArgb((int)(90 + 140 * wh), _accent) : Color.FromArgb(40, 255, 255, 255), wh > 0.05f ? 1.6f : 1.0f), wp);
                 }
 
                 float tx = r.X + 12f;
@@ -10326,20 +10437,18 @@ namespace AuraWall
                     tx += 24f;
                 }
                 string title = string.IsNullOrEmpty(wt.Info.Title) ? wt.Info.ProcessName : wt.Info.Title;
-                using (SolidBrush tb = new SolidBrush(Color.FromArgb(238, 242, 248)))
-                    g.DrawString(title, _fWin, tb, new RectangleF(tx, r.Y + 6f, r.Right - tx - 34f, 24f), _sfLeft);
+                g.DrawString(title, _fWin, GdiPool.GetBrush(Color.FromArgb(238, 242, 248)), new RectangleF(tx, r.Y + 6f, r.Right - tx - 34f, 24f), _sfLeft);
 
-                if (wt.Hover > 0.15f)
+                if (wh > 0.15f)
                 {
                     RectangleF cr = new RectangleF(r.Right - 28f, r.Y + 7f, 20f, 20f);
-                    using (SolidBrush cb = new SolidBrush(Color.FromArgb((int)(180 * wt.Hover), 239, 68, 68))) g.FillEllipse(cb, cr);
-                    using (SolidBrush xb = new SolidBrush(Color.White)) g.DrawString("×", _fWin, xb, cr, _sfCenter);
+                    g.FillEllipse(GdiPool.GetBrush(Color.FromArgb((int)(180 * wh), 239, 68, 68)), cr);
+                    g.DrawString("×", _fWin, GdiPool.GetBrush(Color.White), cr, _sfCenter);
                 }
             }
 
             // Bottom hint
-            using (SolidBrush hb = new SolidBrush(Color.FromArgb(148, 163, 184)))
-                g.DrawString(ShellL10n.T("escHint"), _fHint, hb, new RectangleF(0, Height - 44f, Width, 24f), _sfCenter);
+            g.DrawString(ShellL10n.T("escHint"), _fHint, GdiPool.GetBrush(Color.FromArgb(148, 163, 184)), new RectangleF(0, Height - 44f, Width, 24f), _sfCenter);
         }
 
         protected override void Dispose(bool disposing)
@@ -10347,7 +10456,7 @@ namespace AuraWall
             ClearThumbs();
             if (disposing)
             {
-                if (_animTimer != null) { _animTimer.Stop(); _animTimer.Dispose(); }
+                StopAnim();
                 if (_fTitle != null) _fTitle.Dispose();
                 if (_fCard != null) _fCard.Dispose();
                 if (_fWin != null) _fWin.Dispose();
@@ -10416,10 +10525,12 @@ namespace AuraWall
         private List<AudioDeviceInfo> _cachedAudioIns = new List<AudioDeviceInfo>();
         private readonly Dictionary<int, string> _pidExeCache = new Dictionary<int, string>();
         private readonly List<string> _runningOrder = new List<string>();
+        private static readonly int _selfPid = Process.GetCurrentProcess().Id;
         private string _cachedNet = "Wi-Fi";
         private string _lastKbdCode = "";
         private int _cachedCpu;
         private int _cachedRam;
+        private int _cachedVol = 70;
         private bool _cachedMuted;
         private int _bgPollBusy;
         private long _lastDevBatTicks;
@@ -10442,6 +10553,7 @@ namespace AuraWall
                     _cachedNet = ShellNative.GetNetworkStatusShort();
                     int vp; bool vm;
                     CoreAudioVolume.GetMasterVolumeAndMute(out vp, out vm);
+                    _cachedVol = vp;
                     _cachedMuted = vm;
                 }
                 catch { }
@@ -10455,6 +10567,7 @@ namespace AuraWall
             if (!force && _lastDevBatTicks != 0 && Math.Abs(now - _lastDevBatTicks) < 10000) return;
             if (Interlocked.CompareExchange(ref _devBatBusy, 1, 0) != 0) return;
             _lastDevBatTicks = now;
+            CoreAudioVolume.RefreshRunningMediaPlayersAsync();
             ThreadPool.QueueUserWorkItem(delegate
             {
                 try
@@ -10559,7 +10672,7 @@ namespace AuraWall
                     {
                         uint fpid;
                         ShellNative.GetWindowThreadProcessId(curFg, out fpid);
-                        if ((int)fpid != Process.GetCurrentProcess().Id) _lastUserFgHwnd = curFg;
+                        if ((int)fpid != _selfPid) _lastUserFgHwnd = curFg;
                     }
                     string k = ShellNative.GetForegroundKeyboardLayoutCode(_lastUserFgHwnd);
                     if (k != _lastKbdCode && _topRightForm != null && !_topRightForm.IsDisposed && _topRightForm.Visible)
@@ -11435,20 +11548,17 @@ namespace AuraWall
                     uint pid;
                     ShellNative.GetWindowThreadProcessId(hWnd, out pid);
                     if (pid == 0) return true;
-                    string pname = "";
-                    string exePath = "";
-                    using (Process proc = Process.GetProcessById((int)pid))
+                    string pname = Win32Desktop.GetProcessNameFast(pid);
+                    if (string.IsNullOrEmpty(pname)) return true;
+                    if (pname.Equals("textinputhost", StringComparison.OrdinalIgnoreCase) ||
+                        pname.Equals("applicationframehost", StringComparison.OrdinalIgnoreCase) ||
+                        pname.Equals("shellexperiencehost", StringComparison.OrdinalIgnoreCase)) return true;
+                    string exePath;
+                    if (!_pidExeCache.TryGetValue((int)pid, out exePath))
                     {
-                        pname = proc.ProcessName ?? "";
-                        if (pname.Equals("TextInputHost", StringComparison.OrdinalIgnoreCase) ||
-                            pname.Equals("ApplicationFrameHost", StringComparison.OrdinalIgnoreCase) ||
-                            pname.Equals("ShellExperienceHost", StringComparison.OrdinalIgnoreCase)) return true;
-                        if (!_pidExeCache.TryGetValue((int)pid, out exePath))
-                        {
-                            try { exePath = proc.MainModule != null ? proc.MainModule.FileName : ""; } catch { exePath = ""; }
-                            if (_pidExeCache.Count > 256) _pidExeCache.Clear();
-                            _pidExeCache[(int)pid] = exePath ?? "";
-                        }
+                        exePath = ShellNative.GetProcessExePathFast(pid);
+                        if (_pidExeCache.Count > 256) _pidExeCache.Clear();
+                        _pidExeCache[(int)pid] = exePath ?? "";
                     }
                     StringBuilder sb = new StringBuilder(128);
                     ShellNative.GetWindowText(hWnd, sb, 128);
@@ -12204,7 +12314,7 @@ namespace AuraWall
                     {
                         uint fpid;
                         ShellNative.GetWindowThreadProcessId(curFg, out fpid);
-                        if ((int)fpid != Process.GetCurrentProcess().Id) _lastUserFgHwnd = curFg;
+                        if ((int)fpid != _selfPid) _lastUserFgHwnd = curFg;
                     }
                     string fg = Win32Desktop.GetForegroundProcessName();
                     string fgTxt = string.IsNullOrEmpty(fg) ? ShellL10n.T("desktop") : fg.ToUpperInvariant();
@@ -12257,9 +12367,7 @@ namespace AuraWall
 
                 if (_islandForm != null && !_islandForm.IsDisposed && _islandForm.Visible)
                 {
-                    int curVol = 70; bool curMute = false;
-                    try { CoreAudioVolume.GetMasterVolumeAndMute(out curVol, out curMute); } catch { }
-                    _islandForm.UpdateLiveMedia(_engine.CurrentTrack, _engine.IsMediaPlaying, curMute ? 0 : curVol, _cachedCpu, _cachedRam);
+                    _islandForm.UpdateLiveMedia(_engine.CurrentTrack, _engine.IsMediaPlaying, _cachedMuted ? 0 : _cachedVol, _cachedCpu, _cachedRam);
                 }
 
                 if ((_wgtCal != null && !_wgtCal.IsDisposed && _wgtCal.Visible) || (_wgtWth != null && !_wgtWth.IsDisposed && _wgtWth.Visible) || (_wgtMed != null && !_wgtMed.IsDisposed && _wgtMed.Visible))

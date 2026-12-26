@@ -14,6 +14,7 @@ namespace AuraWall
     /// - 2nd outer ring: format presets revealed on sector hover
     /// - Back side (Flip via Tab or Mouse Wheel): quick tools (Grayscale, Rotate, Flip, EXIF, Merge PDF, ZIP, Trash, Studio)
     /// - Center progress arc: live conversion & browser-download progress with MB/s readout
+    /// Driven by UiFrameClock + Spring1D physics, GdiPool cached brushes/pens, 0% CPU when hidden/idle.
     /// </summary>
     public class RadialMenuForm : Form
     {
@@ -34,6 +35,8 @@ namespace AuraWall
             public bool MoveToTrash = false;
         }
 
+        private const int MaxSectors = 8;
+
         private readonly ConverterService _converter;
         private readonly Action<List<string>> _onOpenInStudio;
         private Color _accent = Color.FromArgb(56, 189, 248);
@@ -44,12 +47,18 @@ namespace AuraWall
         private readonly List<RadialSector> _backSectors = new List<RadialSector>();
 
         private bool _isBackSide;
-        private float _flipProg; // 0 = front, 1 = back
-        private float _openProg; // 0..1 spring scale-in
-        private float _subRingProg; // 0..1 outer ring reveal
+        private bool _closing;
         private int _hovSector = -1;
         private int _hovSub = -1;
         private int _openedAtTicks;
+
+        // Shared UiFrameClock + Spring1D animation state
+        private readonly Action<float> _frameHandler;
+        private bool _clockSubscribed;
+        private readonly Spring1D _openSpring = Spring1D.Snappy(0f);
+        private readonly Spring1D _flipSpring = new Spring1D(0f, 340f, 28f, 0.001f);
+        private readonly Spring1D _subRingSpring = Spring1D.Snappy(0f);
+        private readonly Spring1D[] _sectorHoverSprings = new Spring1D[MaxSectors];
 
         private bool _isBusy;
         private bool _isDone;
@@ -60,15 +69,14 @@ namespace AuraWall
 
         protected override bool ShowWithoutActivation { get { return _openedDuringDrag; } }
 
-        public bool IsRadialVisible { get { return !IsDisposed && Visible; } }
+        public bool IsRadialVisible { get { return !IsDisposed && Visible && !_closing; } }
 
         public void TriggerFlipFromHook()
         {
-            if (IsDisposed || !Visible) return;
+            if (IsDisposed || !Visible || _closing) return;
             FlipSide();
         }
 
-        private Timer _animTimer;
         private Timer _autoCloseTimer;
         private Bitmap _layerBmp;
 
@@ -97,8 +105,11 @@ namespace AuraWall
             AllowDrop = true;
             KeyPreview = true;
 
-            _animTimer = new Timer { Interval = 8 };
-            _animTimer.Tick += AnimTick;
+            _frameHandler = new Action<float>(OnFrame);
+            for (int i = 0; i < MaxSectors; i++)
+            {
+                _sectorHoverSprings[i] = Spring1D.Snappy(0f);
+            }
 
             _autoCloseTimer = new Timer { Interval = 700 };
             _autoCloseTimer.Tick += delegate
@@ -109,7 +120,7 @@ namespace AuraWall
 
             Deactivate += delegate
             {
-                if (_isBusy || _dragOver) return;
+                if (_isBusy || _dragOver || _closing) return;
                 if (unchecked(Environment.TickCount - _openedAtTicks) < 280) return;
                 CloseRadial();
             };
@@ -128,6 +139,34 @@ namespace AuraWall
                 CreateParams cp = base.CreateParams;
                 cp.ExStyle |= 0x00000080 | 0x00080000; // WS_EX_TOOLWINDOW | WS_EX_LAYERED
                 return cp;
+            }
+        }
+
+        private void EnsureClockSubscribed()
+        {
+            if (!_clockSubscribed && !IsDisposed)
+            {
+                _clockSubscribed = true;
+                UiFrameClock.Subscribe(_frameHandler);
+            }
+        }
+
+        private void UnsubscribeClock()
+        {
+            if (_clockSubscribed)
+            {
+                _clockSubscribed = false;
+                UiFrameClock.Unsubscribe(_frameHandler);
+            }
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (!Visible)
+            {
+                _closing = false;
+                UnsubscribeClock();
             }
         }
 
@@ -154,13 +193,13 @@ namespace AuraWall
 
         public void ShowNearCursor(List<string> files, Color accent, bool duringDrag = false, HashSet<string> disabledDomains = null)
         {
+            bool interruptingClose = Visible && _closing;
+
             _accent = accent;
             _disabledDomains = disabledDomains;
             _openedDuringDrag = duringDrag;
             _isBackSide = false;
-            _flipProg = 0f;
-            _openProg = 0.05f;
-            _subRingProg = 0f;
+            _closing = false;
             _hovSector = -1;
             _hovSub = -1;
             _isBusy = false;
@@ -168,6 +207,23 @@ namespace AuraWall
             _busyPct = 0;
             _busySubText = "";
             _autoCloseTimer.Stop();
+
+            _openSpring.Stiffness = 420f;
+            _openSpring.Damping = 32f;
+            if (!interruptingClose)
+            {
+                _openSpring.Snap(0.02f);
+                _flipSpring.Snap(0f);
+                _subRingSpring.Snap(0f);
+                for (int i = 0; i < MaxSectors; i++) _sectorHoverSprings[i].Snap(0f);
+            }
+            else
+            {
+                _flipSpring.Target = 0f;
+                _subRingSpring.Target = 0f;
+                for (int i = 0; i < MaxSectors; i++) _sectorHoverSprings[i].Target = 0f;
+            }
+            _openSpring.Target = 1f;
 
             SetFiles(files);
 
@@ -187,7 +243,7 @@ namespace AuraWall
                 Activate();
             }
             RedrawLayered();
-            if (!_animTimer.Enabled) _animTimer.Start();
+            EnsureClockSubscribed();
         }
 
         private void SetFiles(List<string> files)
@@ -216,7 +272,7 @@ namespace AuraWall
             }
 
             List<FormatTargetInfo> targets = ConversionGraph.GetRelevantTargets(_files, _disabledDomains, _converter != null ? (Func<string, bool>)_converter.Engines.IsReady : null);
-            int max = Math.Min(8, targets.Count);
+            int max = Math.Min(MaxSectors, targets.Count);
             for (int i = 0; i < max; i++)
             {
                 FormatTargetInfo t = targets[i];
@@ -256,22 +312,43 @@ namespace AuraWall
 
         private List<RadialSector> ActiveSectors()
         {
-            return (_flipProg >= 0.5f) ? _backSectors : _frontSectors;
+            return (_flipSpring.Value >= 0.5f) ? _backSectors : _frontSectors;
         }
 
         private void FlipSide()
         {
-            if (_isBusy) return;
+            if (_isBusy || _closing) return;
             _isBackSide = !_isBackSide;
+            _flipSpring.Target = _isBackSide ? 1f : 0f;
             _hovSub = -1;
-            _subRingProg = 0f;
-            if (!_animTimer.Enabled) _animTimer.Start();
+            _subRingSpring.Target = 0f;
+            EnsureClockSubscribed();
         }
 
         private void CloseRadial()
         {
             _autoCloseTimer.Stop();
-            _animTimer.Stop();
+            if (!Visible)
+            {
+                _closing = false;
+                UnsubscribeClock();
+                return;
+            }
+            if (_closing) return;
+            _closing = true;
+            _openSpring.Stiffness = 480f;
+            _openSpring.Damping = 36f;
+            _openSpring.Target = 0f;
+            _subRingSpring.Target = 0f;
+            EnsureClockSubscribed();
+        }
+
+        private void CloseRadialImmediate()
+        {
+            _autoCloseTimer.Stop();
+            _closing = false;
+            _openSpring.Snap(0f);
+            UnsubscribeClock();
             if (Visible) Hide();
         }
 
@@ -288,13 +365,15 @@ namespace AuraWall
                 return true;
             }
             List<RadialSector> secs = ActiveSectors();
-            if (secs.Count > 0)
+            if (secs.Count > 0 && !_closing)
             {
                 if (keyData == Keys.Right || keyData == Keys.Down)
                 {
                     _hovSector = (_hovSector + 1) % secs.Count;
                     _hovSub = -1;
-                    if (!_animTimer.Enabled) _animTimer.Start();
+                    _subRingSpring.Snap(0f);
+                    UpdateSectorTargets(secs);
+                    EnsureClockSubscribed();
                     RedrawLayered();
                     return true;
                 }
@@ -302,7 +381,9 @@ namespace AuraWall
                 {
                     _hovSector = (_hovSector - 1 + secs.Count) % secs.Count;
                     _hovSub = -1;
-                    if (!_animTimer.Enabled) _animTimer.Start();
+                    _subRingSpring.Snap(0f);
+                    UpdateSectorTargets(secs);
+                    EnsureClockSubscribed();
                     RedrawLayered();
                     return true;
                 }
@@ -327,9 +408,19 @@ namespace AuraWall
             UpdatePointerHover(e.Location);
         }
 
+        private void UpdateSectorTargets(List<RadialSector> secs)
+        {
+            for (int i = 0; i < MaxSectors; i++)
+            {
+                _sectorHoverSprings[i].Target = (!_isBusy && !_closing && i == _hovSector) ? 1f : 0f;
+            }
+            bool wantSub = (!_isBusy && !_closing && _hovSector >= 0 && _hovSector < secs.Count && secs[_hovSector].SubOptions.Count > 0);
+            _subRingSpring.Target = wantSub ? 1f : 0f;
+        }
+
         private void UpdatePointerHover(Point localPt)
         {
-            if (_isBusy) return;
+            if (_isBusy || _closing) return;
             float cx = Width * 0.5f, cy = Height * 0.5f;
             float dx = localPt.X - cx, dy = localPt.Y - cy;
             float dist = (float)Math.Sqrt(dx * dx + dy * dy);
@@ -361,11 +452,12 @@ namespace AuraWall
 
             if (nHov != _hovSector || nSub != _hovSub)
             {
-                if (nHov != _hovSector) _subRingProg = 0f;
+                if (nHov != _hovSector) _subRingSpring.Snap(0f);
                 _hovSector = nHov;
                 _hovSub = nSub;
+                UpdateSectorTargets(secs);
                 Cursor = (nHov >= 0 || dist < InnerR) ? Cursors.Hand : Cursors.Default;
-                if (!_animTimer.Enabled) _animTimer.Start();
+                EnsureClockSubscribed();
                 RedrawLayered();
             }
         }
@@ -373,7 +465,7 @@ namespace AuraWall
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            if (_isBusy) return;
+            if (_isBusy || _closing) return;
             if (e.Button == MouseButtons.Right) { FlipSide(); return; }
             if (e.Button != MouseButtons.Left) return;
 
@@ -525,7 +617,7 @@ namespace AuraWall
             if (sec.ActionId == "tool_studio")
             {
                 List<string> copy = new List<string>(_files);
-                CloseRadial();
+                CloseRadialImmediate();
                 if (_onOpenInStudio != null) _onOpenInStudio(copy);
                 return;
             }
@@ -536,17 +628,17 @@ namespace AuraWall
                 {
                     if (ConversionGraph.GetDomain(ConversionGraph.NormalizeExt(_files[i])) == "video") { vidFile = _files[i]; break; }
                 }
-                CloseRadial();
+                CloseRadialImmediate();
                 if (string.IsNullOrEmpty(vidFile))
                 {
-                    using (var ofd = new OpenFileDialog { Title = "Select Video to Trim", Filter = "Videos|*.mp4;*.mkv;*.mov;*.webm;*.avi" })
+                    using (OpenFileDialog ofd = new OpenFileDialog { Title = "Select Video to Trim", Filter = "Videos|*.mp4;*.mkv;*.mov;*.webm;*.avi" })
                     {
                         if (ofd.ShowDialog() == DialogResult.OK) vidFile = ofd.FileName;
                     }
                 }
                 if (!string.IsNullOrEmpty(vidFile))
                 {
-                    var vt = new VideoTrimForm(vidFile, _converter != null ? _converter.Engines : null);
+                    VideoTrimForm vt = new VideoTrimForm(vidFile, _converter != null ? _converter.Engines : null);
                     vt.Show();
                     vt.Activate();
                 }
@@ -560,10 +652,10 @@ namespace AuraWall
                     if (ConversionGraph.GetDomain(ConversionGraph.NormalizeExt(_files[i])) == "image")
                         imgFiles.Add(_files[i]);
                 }
-                CloseRadial();
+                CloseRadialImmediate();
                 if (imgFiles.Count == 0)
                 {
-                    using (var ofd = new OpenFileDialog { Title = "Select Images to Edit", Multiselect = true, Filter = "Images|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif" })
+                    using (OpenFileDialog ofd = new OpenFileDialog { Title = "Select Images to Edit", Multiselect = true, Filter = "Images|*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif" })
                     {
                         if (ofd.ShowDialog() == DialogResult.OK && ofd.FileNames.Length > 0)
                             imgFiles.AddRange(ofd.FileNames);
@@ -571,8 +663,8 @@ namespace AuraWall
                 }
                 if (imgFiles.Count > 0)
                 {
-                    var mode = sec.ActionId == "tool_annotate" ? ImageEditorForm.EditorTool.Arrow : ImageEditorForm.EditorTool.Crop;
-                    var ed = new ImageEditorForm(imgFiles, mode);
+                    ImageEditorForm.EditorTool mode = sec.ActionId == "tool_annotate" ? ImageEditorForm.EditorTool.Arrow : ImageEditorForm.EditorTool.Crop;
+                    ImageEditorForm ed = new ImageEditorForm(imgFiles, mode);
                     ed.Show();
                     ed.Activate();
                 }
@@ -605,6 +697,8 @@ namespace AuraWall
             _isDone = false;
             _busyPct = 5;
             _busySubText = sec.Label;
+            UpdateSectorTargets(ActiveSectors());
+            EnsureClockSubscribed();
             RedrawLayered();
             _converter.EnqueueBatch(new List<string>(_files), opts);
         }
@@ -640,34 +734,46 @@ namespace AuraWall
             catch { }
         }
 
-        private void AnimTick(object sender, EventArgs e)
+        private void OnFrame(float dt)
         {
-            bool more = false;
-            if (_openProg < 1f)
+            if (IsDisposed || !Visible)
             {
-                _openProg = Math.Min(1f, _openProg + 0.11f);
-                more = true;
+                UnsubscribeClock();
+                return;
             }
-            float flipTgt = _isBackSide ? 1f : 0f;
-            if (Math.Abs(flipTgt - _flipProg) > 0.01f)
-            {
-                _flipProg += (flipTgt - _flipProg) * 0.24f;
-                more = true;
-            }
-            else _flipProg = flipTgt;
 
             List<RadialSector> secs = ActiveSectors();
-            bool wantSub = (!_isBusy && _hovSector >= 0 && _hovSector < secs.Count && secs[_hovSector].SubOptions.Count > 0);
-            float subTgt = wantSub ? 1f : 0f;
-            if (Math.Abs(subTgt - _subRingProg) > 0.01f)
+            UpdateSectorTargets(secs);
+
+            bool anyMoving = false;
+            if (_openSpring.Step(dt)) anyMoving = true;
+            if (_flipSpring.Step(dt)) anyMoving = true;
+            if (_subRingSpring.Step(dt)) anyMoving = true;
+
+            for (int i = 0; i < MaxSectors; i++)
             {
-                _subRingProg += (subTgt - _subRingProg) * 0.26f;
-                more = true;
+                if (_sectorHoverSprings[i].Step(dt)) anyMoving = true;
             }
-            else _subRingProg = subTgt;
+
+            if (_closing)
+            {
+                if (_openSpring.Value <= 0.03f || _openSpring.IsSettled)
+                {
+                    _closing = false;
+                    _openSpring.Snap(0f);
+                    UnsubscribeClock();
+                    if (Visible) Hide();
+                    return;
+                }
+                RedrawLayered();
+                return;
+            }
 
             RedrawLayered();
-            if (!more) _animTimer.Stop();
+            if (!anyMoving)
+            {
+                UnsubscribeClock();
+            }
         }
 
         private static GraphicsPath CreateSectorPath(float cx, float cy, float rIn, float rOut, float startDeg, float sweepDeg)
@@ -682,6 +788,21 @@ namespace AuraWall
             return p;
         }
 
+        private static Color BlendColorQuantized(Color a, Color b, float t)
+        {
+            // Quantize to 24 steps so GdiPool hits cache with near-zero churn during 120Hz transitions
+            float q = (float)Math.Round(MotionCurves.Clamp01(t) * 24f) / 24f;
+            int alpha = (int)Math.Round(MotionCurves.Lerp(a.A, b.A, q));
+            int red = (int)Math.Round(MotionCurves.Lerp(a.R, b.R, q));
+            int green = (int)Math.Round(MotionCurves.Lerp(a.G, b.G, q));
+            int blue = (int)Math.Round(MotionCurves.Lerp(a.B, b.B, q));
+            return Color.FromArgb(
+                Math.Max(0, Math.Min(255, alpha)),
+                Math.Max(0, Math.Min(255, red)),
+                Math.Max(0, Math.Min(255, green)),
+                Math.Max(0, Math.Min(255, blue)));
+        }
+
         private void RedrawLayered()
         {
             if (!IsHandleCreated || IsDisposed) return;
@@ -693,6 +814,11 @@ namespace AuraWall
                     _layerBmp = new Bitmap(Width, Height, PixelFormat.Format32bppPArgb);
                 }
 
+                float openVal = _openSpring.Value;
+                float openClamped = MotionCurves.Clamp01(openVal);
+                float easeAlpha = MotionCurves.EaseOutEmil(openClamped);
+                byte layerAlpha = (byte)Math.Max(0, Math.Min(255, (int)Math.Round(255f * easeAlpha)));
+
                 using (Graphics g = Graphics.FromImage(_layerBmp))
                 {
                     g.Clear(Color.Transparent);
@@ -700,17 +826,28 @@ namespace AuraWall
                     g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
 
                     float cx = Width * 0.5f, cy = Height * 0.5f;
-                    float easeOpen = 1f - (float)Math.Pow(1f - _openProg, 3f);
-                    float scale = 0.86f + 0.14f * easeOpen;
-                    float flipScaleX = Math.Max(0.06f, (float)Math.Abs(Math.Cos(_flipProg * Math.PI)));
+                    float scale = Math.Max(0.72f, 0.84f + 0.16f * openVal);
+                    float flipVal = _flipSpring.Value;
+                    float flipScaleX = Math.Max(0.06f, (float)Math.Abs(Math.Cos(flipVal * Math.PI)));
 
                     g.TranslateTransform(cx, cy);
                     g.ScaleTransform(scale * flipScaleX, scale);
                     g.TranslateTransform(-cx, -cy);
 
                     // Outer ambient shadow ring
-                    using (SolidBrush sh = new SolidBrush(Color.FromArgb((int)(90 * easeOpen), 0, 0, 0)))
-                        g.FillEllipse(sh, cx - Ring1R - 6f, cy - Ring1R - 6f, (Ring1R + 6f) * 2f, (Ring1R + 6f) * 2f);
+                    int shadowA = (int)Math.Round(90f * easeAlpha / 8f) * 8;
+                    if (shadowA > 0)
+                    {
+                        g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(Math.Min(255, shadowA), 0, 0, 0)),
+                            cx - Ring1R - 6f, cy - Ring1R - 6f, (Ring1R + 6f) * 2f, (Ring1R + 6f) * 2f);
+                    }
+
+                    Color baseFill = Color.FromArgb(228, 19, 22, 31);
+                    Color hovFill = Color.FromArgb(238, Math.Min(255, 24 + _accent.R / 5), Math.Min(255, 28 + _accent.G / 5), Math.Min(255, 42 + _accent.B / 5));
+                    Color baseBorder = Color.FromArgb(46, 255, 255, 255);
+                    Color hovBorder = Color.FromArgb(215, _accent);
+                    Color baseText = Color.FromArgb(236, 242, 250);
+                    Color baseSub = Color.FromArgb(145, 160, 182);
 
                     List<RadialSector> secs = ActiveSectors();
                     if (secs.Count > 0)
@@ -719,88 +856,90 @@ namespace AuraWall
                         for (int i = 0; i < secs.Count; i++)
                         {
                             RadialSector sec = secs[i];
-                            bool hov = (i == _hovSector && !_isBusy);
-                            float rO = hov ? (Ring1R + 5f) : Ring1R;
+                            float hv = (i < MaxSectors) ? MotionCurves.Clamp01(_sectorHoverSprings[i].Value) : 0f;
+                            float hvRaw = (i < MaxSectors) ? _sectorHoverSprings[i].Value : 0f;
+                            float rO = Ring1R + 6.5f * hvRaw;
+
                             using (GraphicsPath sp = CreateSectorPath(cx, cy, InnerR + 4f, rO, i * step, step))
                             {
-                                Color fill = hov
-                                    ? Color.FromArgb(238, Math.Min(255, 24 + _accent.R / 5), Math.Min(255, 28 + _accent.G / 5), Math.Min(255, 42 + _accent.B / 5))
-                                    : Color.FromArgb(228, 19, 22, 31);
-                                Color border = hov ? Color.FromArgb(215, _accent) : Color.FromArgb(46, 255, 255, 255);
-                                using (SolidBrush sb = new SolidBrush(fill)) g.FillPath(sb, sp);
-                                using (Pen bp = new Pen(border, hov ? 1.5f : 1f)) g.DrawPath(bp, sp);
+                                Color fill = BlendColorQuantized(baseFill, hovFill, hv);
+                                Color border = BlendColorQuantized(baseBorder, hovBorder, hv);
+                                g.FillPath(GdiPool.GetBrush(fill), sp);
+                                g.DrawPath(GdiPool.GetPen(border, hv > 0.35f ? 1.5f : 1f), sp);
                             }
 
                             double midRad = ((i + 0.5) * step - 90.0) * Math.PI / 180.0;
-                            float midR = (InnerR + Ring1R) * 0.5f + (hov ? 2f : 0f);
+                            float midR = (InnerR + Ring1R) * 0.5f + 2.5f * hvRaw;
                             float tx = cx + (float)Math.Cos(midRad) * midR;
                             float ty = cy + (float)Math.Sin(midRad) * midR;
-                            using (SolidBrush tb = new SolidBrush(hov ? Color.White : Color.FromArgb(236, 242, 250)))
-                                g.DrawString(sec.Label, _fMain, tb, new RectangleF(tx - 44f, ty - 14f, 88f, 18f), _sfC);
+                            g.DrawString(sec.Label, _fMain, GdiPool.GetBrush(hv > 0.5f ? Color.White : baseText),
+                                new RectangleF(tx - 44f, ty - 14f, 88f, 18f), _sfC);
                             if (!string.IsNullOrEmpty(sec.SubLabel))
                             {
-                                using (SolidBrush stb = new SolidBrush(hov ? _accent : Color.FromArgb(145, 160, 182)))
-                                    g.DrawString(sec.SubLabel, _fSub, stb, new RectangleF(tx - 44f, ty + 3f, 88f, 14f), _sfC);
+                                Color subCol = BlendColorQuantized(baseSub, _accent, hv);
+                                g.DrawString(sec.SubLabel, _fSub, GdiPool.GetBrush(subCol),
+                                    new RectangleF(tx - 44f, ty + 3f, 88f, 14f), _sfC);
                             }
                         }
 
                         // 2nd Outer Ring (Sub-presets on sector hover)
-                        if (_subRingProg > 0.05f && _hovSector >= 0 && _hovSector < secs.Count && secs[_hovSector].SubOptions.Count > 0)
+                        float subProg = MotionCurves.Clamp01(_subRingSpring.Value);
+                        float subProgRaw = _subRingSpring.Value;
+                        if (subProg > 0.04f && _hovSector >= 0 && _hovSector < secs.Count && secs[_hovSector].SubOptions.Count > 0)
                         {
                             List<RadialSubOption> subs = secs[_hovSector].SubOptions;
                             float centerDeg = (_hovSector + 0.5f) * step;
                             float totalSpan = Math.Min(110f, subs.Count * 28f);
                             float startDeg = centerDeg - totalSpan * 0.5f;
                             float subStep = totalSpan / subs.Count;
-                            float r2Out = Ring2InR + (Ring2OutR - Ring2InR) * _subRingProg;
+                            float r2Out = Ring2InR + (Ring2OutR - Ring2InR) * Math.Max(0.05f, subProgRaw);
+
+                            int subBgA = (int)Math.Round(226f * subProg / 12f) * 12;
+                            int subPenA = (int)Math.Round(95f * subProg / 12f) * 12;
+                            Color subBgCol = Color.FromArgb(Math.Max(0, Math.Min(255, subBgA)), 24, 28, 40);
+                            Color subPenCol = Color.FromArgb(Math.Max(0, Math.Min(255, subPenA)), _accent);
 
                             for (int si = 0; si < subs.Count; si++)
                             {
                                 bool shov = (si == _hovSub);
                                 using (GraphicsPath p2 = CreateSectorPath(cx, cy, Ring2InR, r2Out, startDeg + si * subStep, subStep))
                                 {
-                                    Color f2 = shov ? Color.FromArgb(242, _accent) : Color.FromArgb((int)(226 * _subRingProg), 24, 28, 40);
-                                    using (SolidBrush b2 = new SolidBrush(f2)) g.FillPath(b2, p2);
-                                    using (Pen pen2 = new Pen(shov ? Color.White : Color.FromArgb((int)(95 * _subRingProg), _accent), 1f)) g.DrawPath(pen2, p2);
+                                    Color f2 = shov ? Color.FromArgb(242, _accent) : subBgCol;
+                                    g.FillPath(GdiPool.GetBrush(f2), p2);
+                                    g.DrawPath(GdiPool.GetPen(shov ? Color.White : subPenCol, 1f), p2);
                                 }
                                 double sRad = (startDeg + (si + 0.5) * subStep - 90.0) * Math.PI / 180.0;
                                 float sR = (Ring2InR + r2Out) * 0.5f;
                                 float sx = cx + (float)Math.Cos(sRad) * sR;
                                 float sy = cy + (float)Math.Sin(sRad) * sR;
-                                using (SolidBrush stb = new SolidBrush(shov ? Color.FromArgb(12, 16, 26) : Color.White))
-                                    g.DrawString(subs[si].Label, _fSub, stb, new RectangleF(sx - 30f, sy - 8f, 60f, 16f), _sfC);
+                                g.DrawString(subs[si].Label, _fSub, GdiPool.GetBrush(shov ? Color.FromArgb(12, 16, 26) : Color.White),
+                                    new RectangleF(sx - 30f, sy - 8f, 60f, 16f), _sfC);
                             }
                         }
                     }
 
                     // Center Hub Disk + Progress Arc
                     RectangleF hub = new RectangleF(cx - InnerR, cy - InnerR, InnerR * 2f, InnerR * 2f);
-                    using (SolidBrush hb = new SolidBrush(Color.FromArgb(244, 15, 18, 26))) g.FillEllipse(hb, hub);
-                    using (Pen hpen = new Pen(_dragOver ? _accent : Color.FromArgb(62, 255, 255, 255), _dragOver ? 2f : 1.2f))
-                        g.DrawEllipse(hpen, hub);
+                    g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(244, 15, 18, 26)), hub);
+                    g.DrawEllipse(GdiPool.GetPen(_dragOver ? _accent : Color.FromArgb(62, 255, 255, 255), _dragOver ? 2f : 1.2f), hub);
 
                     if (_isBusy || _isDone)
                     {
                         Color arcCol = _isDone ? Color.FromArgb(52, 211, 153) : _accent;
-                        using (Pen ap = new Pen(arcCol, 3.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                            g.DrawArc(ap, cx - InnerR + 4f, cy - InnerR + 4f, (InnerR - 4f) * 2f, (InnerR - 4f) * 2f, -90f, 360f * (_busyPct / 100f));
-                        using (SolidBrush cb = new SolidBrush(arcCol))
-                            g.DrawString(_isDone ? "✓" : (_busyPct + "%"), _fCenter, cb, new RectangleF(cx - 44f, cy - 16f, 88f, 20f), _sfC);
-                        using (SolidBrush cs = new SolidBrush(Color.FromArgb(170, 185, 205)))
-                            g.DrawString(_busySubText, _fCenterSub, cs, new RectangleF(cx - 44f, cy + 5f, 88f, 16f), _sfC);
+                        g.DrawArc(GdiPool.GetRoundPen(arcCol, 3.6f), cx - InnerR + 4f, cy - InnerR + 4f, (InnerR - 4f) * 2f, (InnerR - 4f) * 2f, -90f, 360f * (_busyPct / 100f));
+                        g.DrawString(_isDone ? "✓" : (_busyPct + "%"), _fCenter, GdiPool.GetBrush(arcCol), new RectangleF(cx - 44f, cy - 16f, 88f, 20f), _sfC);
+                        g.DrawString(_busySubText, _fCenterSub, GdiPool.GetBrush(Color.FromArgb(170, 185, 205)), new RectangleF(cx - 44f, cy + 5f, 88f, 16f), _sfC);
                     }
                     else
                     {
                         string topLbl = _dragOver ? "DROP" : (_files.Count > 0 ? (_files.Count + " file" + (_files.Count == 1 ? "" : "s")) : "DROP");
-                        string botLbl = (_flipProg >= 0.5f) ? "TOOLS · Tab" : "FORMAT · Tab";
-                        using (SolidBrush cb = new SolidBrush(Color.White))
-                            g.DrawString(topLbl, _fCenter, cb, new RectangleF(cx - 46f, cy - 15f, 92f, 18f), _sfC);
-                        using (SolidBrush cs = new SolidBrush(_accent))
-                            g.DrawString(botLbl, _fCenterSub, cs, new RectangleF(cx - 46f, cy + 5f, 92f, 14f), _sfC);
+                        string botLbl = (_flipSpring.Value >= 0.5f) ? "TOOLS · Tab" : "FORMAT · Tab";
+                        g.DrawString(topLbl, _fCenter, GdiPool.GetBrush(Color.White), new RectangleF(cx - 46f, cy - 15f, 92f, 18f), _sfC);
+                        g.DrawString(botLbl, _fCenterSub, GdiPool.GetBrush(_accent), new RectangleF(cx - 46f, cy + 5f, 92f, 14f), _sfC);
                     }
                 }
 
-                // Present via UpdateLayeredWindow
+                // Present via UpdateLayeredWindow with smooth spring opacity
                 IntPtr sdc = ShellNative.GetDC(IntPtr.Zero);
                 IntPtr mdc = ShellNative.CreateCompatibleDC(sdc);
                 IntPtr hbBmp = IntPtr.Zero, ob = IntPtr.Zero;
@@ -811,7 +950,7 @@ namespace AuraWall
                     ShellNative.SIZE sz = new ShellNative.SIZE { cx = Width, cy = Height };
                     ShellNative.POINT src = new ShellNative.POINT { x = 0, y = 0 };
                     ShellNative.POINT dst = new ShellNative.POINT { x = Left, y = Top };
-                    ShellNative.BLENDFUNCTION bf = new ShellNative.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = 255, AlphaFormat = 1 };
+                    ShellNative.BLENDFUNCTION bf = new ShellNative.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = layerAlpha, AlphaFormat = 1 };
                     ShellNative.UpdateLayeredWindow(this.Handle, sdc, ref dst, ref sz, mdc, ref src, 0, ref bf, 2);
                 }
                 finally
@@ -829,8 +968,8 @@ namespace AuraWall
         {
             if (disposing)
             {
+                UnsubscribeClock();
                 if (_converter != null) _converter.OnQueueChanged -= OnConverterQueueUpdate;
-                if (_animTimer != null) { _animTimer.Stop(); _animTimer.Dispose(); }
                 if (_autoCloseTimer != null) { _autoCloseTimer.Stop(); _autoCloseTimer.Dispose(); }
                 if (_layerBmp != null) { _layerBmp.Dispose(); _layerBmp = null; }
                 _fMain.Dispose(); _fSub.Dispose(); _fCenter.Dispose(); _fCenterSub.Dispose(); _sfC.Dispose();

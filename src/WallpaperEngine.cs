@@ -27,6 +27,7 @@ namespace AuraWall
         private NotifyIcon _trayIcon;
         private ContextMenuStrip _trayMenu;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
+        private readonly StringBuilder _audioJsonSb = new StringBuilder(384);
         private readonly Random _rng = new Random();
 
         private Point _lastCursor;
@@ -45,6 +46,10 @@ namespace AuraWall
         private Dictionary<int, bool> _lastMuted = new Dictionary<int, bool>();
         private volatile bool _isSessionLocked;
         private volatile bool _isSuspended;
+        private volatile bool _allHostsPaused;
+        private int _pollMwBusy;
+        private int _pollSysBusy;
+        private volatile bool _disposed;
 
         public event Action OnStateChanged;
         public event Action OnShowMainWindow;
@@ -312,10 +317,10 @@ namespace AuraWall
             if (WebViewEnv != null) return;
             CoreWebView2EnvironmentOptions opts = new CoreWebView2EnvironmentOptions(
                 "--allow-file-access-from-files --autoplay-policy=no-user-gesture-required " +
-                "--enable-gpu-rasterization --enable-zero-copy --ignore-gpu-blocklist " +
+                "--enable-gpu-rasterization --enable-accelerated-2d-canvas --enable-zero-copy --ignore-gpu-blocklist " +
                 "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding " +
                 "--disable-features=CalculateNativeWinOcclusion " +
-                "--js-flags=--max-old-space-size=128 --renderer-process-limit=1 --disable-gpu-shader-disk-cache --disable-speech-api --disable-notifications " +
+                "--js-flags=--max-old-space-size=128 --renderer-process-limit=1 --disable-speech-api --disable-notifications " +
                 "--disable-background-networking --disable-component-update --disable-extensions --disable-sync");
             bool needFallback = false;
             try
@@ -599,73 +604,98 @@ namespace AuraWall
                 Hosts.Add(host);
             }
 
-            if (_tickTimer != null) _tickTimer.Start();
+            _allHostsPaused = State.Settings.GlobalPause;
+            if (_tickTimer != null && !_allHostsPaused) _tickTimer.Start();
             if (_ruleTimer != null) _ruleTimer.Start();
+        }
+
+        private static bool HostNeedsAudio(WallpaperHostForm h, bool globalVis)
+        {
+            if (h == null || h.IsDisposed || h.IsPaused || h.CurrentWallpaper == null) return false;
+            if (globalVis) return true;
+            WallpaperItem cw = h.CurrentWallpaper;
+            if (cw.Type == "video" || cw.Type == "image")
+            {
+                if (cw.Params != null)
+                {
+                    object v;
+                    if ((cw.Params.TryGetValue("audioPulse", out v) && Convert.ToBoolean(v)) ||
+                        (cw.Params.TryGetValue("audioBars", out v) && Convert.ToBoolean(v)) ||
+                        (cw.Params.TryGetValue("audioGlitch", out v) && Convert.ToBoolean(v)))
+                        return true;
+                }
+                return false;
+            }
+            return cw.IsAudioReactive || cw.Type == "web" || cw.Type == "scene";
+        }
+
+        private static bool HostNeedsMouse(WallpaperHostForm h, bool hasGlobalCursorFx, bool hasInteractiveWidget)
+        {
+            if (h == null || h.IsDisposed || h.IsPaused) return false;
+            if (hasGlobalCursorFx || hasInteractiveWidget) return true;
+            WallpaperItem cw = h.CurrentWallpaper;
+            if (cw == null) return false;
+            if (cw.Type == "video" || cw.Type == "image")
+            {
+                object pv;
+                return cw.Params != null && cw.Params.TryGetValue("parallax", out pv) && Convert.ToBoolean(pv);
+            }
+            return true;
         }
 
         private void TickTimer_Tick(object sender, EventArgs e)
         {
+            if (_allHostsPaused || _isSessionLocked || _isSuspended || Hosts.Count == 0) return;
             try
             {
-                // 1. Audio spectrum broadcast (skip serialization & IPC completely when silent -> ~0% idle CPU)
+                ClockSettings clk = State.Settings.Clock;
+                bool globalVis = clk != null && clk.VisualizerEnabled;
+
+                // 1. Audio spectrum broadcast (zero-alloc StringBuilder + skip completely when silent or no reactive host)
                 if (State.Settings.AudioReactiveEnabled && _audio != null && _audio.IsActive)
                 {
-                    AudioData data = _audio.GetLatest();
-                    bool isSilent = data.Peak < 0.002f;
-                    if (!isSilent) _lastAudioActiveUtc = DateTime.UtcNow;
-                    if (!isSilent || !_wasAudioSilent)
+                    bool anyAudioHost = false;
+                    for (int i = 0; i < Hosts.Count; i++)
                     {
+                        if (HostNeedsAudio(Hosts[i], globalVis)) { anyAudioHost = true; break; }
+                    }
+
+                    float latestPeak = _audio.GetLatestPeak();
+                    bool isCurrentlySilent = latestPeak < 0.002f;
+                    if (!isCurrentlySilent) _lastAudioActiveUtc = DateTime.UtcNow;
+
+                    if (anyAudioHost && (!isCurrentlySilent || !_wasAudioSilent))
+                    {
+                        bool isSilent;
+                        string audioJson = _audio.FormatLatestJson((float)State.Settings.AudioSensitivity, _audioJsonSb, out isSilent);
                         _wasAudioSilent = isSilent;
-                        float sens = (float)State.Settings.AudioSensitivity;
-                        if (!isSilent && Math.Abs(sens - 1.0f) > 0.01f)
-                        {
-                            for (int i = 0; i < 32; i++) data.Bands[i] = Math.Min(1f, data.Bands[i] * sens);
-                            data.Bass = Math.Min(1f, data.Bass * sens);
-                            data.Mid = Math.Min(1f, data.Mid * sens);
-                            data.Treble = Math.Min(1f, data.Treble * sens);
-                            data.Peak = Math.Min(1f, data.Peak * sens);
-                        }
+                        if (!isSilent) _lastAudioActiveUtc = DateTime.UtcNow;
 
-                        string audioJson = _json.Serialize(new
-                        {
-                            bands = data.Bands,
-                            bass = data.Bass,
-                            mid = data.Mid,
-                            treble = data.Treble,
-                            peak = data.Peak
-                        });
-
-                        bool globalVis = State.Settings.Clock != null && State.Settings.Clock.VisualizerEnabled;
                         for (int i = 0; i < Hosts.Count; i++)
                         {
                             WallpaperHostForm h = Hosts[i];
-                            if (h == null || h.IsDisposed || h.CurrentWallpaper == null) continue;
-                            bool needsAudio = globalVis;
-                            if (!needsAudio)
-                            {
-                                WallpaperItem cw = h.CurrentWallpaper;
-                                if (cw.Type == "video" || cw.Type == "image")
-                                {
-                                    if (cw.Params != null)
-                                    {
-                                        object v;
-                                        if ((cw.Params.TryGetValue("audioPulse", out v) && Convert.ToBoolean(v)) ||
-                                            (cw.Params.TryGetValue("audioBars", out v) && Convert.ToBoolean(v)) ||
-                                            (cw.Params.TryGetValue("audioGlitch", out v) && Convert.ToBoolean(v)))
-                                            needsAudio = true;
-                                    }
-                                }
-                                else if (cw.IsAudioReactive || cw.Type == "web" || cw.Type == "scene")
-                                {
-                                    needsAudio = true;
-                                }
-                            }
-                            if (needsAudio) h.PushAudio(audioJson);
+                            if (HostNeedsAudio(h, globalVis)) h.PushAudio(audioJson);
                         }
                     }
                 }
 
-                // 2. Smooth 60Hz mouse cursor forwarding (interpolated via exp-lerp in GPU shader loop)
+                // 2. Smooth mouse cursor forwarding (zero Win32/IPC work if no active host is mouse-reactive)
+                bool hasGlobalCursorFx = clk != null &&
+                    !string.IsNullOrEmpty(clk.CursorEffect) &&
+                    !clk.CursorEffect.Equals("none", StringComparison.OrdinalIgnoreCase);
+                bool hasInteractiveWidget = clk != null &&
+                    (clk.NowPlayingEnabled || clk.WeatherEnabled);
+
+                bool anyMouseHost = _lastMouseDown;
+                if (!anyMouseHost)
+                {
+                    for (int i = 0; i < Hosts.Count; i++)
+                    {
+                        if (HostNeedsMouse(Hosts[i], hasGlobalCursorFx, hasInteractiveWidget)) { anyMouseHost = true; break; }
+                    }
+                }
+                if (!anyMouseHost) return;
+
                 DateTime nowUtc = DateTime.UtcNow;
                 if ((nowUtc - _lastMousePush).TotalMilliseconds >= 16)
                 {
@@ -689,31 +719,11 @@ namespace AuraWall
                             _lastCursor = new Point(pt.X, pt.Y);
                             _lastMouseDown = down;
                             _lastMousePush = nowUtc;
-                            bool hasGlobalCursorFx = State.Settings.Clock != null &&
-                                !string.IsNullOrEmpty(State.Settings.Clock.CursorEffect) &&
-                                !State.Settings.Clock.CursorEffect.Equals("none", StringComparison.OrdinalIgnoreCase);
-                            bool hasInteractiveWidget = State.Settings.Clock != null &&
-                                (State.Settings.Clock.NowPlayingEnabled || State.Settings.Clock.WeatherEnabled);
                             for (int i = 0; i < Hosts.Count; i++)
                             {
                                 WallpaperHostForm h = Hosts[i];
-                                if (h == null || h.IsDisposed) continue;
-                                bool needsMouse = hasGlobalCursorFx || hasInteractiveWidget || down || prevDown;
-                                if (!needsMouse && h.CurrentWallpaper != null)
-                                {
-                                    WallpaperItem cw = h.CurrentWallpaper;
-                                    if (cw.Type == "video" || cw.Type == "image")
-                                    {
-                                        object pv;
-                                        if (cw.Params != null && cw.Params.TryGetValue("parallax", out pv) && Convert.ToBoolean(pv))
-                                            needsMouse = true;
-                                    }
-                                    else
-                                    {
-                                        needsMouse = true;
-                                    }
-                                }
-                                if (!needsMouse) continue;
+                                if (h == null || h.IsDisposed || h.IsPaused) continue;
+                                if (!down && !prevDown && !HostNeedsMouse(h, hasGlobalCursorFx, hasInteractiveWidget)) continue;
                                 Rectangle b = h.TargetScreen.Bounds;
                                 bool onThisMonitor = b.Contains(pt.X, pt.Y);
                                 double nx = Math.Max(0.0, Math.Min(1.0, (double)(pt.X - b.Left) / Math.Max(1, b.Width)));
@@ -759,6 +769,14 @@ namespace AuraWall
                         _lastMuted[i] = muted;
                         h.UpdateState(paused, muted, State.Settings.FpsLimit);
                     }
+                }
+
+                _allHostsPaused = allPaused;
+                // Stop 30Hz tick timer completely while all monitors are paused/fullscreen/locked/suspended
+                if (_tickTimer != null)
+                {
+                    if (allPaused && _tickTimer.Enabled) _tickTimer.Stop();
+                    else if (!allPaused && !_tickTimer.Enabled) _tickTimer.Start();
                 }
 
                 // Game-Mode Zero-Overhead: suspend WASAPI capture while all monitors are paused
@@ -819,10 +837,13 @@ namespace AuraWall
                     }
                 }
 
-                // Fast 500ms Now Playing & Weather HUD broadcast (deduplicated -> 0 IPC when unchanged)
-                PollMediaAndWeather(false);
+                // Offloaded Now Playing & Weather HUD broadcast (zero UI-thread EnumWindows / Process enumeration)
+                if (!allPaused && !_isSessionLocked && !_isSuspended)
+                {
+                    PollMediaAndWeather(false);
+                }
 
-                // Self-Healing Explorer.exe Watchdog (every 3 seconds)
+                // Self-Healing Explorer.exe Watchdog (every 6 seconds)
                 _watchdogCounter++;
                 if (_watchdogCounter >= 6)
                 {
@@ -839,7 +860,7 @@ namespace AuraWall
                     if (allPaused && (DateTime.UtcNow - _lastAutoTrimUtc).TotalSeconds >= 60)
                     {
                         _lastAutoTrimUtc = DateTime.UtcNow;
-                        Win32Desktop.TrimMemory();
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate { Win32Desktop.TrimMemory(); });
                     }
                 }
             }
@@ -850,30 +871,53 @@ namespace AuraWall
         {
             try
             {
-                // 0. Live System Telemetry HUD broadcast (every 2 seconds when enabled -> ~0% CPU)
-                if (State.Settings.Clock != null && State.Settings.Clock.SystemHudEnabled)
+                // 0. Live System Telemetry HUD broadcast (offloaded to ThreadPool every 2s when enabled & unpaused)
+                if (!_allHostsPaused && !_isSessionLocked && !_isSuspended &&
+                    State.Settings.Clock != null && State.Settings.Clock.SystemHudEnabled)
                 {
                     _sysHudCounter++;
                     if (_sysHudCounter >= 2)
                     {
                         _sysHudCounter = 0;
-                        int cpu, ram; double usedGb, totalGb;
-                        Win32Desktop.GetSystemTelemetry(out cpu, out ram, out usedGb, out totalGb);
-                        string statsJson = _json.Serialize(new
+                        if (System.Threading.Interlocked.CompareExchange(ref _pollSysBusy, 1, 0) == 0)
                         {
-                            cpu = cpu,
-                            ram = ram,
-                            usedGb = Math.Round(usedGb, 1),
-                            totalGb = Math.Round(totalGb, 0)
-                        });
-                        if (statsJson != _lastStatsJsonSent)
-                        {
-                            _lastStatsJsonSent = statsJson;
-                            for (int i = 0; i < Hosts.Count; i++)
+                            System.Threading.ThreadPool.QueueUserWorkItem(delegate
                             {
-                                WallpaperHostForm h = Hosts[i];
-                                if (h != null && !h.IsDisposed) h.PushSysStats(statsJson);
-                            }
+                                try
+                                {
+                                    int cpu, ram; double usedGb, totalGb;
+                                    Win32Desktop.GetSystemTelemetry(out cpu, out ram, out usedGb, out totalGb);
+                                    JavaScriptSerializer localJson = new JavaScriptSerializer();
+                                    string statsJson = localJson.Serialize(new
+                                    {
+                                        cpu = cpu,
+                                        ram = ram,
+                                        usedGb = Math.Round(usedGb, 1),
+                                        totalGb = Math.Round(totalGb, 0)
+                                    });
+                                    if (statsJson != _lastStatsJsonSent && !_disposed)
+                                    {
+                                        _lastStatsJsonSent = statsJson;
+                                        WallpaperHostForm anchor = Hosts.Count > 0 ? Hosts[0] : null;
+                                        if (anchor != null && !anchor.IsDisposed && anchor.IsHandleCreated)
+                                        {
+                                            anchor.BeginInvoke(new Action(delegate
+                                            {
+                                                for (int i = 0; i < Hosts.Count; i++)
+                                                {
+                                                    WallpaperHostForm h = Hosts[i];
+                                                    if (h != null && !h.IsDisposed) h.PushSysStats(statsJson);
+                                                }
+                                            }));
+                                        }
+                                    }
+                                }
+                                catch { }
+                                finally
+                                {
+                                    System.Threading.Interlocked.Exchange(ref _pollSysBusy, 0);
+                                }
+                            });
                         }
                     }
                 }
@@ -954,102 +998,128 @@ namespace AuraWall
 
         private void PollMediaAndWeather(bool forceSend)
         {
-            if (State.Settings.Clock == null || (!State.Settings.Clock.NowPlayingEnabled && !State.Settings.Clock.WeatherEnabled))
+            ClockSettings clk = State.Settings.Clock;
+            if (clk == null || (!clk.NowPlayingEnabled && !clk.WeatherEnabled))
                 return;
 
-            string npTrack = "", npSrc = "";
-            bool npIsPaused = false;
-            if (State.Settings.Clock.NowPlayingEnabled)
-            {
-                if (Win32Desktop.GetNowPlayingTrack(out npTrack, out npSrc) && !string.IsNullOrEmpty(npTrack))
-                {
-                    if (npTrack != _lastNpTrack)
-                    {
-                        _browserPausedHint = false;
-                        _browserHintUntilUtc = DateTime.MinValue;
-                    }
-                    _lastNpTrack = npTrack;
-                    _lastNpSource = npSrc;
-                    _lastNpSeenUtc = DateTime.UtcNow;
+            bool npEnabled = clk.NowPlayingEnabled;
+            bool wthEnabled = clk.WeatherEnabled;
+            string reqCity = wthEnabled ? (clk.WeatherCity ?? "").Trim() : "";
+            string unitPref = clk.WeatherUnit;
+            string langCode = (State.Settings != null && !string.IsNullOrEmpty(State.Settings.Language))
+                ? State.Settings.Language.ToLowerInvariant()
+                : "ru";
 
-                    if (IsBrowserMediaSource(npSrc))
-                    {
-                        // Browser window titles stay the same when paused — use optimistic toggle + real WASAPI audio activity!
-                        if (DateTime.UtcNow < _browserHintUntilUtc)
-                        {
-                            npIsPaused = _browserPausedHint;
-                        }
-                        else if (_audio != null && _audio.IsActive)
-                        {
-                            bool silentForSec = (DateTime.UtcNow - _lastAudioActiveUtc).TotalMilliseconds >= 1100;
-                            npIsPaused = silentForSec;
-                            _browserPausedHint = npIsPaused;
-                        }
-                        else
-                        {
-                            npIsPaused = _browserPausedHint;
-                        }
-                    }
-                    else
-                    {
-                        npIsPaused = false;
-                    }
-                }
-                else if (!string.IsNullOrEmpty(_lastNpTrack) &&
-                         (Win32Desktop.IsMediaPlayerRunning(_lastNpSource) || (DateTime.UtcNow - _lastNpSeenUtc).TotalMinutes < 10))
-                {
-                    npTrack = _lastNpTrack;
-                    npSrc = _lastNpSource;
-                    npIsPaused = true;
-                }
+            if (wthEnabled && !_fetchingWeather && ((DateTime.UtcNow - _lastWeatherFetchUtc).TotalMinutes >= 30 || _cachedWeatherCity != reqCity))
+            {
+                FetchWeatherAsync(reqCity);
             }
 
-            if (State.Settings.Clock.WeatherEnabled)
+            if (!forceSend && System.Threading.Interlocked.CompareExchange(ref _pollMwBusy, 1, 0) != 0)
+                return;
+
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                string reqCity = (State.Settings.Clock.WeatherCity ?? "").Trim();
-                if (!_fetchingWeather && ((DateTime.UtcNow - _lastWeatherFetchUtc).TotalMinutes >= 30 || _cachedWeatherCity != reqCity))
+                try
                 {
-                    FetchWeatherAsync(reqCity);
+                    string npTrack = "", npSrc = "";
+                    bool npIsPaused = false;
+                    if (npEnabled)
+                    {
+                        if (Win32Desktop.GetNowPlayingTrack(out npTrack, out npSrc) && !string.IsNullOrEmpty(npTrack))
+                        {
+                            if (npTrack != _lastNpTrack)
+                            {
+                                _browserPausedHint = false;
+                                _browserHintUntilUtc = DateTime.MinValue;
+                            }
+                            _lastNpTrack = npTrack;
+                            _lastNpSource = npSrc;
+                            _lastNpSeenUtc = DateTime.UtcNow;
+
+                            if (IsBrowserMediaSource(npSrc))
+                            {
+                                // Browser window titles stay the same when paused — use optimistic toggle + real WASAPI audio activity!
+                                if (DateTime.UtcNow < _browserHintUntilUtc)
+                                {
+                                    npIsPaused = _browserPausedHint;
+                                }
+                                else if (_audio != null && _audio.IsActive)
+                                {
+                                    bool silentForSec = (DateTime.UtcNow - _lastAudioActiveUtc).TotalMilliseconds >= 1100;
+                                    npIsPaused = silentForSec;
+                                    _browserPausedHint = npIsPaused;
+                                }
+                                else
+                                {
+                                    npIsPaused = _browserPausedHint;
+                                }
+                            }
+                            else
+                            {
+                                npIsPaused = false;
+                            }
+                        }
+                        else if (!string.IsNullOrEmpty(_lastNpTrack) &&
+                                 ((DateTime.UtcNow - _lastNpSeenUtc).TotalMinutes < 10 || Win32Desktop.IsMediaPlayerRunning(_lastNpSource)))
+                        {
+                            npTrack = _lastNpTrack;
+                            npSrc = _lastNpSource;
+                            npIsPaused = true;
+                        }
+                    }
+
+                    double dispTemp = _weatherTempC;
+                    string unit = (unitPref == "F") ? "°F" : "°C";
+                    if (unit == "°F") dispTemp = _weatherTempC * 9.0 / 5.0 + 32.0;
+                    string sign = dispTemp > 0 ? "+" : "";
+                    string locDesc = LocalizeWeatherCode(_weatherCode, langCode);
+                    string formattedWeather = _weatherHasData
+                        ? string.Format("{0} {1} · {2}{3:F0}{4} · {5}", _weatherIcon, _weatherCityResolved, sign, dispTemp, unit, locDesc).Trim()
+                        : _cachedWeatherText;
+                    string weatherDetails = _weatherHasData
+                        ? FormatWeatherDetails(_weatherWindKmh, _weatherHumidity, langCode)
+                        : "";
+
+                    JavaScriptSerializer localJson = new JavaScriptSerializer();
+                    string mwJson = localJson.Serialize(new
+                    {
+                        lang = langCode,
+                        nowPlaying = npEnabled && !string.IsNullOrEmpty(npTrack),
+                        track = npTrack,
+                        source = npSrc,
+                        isPaused = npIsPaused,
+                        weather = wthEnabled && !string.IsNullOrEmpty(formattedWeather),
+                        weatherText = formattedWeather,
+                        weatherCity = _weatherCityResolved,
+                        weatherTemp = _weatherHasData ? (sign + Math.Round(dispTemp).ToString() + unit) : "",
+                        weatherDesc = locDesc,
+                        weatherIcon = _weatherIcon,
+                        weatherDetails = weatherDetails
+                    });
+                    if ((forceSend || mwJson != _lastMwJsonSent) && !_disposed)
+                    {
+                        _lastMwJsonSent = mwJson;
+                        WallpaperHostForm anchor = Hosts.Count > 0 ? Hosts[0] : null;
+                        if (anchor != null && !anchor.IsDisposed && anchor.IsHandleCreated)
+                        {
+                            anchor.BeginInvoke(new Action(delegate
+                            {
+                                for (int i = 0; i < Hosts.Count; i++)
+                                {
+                                    WallpaperHostForm h = Hosts[i];
+                                    if (h != null && !h.IsDisposed) h.PushMediaAndWeather(mwJson);
+                                }
+                            }));
+                        }
+                    }
                 }
-            }
-
-            double dispTemp = _weatherTempC;
-            string langCode = (State.Settings != null && !string.IsNullOrEmpty(State.Settings.Language)) ? State.Settings.Language.ToLowerInvariant() : "ru";
-            string unit = (State.Settings.Clock.WeatherUnit == "F") ? "°F" : "°C";
-            if (unit == "°F") dispTemp = _weatherTempC * 9.0 / 5.0 + 32.0;
-            string sign = dispTemp > 0 ? "+" : "";
-            string locDesc = LocalizeWeatherCode(_weatherCode, langCode);
-            string formattedWeather = _weatherHasData
-                ? string.Format("{0} {1} · {2}{3:F0}{4} · {5}", _weatherIcon, _weatherCityResolved, sign, dispTemp, unit, locDesc).Trim()
-                : _cachedWeatherText;
-            string weatherDetails = _weatherHasData
-                ? FormatWeatherDetails(_weatherWindKmh, _weatherHumidity, langCode)
-                : "";
-
-            string mwJson = _json.Serialize(new
-            {
-                lang = langCode,
-                nowPlaying = State.Settings.Clock.NowPlayingEnabled && !string.IsNullOrEmpty(npTrack),
-                track = npTrack,
-                source = npSrc,
-                isPaused = npIsPaused,
-                weather = State.Settings.Clock.WeatherEnabled && !string.IsNullOrEmpty(formattedWeather),
-                weatherText = formattedWeather,
-                weatherCity = _weatherCityResolved,
-                weatherTemp = _weatherHasData ? (sign + Math.Round(dispTemp).ToString() + unit) : "",
-                weatherDesc = locDesc,
-                weatherIcon = _weatherIcon,
-                weatherDetails = weatherDetails
+                catch { }
+                finally
+                {
+                    if (!forceSend) System.Threading.Interlocked.Exchange(ref _pollMwBusy, 0);
+                }
             });
-            if (forceSend || mwJson != _lastMwJsonSent)
-            {
-                _lastMwJsonSent = mwJson;
-                for (int i = 0; i < Hosts.Count; i++)
-                {
-                    WallpaperHostForm h = Hosts[i];
-                    if (h != null && !h.IsDisposed) h.PushMediaAndWeather(mwJson);
-                }
-            }
         }
 
         public bool IsMediaPlaying { get { return !_browserPausedHint; } }
@@ -1114,19 +1184,30 @@ namespace AuraWall
             ScheduleFastMediaPoll(220);
         }
 
+        private static readonly string[] WthUk = new string[] { "Ясно", "Хмарно", "Туман", "Дощ", "Сніг", "Злива", "Гроза" };
+        private static readonly string[] WthEn = new string[] { "Clear", "Cloudy", "Fog", "Rain", "Snow", "Showers", "Storm" };
+        private static readonly string[] WthPl = new string[] { "Bezchmurnie", "Pochmurno", "Mgła", "Deszcz", "Śnieg", "Ulewa", "Burza" };
+        private static readonly string[] WthDe = new string[] { "Klar", "Bewölkt", "Nebel", "Regen", "Schnee", "Schauer", "Gewitter" };
+        private static readonly string[] WthFr = new string[] { "Clair", "Nuageux", "Brouillard", "Pluie", "Neige", "Averse", "Orage" };
+        private static readonly string[] WthEs = new string[] { "Despejado", "Nublado", "Niebla", "Lluvia", "Nieve", "Chubasco", "Tormenta" };
+        private static readonly string[] WthIt = new string[] { "Sereno", "Nuvoloso", "Nebbia", "Pioggia", "Neve", "Rovesci", "Temporale" };
+        private static readonly string[] WthJa = new string[] { "晴れ", "曇り", "霧", "雨", "雪", "にわか雨", "雷雨" };
+        private static readonly string[] WthKo = new string[] { "맑음", "흐림", "안개", "비", "눈", "소나기", "뇌우" };
+        private static readonly string[] WthRu = new string[] { "Ясно", "Облачно", "Туман", "Дождь", "Снег", "Ливень", "Гроза" };
+
         private static string LocalizeWeatherCode(int code, string lang)
         {
             int idx = code == 0 ? 0 : (code <= 3 ? 1 : (code <= 48 ? 2 : (code <= 67 ? 3 : (code <= 77 ? 4 : (code <= 82 ? 5 : 6)))));
-            if (lang == "uk") return new string[] { "Ясно", "Хмарно", "Туман", "Дощ", "Сніг", "Злива", "Гроза" }[idx];
-            if (lang == "en") return new string[] { "Clear", "Cloudy", "Fog", "Rain", "Snow", "Showers", "Storm" }[idx];
-            if (lang == "pl") return new string[] { "Bezchmurnie", "Pochmurno", "Mgła", "Deszcz", "Śnieg", "Ulewa", "Burza" }[idx];
-            if (lang == "de") return new string[] { "Klar", "Bewölkt", "Nebel", "Regen", "Schnee", "Schauer", "Gewitter" }[idx];
-            if (lang == "fr") return new string[] { "Clair", "Nuageux", "Brouillard", "Pluie", "Neige", "Averse", "Orage" }[idx];
-            if (lang == "es") return new string[] { "Despejado", "Nublado", "Niebla", "Lluvia", "Nieve", "Chubasco", "Tormenta" }[idx];
-            if (lang == "it") return new string[] { "Sereno", "Nuvoloso", "Nebbia", "Pioggia", "Neve", "Rovesci", "Temporale" }[idx];
-            if (lang == "ja") return new string[] { "晴れ", "曇り", "霧", "雨", "雪", "にわか雨", "雷雨" }[idx];
-            if (lang == "ko") return new string[] { "맑음", "흐림", "안개", "비", "눈", "소나기", "뇌우" }[idx];
-            return new string[] { "Ясно", "Облачно", "Туман", "Дождь", "Снег", "Ливень", "Гроза" }[idx];
+            if (lang == "uk") return WthUk[idx];
+            if (lang == "en") return WthEn[idx];
+            if (lang == "pl") return WthPl[idx];
+            if (lang == "de") return WthDe[idx];
+            if (lang == "fr") return WthFr[idx];
+            if (lang == "es") return WthEs[idx];
+            if (lang == "it") return WthIt[idx];
+            if (lang == "ja") return WthJa[idx];
+            if (lang == "ko") return WthKo[idx];
+            return WthRu[idx];
         }
 
         private static string FormatWeatherDetails(double windKmh, int hum, string lang)
@@ -1177,6 +1258,7 @@ namespace AuraWall
                     {
                         wc.Encoding = Encoding.UTF8;
                         wc.Headers.Add("User-Agent", "AuraWall-Weather/10.1");
+                        JavaScriptSerializer wJson = new JavaScriptSerializer();
                         double lat = 50.45, lon = 30.52;
                         string cityName = string.IsNullOrWhiteSpace(cityQuery) ? "Kyiv" : cityQuery;
 
@@ -1185,7 +1267,7 @@ namespace AuraWall
                             try
                             {
                                 string ipRaw = wc.DownloadString("http://ip-api.com/json/?fields=city,lat,lon");
-                                Dictionary<string, object> ipObj = _json.Deserialize<Dictionary<string, object>>(ipRaw);
+                                Dictionary<string, object> ipObj = wJson.Deserialize<Dictionary<string, object>>(ipRaw);
                                 if (ipObj != null && ipObj.ContainsKey("lat") && ipObj.ContainsKey("lon"))
                                 {
                                     lat = Convert.ToDouble(ipObj["lat"], System.Globalization.CultureInfo.InvariantCulture);
@@ -1201,7 +1283,7 @@ namespace AuraWall
                             {
                                 string geoLang = (State.Settings != null && !string.IsNullOrEmpty(State.Settings.Language)) ? State.Settings.Language : "ru";
                                 string geoRaw = wc.DownloadString("https://geocoding-api.open-meteo.com/v1/search?name=" + Uri.EscapeDataString(cityQuery) + "&count=1&language=" + Uri.EscapeDataString(geoLang));
-                                Dictionary<string, object> geoObj = _json.Deserialize<Dictionary<string, object>>(geoRaw);
+                                Dictionary<string, object> geoObj = wJson.Deserialize<Dictionary<string, object>>(geoRaw);
                                 if (geoObj != null && geoObj.ContainsKey("results"))
                                 {
                                     object[] arr = geoObj["results"] as object[];
@@ -1223,7 +1305,7 @@ namespace AuraWall
                         string wUrl = string.Format(System.Globalization.CultureInfo.InvariantCulture,
                             "https://api.open-meteo.com/v1/forecast?latitude={0:F4}&longitude={1:F4}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m", lat, lon);
                         string wRaw = wc.DownloadString(wUrl);
-                        Dictionary<string, object> wObj = _json.Deserialize<Dictionary<string, object>>(wRaw);
+                        Dictionary<string, object> wObj = wJson.Deserialize<Dictionary<string, object>>(wRaw);
                         if (wObj != null && wObj.ContainsKey("current"))
                         {
                             Dictionary<string, object> cw = wObj["current"] as Dictionary<string, object>;
@@ -1313,16 +1395,49 @@ namespace AuraWall
 
             if (State.Settings.UiTheme == "dynamic")
             {
-                string dynHex = ExtractDominantHex(item);
-                item.AccentColor = dynHex;
-                if (State.Settings.Clock != null)
+                if (item.Type == "image")
                 {
-                    State.Settings.Clock.GlowColor = dynHex;
-                    State.Settings.Clock.VisualizerColor = dynHex;
-                    State.Settings.Clock.CursorColor = dynHex;
-                    foreach (WallpaperHostForm h in Hosts)
+                    // Offload 4K/8K bitmap decoding off the UI thread so wallpaper switching is instant
+                    WallpaperItem captured = item;
+                    System.Threading.ThreadPool.QueueUserWorkItem(delegate
                     {
-                        if (h != null && !h.IsDisposed) h.UpdateClock(State.Settings.Clock);
+                        string dynHex = ExtractDominantHex(captured);
+                        if (_disposed) return;
+                        WallpaperHostForm anchor = Hosts.Count > 0 ? Hosts[0] : null;
+                        if (anchor != null && !anchor.IsDisposed && anchor.IsHandleCreated)
+                        {
+                            anchor.BeginInvoke(new Action(delegate
+                            {
+                                captured.AccentColor = dynHex;
+                                if (State.Settings.Clock != null)
+                                {
+                                    State.Settings.Clock.GlowColor = dynHex;
+                                    State.Settings.Clock.VisualizerColor = dynHex;
+                                    State.Settings.Clock.CursorColor = dynHex;
+                                    foreach (WallpaperHostForm h in Hosts)
+                                    {
+                                        if (h != null && !h.IsDisposed) h.UpdateClock(State.Settings.Clock);
+                                    }
+                                }
+                                ConfigStore.SaveDebounced(State, 200);
+                                if (OnStateChanged != null) OnStateChanged();
+                            }));
+                        }
+                    });
+                }
+                else
+                {
+                    string dynHex = ExtractDominantHex(item);
+                    item.AccentColor = dynHex;
+                    if (State.Settings.Clock != null)
+                    {
+                        State.Settings.Clock.GlowColor = dynHex;
+                        State.Settings.Clock.VisualizerColor = dynHex;
+                        State.Settings.Clock.CursorColor = dynHex;
+                        foreach (WallpaperHostForm h in Hosts)
+                        {
+                            if (h != null && !h.IsDisposed) h.UpdateClock(State.Settings.Clock);
+                        }
                     }
                 }
             }
@@ -1343,7 +1458,7 @@ namespace AuraWall
 
             _lastMwJsonSent = "";
             _lastStatsJsonSent = "";
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State, 180);
             if (OnStateChanged != null) OnStateChanged();
         }
 
@@ -1475,7 +1590,7 @@ namespace AuraWall
                 }
 
                 State.Library.Insert(0, wp);
-                ConfigStore.Save(State);
+                ConfigStore.SaveDebounced(State, 180);
                 if (OnStateChanged != null) OnStateChanged();
                 return wp;
             }
@@ -1486,13 +1601,12 @@ namespace AuraWall
             }
         }
 
-        public WallpaperItem ImportLocalFile(string filePath)
+        private WallpaperItem BuildLocalFileItem(string filePath)
         {
             if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return null;
             string ext = Path.GetExtension(filePath).ToLowerInvariant();
-            if (ext == ".aurawall") return ImportAuraWallPackage(filePath);
             string name = Path.GetFileNameWithoutExtension(filePath);
-            string id = "imp_" + DateTime.UtcNow.Ticks;
+            string id = "imp_" + DateTime.UtcNow.Ticks + "_" + (_rng.Next(1000, 9999));
 
             string type = "image";
             string category = "Изображения";
@@ -1531,11 +1645,22 @@ namespace AuraWall
                 item.ParamSchema = BuildMediaParamSchema(type == "video");
                 EnsureDefaultMediaParams(item.Params, type == "video");
             }
+            return item;
+        }
+
+        public WallpaperItem ImportLocalFile(string filePath)
+        {
+            if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return null;
+            string ext = Path.GetExtension(filePath).ToLowerInvariant();
+            if (ext == ".aurawall") return ImportAuraWallPackage(filePath);
+
+            WallpaperItem item = BuildLocalFileItem(filePath);
+            if (item == null) return null;
 
             State.Library.Add(item);
             _lastMwJsonSent = "";
             _lastStatsJsonSent = "";
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State, 180);
             if (OnStateChanged != null) OnStateChanged();
             return item;
         }
@@ -1559,7 +1684,7 @@ namespace AuraWall
             State.Library.Add(item);
             _lastMwJsonSent = "";
             _lastStatsJsonSent = "";
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State, 180);
             if (OnStateChanged != null) OnStateChanged();
             return item;
         }
@@ -1568,7 +1693,10 @@ namespace AuraWall
         {
             if (string.IsNullOrWhiteSpace(id)) id = "scene_" + DateTime.UtcNow.Ticks;
             string filePath = Path.Combine(ConfigStore.CustomScenesDir, id + ".html");
-            File.WriteAllText(filePath, htmlContent, new UTF8Encoding(false));
+            string tmpPath = filePath + ".tmp";
+            File.WriteAllText(tmpPath, htmlContent, new UTF8Encoding(false));
+            File.Copy(tmpPath, filePath, true);
+            try { File.Delete(tmpPath); } catch { }
 
             WallpaperItem existing = State.Library.FirstOrDefault(x => x.Id == id);
             if (existing == null)
@@ -1594,7 +1722,7 @@ namespace AuraWall
                 existing.EntryPath = filePath;
             }
 
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State, 180);
             // Reload any host currently using this scene
             foreach (WallpaperHostForm h in Hosts)
             {
@@ -1614,7 +1742,7 @@ namespace AuraWall
             State.Library.Remove(item);
             _lastMwJsonSent = "";
             _lastStatsJsonSent = "";
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State, 180);
             if (OnStateChanged != null) OnStateChanged();
         }
 
@@ -1625,7 +1753,7 @@ namespace AuraWall
             item.IsFavorite = !item.IsFavorite;
             _lastMwJsonSent = "";
             _lastStatsJsonSent = "";
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State, 180);
             if (OnStateChanged != null) OnStateChanged();
         }
 
@@ -1637,22 +1765,44 @@ namespace AuraWall
             item.Title = newTitle.Trim();
             _lastMwJsonSent = "";
             _lastStatsJsonSent = "";
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State, 180);
             if (OnStateChanged != null) OnStateChanged();
         }
 
         public int ImportFolder(string folderPath)
         {
             if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath)) return 0;
-            string[] exts = new string[] { ".mp4", ".webm", ".mkv", ".mov", ".avi", ".gif", ".png", ".jpg", ".jpeg", ".webp" };
+            HashSet<string> exts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ".mp4", ".webm", ".mkv", ".mov", ".avi", ".gif", ".png", ".jpg", ".jpeg", ".webp"
+            };
+            HashSet<string> existingPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < State.Library.Count; i++)
+            {
+                if (!string.IsNullOrEmpty(State.Library[i].EntryPath))
+                    existingPaths.Add(State.Library[i].EntryPath);
+            }
+
             int added = 0;
             foreach (string file in Directory.GetFiles(folderPath))
             {
-                string ext = Path.GetExtension(file).ToLowerInvariant();
-                if (!exts.Contains(ext)) continue;
-                bool exists = State.Library.Any(x => string.Equals(x.EntryPath, file, StringComparison.OrdinalIgnoreCase));
-                if (exists) continue;
-                if (ImportLocalFile(file) != null) added++;
+                string ext = Path.GetExtension(file);
+                if (string.IsNullOrEmpty(ext) || !exts.Contains(ext)) continue;
+                if (existingPaths.Contains(file)) continue;
+                WallpaperItem item = BuildLocalFileItem(file);
+                if (item != null)
+                {
+                    State.Library.Add(item);
+                    existingPaths.Add(file);
+                    added++;
+                }
+            }
+            if (added > 0)
+            {
+                _lastMwJsonSent = "";
+                _lastStatsJsonSent = "";
+                ConfigStore.SaveDebounced(State, 180);
+                if (OnStateChanged != null) OnStateChanged();
             }
             return added;
         }
@@ -1662,7 +1812,7 @@ namespace AuraWall
             int removed = State.Library.RemoveAll(x => !x.IsBuiltIn && x.Type != "url" && (string.IsNullOrEmpty(x.EntryPath) || !File.Exists(x.EntryPath)));
             if (removed > 0)
             {
-                ConfigStore.Save(State);
+                ConfigStore.SaveDebounced(State, 180);
                 if (OnStateChanged != null) OnStateChanged();
             }
             return removed;
@@ -1686,7 +1836,7 @@ namespace AuraWall
             }
             _lastMwJsonSent = "";
             _lastStatsJsonSent = "";
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State, 180);
             if (OnStateChanged != null) OnStateChanged();
         }
 
@@ -1768,7 +1918,7 @@ namespace AuraWall
             ApplyAutostart(s.StartWithWindows);
             _lastMwJsonSent = "";
             _lastStatsJsonSent = "";
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State, 180);
             if (OnStateChanged != null) OnStateChanged();
         }
 
@@ -1789,7 +1939,7 @@ namespace AuraWall
             }
             _lastMwJsonSent = "";
             _lastStatsJsonSent = "";
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State, 180);
             if (OnStateChanged != null) OnStateChanged();
         }
 
@@ -1888,15 +2038,21 @@ namespace AuraWall
         public float GetAudioPeak()
         {
             if (_audio == null || !_audio.IsActive) return 0f;
-            return Math.Min(1f, _audio.GetLatest().Peak * (float)State.Settings.AudioSensitivity);
+            float p = _audio.GetLatestPeak() * (float)State.Settings.AudioSensitivity;
+            return p > 1f ? 1f : p;
         }
 
         public void ToggleGlobalPause()
         {
             State.Settings.GlobalPause = !State.Settings.GlobalPause;
+            if (!State.Settings.GlobalPause && _tickTimer != null && !_tickTimer.Enabled)
+            {
+                _allHostsPaused = false;
+                _tickTimer.Start();
+            }
             _lastMwJsonSent = "";
             _lastStatsJsonSent = "";
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State, 180);
             if (OnStateChanged != null) OnStateChanged();
         }
 
@@ -1905,7 +2061,7 @@ namespace AuraWall
             State.Settings.GlobalMute = !State.Settings.GlobalMute;
             _lastMwJsonSent = "";
             _lastStatsJsonSent = "";
-            ConfigStore.Save(State);
+            ConfigStore.SaveDebounced(State, 180);
             if (OnStateChanged != null) OnStateChanged();
         }
 
@@ -2024,9 +2180,11 @@ namespace AuraWall
 
         public void Dispose()
         {
+            _disposed = true;
             SystemEvents.SessionSwitch -= SystemEvents_SessionSwitch;
             SystemEvents.PowerModeChanged -= SystemEvents_PowerModeChanged;
             SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
+            CloseIdleCinema();
             if (_tickTimer != null) _tickTimer.Dispose();
             if (_ruleTimer != null) _ruleTimer.Dispose();
             if (_playlistTimer != null) _playlistTimer.Dispose();

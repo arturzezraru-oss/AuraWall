@@ -31,13 +31,25 @@ namespace AuraWall
         private bool _allowExit;
         private bool _initStarted;
         private bool _userRequestedShow;
+        private bool _lastUiHidden;
+        private int _telemetryBusy;
+        private int _pushStateSeq;
         private uint _wakeMsg;
         private uint _radialIpcMsg;
         private Timer _watchdogTimer;
         private Timer _telemetryTimer;
         private Timer _hibernateTimer;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+        private readonly object _metaCacheLock = new object();
+        private readonly Dictionary<string, CachedFileMeta> _fileMetaCache = new Dictionary<string, CachedFileMeta>(StringComparer.OrdinalIgnoreCase);
         public bool StartMinimizedOnLaunch { get; set; }
+
+        private sealed class CachedFileMeta
+        {
+            public string SizeLabel;
+            public string PreviewUrl;
+            public DateTime CachedUtc;
+        }
 
         public MainForm(WallpaperEngine engine)
         {
@@ -175,6 +187,17 @@ namespace AuraWall
                 _hibernateTimer.Stop();
             }
 
+            // Pause telemetry timer completely while Studio window is hidden/minimized
+            if (_telemetryTimer != null)
+            {
+                if (hidden && _telemetryTimer.Enabled) _telemetryTimer.Stop();
+                else if (!hidden && !_telemetryTimer.Enabled) _telemetryTimer.Start();
+            }
+
+            // Skip redundant COM/IPC calls on every pixel during window border resize
+            if (hidden == _lastUiHidden) return;
+            _lastUiHidden = hidden;
+
             if (!_uiReady) return;
             try
             {
@@ -194,7 +217,10 @@ namespace AuraWall
                 }
             }
             catch { }
-            if (hidden) Win32Desktop.TrimMemory();
+            if (hidden)
+            {
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate { Win32Desktop.TrimMemory(); });
+            }
             SendToUi(new { type = "uiVisibility", hidden = hidden });
         }
 
@@ -228,7 +254,7 @@ namespace AuraWall
                 if (!Directory.Exists(uiUdf)) Directory.CreateDirectory(uiUdf);
 
                 CoreWebView2EnvironmentOptions opts = new CoreWebView2EnvironmentOptions(
-                    "--allow-file-access-from-files --js-flags=--max-old-space-size=128 --renderer-process-limit=1 --disable-gpu-shader-disk-cache --disable-background-networking --disable-component-update --disable-extensions --disable-sync");
+                    "--allow-file-access-from-files --enable-gpu-rasterization --js-flags=--max-old-space-size=128 --renderer-process-limit=1 --disable-background-networking --disable-component-update --disable-extensions --disable-sync");
                 _uiEnv = await CoreWebView2Environment.CreateAsync(null, uiUdf, opts);
                 SetBootStatus("Запуск графического ядра...", 0.72f);
                 await _webView.EnsureCoreWebView2Async(_uiEnv);
@@ -243,9 +269,15 @@ namespace AuraWall
                     }
                 };
 
-                _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
-                _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
-                _webView.CoreWebView2.Settings.IsZoomControlEnabled = false;
+                CoreWebView2Settings uiSettings = _webView.CoreWebView2.Settings;
+                uiSettings.AreDefaultContextMenusEnabled = false;
+                uiSettings.IsStatusBarEnabled = false;
+                uiSettings.IsZoomControlEnabled = false;
+                uiSettings.AreBrowserAcceleratorKeysEnabled = false;
+                uiSettings.IsGeneralAutofillEnabled = false;
+                uiSettings.IsPasswordAutosaveEnabled = false;
+                uiSettings.IsPinchZoomEnabled = false;
+                uiSettings.IsSwipeNavigationEnabled = false;
 
                 string uiDir = ResolveUiDirectory();
                 string indexPath = Path.Combine(uiDir, "index.html");
@@ -307,24 +339,49 @@ namespace AuraWall
                     _telemetryTimer = new Timer { Interval = 1000 };
                     _telemetryTimer.Tick += delegate
                     {
-                        if (_uiReady && !IsDisposed && Visible && WindowState != FormWindowState.Minimized)
+                        if (!_uiReady || IsDisposed || !Visible || WindowState == FormWindowState.Minimized) return;
+                        if (System.Threading.Interlocked.CompareExchange(ref _telemetryBusy, 1, 0) != 0) return;
+
+                        string cachedTrack = _engine.CurrentTrack ?? "";
+                        string cachedSource = _engine.CurrentTrackSource ?? "";
+                        bool needTrackScan = string.IsNullOrEmpty(cachedTrack) &&
+                            (_engine.State.Settings.Clock == null || !_engine.State.Settings.Clock.NowPlayingEnabled);
+                        float peak = _engine.GetAudioPeak();
+
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate
                         {
                             try
                             {
-                                long mb = System.Diagnostics.Process.GetCurrentProcess().WorkingSet64 / 1048576L;
-                                float peak = _engine.GetAudioPeak();
-                                string npT = _engine.CurrentTrack ?? "";
-                                string npS = _engine.CurrentTrackSource ?? "";
-                                if (string.IsNullOrEmpty(npT) && (_engine.State.Settings.Clock == null || !_engine.State.Settings.Clock.NowPlayingEnabled))
+                                long mb = 0;
+                                using (System.Diagnostics.Process proc = System.Diagnostics.Process.GetCurrentProcess())
+                                {
+                                    mb = proc.WorkingSet64 / 1048576L;
+                                }
+                                string npT = cachedTrack;
+                                string npS = cachedSource;
+                                if (needTrackScan)
                                 {
                                     Win32Desktop.GetNowPlayingTrack(out npT, out npS);
                                 }
-                                SendToUi(new { type = "telemetry", ramMb = mb, audioPeak = peak, track = npT, trackSource = npS });
+                                if (!IsDisposed && IsHandleCreated && _uiReady && Visible)
+                                {
+                                    BeginInvoke(new Action(delegate
+                                    {
+                                        SendToUi(new { type = "telemetry", ramMb = mb, audioPeak = peak, track = npT, trackSource = npS });
+                                    }));
+                                }
                             }
                             catch { }
-                        }
+                            finally
+                            {
+                                System.Threading.Interlocked.Exchange(ref _telemetryBusy, 0);
+                            }
+                        });
                     };
-                    _telemetryTimer.Start();
+                    if (Visible && WindowState != FormWindowState.Minimized)
+                    {
+                        _telemetryTimer.Start();
+                    }
 
                     // Silent background check for GitHub Releases updates (auto-updates if enabled!)
                     RunStartupAutoUpdateCheckAsync();
@@ -418,8 +475,12 @@ namespace AuraWall
                         break;
 
                     case "trimMemory":
-                        Win32Desktop.TrimMemory();
-                        SendToUi(new { type = "toast", message = "Оперативная память оптимизирована" });
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                        {
+                            Win32Desktop.TrimMemory();
+                            if (!IsDisposed && IsHandleCreated)
+                                BeginInvoke(new Action(delegate { SendToUi(new { type = "toast", message = "Оперативная память оптимизирована" }); }));
+                        });
                         break;
 
                     case "createShortcuts":
@@ -457,8 +518,14 @@ namespace AuraWall
                                 sfd.FileName = "wallpaper.aurawall";
                                 if (sfd.ShowDialog(this) == DialogResult.OK)
                                 {
-                                    bool ok = _engine.ExportAuraWallPackage(expId, sfd.FileName);
-                                    SendToUi(new { type = "toast", message = ok ? "Пакет .aurawall успешно сохранён!" : "Ошибка экспорта .aurawall" });
+                                    string expOut = sfd.FileName;
+                                    SendToUi(new { type = "toast", message = "Экспорт пакета .aurawall..." });
+                                    System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                                    {
+                                        bool ok = _engine.ExportAuraWallPackage(expId, expOut);
+                                        if (!IsDisposed && IsHandleCreated)
+                                            BeginInvoke(new Action(delegate { SendToUi(new { type = "toast", message = ok ? "Пакет .aurawall успешно сохранён!" : "Ошибка экспорта .aurawall" }); }));
+                                    });
                                 }
                             }
                         }
@@ -540,9 +607,18 @@ namespace AuraWall
                             sfd.FileName = "aurawall_backup.json";
                             if (sfd.ShowDialog(this) == DialogResult.OK)
                             {
-                                ConfigStore.Save(_engine.State);
-                                File.Copy(ConfigStore.StateFilePath, sfd.FileName, true);
-                                SendToUi(new { type = "toast", message = "Резервная копия сохранена" });
+                                string destBackup = sfd.FileName;
+                                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                                {
+                                    try
+                                    {
+                                        ConfigStore.Save(_engine.State);
+                                        File.Copy(ConfigStore.StateFilePath, destBackup, true);
+                                        if (!IsDisposed && IsHandleCreated)
+                                            BeginInvoke(new Action(delegate { SendToUi(new { type = "toast", message = "Резервная копия сохранена" }); }));
+                                    }
+                                    catch { }
+                                });
                             }
                         }
                         break;
@@ -554,25 +630,39 @@ namespace AuraWall
                             ofd.Filter = "AuraWall Backup (*.json)|*.json";
                             if (ofd.ShowDialog(this) == DialogResult.OK)
                             {
-                                File.Copy(ofd.FileName, ConfigStore.StateFilePath, true);
-                                SendToUi(new { type = "toast", message = "Копия восстановлена — перезапустите AuraWall" });
+                                string srcBackup = ofd.FileName;
+                                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                                {
+                                    try
+                                    {
+                                        File.Copy(srcBackup, ConfigStore.StateFilePath, true);
+                                        if (!IsDisposed && IsHandleCreated)
+                                            BeginInvoke(new Action(delegate { SendToUi(new { type = "toast", message = "Копия восстановлена — перезапустите AuraWall" }); }));
+                                    }
+                                    catch { }
+                                });
                             }
                         }
                         break;
 
                     case "clearCache":
-                        try
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate
                         {
-                            foreach (string f in Directory.GetFiles(ConfigStore.DataDir, "media_host_*.html"))
+                            try
                             {
-                                try { File.Delete(f); } catch { }
+                                foreach (string f in Directory.GetFiles(ConfigStore.DataDir, "media_host_*.html"))
+                                {
+                                    try { File.Delete(f); } catch { }
+                                }
+                                string logPath = Path.Combine(ConfigStore.DataDir, "startup.log");
+                                if (File.Exists(logPath)) { try { File.Delete(logPath); } catch { } }
+                                lock (_metaCacheLock) { _fileMetaCache.Clear(); }
+                                Win32Desktop.TrimMemory();
+                                if (!IsDisposed && IsHandleCreated)
+                                    BeginInvoke(new Action(delegate { SendToUi(new { type = "toast", message = "Кэш и память очищены" }); }));
                             }
-                            string logPath = Path.Combine(ConfigStore.DataDir, "startup.log");
-                            if (File.Exists(logPath)) { try { File.Delete(logPath); } catch { } }
-                            Win32Desktop.TrimMemory();
-                            SendToUi(new { type = "toast", message = "Кэш и память очищены" });
-                        }
-                        catch { }
+                            catch { }
+                        });
                         break;
 
                     case "importFolder":
@@ -581,15 +671,44 @@ namespace AuraWall
                             fbd.Description = "Выберите папку с видео/изображениями обоев";
                             if (fbd.ShowDialog(this) == DialogResult.OK)
                             {
-                                int count = _engine.ImportFolder(fbd.SelectedPath);
-                                SendToUi(new { type = "toast", message = count > 0 ? ("Импортировано обоев: " + count) : "Новых файлов не найдено" });
+                                string selDir = fbd.SelectedPath;
+                                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                                {
+                                    bool exists = Directory.Exists(selDir);
+                                    if (!exists || IsDisposed || !IsHandleCreated) return;
+                                    BeginInvoke(new Action(delegate
+                                    {
+                                        int count = _engine.ImportFolder(selDir);
+                                        SendToUi(new { type = "toast", message = count > 0 ? ("Импортировано обоев: " + count) : "Новых файлов не найдено" });
+                                    }));
+                                });
                             }
                         }
                         break;
 
                     case "pruneMissing":
-                        int pruned = _engine.PruneMissingFiles();
-                        SendToUi(new { type = "toast", message = pruned > 0 ? ("Удалено битых записей: " + pruned) : "Битых записей нет" });
+                        List<WallpaperItem> pruneSnap = new List<WallpaperItem>(_engine.State.Library);
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                        {
+                            bool anyMissing = false;
+                            for (int pi = 0; pi < pruneSnap.Count; pi++)
+                            {
+                                WallpaperItem w = pruneSnap[pi];
+                                if (!w.IsBuiltIn && w.Type != "url" && (string.IsNullOrEmpty(w.EntryPath) || !File.Exists(w.EntryPath)))
+                                {
+                                    anyMissing = true;
+                                    break;
+                                }
+                            }
+                            if (!IsDisposed && IsHandleCreated)
+                            {
+                                BeginInvoke(new Action(delegate
+                                {
+                                    int pruned = anyMissing ? _engine.PruneMissingFiles() : 0;
+                                    SendToUi(new { type = "toast", message = pruned > 0 ? ("Удалено битых записей: " + pruned) : "Битых записей нет" });
+                                }));
+                            }
+                        });
                         break;
 
                     case "openDataDir":
@@ -793,7 +912,7 @@ namespace AuraWall
                         break;
 
                     case "converterScanEngines":
-                        _engineMgr.ScanAll();
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate { _engineMgr.ScanAll(); });
                         break;
 
                     case "converterInstallEngine":
@@ -980,7 +1099,7 @@ namespace AuraWall
                             int idxD = dlist.FindIndex(delegate(string x) { return string.Equals(x, domName, StringComparison.OrdinalIgnoreCase); });
                             if (idxD >= 0) dlist.RemoveAt(idxD);
                             else dlist.Add(domName);
-                            ConfigStore.Save(_engine.State);
+                            ConfigStore.SaveDebounced(_engine.State, 150);
                             SendToUi(new { type = "converterDomains", disabled = dlist });
                         }
                         break;
@@ -1029,24 +1148,29 @@ namespace AuraWall
                         if (!string.IsNullOrEmpty(skipVer))
                         {
                             _engine.State.Settings.SkippedUpdateVersion = skipVer;
-                            ConfigStore.Save(_engine.State);
+                            ConfigStore.SaveDebounced(_engine.State, 150);
                             SendToUi(new { type = "toast", message = "✓ Skipped update v" + skipVer });
                         }
                         break;
 
                     case "snoozeUpdateLater":
                         _engine.State.Settings.SnoozedUpdateUntilUtc = DateTime.UtcNow.AddHours(24).ToString("o");
-                        ConfigStore.Save(_engine.State);
+                        ConfigStore.SaveDebounced(_engine.State, 150);
                         SendToUi(new { type = "toast", message = "✓ Update reminder snoozed for 24 hours" });
                         break;
 
                     case "cursorsGetInstalled":
-                        SendToUi(new
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate
                         {
-                            type = "cursorsInstalled",
-                            packs = _cursorMgr.GetLocalAndBuiltinPacks(),
-                            activeId = _cursorMgr.GetActivePackId(),
-                            cursorSize = _cursorMgr.GetCursorBaseSize()
+                            try
+                            {
+                                var packs = _cursorMgr.GetLocalAndBuiltinPacks();
+                                string activeId = _cursorMgr.GetActivePackId();
+                                int cSize = _cursorMgr.GetCursorBaseSize();
+                                if (!IsDisposed && IsHandleCreated)
+                                    BeginInvoke(new Action(delegate { SendToUi(new { type = "cursorsInstalled", packs = packs, activeId = activeId, cursorSize = cSize }); }));
+                            }
+                            catch { }
                         });
                         break;
 
@@ -1096,22 +1220,27 @@ namespace AuraWall
 
                     case "cursorsApplyLocal":
                         string apId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
-                        try
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate
                         {
-                            _cursorMgr.ApplyPack(apId);
-                            SendToUi(new { type = "toast", message = "✓ Курсор применён!" });
-                            SendToUi(new
+                            try
                             {
-                                type = "cursorsInstalled",
-                                packs = _cursorMgr.GetLocalAndBuiltinPacks(),
-                                activeId = _cursorMgr.GetActivePackId(),
-                                cursorSize = _cursorMgr.GetCursorBaseSize()
-                            });
-                        }
-                        catch (Exception cex)
-                        {
-                            SendToUi(new { type = "toast", message = "Ошибка курсора: " + cex.Message });
-                        }
+                                _cursorMgr.ApplyPack(apId);
+                                var packs = _cursorMgr.GetLocalAndBuiltinPacks();
+                                string activeId = _cursorMgr.GetActivePackId();
+                                int cSize = _cursorMgr.GetCursorBaseSize();
+                                if (!IsDisposed && IsHandleCreated)
+                                    BeginInvoke(new Action(delegate
+                                    {
+                                        SendToUi(new { type = "toast", message = "✓ Курсор применён!" });
+                                        SendToUi(new { type = "cursorsInstalled", packs = packs, activeId = activeId, cursorSize = cSize });
+                                    }));
+                            }
+                            catch (Exception cex)
+                            {
+                                if (!IsDisposed && IsHandleCreated)
+                                    BeginInvoke(new Action(delegate { SendToUi(new { type = "toast", message = "Ошибка курсора: " + cex.Message }); }));
+                            }
+                        });
                         break;
 
                     case "cursorsImportLocal":
@@ -1119,58 +1248,88 @@ namespace AuraWall
                         {
                             if (ofd.ShowDialog() == DialogResult.OK && ofd.FileNames.Length > 0)
                             {
-                                try
+                                string[] curFiles = ofd.FileNames;
+                                System.Threading.ThreadPool.QueueUserWorkItem(delegate
                                 {
-                                    var imp = _cursorMgr.ImportLocalFiles(ofd.FileNames);
-                                    if (imp != null)
+                                    try
                                     {
-                                        SendToUi(new { type = "toast", message = "✓ Импортирован курсор «" + imp.Name + "»!" });
-                                        SendToUi(new
+                                        var imp = _cursorMgr.ImportLocalFiles(curFiles);
+                                        if (imp != null)
                                         {
-                                            type = "cursorsInstalled",
-                                            packs = _cursorMgr.GetLocalAndBuiltinPacks(),
-                                            activeId = _cursorMgr.GetActivePackId(),
-                                            cursorSize = _cursorMgr.GetCursorBaseSize()
-                                        });
+                                            var packs = _cursorMgr.GetLocalAndBuiltinPacks();
+                                            string activeId = _cursorMgr.GetActivePackId();
+                                            int cSize = _cursorMgr.GetCursorBaseSize();
+                                            if (!IsDisposed && IsHandleCreated)
+                                                BeginInvoke(new Action(delegate
+                                                {
+                                                    SendToUi(new { type = "toast", message = "✓ Импортирован курсор «" + imp.Name + "»!" });
+                                                    SendToUi(new { type = "cursorsInstalled", packs = packs, activeId = activeId, cursorSize = cSize });
+                                                }));
+                                        }
                                     }
-                                }
-                                catch (Exception iex)
-                                {
-                                    SendToUi(new { type = "toast", message = "Ошибка импорта: " + iex.Message });
-                                }
+                                    catch (Exception iex)
+                                    {
+                                        if (!IsDisposed && IsHandleCreated)
+                                            BeginInvoke(new Action(delegate { SendToUi(new { type = "toast", message = "Ошибка импорта: " + iex.Message }); }));
+                                    }
+                                });
                             }
                         }
                         break;
 
                     case "cursorsDeletePack":
                         string delCid = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
-                        _cursorMgr.DeleteInstalledPack(delCid);
-                        SendToUi(new
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate
                         {
-                            type = "cursorsInstalled",
-                            packs = _cursorMgr.GetLocalAndBuiltinPacks(),
-                            activeId = _cursorMgr.GetActivePackId(),
-                            cursorSize = _cursorMgr.GetCursorBaseSize()
+                            try
+                            {
+                                _cursorMgr.DeleteInstalledPack(delCid);
+                                var packs = _cursorMgr.GetLocalAndBuiltinPacks();
+                                string activeId = _cursorMgr.GetActivePackId();
+                                int cSize = _cursorMgr.GetCursorBaseSize();
+                                if (!IsDisposed && IsHandleCreated)
+                                    BeginInvoke(new Action(delegate
+                                    {
+                                        SendToUi(new { type = "cursorsInstalled", packs = packs, activeId = activeId, cursorSize = cSize });
+                                        SendToUi(new { type = "toast", message = "Курсор удалён" });
+                                    }));
+                            }
+                            catch { }
                         });
-                        SendToUi(new { type = "toast", message = "Курсор удалён" });
                         break;
 
                     case "cursorsResetDefault":
-                        _cursorMgr.ResetToWindowsDefault();
-                        SendToUi(new
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate
                         {
-                            type = "cursorsInstalled",
-                            packs = _cursorMgr.GetLocalAndBuiltinPacks(),
-                            activeId = _cursorMgr.GetActivePackId(),
-                            cursorSize = _cursorMgr.GetCursorBaseSize()
+                            try
+                            {
+                                _cursorMgr.ResetToWindowsDefault();
+                                var packs = _cursorMgr.GetLocalAndBuiltinPacks();
+                                string activeId = _cursorMgr.GetActivePackId();
+                                int cSize = _cursorMgr.GetCursorBaseSize();
+                                if (!IsDisposed && IsHandleCreated)
+                                    BeginInvoke(new Action(delegate
+                                    {
+                                        SendToUi(new { type = "cursorsInstalled", packs = packs, activeId = activeId, cursorSize = cSize });
+                                        SendToUi(new { type = "toast", message = "↺ Восстановлен стандартный курсор Windows" });
+                                    }));
+                            }
+                            catch { }
                         });
-                        SendToUi(new { type = "toast", message = "↺ Восстановлен стандартный курсор Windows" });
                         break;
 
                     case "cursorsSetSize":
                         int cSz = msg.ContainsKey("size") ? Convert.ToInt32(msg["size"]) : 32;
-                        _cursorMgr.SetCursorBaseSize(cSz);
-                        SendToUi(new { type = "toast", message = "Размер курсора: " + cSz + "px" });
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                        {
+                            try
+                            {
+                                _cursorMgr.SetCursorBaseSize(cSz);
+                                if (!IsDisposed && IsHandleCreated)
+                                    BeginInvoke(new Action(delegate { SendToUi(new { type = "toast", message = "Размер курсора: " + cSz + "px" }); }));
+                            }
+                            catch { }
+                        });
                         break;
 
                     case "addDockApp":
@@ -1241,8 +1400,18 @@ namespace AuraWall
                         {
                             if (sfd.ShowDialog() == DialogResult.OK)
                             {
-                                File.WriteAllText(sfd.FileName, _json.Serialize(_engine.State.Settings), Encoding.UTF8);
-                                SendToUi(new { type = "toast", message = "Workspace exported!" });
+                                string outWsPath = sfd.FileName;
+                                string wsJson = _json.Serialize(_engine.State.Settings);
+                                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                                {
+                                    try
+                                    {
+                                        File.WriteAllText(outWsPath, wsJson, Encoding.UTF8);
+                                        if (!IsDisposed && IsHandleCreated)
+                                            BeginInvoke(new Action(delegate { SendToUi(new { type = "toast", message = "Workspace exported!" }); }));
+                                    }
+                                    catch { }
+                                });
                             }
                         }
                         break;
@@ -1252,14 +1421,27 @@ namespace AuraWall
                         {
                             if (ofd.ShowDialog() == DialogResult.OK)
                             {
-                                AppSettings imp = _json.Deserialize<AppSettings>(File.ReadAllText(ofd.FileName, Encoding.UTF8));
-                                if (imp != null)
+                                string inWsPath = ofd.FileName;
+                                System.Threading.ThreadPool.QueueUserWorkItem(delegate
                                 {
-                                    _engine.UpdateSettings(imp);
-                                    if (_engine.DesktopShell != null) BeginInvoke(new Action(delegate { if (!IsDisposed && _engine.DesktopShell != null) _engine.DesktopShell.SyncAll(); }));
-                                    PushFullState();
-                                    SendToUi(new { type = "toast", message = "Workspace imported!" });
-                                }
+                                    try
+                                    {
+                                        string rawWs = File.ReadAllText(inWsPath, Encoding.UTF8);
+                                        JavaScriptSerializer localSer = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+                                        AppSettings imp = localSer.Deserialize<AppSettings>(rawWs);
+                                        if (imp != null && !IsDisposed && IsHandleCreated)
+                                        {
+                                            BeginInvoke(new Action(delegate
+                                            {
+                                                _engine.UpdateSettings(imp);
+                                                if (_engine.DesktopShell != null) _engine.DesktopShell.SyncAll();
+                                                PushFullState();
+                                                SendToUi(new { type = "toast", message = "Workspace imported!" });
+                                            }));
+                                        }
+                                    }
+                                    catch { }
+                                });
                             }
                         }
                         break;
@@ -1275,12 +1457,24 @@ namespace AuraWall
                     case "loadSceneCode":
                         string lid = Convert.ToString(msg["id"]);
                         WallpaperItem found = _engine.State.Library.Find(x => x.Id == lid);
-                        string code = "";
-                        if (found != null && File.Exists(found.EntryPath))
+                        string foundTitle = found != null ? found.Title : "";
+                        string foundPath = found != null ? found.EntryPath : "";
+                        System.Threading.ThreadPool.QueueUserWorkItem(delegate
                         {
-                            code = File.ReadAllText(found.EntryPath, Encoding.UTF8);
-                        }
-                        SendToUi(new { type = "sceneCode", id = lid, title = found != null ? found.Title : "", html = code });
+                            string code = "";
+                            try
+                            {
+                                if (!string.IsNullOrEmpty(foundPath) && File.Exists(foundPath))
+                                {
+                                    code = File.ReadAllText(foundPath, Encoding.UTF8);
+                                }
+                            }
+                            catch { }
+                            if (!IsDisposed && IsHandleCreated)
+                            {
+                                BeginInvoke(new Action(delegate { SendToUi(new { type = "sceneCode", id = lid, title = foundTitle, html = code }); }));
+                            }
+                        });
                         break;
 
                     case "updateSettings":
@@ -1404,13 +1598,13 @@ namespace AuraWall
         private void PushFullState()
         {
             if (!_uiReady || IsDisposed || _webView == null || _webView.IsDisposed) return;
-            if (IsDisposed) return;
             if (InvokeRequired)
             {
                 try { BeginInvoke(new Action(PushFullState)); } catch { }
                 return;
             }
 
+            int pushSeq = System.Threading.Interlocked.Increment(ref _pushStateSeq);
             List<object> monitors = new List<object>();
             Screen[] screens = Win32Desktop.GetOrderedScreens();
             for (int i = 0; i < screens.Length; i++)
@@ -1435,50 +1629,85 @@ namespace AuraWall
             }
 
             List<WallpaperItem> snapshot = new List<WallpaperItem>(_engine.State.Library);
-            System.Threading.Tasks.Task.Run(delegate
+            AppStateData stateRef = _engine.State;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                Dictionary<string, string> fileSizes = new Dictionary<string, string>();
-                Dictionary<string, string> previewUrls = new Dictionary<string, string>();
-                foreach (WallpaperItem w in snapshot)
-                {
-                    try
-                    {
-                        if (!string.IsNullOrEmpty(w.EntryPath) && File.Exists(w.EntryPath))
-                        {
-                            long len = new FileInfo(w.EntryPath).Length;
-                            if (len >= 1048576) fileSizes[w.Id] = string.Format("{0:F1} MB", len / 1048576.0);
-                            else fileSizes[w.Id] = string.Format("{0:F1} KB", Math.Max(0.1, len / 1024.0));
-
-                            if (w.IsBuiltIn || w.Type == "scene" || w.Type == "web" || w.Type == "video" || w.Type == "image")
-                            {
-                                previewUrls[w.Id] = new Uri(w.EntryPath).AbsoluteUri;
-                            }
-                        }
-                        else
-                        {
-                            fileSizes[w.Id] = w.Type == "url" ? "WEB" : "—";
-                        }
-                    }
-                    catch { fileSizes[w.Id] = "—"; }
-                }
-
                 try
                 {
-                    if (!IsDisposed && _uiReady)
+                    if (pushSeq != _pushStateSeq) return; // Coalesce superseded state pushes
+                    Dictionary<string, string> fileSizes = new Dictionary<string, string>();
+                    Dictionary<string, string> previewUrls = new Dictionary<string, string>();
+                    DateTime nowUtc = DateTime.UtcNow;
+
+                    foreach (WallpaperItem w in snapshot)
                     {
-                        BeginInvoke(new Action(delegate
+                        try
                         {
-                            SendToUi(new
+                            string ep = w.EntryPath;
+                            if (string.IsNullOrEmpty(ep) || w.Type == "url")
                             {
-                                type = "state",
-                                version = AppUpdater.CurrentVersion,
-                                state = _engine.State,
-                                monitors = monitors,
-                                fileSizes = fileSizes,
-                                previewUrls = previewUrls
-                            });
-                        }));
+                                fileSizes[w.Id] = w.Type == "url" ? "WEB" : "—";
+                                continue;
+                            }
+
+                            CachedFileMeta cached = null;
+                            lock (_metaCacheLock)
+                            {
+                                _fileMetaCache.TryGetValue(ep, out cached);
+                            }
+
+                            if (cached != null && (nowUtc - cached.CachedUtc).TotalSeconds < 20.0)
+                            {
+                                fileSizes[w.Id] = cached.SizeLabel;
+                                if (!string.IsNullOrEmpty(cached.PreviewUrl)) previewUrls[w.Id] = cached.PreviewUrl;
+                                continue;
+                            }
+
+                            if (File.Exists(ep))
+                            {
+                                long len = new FileInfo(ep).Length;
+                                string szLbl = len >= 1048576
+                                    ? string.Format("{0:F1} MB", len / 1048576.0)
+                                    : string.Format("{0:F1} KB", Math.Max(0.1, len / 1024.0));
+                                string pUrl = (w.IsBuiltIn || w.Type == "scene" || w.Type == "web" || w.Type == "video" || w.Type == "image")
+                                    ? new Uri(ep).AbsoluteUri
+                                    : "";
+                                fileSizes[w.Id] = szLbl;
+                                if (!string.IsNullOrEmpty(pUrl)) previewUrls[w.Id] = pUrl;
+                                lock (_metaCacheLock)
+                                {
+                                    _fileMetaCache[ep] = new CachedFileMeta { SizeLabel = szLbl, PreviewUrl = pUrl, CachedUtc = nowUtc };
+                                }
+                            }
+                            else
+                            {
+                                fileSizes[w.Id] = "—";
+                            }
+                        }
+                        catch { fileSizes[w.Id] = "—"; }
                     }
+
+                    if (pushSeq != _pushStateSeq || IsDisposed || !_uiReady) return;
+
+                    // Serialize large state JSON off the UI thread to eliminate 10-30ms UI hitches!
+                    JavaScriptSerializer bgJson = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+                    string payloadJson = bgJson.Serialize(new
+                    {
+                        type = "state",
+                        version = AppUpdater.CurrentVersion,
+                        state = stateRef,
+                        monitors = monitors,
+                        fileSizes = fileSizes,
+                        previewUrls = previewUrls
+                    });
+
+                    if (pushSeq != _pushStateSeq || IsDisposed || !_uiReady || !IsHandleCreated) return;
+
+                    BeginInvoke(new Action(delegate
+                    {
+                        if (pushSeq != _pushStateSeq || !_uiReady || IsDisposed || _webView == null || _webView.IsDisposed || _webView.CoreWebView2 == null) return;
+                        try { _webView.CoreWebView2.PostWebMessageAsJson(payloadJson); } catch { }
+                    }));
                 }
                 catch { }
             });
@@ -1709,31 +1938,46 @@ namespace AuraWall
 
         private void PushConverterInspection(List<string> paths)
         {
-            List<object> fileInfos = new List<object>();
-            List<string> valid = new List<string>();
-            foreach (string p in paths)
-            {
-                if (string.IsNullOrWhiteSpace(p) || !File.Exists(p)) continue;
-                valid.Add(p);
-                long sz = 0;
-                try { sz = new FileInfo(p).Length; } catch { }
-                string ext = ConversionGraph.NormalizeExt(p);
-                fileInfos.Add(new
-                {
-                    path = p,
-                    name = Path.GetFileName(p),
-                    ext = ext.ToUpperInvariant(),
-                    domain = ConversionGraph.GetDomain(ext),
-                    bytes = sz
-                });
-            }
+            if (paths == null) return;
+            List<string> pathsCopy = new List<string>(paths);
             HashSet<string> disabled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (_engine.State.Settings.Converter != null && _engine.State.Settings.Converter.DisabledDomains != null)
             {
                 foreach (string d in _engine.State.Settings.Converter.DisabledDomains) disabled.Add(d);
             }
-            List<FormatTargetInfo> targets = ConversionGraph.GetRelevantTargets(valid, disabled, _engineMgr.IsReady);
-            SendToUi(new { type = "converterInspected", files = fileInfos, targets = targets });
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    List<object> fileInfos = new List<object>();
+                    List<string> valid = new List<string>();
+                    foreach (string p in pathsCopy)
+                    {
+                        if (string.IsNullOrWhiteSpace(p) || !File.Exists(p)) continue;
+                        valid.Add(p);
+                        long sz = 0;
+                        try { sz = new FileInfo(p).Length; } catch { }
+                        string ext = ConversionGraph.NormalizeExt(p);
+                        fileInfos.Add(new
+                        {
+                            path = p,
+                            name = Path.GetFileName(p),
+                            ext = ext.ToUpperInvariant(),
+                            domain = ConversionGraph.GetDomain(ext),
+                            bytes = sz
+                        });
+                    }
+                    List<FormatTargetInfo> targets = ConversionGraph.GetRelevantTargets(valid, disabled, _engineMgr.IsReady);
+                    if (!IsDisposed && IsHandleCreated)
+                    {
+                        BeginInvoke(new Action(delegate
+                        {
+                            SendToUi(new { type = "converterInspected", files = fileInfos, targets = targets });
+                        }));
+                    }
+                }
+                catch { }
+            });
         }
 
         private void SendToUi(object payload)
@@ -1764,7 +2008,7 @@ namespace AuraWall
                     bool ok = await _webView.CoreWebView2.TrySuspendAsync();
                     _uiHibernated = ok;
                 }
-                Win32Desktop.TrimMemory();
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate { Win32Desktop.TrimMemory(); });
             }
             catch (InvalidOperationException) { }
             catch (System.Runtime.InteropServices.COMException) { }
@@ -1822,7 +2066,8 @@ namespace AuraWall
             BringToFront();
             Activate();
             if (_webView != null && !_webView.IsDisposed) _webView.Invalidate();
-            this.Refresh();
+            _lastUiHidden = false;
+            if (_telemetryTimer != null && !_telemetryTimer.Enabled) _telemetryTimer.Start();
             if (_uiReady)
             {
                 SendToUi(new { type = "uiVisibility", hidden = false });
@@ -2003,6 +2248,8 @@ namespace AuraWall
                 Win32Desktop.UnregisterHotKey(this.Handle, 9002);
                 Win32Desktop.UnregisterHotKey(this.Handle, 9003);
                 Win32Desktop.UnregisterHotKey(this.Handle, 9004);
+                Win32Desktop.UnregisterHotKey(this.Handle, 9005);
+                Win32Desktop.UnregisterHotKey(this.Handle, 9006);
             }
             catch { }
         }
@@ -2079,8 +2326,10 @@ namespace AuraWall
         {
             _allowExit = true;
             UnregisterAllHotkeys();
+            if (_watchdogTimer != null) _watchdogTimer.Dispose();
             if (_telemetryTimer != null) _telemetryTimer.Dispose();
             if (_hibernateTimer != null) _hibernateTimer.Dispose();
+            if (_radialMenu != null && !_radialMenu.IsDisposed) { try { _radialMenu.Close(); _radialMenu.Dispose(); } catch { } }
             DismissBootOverlay();
             _engine.Dispose();
             Application.Exit();
@@ -2094,13 +2343,25 @@ namespace AuraWall
         private float _pulse = 0f;
         private float _progress = 0.15f;
         private float _displayProgress = 0.05f;
-        private string _status = "Запуск ядра AuraWall...";
+        private string _status = "ЗАПУСК ЯДРА AURAWALL...";
+        private readonly SolidBrush _bgBrush = new SolidBrush(Color.FromArgb(2, 4, 10));
+        private readonly Font _titleFont = new Font("Segoe UI", 17f, FontStyle.Bold);
+        private readonly SolidBrush _titleBrush = new SolidBrush(Color.FromArgb(238, 241, 245, 249));
+        private readonly Font _subFont = new Font("Consolas", 9.5f);
+        private readonly SolidBrush _subBrush = new SolidBrush(Color.FromArgb(165, 56, 189, 248));
+        private readonly StringFormat _centerFmt = new StringFormat { Alignment = StringAlignment.Center };
+        private readonly ColorBlend _lineBlend;
+        private readonly Color[] _surroundTransparent = new Color[] { Color.Transparent };
 
         public BootOverlayControl()
         {
             DoubleBuffered = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
             BackColor = Color.FromArgb(5, 8, 17);
+
+            _lineBlend = new ColorBlend();
+            _lineBlend.Colors = new Color[] { Color.Transparent, Color.FromArgb(220, 56, 189, 248), Color.FromArgb(255, 224, 242, 254), Color.FromArgb(220, 56, 189, 248), Color.Transparent };
+            _lineBlend.Positions = new float[] { 0f, 0.28f, 0.5f, 0.72f, 1f };
 
             _animTimer = new Timer { Interval = 16 };
             _animTimer.Tick += delegate
@@ -2115,7 +2376,7 @@ namespace AuraWall
 
         public void SetStatus(string text, float progress)
         {
-            _status = text;
+            _status = (text ?? "").ToUpperInvariant();
             _progress = Math.Max(0f, Math.Min(1f, progress));
         }
 
@@ -2127,6 +2388,21 @@ namespace AuraWall
                 _animTimer.Dispose();
                 _animTimer = null;
             }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                StopAnimation();
+                _bgBrush.Dispose();
+                _titleFont.Dispose();
+                _titleBrush.Dispose();
+                _subFont.Dispose();
+                _subBrush.Dispose();
+                _centerFmt.Dispose();
+            }
+            base.Dispose(disposing);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -2141,8 +2417,7 @@ namespace AuraWall
             int cy = h / 2;
 
             // Deep obsidian void matching HTML Optical Horizon Aperture (#02040a)
-            using (SolidBrush bg = new SolidBrush(Color.FromArgb(2, 4, 10)))
-                g.FillRectangle(bg, 0, 0, w, h);
+            g.FillRectangle(_bgBrush, 0, 0, w, h);
 
             // Subtle ambient radial halo at horizon center
             int glowW = Math.Max(320, (int)(w * 0.42f));
@@ -2154,7 +2429,7 @@ namespace AuraWall
                 {
                     int alpha = 28 + (int)(Math.Sin(_pulse) * 10);
                     pgb.CenterColor = Color.FromArgb(Math.Max(12, alpha), 56, 189, 248);
-                    pgb.SurroundColors = new Color[] { Color.Transparent };
+                    pgb.SurroundColors = _surroundTransparent;
                     g.FillPath(pgb, gp);
                 }
             }
@@ -2166,28 +2441,15 @@ namespace AuraWall
                 new Rectangle(lineX, cy - 1, lineW, 2),
                 Color.Transparent, Color.Transparent, 0f))
             {
-                ColorBlend cb = new ColorBlend();
-                cb.Colors = new Color[] { Color.Transparent, Color.FromArgb(220, 56, 189, 248), Color.FromArgb(255, 224, 242, 254), Color.FromArgb(220, 56, 189, 248), Color.Transparent };
-                cb.Positions = new float[] { 0f, 0.28f, 0.5f, 0.72f, 1f };
-                hBrush.InterpolationColors = cb;
+                hBrush.InterpolationColors = _lineBlend;
                 g.FillRectangle(hBrush, lineX, cy - 1, lineW, 2);
             }
 
             // Minimal wordmark above horizon
-            using (Font fTitle = new Font("Segoe UI", 17f, FontStyle.Bold))
-            using (SolidBrush bTitle = new SolidBrush(Color.FromArgb(238, 241, 245, 249)))
-            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center })
-            {
-                g.DrawString("A U R A W A L L", fTitle, bTitle, cx, cy - 42, sf);
-            }
+            g.DrawString("A U R A W A L L", _titleFont, _titleBrush, cx, cy - 42, _centerFmt);
 
             // Minimal HUD telemetry below horizon
-            using (Font fSub = new Font("Consolas", 9.5f))
-            using (SolidBrush bSub = new SolidBrush(Color.FromArgb(165, 56, 189, 248)))
-            using (StringFormat sf = new StringFormat { Alignment = StringAlignment.Center })
-            {
-                g.DrawString(_status.ToUpperInvariant(), fSub, bSub, cx, cy + 16, sf);
-            }
+            g.DrawString(_status, _subFont, _subBrush, cx, cy + 16, _centerFmt);
         }
     }
 }

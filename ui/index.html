@@ -838,7 +838,7 @@
               <label><span data-i18n="lblAudioSens">Чувствительность аудио</span>: <span id="setAudioSensVal">1.0</span>x</label>
               <input type="range" id="setAudioSens" min="0.2" max="3.0" step="0.1" value="1.0" />
               <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;margin-top:6px;">
-                <div id="audioPeakBar" style="height:100%;width:0%;background:var(--grad-prism);transition:width 140ms ease;"></div>
+                <div id="audioPeakBar" style="height:100%;width:100%;transform-origin:left center;transform:scaleX(0);background:var(--grad-prism);transition:transform 140ms var(--ease-out);"></div>
               </div>
             </div>
             <div class="form-row">
