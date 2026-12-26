@@ -10484,7 +10484,7 @@ namespace AuraWall
         private GlassContextMenuForm _dockCtxMenu;
         private IntPtr _lastUserFgHwnd = IntPtr.Zero;
         private IntPtr _prevFgForDock = IntPtr.Zero;
-        private DesktopWidgetForm _wgtCal;
+        private AnalogClockWidgetForm _wgtCal;
         private DesktopWidgetForm _wgtWth;
         private Signal01WidgetForm _wgtMed;
         private Timer _shellTimer;
@@ -10805,6 +10805,7 @@ namespace AuraWall
                     {
                         _barsHiddenForFs = fsTop;
                         if (_wgtMed != null && !_wgtMed.IsDisposed) _wgtMed.SetPausedForFullscreen(fsTop);
+                        if (_wgtCal != null && !_wgtCal.IsDisposed) _wgtCal.SetPausedForFullscreen(fsTop);
                         DesktopShellSettings sh = _engine.State.Settings.DesktopShell;
                         if (fsTop)
                         {
@@ -11482,7 +11483,7 @@ namespace AuraWall
             if (w == null) { w = new DesktopWidgetsConfig(); sh.Widgets = w; }
             if (w.ShowCalendar)
             {
-                if (_wgtCal == null || _wgtCal.IsDisposed) _wgtCal = new DesktopWidgetForm("calendar", delegate(Point pt) { w.CalX = pt.X; w.CalY = pt.Y; ConfigStore.SaveDebounced(_engine.State); }, null) { Location = new Point(w.CalX, w.CalY) };
+                if (_wgtCal == null || _wgtCal.IsDisposed) _wgtCal = new AnalogClockWidgetForm(delegate(Point pt) { w.CalX = pt.X; w.CalY = pt.Y; ConfigStore.SaveDebounced(_engine.State); }) { Location = new Point(w.CalX, w.CalY), AccentColor = GetShellAccent() };
                 if (!_wgtCal.Visible) _wgtCal.Show();
             }
             else if (_wgtCal != null && !_wgtCal.IsDisposed) _wgtCal.Hide();
@@ -11496,7 +11497,7 @@ namespace AuraWall
 
             if (w.ShowMediaCard)
             {
-                if (_wgtMed == null || _wgtMed.IsDisposed) _wgtMed = new Signal01WidgetForm(_engine.MediaPrev, _engine.MediaPlayPause, _engine.MediaNext, delegate(Point pt) { w.MedX = pt.X; w.MedY = pt.Y; ConfigStore.SaveDebounced(_engine.State); }) { Location = new Point(w.MedX, w.MedY) };
+                if (_wgtMed == null || _wgtMed.IsDisposed) _wgtMed = new Signal01WidgetForm(_engine.MediaPrev, _engine.MediaPlayPause, _engine.MediaNext, delegate(Point pt) { w.MedX = pt.X; w.MedY = pt.Y; ConfigStore.SaveDebounced(_engine.State); }) { Location = new Point(w.MedX, w.MedY), AccentColor = GetShellAccent() };
                 if (!_wgtMed.Visible) _wgtMed.Show();
             }
             else if (_wgtMed != null && !_wgtMed.IsDisposed) _wgtMed.Hide();
@@ -12157,6 +12158,7 @@ namespace AuraWall
             else if (msg == "popupCalendar" && _topCenterForm != null)
             {
                 if (_islandForm == null || _islandForm.IsDisposed) _islandForm = new FamiliarIslandForm();
+                _islandForm.AccentColor = GetShellAccent();
                 int curVol = 70; bool curMute = false;
                 try { CoreAudioVolume.GetMasterVolumeAndMute(out curVol, out curMute); } catch { }
                 List<Tuple<string, string>> outs = new List<Tuple<string, string>>();
@@ -12183,7 +12185,21 @@ namespace AuraWall
                         string mapped = (pid == "familiar_aurora") ? "preset_aurora" : pid;
                         _engine.ApplyWallpaper(mapped, 0);
                     },
-                    delegate { _engine.RequestShowMainWindow(); });
+                    delegate { _engine.RequestShowMainWindow(); },
+                    delegate(string[] files)
+                    {
+                        try
+                        {
+                            if (files != null && files.Length > 0)
+                            {
+                                System.Collections.Specialized.StringCollection sc = new System.Collections.Specialized.StringCollection();
+                                sc.AddRange(files);
+                                Clipboard.SetFileDropList(sc);
+                            }
+                            if (GlobalOpenRadialConverter != null) GlobalOpenRadialConverter(false);
+                        }
+                        catch { }
+                    });
             }
             else if (msg == "popupSysmon" && _topRightForm != null)
             {
@@ -12374,9 +12390,9 @@ namespace AuraWall
                 {
                     Color acc = GetShellAccent();
                     int opPct = sh.Dock != null && sh.Dock.Opacity > 0 ? sh.Dock.Opacity : 85;
-                    if (_wgtCal != null && !_wgtCal.IsDisposed && _wgtCal.Visible) _wgtCal.UpdateStyleAndData(acc, opPct, _engine.CurrentWeatherShort, _cachedCpu, _cachedRam, _cachedNet, _engine.CurrentTrack, _engine.CurrentTrackSource);
+                    if (_wgtCal != null && !_wgtCal.IsDisposed && _wgtCal.Visible) _wgtCal.AccentColor = acc;
                     if (_wgtWth != null && !_wgtWth.IsDisposed && _wgtWth.Visible) _wgtWth.UpdateStyleAndData(acc, opPct, _engine.CurrentWeatherShort, _cachedCpu, _cachedRam, _cachedNet, _engine.CurrentTrack, _engine.CurrentTrackSource);
-                    if (_wgtMed != null && !_wgtMed.IsDisposed && _wgtMed.Visible) _wgtMed.UpdateMedia(_engine.CurrentTrack, _engine.IsMediaPlaying);
+                    if (_wgtMed != null && !_wgtMed.IsDisposed && _wgtMed.Visible) { _wgtMed.AccentColor = acc; _wgtMed.UpdateMedia(_engine.CurrentTrack, _engine.IsMediaPlaying); }
                 }
 
                 if (_dockForm != null && !_dockForm.IsDisposed && sh.Dock != null && sh.Dock.Enabled)

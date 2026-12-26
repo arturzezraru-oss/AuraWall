@@ -1,27 +1,49 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Drawing.Text;
+using System.Globalization;
+using System.IO;
 using System.Windows.Forms;
 
 namespace AuraWall
 {
     /// <summary>
-    /// Familiar 2.0 "The Island" — ultra-smooth obsidian glass Dynamic Island dropdown
-    /// with crimson sinusoidal waveform, 4-bar equalizer, audio output switcher,
-    /// and a floating 4-icon secondary mode docklet beneath the card.
-    /// Driven by UiFrameClock + Spring1D physics, zero per-frame GDI+ allocations, 0% CPU when idle/closed.
+    /// AuraWall "Aura Island" — midnight violet-obsidian translucent glass Dynamic Island
+    /// with per-pixel alpha UpdateLayeredWindow rendering (zero jagged TransparencyKey edges),
+    /// dynamic AccentColor (Electric Violet -> Electric Cyan glow), localized UI via ShellL10n.Lang,
+    /// UiFrameClock + Spring1D interruptible physics, and 5 floating-capsule modes:
+    /// 0 = Media, 1 = File Shelf (NotchNook), 2 = Clipboard Vault (DynamicWin),
+    /// 3 = Focus / Pomodoro & Calendar, 4 = Controls & 3D Visualizers.
     /// </summary>
     internal class FamiliarIslandForm : Form
     {
-        public Color AccentColor = Color.FromArgb(255, 46, 67); // Familiar crimson-red #FF2E43
+        public Color AccentColor = Color.FromArgb(139, 92, 246);     // Electric Violet #8B5CF6
+        public Color SecondaryAccent = Color.FromArgb(56, 189, 248); // Electric Cyan #38BDF8
+        public Action<string[]> OnConvertFiles;
 
-        private int _activeTab = 0; // 0 = Media, 1 = Controls, 2 = Calendar, 3 = Visualizers
-        private string _trackTitle = "No Media Playing";
-        private string _trackArtist = "AuraWall Audio";
+        // Persistent lightweight session stores for File Shelf & Clipboard Vault
+        private static readonly List<string> _shelfFiles = new List<string>();
+        private static readonly List<string> _clipHistory = new List<string>();
+        private const int MaxShelfFiles = 6;
+        private const int MaxClipItems = 6;
+
+        // Persistent Focus / Pomodoro state (stays accurate at 0% CPU even while Island is hidden)
+        private static int _focusPresetMin = 25;
+        private static float _focusTotalSec = 25f * 60f;
+        private static float _focusPausedRemainSec = 25f * 60f;
+        private static bool _focusRunning = false;
+        private static DateTime _focusEndUtc = DateTime.MinValue;
+        private static readonly int[] FocusPresets = new int[] { 5, 15, 25, 45 };
+
+        private int _activeTab = 0; // 0=Media, 1=Shelf, 2=Clipboard, 3=Focus/Cal, 4=Controls/Viz
+        private string _trackTitle = "";
+        private string _trackArtist = "";
         private bool _isPlaying = false;
-        private string _audioDeviceName = "Default Audio Output";
+        private string _audioDeviceName = "";
         private List<Tuple<string, string>> _audioOuts = new List<Tuple<string, string>>();
         private int _audioOutIdx = 0;
         private int _volumePct = 70;
@@ -29,6 +51,7 @@ namespace AuraWall
         private int _ramPct = 0;
         private bool _shuffleOn = false;
         private bool _repeatOn = false;
+        private bool _dragOver = false;
 
         private Action _onPrev;
         private Action _onPlayPause;
@@ -38,31 +61,50 @@ namespace AuraWall
         private Action<string> _onApplyPreset;
         private Action _onOpenSettings;
 
-        // Cached GDI+ resources (zero GC allocations during 120 FPS paint)
-        private readonly Font _fTitle = new Font("Segoe UI Semibold", 11.5f, FontStyle.Bold);
-        private readonly Font _fSub = new Font("Segoe UI", 9.0f, FontStyle.Regular);
-        private readonly Font _fTiny = new Font("Consolas", 8.0f, FontStyle.Regular);
-        private readonly Font _fSmall = new Font("Segoe UI Semibold", 8.5f, FontStyle.Regular);
-        private readonly Font _fBigClock = new Font("Segoe UI Light", 24f, FontStyle.Regular);
-        private readonly SolidBrush _bCardBg = new SolidBrush(Color.FromArgb(242, 11, 11, 16));
-        private readonly SolidBrush _bDockBg = new SolidBrush(Color.FromArgb(244, 14, 14, 20));
-        private readonly SolidBrush _bWhite = new SolidBrush(Color.FromArgb(248, 248, 252));
-        private readonly SolidBrush _bMuted = new SolidBrush(Color.FromArgb(158, 162, 178));
-        private readonly SolidBrush _bDim = new SolidBrush(Color.FromArgb(95, 100, 118));
-        private readonly SolidBrush _bRed = new SolidBrush(Color.FromArgb(255, 46, 67));
-        private readonly SolidBrush _bRedGlow = new SolidBrush(Color.FromArgb(52, 255, 46, 67));
-        private readonly SolidBrush _bHover = new SolidBrush(Color.FromArgb(30, 255, 255, 255));
-        private readonly SolidBrush _bPillActive = new SolidBrush(Color.FromArgb(46, 255, 255, 255));
-        private readonly LinearGradientBrush _bArtGrad = new LinearGradientBrush(new Rectangle(22, 18, 52, 52), Color.FromArgb(42, 18, 28), Color.FromArgb(18, 16, 26), 135f);
-        private readonly Pen _pBorder = new Pen(Color.FromArgb(44, 255, 255, 255), 1f);
-        private readonly Pen _pRimTop = new Pen(Color.FromArgb(72, 255, 255, 255), 1f);
-        private readonly Pen _pWaveGlow = new Pen(Color.FromArgb(85, 255, 46, 67), 4.5f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
-        private readonly Pen _pWave = new Pen(Color.FromArgb(255, 46, 67), 2.1f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
-        private readonly Pen _pWaveMuted = new Pen(Color.FromArgb(72, 255, 255, 255), 1.8f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
-        private readonly Pen _pIcon = new Pen(Color.FromArgb(230, 232, 240), 1.6f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
-        private readonly Pen _pIconDim = new Pen(Color.FromArgb(128, 134, 152), 1.5f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
+        // Per-pixel layered surface (zero TransparencyKey jaggies)
+        private Bitmap _layerBmp;
+
+        // Cached GDI+ resources (zero GC allocations during 120 FPS render)
+        private readonly Font _fTitle = new Font("Segoe UI Semibold", 11.2f, FontStyle.Bold);
+        private readonly Font _fSub = new Font("Segoe UI", 8.8f, FontStyle.Regular);
+        private readonly Font _fTiny = new Font("Consolas", 7.8f, FontStyle.Regular);
+        private readonly Font _fTinyBold = new Font("Consolas", 7.6f, FontStyle.Bold);
+        private readonly Font _fSmall = new Font("Segoe UI Semibold", 8.4f, FontStyle.Regular);
+        private readonly Font _fBigClock = new Font("Segoe UI Light", 22f, FontStyle.Regular);
+        private readonly Font _fTimer = new Font("Consolas", 11.0f, FontStyle.Bold);
+
+        private readonly SolidBrush _bWhite = new SolidBrush(Color.FromArgb(246, 245, 255));
+        private readonly SolidBrush _bMuted = new SolidBrush(Color.FromArgb(169, 164, 196));
+        private readonly SolidBrush _bDim = new SolidBrush(Color.FromArgb(114, 108, 145));
+        private readonly SolidBrush _bWell = new SolidBrush(Color.FromArgb(148, 9, 8, 22));
+        private readonly SolidBrush _bHover = new SolidBrush(Color.FromArgb(36, 175, 160, 255));
+        private readonly SolidBrush _bPillActive = new SolidBrush(Color.FromArgb(56, 165, 145, 255));
+        private readonly SolidBrush _bShadowOuter = new SolidBrush(Color.FromArgb(32, 4, 3, 12));
+        private readonly SolidBrush _bShadowInner = new SolidBrush(Color.FromArgb(62, 5, 4, 16));
+
+        private readonly Pen _pGlassRim = new Pen(Color.FromArgb(66, 175, 160, 255), 1f);
+        private readonly Pen _pRimTop = new Pen(Color.FromArgb(108, 215, 205, 255), 1f);
+        private readonly Pen _pWellBorder = new Pen(Color.FromArgb(40, 175, 160, 255), 1f);
+        private readonly Pen _pWaveMuted = new Pen(Color.FromArgb(68, 190, 182, 235), 1.8f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
+        private readonly Pen _pIcon = new Pen(Color.FromArgb(238, 236, 255), 1.6f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
+        private readonly Pen _pIconDim = new Pen(Color.FromArgb(136, 132, 168), 1.5f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
+        private readonly Pen _pDashed = new Pen(Color.FromArgb(95, 165, 145, 255), 1.2f) { DashStyle = DashStyle.Dash };
+
         private readonly StringFormat _sfEllipsis = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
-        private readonly StringFormat _sfCenter = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        private readonly StringFormat _sfCenter = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+        private readonly StringFormat _sfLeftMid = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
+
+        // Cached gradient brushes (invalidated only if AccentColor/SecondaryAccent changes)
+        private Color _cachedAccent1 = Color.Empty;
+        private Color _cachedAccent2 = Color.Empty;
+        private LinearGradientBrush _bCardGrad;
+        private LinearGradientBrush _bDockGrad;
+        private LinearGradientBrush _bArtGrad;
+        private LinearGradientBrush _bAccentGradH;
+        private LinearGradientBrush _bAccentGradV;
+        private Pen _pAccentWave;
+        private Pen _pAccentWaveGlow;
+        private Pen _pFocusArc;
 
         // Pre-allocated waveform geometry (zero per-frame Array.Copy / heap allocations)
         private readonly PointF[] _wavePts = new PointF[48];
@@ -70,12 +112,14 @@ namespace AuraWall
         private readonly GraphicsPath _waveRestPath = new GraphicsPath();
         private readonly Point[] _triPts = new Point[3];
 
-        // Spring-driven animation & frame clock state
+        // Spring-driven animation & UiFrameClock state
         private readonly Action<float> _frameHandler;
         private bool _clockSubscribed = false;
         private readonly Spring1D _openSpring = Spring1D.Bouncy(0f);
         private readonly Spring1D _volSpring = new Spring1D(70f, 420f, 32f, 0.05f);
-        private readonly Spring1D _tabSpring = new Spring1D(0f, 280f, 26f, 0.002f);
+        private readonly Spring1D _tabSpring = new Spring1D(0f, 320f, 28f, 0.002f);
+        private readonly Spring1D _copiedSpring = Spring1D.Bouncy(0f);
+        private float _copiedHoldSec = 0f;
 
         private float _phase = 0f;
         private bool _closing = false;
@@ -89,11 +133,12 @@ namespace AuraWall
         private readonly List<Tuple<Rectangle, int>> _hitZones = new List<Tuple<Rectangle, int>>();
         private Rectangle _volTrackRect = Rectangle.Empty;
 
-        // Card layout constants
-        private const int CardW = 384;
-        private const int CardH = 174;
-        private const int DockW = 164;
-        private const int DockH = 34;
+        // Layout constants (with 12px outer padding for soft glass drop shadow + ambient glow)
+        private const int Pad = 12;
+        private const int CardW = 408;
+        private const int CardH = 198;
+        private const int DockW = 224;
+        private const int DockH = 36;
         private const int DockGap = 10;
 
         public FamiliarIslandForm()
@@ -102,16 +147,14 @@ namespace AuraWall
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            DoubleBuffered = true;
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
-            BackColor = Color.FromArgb(2, 2, 4);
-            TransparencyKey = Color.FromArgb(2, 2, 4);
-            Size = new Size(CardW + 8, CardH + DockGap + DockH + 8);
+            AllowDrop = true;
+            Size = new Size(CardW + Pad * 2, CardH + DockGap + DockH + Pad * 2);
 
             _frameHandler = new Action<float>(OnFrame);
 
             Deactivate += delegate
             {
+                if (_dragOver) return;
                 if (unchecked(Environment.TickCount - _openedAtTick) < 260) return;
                 AnimateClose();
             };
@@ -119,7 +162,12 @@ namespace AuraWall
             MouseMove += OnIslandMouseMove;
             MouseDown += OnIslandMouseDown;
             MouseUp += delegate { _draggingVol = false; };
-            MouseLeave += delegate { if (_hoverHit != -1) { _hoverHit = -1; Invalidate(); } };
+            MouseLeave += delegate { if (_hoverHit != -1) { _hoverHit = -1; RedrawLayered(); } };
+
+            DragEnter += OnIslandDragEnter;
+            DragOver += OnIslandDragOver;
+            DragLeave += OnIslandDragLeave;
+            DragDrop += OnIslandDragDrop;
         }
 
         protected override CreateParams CreateParams
@@ -127,9 +175,96 @@ namespace AuraWall
             get
             {
                 CreateParams cp = base.CreateParams;
-                cp.ExStyle |= 0x00000080; // WS_EX_TOOLWINDOW
+                cp.ExStyle |= 0x00000080 | 0x00080000; // WS_EX_TOOLWINDOW | WS_EX_LAYERED
                 return cp;
             }
+        }
+
+        private static string T(string en, string ru, string uk)
+        {
+            string lang = ShellL10n.Lang ?? "en";
+            if (string.Equals(lang, "uk", StringComparison.OrdinalIgnoreCase)) return uk;
+            if (string.Equals(lang, "ru", StringComparison.OrdinalIgnoreCase)) return ru;
+            return en;
+        }
+
+        private static CultureInfo GetLangCulture()
+        {
+            string lang = ShellL10n.Lang ?? "en";
+            try
+            {
+                if (string.Equals(lang, "uk", StringComparison.OrdinalIgnoreCase)) return CultureInfo.GetCultureInfo("uk-UA");
+                if (string.Equals(lang, "ru", StringComparison.OrdinalIgnoreCase)) return CultureInfo.GetCultureInfo("ru-RU");
+            }
+            catch { }
+            return CultureInfo.InvariantCulture;
+        }
+
+        private void EnsureAccentResources()
+        {
+            if (_bCardGrad == null)
+            {
+                Rectangle card = new Rectangle(Pad, Pad, CardW, CardH);
+                _bCardGrad = new LinearGradientBrush(card, Color.FromArgb(228, 16, 13, 32), Color.FromArgb(238, 10, 9, 21), 90f);
+                Rectangle dock = new Rectangle(Pad + (CardW - DockW) / 2, card.Bottom + DockGap, DockW, DockH);
+                _bDockGrad = new LinearGradientBrush(dock, Color.FromArgb(226, 17, 14, 34), Color.FromArgb(236, 11, 10, 22), 90f);
+            }
+
+            if (_cachedAccent1 == AccentColor && _cachedAccent2 == SecondaryAccent && _bAccentGradH != null)
+                return;
+
+            _cachedAccent1 = AccentColor;
+            _cachedAccent2 = SecondaryAccent;
+
+            DisposeAccentResources();
+
+            Rectangle cardRect = new Rectangle(Pad, Pad, CardW, CardH);
+            Rectangle artRect = new Rectangle(cardRect.X + 18, cardRect.Y + 18, 54, 54);
+            _bArtGrad = new LinearGradientBrush(
+                artRect,
+                Color.FromArgb(145, AccentColor.R / 2 + 18, AccentColor.G / 2 + 12, AccentColor.B / 2 + 28),
+                Color.FromArgb(215, 16, 18, 36),
+                135f);
+
+            _bAccentGradH = new LinearGradientBrush(
+                new Rectangle(cardRect.X + 18, cardRect.Y, CardW - 36, 40),
+                AccentColor,
+                SecondaryAccent,
+                0f);
+
+            _bAccentGradV = new LinearGradientBrush(
+                new Rectangle(cardRect.Right - 56, cardRect.Y + 24, 40, 40),
+                SecondaryAccent,
+                AccentColor,
+                90f);
+
+            _pAccentWave = new Pen(_bAccentGradH, 2.2f)
+            {
+                LineJoin = LineJoin.Round,
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round
+            };
+            _pAccentWaveGlow = new Pen(Color.FromArgb(72, AccentColor), 5.2f)
+            {
+                LineJoin = LineJoin.Round,
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round
+            };
+            _pFocusArc = new Pen(_bAccentGradH, 4.2f)
+            {
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round
+            };
+        }
+
+        private void DisposeAccentResources()
+        {
+            try { if (_bArtGrad != null) { _bArtGrad.Dispose(); _bArtGrad = null; } } catch { }
+            try { if (_bAccentGradH != null) { _bAccentGradH.Dispose(); _bAccentGradH = null; } } catch { }
+            try { if (_bAccentGradV != null) { _bAccentGradV.Dispose(); _bAccentGradV = null; } } catch { }
+            try { if (_pAccentWave != null) { _pAccentWave.Dispose(); _pAccentWave = null; } } catch { }
+            try { if (_pAccentWaveGlow != null) { _pAccentWaveGlow.Dispose(); _pAccentWaveGlow = null; } } catch { }
+            try { if (_pFocusArc != null) { _pFocusArc.Dispose(); _pFocusArc = null; } } catch { }
         }
 
         private void EnsureClockSubscribed()
@@ -160,6 +295,47 @@ namespace AuraWall
             }
         }
 
+        private static void TryCaptureClipboard()
+        {
+            try
+            {
+                if (!Clipboard.ContainsText()) return;
+                string txt = Clipboard.GetText();
+                if (string.IsNullOrWhiteSpace(txt)) return;
+                string trimmed = txt.Trim();
+                if (trimmed.Length > 2000) trimmed = trimmed.Substring(0, 2000);
+
+                for (int i = 0; i < _clipHistory.Count; i++)
+                {
+                    if (string.Equals(_clipHistory[i], trimmed, StringComparison.Ordinal))
+                    {
+                        if (i == 0) return;
+                        _clipHistory.RemoveAt(i);
+                        break;
+                    }
+                }
+                _clipHistory.Insert(0, trimmed);
+                while (_clipHistory.Count > MaxClipItems)
+                {
+                    _clipHistory.RemoveAt(_clipHistory.Count - 1);
+                }
+            }
+            catch { }
+        }
+
+        private static float GetFocusRemainingSec()
+        {
+            if (!_focusRunning) return _focusPausedRemainSec;
+            double rem = (_focusEndUtc - DateTime.UtcNow).TotalSeconds;
+            if (rem <= 0.0)
+            {
+                _focusRunning = false;
+                _focusPausedRemainSec = 0f;
+                return 0f;
+            }
+            return (float)rem;
+        }
+
         public void ShowIsland(
             Point anchorTopCenter,
             string trackRaw,
@@ -174,7 +350,8 @@ namespace AuraWall
             Action<int> onSetVolume,
             Action<string> onSelectAudioOut,
             Action<string> onApplyPreset,
-            Action onOpenSettings)
+            Action onOpenSettings,
+            Action<string[]> onConvertFiles = null)
         {
             if (Visible && !_closing)
             {
@@ -184,6 +361,7 @@ namespace AuraWall
 
             bool interruptingClose = Visible && _closing;
 
+            TryCaptureClipboard();
             ParseTrack(trackRaw);
             _isPlaying = isPlaying;
             _volumePct = Math.Max(0, Math.Min(100, volumePct));
@@ -197,7 +375,7 @@ namespace AuraWall
             }
             else
             {
-                _audioDeviceName = "System Audio Output";
+                _audioDeviceName = T("System Audio Output", "Системный вывод звука", "Системний вивід звуку");
             }
 
             _onPrev = onPrev;
@@ -207,26 +385,26 @@ namespace AuraWall
             _onSelectAudioOut = onSelectAudioOut;
             _onApplyPreset = onApplyPreset;
             _onOpenSettings = onOpenSettings;
+            if (onConvertFiles != null) OnConvertFiles = onConvertFiles;
 
             Screen scr = Screen.FromPoint(anchorTopCenter);
             int x = anchorTopCenter.X - Width / 2;
-            x = Math.Max(scr.Bounds.Left + 8, Math.Min(scr.Bounds.Right - Width - 8, x));
-            _targetY = anchorTopCenter.Y;
-            _startY = _targetY - 24;
+            x = Math.Max(scr.Bounds.Left + 4, Math.Min(scr.Bounds.Right - Width - 4, x));
+            _targetY = anchorTopCenter.Y - Pad + 4;
+            _startY = _targetY - 22;
 
             _closing = false;
             _openedAtTick = Environment.TickCount;
 
             // Playful bouncy Dynamic Island spring on open; preserves velocity if interrupting mid-close!
             _openSpring.Stiffness = 340f;
-            _openSpring.Damping = 21f;
+            _openSpring.Damping = 22f;
             if (!interruptingClose)
             {
-                _openSpring.Snap(0f);
+                _openSpring.Snap(0.02f);
                 _volSpring.Snap(_volumePct);
                 _tabSpring.Snap(_activeTab);
                 Location = new Point(x, _startY);
-                Opacity = 0.04;
                 Show();
             }
             else
@@ -238,8 +416,8 @@ namespace AuraWall
 
             BringToFront();
             Win32Desktop.ForceForegroundWindow(this.Handle);
+            RedrawLayered();
             EnsureClockSubscribed();
-            Invalidate();
         }
 
         public void UpdateLiveMedia(string trackRaw, bool isPlaying, int volumePct, int cpuPct, int ramPct)
@@ -259,15 +437,15 @@ namespace AuraWall
             }
             _cpuPct = cpuPct;
             _ramPct = ramPct;
-            if (_activeTab != 0) Invalidate();
+            if (_activeTab != 0) RedrawLayered();
         }
 
         private void ParseTrack(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw))
             {
-                _trackTitle = "No Media Playing";
-                _trackArtist = "Ready · Click Play or open Spotify";
+                _trackTitle = T("No Media Playing", "Нет активного медиа", "Медіа не відтворюється");
+                _trackArtist = T("Ready · Click Play or open Spotify", "Готово · Нажмите Play или Spotify", "Готово · Натисніть Play або Spotify");
                 return;
             }
             string s = raw.Trim();
@@ -281,7 +459,7 @@ namespace AuraWall
             else
             {
                 _trackTitle = s;
-                _trackArtist = "Now Playing";
+                _trackArtist = T("Now Playing", "Сейчас играет", "Зараз грає");
             }
         }
 
@@ -290,7 +468,7 @@ namespace AuraWall
             if (!Visible || _closing) return;
             _closing = true;
             // Snappy damped close (no bounce on exit, preserves current position/velocity)
-            _openSpring.Stiffness = 440f;
+            _openSpring.Stiffness = 460f;
             _openSpring.Damping = 34f;
             _openSpring.Target = 0f;
             EnsureClockSubscribed();
@@ -308,35 +486,43 @@ namespace AuraWall
             bool volMoving = _volSpring.Step(dt);
             bool tabMoving = _tabSpring.Step(dt);
 
+            if (_copiedHoldSec > 0f)
+            {
+                _copiedHoldSec -= dt;
+                if (_copiedHoldSec <= 0f)
+                {
+                    _copiedHoldSec = 0f;
+                    _copiedSpring.Target = 0f;
+                }
+            }
+            bool copiedMoving = _copiedSpring.Step(dt) || _copiedHoldSec > 0f;
+
             if (_closing)
             {
                 float v = _openSpring.Value;
-                float alpha = MotionCurves.EaseOutEmil(MotionCurves.Clamp01(v));
-                Opacity = Math.Max(0.02, alpha);
                 Top = _startY + (int)Math.Round((_targetY - _startY) * v);
-                if (v <= 0.02f || !openMoving)
+                if (v <= 0.03f || !openMoving)
                 {
                     _closing = false;
                     _openSpring.Snap(0f);
                     UnsubscribeClock();
                     Hide();
+                    return;
                 }
+                RedrawLayered();
                 return;
             }
 
             if (openMoving)
             {
-                float v = _openSpring.Value;
-                float alpha = 0.04f + 0.96f * MotionCurves.EaseOutEmil(MotionCurves.Clamp01(v));
-                Opacity = Math.Min(1.0, alpha);
-                Top = _startY + (int)Math.Round((_targetY - _startY) * v);
+                Top = _startY + (int)Math.Round((_targetY - _startY) * _openSpring.Value);
             }
-            else
+            else if (Top != _targetY)
             {
-                if (Top != _targetY) Top = _targetY;
-                if (Opacity < 0.999) Opacity = 1.0;
+                Top = _targetY;
             }
 
+            bool liveTick = false;
             if (_activeTab == 0)
             {
                 if (_isPlaying)
@@ -349,17 +535,89 @@ namespace AuraWall
                 {
                     _phase += 1.8f * dt;
                 }
-                Invalidate();
+                liveTick = true;
             }
-            else if (openMoving || volMoving || tabMoving)
+            else if (_activeTab == 3 && _focusRunning)
             {
-                Invalidate();
+                GetFocusRemainingSec();
+                liveTick = true;
+            }
+
+            if (openMoving || volMoving || tabMoving || copiedMoving || liveTick)
+            {
+                RedrawLayered();
             }
             else
             {
                 // All springs settled on a static tab -> 0% CPU until next interaction
                 UnsubscribeClock();
             }
+        }
+
+        private void OnIslandDragEnter(object sender, DragEventArgs e)
+        {
+            if (e.Data != null && e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                e.Effect = DragDropEffects.Copy;
+                _dragOver = true;
+                if (_activeTab != 1)
+                {
+                    _activeTab = 1;
+                    _tabSpring.Target = 1f;
+                    EnsureClockSubscribed();
+                }
+                RedrawLayered();
+            }
+        }
+
+        private void OnIslandDragOver(object sender, DragEventArgs e)
+        {
+            if (e.Data != null && e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                e.Effect = DragDropEffects.Copy;
+            }
+        }
+
+        private void OnIslandDragLeave(object sender, EventArgs e)
+        {
+            if (_dragOver)
+            {
+                _dragOver = false;
+                RedrawLayered();
+            }
+        }
+
+        private void OnIslandDragDrop(object sender, DragEventArgs e)
+        {
+            _dragOver = false;
+            if (e.Data != null && e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                string[] dropped = e.Data.GetData(DataFormats.FileDrop) as string[];
+                if (dropped != null)
+                {
+                    for (int i = 0; i < dropped.Length; i++)
+                    {
+                        string path = dropped[i];
+                        if (string.IsNullOrWhiteSpace(path)) continue;
+                        if (!File.Exists(path) && !Directory.Exists(path)) continue;
+
+                        for (int j = _shelfFiles.Count - 1; j >= 0; j--)
+                        {
+                            if (string.Equals(_shelfFiles[j], path, StringComparison.OrdinalIgnoreCase))
+                                _shelfFiles.RemoveAt(j);
+                        }
+                        _shelfFiles.Insert(0, path);
+                        while (_shelfFiles.Count > MaxShelfFiles)
+                        {
+                            _shelfFiles.RemoveAt(_shelfFiles.Count - 1);
+                        }
+                    }
+                }
+            }
+            _activeTab = 1;
+            _tabSpring.Target = 1f;
+            EnsureClockSubscribed();
+            RedrawLayered();
         }
 
         private void OnIslandMouseMove(object sender, MouseEventArgs e)
@@ -371,7 +629,7 @@ namespace AuraWall
                 _volSpring.Target = _volumePct;
                 EnsureClockSubscribed();
                 if (_onSetVolume != null) _onSetVolume(_volumePct);
-                Invalidate();
+                RedrawLayered();
                 return;
             }
 
@@ -388,7 +646,7 @@ namespace AuraWall
             {
                 _hoverHit = found;
                 Cursor = (found >= 0) ? Cursors.Hand : Cursors.Default;
-                Invalidate();
+                RedrawLayered();
             }
         }
 
@@ -396,7 +654,7 @@ namespace AuraWall
         {
             if (e.Button != MouseButtons.Left) return;
 
-            if (_activeTab == 1 && _volTrackRect.Width > 0 && Rectangle.Inflate(_volTrackRect, 6, 12).Contains(e.Location))
+            if (_activeTab == 4 && _volTrackRect.Width > 0 && Rectangle.Inflate(_volTrackRect, 6, 12).Contains(e.Location))
             {
                 _draggingVol = true;
                 int pct = (int)Math.Round((e.X - _volTrackRect.X) * 100.0 / _volTrackRect.Width);
@@ -404,7 +662,7 @@ namespace AuraWall
                 _volSpring.Target = _volumePct;
                 EnsureClockSubscribed();
                 if (_onSetVolume != null) _onSetVolume(_volumePct);
-                Invalidate();
+                RedrawLayered();
                 return;
             }
 
@@ -420,150 +678,309 @@ namespace AuraWall
 
         private void HandleHit(int id)
         {
-            // Bottom mode docklet tabs: 100..103
-            if (id >= 100 && id <= 103)
+            // Bottom 5-icon capsule docklet tabs: 100..104
+            if (id >= 100 && id <= 104)
             {
                 _activeTab = id - 100;
                 _tabSpring.Target = _activeTab;
+                if (_activeTab == 2) TryCaptureClipboard();
                 EnsureClockSubscribed();
-                Invalidate();
+                RedrawLayered();
                 return;
             }
-            // Media controls: 1..6
-            if (id == 1) { _shuffleOn = !_shuffleOn; Invalidate(); }
-            else if (id == 2) { _fakeTrackPos = 0.08f; if (_onPrev != null) _onPrev(); Invalidate(); }
-            else if (id == 3) { _isPlaying = !_isPlaying; if (_onPlayPause != null) _onPlayPause(); Invalidate(); }
-            else if (id == 4) { _fakeTrackPos = 0.08f; if (_onNext != null) _onNext(); Invalidate(); }
-            else if (id == 5) { _repeatOn = !_repeatOn; Invalidate(); }
-            else if (id == 6)
+
+            // Tab 0 Media controls: 1..6
+            if (id == 1) { _shuffleOn = !_shuffleOn; RedrawLayered(); return; }
+            if (id == 2) { _fakeTrackPos = 0.08f; if (_onPrev != null) _onPrev(); RedrawLayered(); return; }
+            if (id == 3) { _isPlaying = !_isPlaying; if (_onPlayPause != null) _onPlayPause(); RedrawLayered(); return; }
+            if (id == 4) { _fakeTrackPos = 0.08f; if (_onNext != null) _onNext(); RedrawLayered(); return; }
+            if (id == 5) { _repeatOn = !_repeatOn; RedrawLayered(); return; }
+            if (id == 6)
             {
-                // Cycle audio output device
                 if (_audioOuts.Count > 1)
                 {
                     _audioOutIdx = (_audioOutIdx + 1) % _audioOuts.Count;
                     _audioDeviceName = _audioOuts[_audioOutIdx].Item2;
                     if (_onSelectAudioOut != null) _onSelectAudioOut(_audioOuts[_audioOutIdx].Item1);
-                    Invalidate();
+                    RedrawLayered();
                 }
+                return;
             }
-            // Controls tab quick actions: 20..21
-            else if (id == 20)
+
+            // Tab 1 File Shelf actions: 200..205 open, 210..215 convert, 220..225 remove, 230 clear all
+            if (id == 230)
+            {
+                _shelfFiles.Clear();
+                RedrawLayered();
+                return;
+            }
+            if (id >= 200 && id < 206)
+            {
+                int idx = id - 200;
+                if (idx < _shelfFiles.Count)
+                {
+                    try { Process.Start(new ProcessStartInfo(_shelfFiles[idx]) { UseShellExecute = true }); } catch { }
+                    AnimateClose();
+                }
+                return;
+            }
+            if (id >= 210 && id < 216)
+            {
+                int idx = id - 210;
+                if (idx < _shelfFiles.Count && OnConvertFiles != null)
+                {
+                    string path = _shelfFiles[idx];
+                    AnimateClose();
+                    OnConvertFiles(new string[] { path });
+                }
+                return;
+            }
+            if (id >= 220 && id < 226)
+            {
+                int idx = id - 220;
+                if (idx < _shelfFiles.Count)
+                {
+                    _shelfFiles.RemoveAt(idx);
+                    RedrawLayered();
+                }
+                return;
+            }
+
+            // Tab 2 Clipboard Vault actions: 300..305 copy item, 310 clear history
+            if (id == 310)
+            {
+                _clipHistory.Clear();
+                RedrawLayered();
+                return;
+            }
+            if (id >= 300 && id < 306)
+            {
+                int idx = id - 300;
+                if (idx < _clipHistory.Count)
+                {
+                    try
+                    {
+                        Clipboard.SetText(_clipHistory[idx]);
+                        _copiedSpring.Snap(0f);
+                        _copiedSpring.Target = 1f;
+                        _copiedHoldSec = 1.15f;
+                        EnsureClockSubscribed();
+                    }
+                    catch { }
+                    RedrawLayered();
+                }
+                return;
+            }
+
+            // Tab 3 Focus / Pomodoro actions: 400..403 presets, 410 Start/Pause, 411 Reset
+            if (id >= 400 && id <= 403)
+            {
+                _focusPresetMin = FocusPresets[id - 400];
+                _focusTotalSec = _focusPresetMin * 60f;
+                _focusPausedRemainSec = _focusTotalSec;
+                _focusRunning = false;
+                RedrawLayered();
+                return;
+            }
+            if (id == 410)
+            {
+                if (_focusRunning)
+                {
+                    _focusPausedRemainSec = GetFocusRemainingSec();
+                    _focusRunning = false;
+                }
+                else
+                {
+                    if (_focusPausedRemainSec <= 1f) _focusPausedRemainSec = _focusTotalSec;
+                    _focusEndUtc = DateTime.UtcNow.AddSeconds(_focusPausedRemainSec);
+                    _focusRunning = true;
+                    EnsureClockSubscribed();
+                }
+                RedrawLayered();
+                return;
+            }
+            if (id == 411)
+            {
+                _focusRunning = false;
+                _focusPausedRemainSec = _focusTotalSec;
+                RedrawLayered();
+                return;
+            }
+
+            // Tab 4 Controls & 3D Visualizers: 20 Mute, 21 Settings, 30..33 Visualizers
+            if (id == 20)
             {
                 _volumePct = (_volumePct == 0) ? 70 : 0;
                 _volSpring.Target = _volumePct;
                 EnsureClockSubscribed();
                 if (_onSetVolume != null) _onSetVolume(_volumePct);
-                Invalidate();
+                RedrawLayered();
+                return;
             }
-            else if (id == 21)
+            if (id == 21)
             {
                 if (_onOpenSettings != null) _onOpenSettings();
                 AnimateClose();
+                return;
             }
-            // Familiar 2.0 Visualizer quick presets: 30..33
-            else if (id == 30 && _onApplyPreset != null) { _onApplyPreset("familiar_torus"); AnimateClose(); }
+            if (id == 30 && _onApplyPreset != null) { _onApplyPreset("familiar_torus"); AnimateClose(); }
             else if (id == 31 && _onApplyPreset != null) { _onApplyPreset("familiar_saturn"); AnimateClose(); }
             else if (id == 32 && _onApplyPreset != null) { _onApplyPreset("familiar_warp"); AnimateClose(); }
             else if (id == 33 && _onApplyPreset != null) { _onApplyPreset("familiar_aurora"); AnimateClose(); }
         }
 
-        protected override void OnPaint(PaintEventArgs e)
+        private void RedrawLayered()
         {
-            Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-            g.Clear(BackColor);
-
-            _hitZones.Clear();
-            _volTrackRect = Rectangle.Empty;
-
-            Rectangle card = new Rectangle(4, 2, CardW, CardH);
-            using (GraphicsPath cp = GdiPool.MakeRoundRect(card, 22))
+            if (!IsHandleCreated || IsDisposed) return;
+            try
             {
-                g.FillPath(_bCardBg, cp);
-                g.DrawPath(_pBorder, cp);
-            }
-            // Subtle top specular rim
-            g.DrawLine(_pRimTop, card.X + 26, card.Y + 1, card.Right - 26, card.Y + 1);
+                EnsureAccentResources();
 
-            if (_activeTab == 0) PaintMediaTab(g, card);
-            else if (_activeTab == 1) PaintControlsTab(g, card);
-            else if (_activeTab == 2) PaintCalendarTab(g, card);
-            else PaintVisualizersTab(g, card);
-
-            // Floating secondary 4-icon mode docklet beneath The Island (exact Familiar 2.0 signature!)
-            Rectangle dock = new Rectangle(card.X + (CardW - DockW) / 2, card.Bottom + DockGap, DockW, DockH);
-            using (GraphicsPath dp = GdiPool.MakeRoundRect(dock, DockH / 2))
-            {
-                g.FillPath(_bDockBg, dp);
-                g.DrawPath(_pBorder, dp);
-            }
-
-            int slotW = DockW / 4;
-
-            // Spring-sliding active tab glass pill
-            float clampedTab = Math.Max(0f, Math.Min(3f, _tabSpring.Value));
-            RectangleF activePill = new RectangleF(dock.X + 4f + clampedTab * (slotW - 2f), dock.Y + 3f, slotW - 4f, DockH - 6f);
-            using (GraphicsPath ap = GdiPool.MakeRoundRectF(activePill, activePill.Height * 0.5f))
-            {
-                g.FillPath(_bPillActive, ap);
-            }
-
-            for (int i = 0; i < 4; i++)
-            {
-                Rectangle r = new Rectangle(dock.X + 4 + i * (slotW - 2), dock.Y + 3, slotW - 4, DockH - 6);
-                int hitId = 100 + i;
-                _hitZones.Add(Tuple.Create(r, hitId));
-                if (_activeTab != i && _hoverHit == hitId)
+                if (_layerBmp == null || _layerBmp.Width != Width || _layerBmp.Height != Height)
                 {
-                    using (GraphicsPath sp = GdiPool.MakeRoundRect(r, r.Height / 2))
-                        g.FillPath(_bHover, sp);
+                    if (_layerBmp != null) _layerBmp.Dispose();
+                    _layerBmp = new Bitmap(Width, Height, PixelFormat.Format32bppPArgb);
                 }
-                DrawDockletIcon(g, r, i, _activeTab == i);
+
+                float openClamped = MotionCurves.Clamp01(_openSpring.Value);
+                float easeAlpha = MotionCurves.EaseOutEmil(openClamped);
+                byte layerAlpha = (byte)Math.Max(0, Math.Min(255, (int)Math.Round(255f * easeAlpha)));
+
+                using (Graphics g = Graphics.FromImage(_layerBmp))
+                {
+                    g.Clear(Color.Transparent);
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                    g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+
+                    _hitZones.Clear();
+                    _volTrackRect = Rectangle.Empty;
+
+                    Rectangle card = new Rectangle(Pad, Pad, CardW, CardH);
+
+                    // Soft feathered obsidian + violet ambient outer drop glow (zero jagged edges)
+                    using (GraphicsPath shOut = GdiPool.MakeRoundRect(new Rectangle(card.X - 4, card.Y + 2, card.Width + 8, card.Height + 7), 27))
+                        g.FillPath(_bShadowOuter, shOut);
+                    using (GraphicsPath shIn = GdiPool.MakeRoundRect(new Rectangle(card.X - 2, card.Y + 2, card.Width + 4, card.Height + 4), 25))
+                        g.FillPath(_bShadowInner, shIn);
+                    using (GraphicsPath glowRim = GdiPool.MakeRoundRect(new Rectangle(card.X - 1, card.Y - 1, card.Width + 2, card.Height + 2), 24))
+                        g.DrawPath(GdiPool.GetPen(Color.FromArgb(30, AccentColor), 2.2f), glowRim);
+
+                    // Main Midnight Violet-Obsidian translucent glass body
+                    using (GraphicsPath cp = GdiPool.MakeRoundRect(card, 23))
+                    {
+                        g.FillPath(_bCardGrad, cp);
+                        g.DrawPath(_dragOver ? GdiPool.GetPen(SecondaryAccent, 1.6f) : _pGlassRim, cp);
+                    }
+                    // Luminous top glass specular rim
+                    g.DrawLine(_pRimTop, card.X + 28, card.Y + 1, card.Right - 28, card.Y + 1);
+
+                    if (_activeTab == 0) PaintMediaTab(g, card);
+                    else if (_activeTab == 1) PaintShelfTab(g, card);
+                    else if (_activeTab == 2) PaintClipboardTab(g, card);
+                    else if (_activeTab == 3) PaintFocusCalendarTab(g, card);
+                    else PaintControlsVisualizersTab(g, card);
+
+                    // Floating 5-icon secondary capsule docklet beneath the card
+                    Rectangle dock = new Rectangle(card.X + (CardW - DockW) / 2, card.Bottom + DockGap, DockW, DockH);
+                    using (GraphicsPath dSh = GdiPool.MakeRoundRect(new Rectangle(dock.X - 2, dock.Y + 2, dock.Width + 4, dock.Height + 4), (DockH + 4) / 2))
+                        g.FillPath(_bShadowInner, dSh);
+                    using (GraphicsPath dp = GdiPool.MakeRoundRect(dock, DockH / 2))
+                    {
+                        g.FillPath(_bDockGrad, dp);
+                        g.DrawPath(_pGlassRim, dp);
+                    }
+                    g.DrawLine(_pRimTop, dock.X + 20, dock.Y + 1, dock.Right - 20, dock.Y + 1);
+
+                    float slotW = (dock.Width - 8f) / 5f;
+                    float clampedTab = Math.Max(0f, Math.Min(4f, _tabSpring.Value));
+                    RectangleF activePill = new RectangleF(dock.X + 4f + clampedTab * slotW, dock.Y + 4f, slotW, DockH - 8f);
+                    using (GraphicsPath ap = GdiPool.MakeRoundRectF(activePill, activePill.Height * 0.5f))
+                    {
+                        g.FillPath(_bPillActive, ap);
+                        g.DrawPath(GdiPool.GetPen(Color.FromArgb(115, AccentColor), 1f), ap);
+                    }
+
+                    for (int i = 0; i < 5; i++)
+                    {
+                        Rectangle r = new Rectangle((int)Math.Round(dock.X + 4f + i * slotW), dock.Y + 4, (int)Math.Round(slotW), DockH - 8);
+                        int hitId = 100 + i;
+                        _hitZones.Add(Tuple.Create(r, hitId));
+                        if (_activeTab != i && _hoverHit == hitId)
+                        {
+                            using (GraphicsPath sp = GdiPool.MakeRoundRect(r, r.Height / 2))
+                                g.FillPath(_bHover, sp);
+                        }
+                        DrawDockletIcon(g, r, i, _activeTab == i);
+                    }
+                }
+
+                // Present via UpdateLayeredWindow
+                IntPtr sdc = ShellNative.GetDC(IntPtr.Zero);
+                IntPtr mdc = ShellNative.CreateCompatibleDC(sdc);
+                IntPtr hbBmp = IntPtr.Zero, ob = IntPtr.Zero;
+                try
+                {
+                    hbBmp = _layerBmp.GetHbitmap(Color.FromArgb(0));
+                    ob = ShellNative.SelectObject(mdc, hbBmp);
+                    ShellNative.SIZE sz = new ShellNative.SIZE { cx = Width, cy = Height };
+                    ShellNative.POINT src = new ShellNative.POINT { x = 0, y = 0 };
+                    ShellNative.POINT dst = new ShellNative.POINT { x = Left, y = Top };
+                    ShellNative.BLENDFUNCTION bf = new ShellNative.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = layerAlpha, AlphaFormat = 1 };
+                    ShellNative.UpdateLayeredWindow(this.Handle, sdc, ref dst, ref sz, mdc, ref src, 0, ref bf, 2);
+                }
+                finally
+                {
+                    if (ob != IntPtr.Zero) ShellNative.SelectObject(mdc, ob);
+                    if (hbBmp != IntPtr.Zero) ShellNative.DeleteObject(hbBmp);
+                    ShellNative.DeleteDC(mdc);
+                    ShellNative.ReleaseDC(IntPtr.Zero, sdc);
+                }
             }
+            catch { }
         }
 
         private void PaintMediaTab(Graphics g, Rectangle card)
         {
-            // 1) Album art rounded square (52x52)
-            Rectangle art = new Rectangle(card.X + 18, card.Y + 16, 52, 52);
-            using (GraphicsPath ap = GdiPool.MakeRoundRect(art, 12))
+            // 1) Album art rounded square (54x54) with Electric Violet -> Cyan disc glow
+            Rectangle art = new Rectangle(card.X + 18, card.Y + 18, 54, 54);
+            using (GraphicsPath ap = GdiPool.MakeRoundRect(art, 13))
             {
                 g.FillPath(_bArtGrad, ap);
-                g.DrawPath(_pBorder, ap);
+                g.DrawPath(_pGlassRim, ap);
             }
-            // Stylized vinyl / music disc inside art
-            g.DrawEllipse(_pWave, art.X + 12, art.Y + 12, 28, 28);
-            g.FillEllipse(_bRed, art.X + 22, art.Y + 22, 8, 8);
+            g.DrawEllipse(GdiPool.GetPen(Color.FromArgb(190, SecondaryAccent), 2f), art.X + 12, art.Y + 12, 30, 30);
+            g.DrawEllipse(GdiPool.GetPen(Color.FromArgb(130, AccentColor), 1.4f), art.X + 17, art.Y + 17, 20, 20);
+            g.FillEllipse(GdiPool.GetBrush(AccentColor), art.X + 23, art.Y + 23, 8, 8);
 
             // 2) Track title & artist
             int textX = art.Right + 14;
             int textW = card.Right - textX - 58;
-            g.DrawString(_trackTitle, _fTitle, _bWhite, new RectangleF(textX, card.Y + 20, textW, 24), _sfEllipsis);
-            g.DrawString(_trackArtist, _fSub, _bMuted, new RectangleF(textX, card.Y + 44, textW, 20), _sfEllipsis);
+            g.DrawString(_trackTitle, _fTitle, _bWhite, new RectangleF(textX, card.Y + 22, textW, 24), _sfEllipsis);
+            g.DrawString(_trackArtist, _fSub, _bMuted, new RectangleF(textX, card.Y + 46, textW, 20), _sfEllipsis);
 
-            // 3) 4-bar crimson animated equalizer on top-right
-            int eqX = card.Right - 46;
-            int eqBaseY = card.Y + 48;
+            // 3) 4-bar Violet -> Cyan animated equalizer on top-right
+            int eqX = card.Right - 48;
+            int eqBaseY = card.Y + 50;
             for (int b = 0; b < 4; b++)
             {
                 float h = _isPlaying
-                    ? 6f + 16f * (0.5f + 0.5f * (float)Math.Sin(_phase * 1.45f + b * 1.35f))
+                    ? 6f + 18f * (0.5f + 0.5f * (float)Math.Sin(_phase * 1.45f + b * 1.35f))
                     : 5f + (b % 2) * 3f;
                 int bh = (int)h;
                 using (GraphicsPath bp = GdiPool.MakeRoundRect(new Rectangle(eqX + b * 7, eqBaseY - bh / 2, 4, bh), 2))
-                    g.FillPath(_bRed, bp);
+                    g.FillPath(_bAccentGradV, bp);
             }
 
-            // 4) Glowing crimson sinusoidal waveform progress bar (zero-allocation reusable GraphicsPath)
+            // 4) Glowing Violet -> Cyan sinusoidal waveform progress bar (zero-allocation reusable GraphicsPath)
             int waveX = card.X + 18;
-            int waveY = card.Y + 86;
+            int waveY = card.Y + 96;
             int waveW = card.Width - 36;
             int splitIdx = Math.Max(2, Math.Min(_wavePts.Length - 2, (int)(_wavePts.Length * _fakeTrackPos)));
             for (int i = 0; i < _wavePts.Length; i++)
             {
                 float t = i / (float)(_wavePts.Length - 1);
-                float amp = (_isPlaying && i <= splitIdx) ? 3.8f : 0.7f;
+                float amp = (_isPlaying && i <= splitIdx) ? 4.0f : 0.7f;
                 float yOff = (float)Math.Sin(t * 28.0 + _phase * 1.15) * amp;
                 _wavePts[i] = new PointF(waveX + t * waveW, waveY + yOff);
             }
@@ -574,8 +991,8 @@ namespace AuraWall
             {
                 _waveActivePath.AddLine(_wavePts[i], _wavePts[i + 1]);
             }
-            g.DrawPath(_pWaveGlow, _waveActivePath);
-            g.DrawPath(_pWave, _waveActivePath);
+            g.DrawPath(_pAccentWaveGlow, _waveActivePath);
+            g.DrawPath(_pAccentWave, _waveActivePath);
 
             if (splitIdx < _wavePts.Length - 1)
             {
@@ -588,10 +1005,10 @@ namespace AuraWall
                 g.DrawPath(_pWaveMuted, _waveRestPath);
             }
 
-            // Glowing playhead dot
+            // Glowing Electric Cyan playhead orb
             PointF head = _wavePts[splitIdx];
-            g.FillEllipse(_bRedGlow, head.X - 7, head.Y - 7, 14, 14);
-            g.FillEllipse(_bRed, head.X - 3.5f, head.Y - 3.5f, 7, 7);
+            g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(62, SecondaryAccent)), head.X - 7.5f, head.Y - 7.5f, 15f, 15f);
+            g.FillEllipse(GdiPool.GetBrush(SecondaryAccent), head.X - 3.5f, head.Y - 3.5f, 7f, 7f);
 
             // Elapsed / remaining timestamps
             int totalSec = 204;
@@ -599,21 +1016,29 @@ namespace AuraWall
             int remSec = Math.Max(0, totalSec - curSec);
             string sCur = (curSec / 60) + ":" + (curSec % 60).ToString("D2");
             string sRem = "-" + (remSec / 60) + ":" + (remSec % 60).ToString("D2");
-            g.DrawString(sCur, _fTiny, _bDim, waveX, waveY + 8);
+            g.DrawString(sCur, _fTiny, _bDim, waveX, waveY + 9);
             SizeF remSz = g.MeasureString(sRem, _fTiny);
-            g.DrawString(sRem, _fTiny, _bDim, waveX + waveW - remSz.Width, waveY + 8);
+            g.DrawString(sRem, _fTiny, _bDim, waveX + waveW - remSz.Width, waveY + 9);
 
             // 5) Transport controls (Shuffle, Prev, Play/Pause, Next, Repeat)
-            int cy = card.Y + 123;
+            int cy = card.Y + 138;
             int cx = card.X + card.Width / 2;
             for (int i = 0; i < 5; i++)
             {
-                int bx = cx + (i - 2) * 48;
-                int sz = (i == 2) ? 34 : 28;
+                int bx = cx + (i - 2) * 50;
+                int sz = (i == 2) ? 36 : 30;
                 Rectangle br = new Rectangle(bx - sz / 2, cy - sz / 2, sz, sz);
                 int hitId = i + 1;
                 _hitZones.Add(Tuple.Create(br, hitId));
-                if (_hoverHit == hitId)
+                if (i == 2)
+                {
+                    using (GraphicsPath pp = GdiPool.MakeRoundRect(br, sz / 2))
+                    {
+                        g.FillPath(_hoverHit == hitId ? _bPillActive : _bHover, pp);
+                        g.DrawPath(GdiPool.GetPen(Color.FromArgb(110, AccentColor), 1f), pp);
+                    }
+                }
+                else if (_hoverHit == hitId)
                 {
                     using (GraphicsPath hp = GdiPool.MakeRoundRect(br, sz / 2))
                         g.FillPath(_bHover, hp);
@@ -622,97 +1047,340 @@ namespace AuraWall
             }
 
             // 6) Bottom audio output device switcher
-            Rectangle devRect = new Rectangle(card.X + 16, card.Bottom - 26, card.Width - 32, 20);
+            Rectangle devRect = new Rectangle(card.X + 16, card.Bottom - 28, card.Width - 32, 20);
             _hitZones.Add(Tuple.Create(devRect, 6));
             if (_hoverHit == 6)
             {
-                using (GraphicsPath dp = GdiPool.MakeRoundRect(devRect, 6))
+                using (GraphicsPath dp = GdiPool.MakeRoundRect(devRect, 7))
                     g.FillPath(_bHover, dp);
             }
-            g.DrawString("🔊  " + _audioDeviceName, _fTiny, _hoverHit == 6 ? _bWhite : _bMuted, new RectangleF(devRect.X + 4, devRect.Y + 2, devRect.Width - 8, 16), _sfEllipsis);
+            g.DrawString("🔊  " + _audioDeviceName, _fTiny, _hoverHit == 6 ? _bWhite : _bMuted, new RectangleF(devRect.X + 6, devRect.Y + 2, devRect.Width - 12, 16), _sfEllipsis);
         }
 
-        private void PaintControlsTab(Graphics g, Rectangle card)
+        private void PaintShelfTab(Graphics g, Rectangle card)
         {
-            g.DrawString("THE ISLAND · CONTROLS", _fTiny, _bRed, card.X + 18, card.Y + 14);
-            g.DrawString("Volume  " + _volumePct + "%", _fSmall, _bWhite, card.X + 18, card.Y + 38);
+            string header = T("FILE SHELF · DROP TRAY", "ПОЛКА ФАЙЛОВ · ЛОТОК", "ПОЛИЦЯ ФАЙЛІВ · ЛОТОК");
+            g.DrawString(header, _fTinyBold, GdiPool.GetBrush(SecondaryAccent), card.X + 18, card.Y + 14);
 
-            _volTrackRect = new Rectangle(card.X + 18, card.Y + 62, card.Width - 36, 8);
-            using (GraphicsPath tp = GdiPool.MakeRoundRect(_volTrackRect, 4))
-                g.FillPath(_bHover, tp);
+            string countLbl = _shelfFiles.Count + "/" + MaxShelfFiles;
+            g.DrawString(countLbl, _fTiny, _bDim, card.Right - 96, card.Y + 14);
 
-            float smoothVol = Math.Max(0f, Math.Min(100f, _volSpring.Value));
-            float fillW = Math.Max(8f, _volTrackRect.Width * (smoothVol / 100f));
-            using (GraphicsPath fp = GdiPool.MakeRoundRectF(new RectangleF(_volTrackRect.X, _volTrackRect.Y, fillW, _volTrackRect.Height), 4f))
-                g.FillPath(_bRed, fp);
-            g.FillEllipse(_bWhite, _volTrackRect.X + fillW - 7f, _volTrackRect.Y - 3f, 14f, 14f);
-
-            // Action pills: Mute & AuraWall Settings
-            Rectangle rMute = new Rectangle(card.X + 18, card.Y + 94, 168, 42);
-            Rectangle rSet = new Rectangle(card.X + 198, card.Y + 94, 168, 42);
-            _hitZones.Add(Tuple.Create(rMute, 20));
-            _hitZones.Add(Tuple.Create(rSet, 21));
-
-            using (GraphicsPath mp = GdiPool.MakeRoundRect(rMute, 12))
+            if (_shelfFiles.Count > 0)
             {
-                g.FillPath(_hoverHit == 20 ? _bPillActive : _bHover, mp);
-                g.DrawPath(_pBorder, mp);
+                Rectangle clearBtn = new Rectangle(card.Right - 68, card.Y + 11, 50, 18);
+                _hitZones.Add(Tuple.Create(clearBtn, 230));
+                using (GraphicsPath cp = GdiPool.MakeRoundRect(clearBtn, 6))
+                    g.FillPath(_hoverHit == 230 ? _bPillActive : _bHover, cp);
+                g.DrawString(T("Clear", "Очист.", "Очист."), _fTiny, _bMuted, clearBtn, _sfCenter);
             }
-            using (GraphicsPath sp = GdiPool.MakeRoundRect(rSet, 12))
+
+            if (_shelfFiles.Count == 0)
             {
-                g.FillPath(_hoverHit == 21 ? _bPillActive : _bHover, sp);
-                g.DrawPath(_pBorder, sp);
+                Rectangle dropBox = new Rectangle(card.X + 18, card.Y + 40, card.Width - 36, card.Height - 58);
+                using (GraphicsPath dp = GdiPool.MakeRoundRect(dropBox, 14))
+                {
+                    g.FillPath(_dragOver ? _bHover : _bWell, dp);
+                    g.DrawPath(_dragOver ? GdiPool.GetPen(SecondaryAccent, 1.5f) : _pDashed, dp);
+                }
+                g.DrawString(
+                    T("Drop files here to stage (up to 6)", "Перетащите файлы сюда (до 6)", "Перетягніть файли сюди (до 6)"),
+                    _fSmall, _bWhite, new RectangleF(dropBox.X, dropBox.Y + 44, dropBox.Width, 22), _sfCenter);
+                g.DrawString(
+                    T("Click to open · ⚡ Quick Convert · × Remove", "Клик — открыть · ⚡ Конверт · × Убрать", "Клік — відкрити · ⚡ Конверт · × Прибрати"),
+                    _fTiny, _bMuted, new RectangleF(dropBox.X, dropBox.Y + 68, dropBox.Width, 18), _sfCenter);
+                return;
             }
-            g.DrawString(_volumePct == 0 ? "Unmute Audio" : "Mute Audio", _fSmall, _bWhite, rMute, _sfCenter);
-            g.DrawString("AuraWall Settings", _fSmall, _bWhite, rSet, _sfCenter);
-            g.DrawString("CPU " + _cpuPct + "%   ·   RAM " + _ramPct + "%", _fTiny, _bMuted, card.X + 18, card.Bottom - 24);
+
+            int startX = card.X + 18;
+            int startY = card.Y + 40;
+            int colW = (card.Width - 44) / 2;
+            int rowH = 42;
+            int gap = 8;
+
+            for (int i = 0; i < _shelfFiles.Count && i < MaxShelfFiles; i++)
+            {
+                int col = i % 2;
+                int row = i / 2;
+                Rectangle tile = new Rectangle(startX + col * (colW + gap), startY + row * (rowH + 6), colW, rowH);
+                int openId = 200 + i;
+                int convId = 210 + i;
+                int remId = 220 + i;
+
+                Rectangle remBtn = new Rectangle(tile.Right - 22, tile.Y + 10, 18, 22);
+                Rectangle convBtn = new Rectangle(tile.Right - 44, tile.Y + 10, 20, 22);
+                Rectangle openArea = new Rectangle(tile.X, tile.Y, tile.Width - (OnConvertFiles != null ? 46 : 24), tile.Height);
+
+                // Register small action buttons BEFORE tile open area so hit-test prioritizes them
+                _hitZones.Add(Tuple.Create(remBtn, remId));
+                if (OnConvertFiles != null) _hitZones.Add(Tuple.Create(convBtn, convId));
+                _hitZones.Add(Tuple.Create(openArea, openId));
+
+                using (GraphicsPath tp = GdiPool.MakeRoundRect(tile, 10))
+                {
+                    g.FillPath(_hoverHit == openId ? _bHover : _bWell, tp);
+                    g.DrawPath(_hoverHit == openId ? GdiPool.GetPen(Color.FromArgb(120, AccentColor), 1f) : _pWellBorder, tp);
+                }
+
+                // Accent dot + filename + extension
+                g.FillEllipse(GdiPool.GetBrush(AccentColor), tile.X + 9, tile.Y + 17, 6, 6);
+                string fileName = Path.GetFileName(_shelfFiles[i]);
+                if (string.IsNullOrEmpty(fileName)) fileName = _shelfFiles[i];
+                int nameW = Math.Max(40, openArea.Width - 22);
+                g.DrawString(fileName, _fSmall, _bWhite, new RectangleF(tile.X + 20, tile.Y + 5, nameW, 18), _sfEllipsis);
+                string ext = Path.GetExtension(fileName);
+                string subInfo = string.IsNullOrEmpty(ext) ? T("Folder", "Папка", "Папка") : ext.TrimStart('.').ToUpperInvariant();
+                g.DrawString(subInfo, _fTiny, _bDim, new RectangleF(tile.X + 20, tile.Y + 23, nameW, 14), _sfEllipsis);
+
+                if (OnConvertFiles != null)
+                {
+                    if (_hoverHit == convId)
+                    {
+                        using (GraphicsPath bp = GdiPool.MakeRoundRect(convBtn, 5))
+                            g.FillPath(_bPillActive, bp);
+                    }
+                    g.DrawString("⚡", _fTinyBold, GdiPool.GetBrush(SecondaryAccent), convBtn, _sfCenter);
+                }
+
+                if (_hoverHit == remId)
+                {
+                    using (GraphicsPath bp = GdiPool.MakeRoundRect(remBtn, 5))
+                        g.FillPath(_bHover, bp);
+                }
+                g.DrawString("×", _fSmall, _hoverHit == remId ? _bWhite : _bMuted, remBtn, _sfCenter);
+            }
         }
 
-        private void PaintCalendarTab(Graphics g, Rectangle card)
+        private void PaintClipboardTab(Graphics g, Rectangle card)
+        {
+            string header = T("CLIPBOARD VAULT", "БУФЕР ОБМЕНА", "БУФЕР ОБМІНУ");
+            g.DrawString(header, _fTinyBold, GdiPool.GetBrush(SecondaryAccent), card.X + 18, card.Y + 14);
+
+            // Spring "Copied!" badge
+            float copiedVal = MotionCurves.Clamp01(_copiedSpring.Value);
+            if (copiedVal > 0.05f)
+            {
+                int badgeA = (int)Math.Round(225f * copiedVal);
+                Rectangle badge = new Rectangle(card.X + 142, card.Y + 10, 92, 18);
+                using (GraphicsPath bp = GdiPool.MakeRoundRect(badge, 9))
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(badgeA, AccentColor)), bp);
+                g.DrawString(T("Copied!", "Скопировано!", "Скопійовано!"), _fTinyBold, _bWhite, badge, _sfCenter);
+            }
+
+            if (_clipHistory.Count > 0)
+            {
+                Rectangle clearBtn = new Rectangle(card.Right - 68, card.Y + 11, 50, 18);
+                _hitZones.Add(Tuple.Create(clearBtn, 310));
+                using (GraphicsPath cp = GdiPool.MakeRoundRect(clearBtn, 6))
+                    g.FillPath(_hoverHit == 310 ? _bPillActive : _bHover, cp);
+                g.DrawString(T("Clear", "Очист.", "Очист."), _fTiny, _bMuted, clearBtn, _sfCenter);
+            }
+
+            if (_clipHistory.Count == 0)
+            {
+                Rectangle emptyBox = new Rectangle(card.X + 18, card.Y + 40, card.Width - 36, card.Height - 58);
+                using (GraphicsPath ep = GdiPool.MakeRoundRect(emptyBox, 14))
+                {
+                    g.FillPath(_bWell, ep);
+                    g.DrawPath(_pWellBorder, ep);
+                }
+                g.DrawString(
+                    T("No text clips captured yet", "Пока нет сохранённых записей", "Поки немає збережених записів"),
+                    _fSmall, _bWhite, new RectangleF(emptyBox.X, emptyBox.Y + 44, emptyBox.Width, 22), _sfCenter);
+                g.DrawString(
+                    T("Copy text anywhere and open Aura Island", "Скопируйте текст и откройте Aura Island", "Скопіюйте текст і відкрийте Aura Island"),
+                    _fTiny, _bMuted, new RectangleF(emptyBox.X, emptyBox.Y + 68, emptyBox.Width, 18), _sfCenter);
+                return;
+            }
+
+            int rowY = card.Y + 38;
+            int rowH = 23;
+            for (int i = 0; i < _clipHistory.Count && i < MaxClipItems; i++)
+            {
+                Rectangle rr = new Rectangle(card.X + 18, rowY + i * (rowH + 2), card.Width - 36, rowH);
+                int hitId = 300 + i;
+                _hitZones.Add(Tuple.Create(rr, hitId));
+                using (GraphicsPath rp = GdiPool.MakeRoundRect(rr, 7))
+                {
+                    g.FillPath(_hoverHit == hitId ? _bHover : _bWell, rp);
+                    if (_hoverHit == hitId)
+                        g.DrawPath(GdiPool.GetPen(Color.FromArgb(115, SecondaryAccent), 1f), rp);
+                }
+                g.DrawString((i + 1).ToString(), _fTinyBold, GdiPool.GetBrush(i == 0 ? SecondaryAccent : AccentColor), new RectangleF(rr.X + 6, rr.Y, 16, rr.Height), _sfCenter);
+                string preview = _clipHistory[i].Replace("\r", " ").Replace("\n", " ");
+                g.DrawString(preview, _fTiny, _hoverHit == hitId ? _bWhite : _bMuted, new RectangleF(rr.X + 24, rr.Y, rr.Width - 32, rr.Height), _sfLeftMid);
+            }
+        }
+
+        private void PaintFocusCalendarTab(Graphics g, Rectangle card)
         {
             DateTime now = DateTime.Now;
-            g.DrawString(now.ToString("HH:mm"), _fBigClock, _bWhite, card.X + 18, card.Y + 14);
-            g.DrawString(now.ToString("dddd, d MMMM yyyy"), _fSub, _bMuted, card.X + 20, card.Y + 58);
+            CultureInfo ci = GetLangCulture();
 
-            // Compact 7-day week strip
-            int startX = card.X + 18;
-            int y = card.Y + 92;
-            int cellW = (card.Width - 36) / 7;
+            // Left column: Digital Clock + Localized Date + 7-day Calendar Strip
+            g.DrawString(now.ToString("HH:mm"), _fBigClock, _bWhite, card.X + 18, card.Y + 14);
+            string dateText = now.ToString("ddd, d MMM", ci);
+            g.DrawString(dateText, _fSub, _bMuted, card.X + 20, card.Y + 54);
+
+            int calX = card.X + 16;
+            int calY = card.Y + 86;
+            int calW = 204;
+            int cellW = calW / 7;
             DateTime mon = now.AddDays(-(((int)now.DayOfWeek + 6) % 7));
             for (int i = 0; i < 7; i++)
             {
                 DateTime d = mon.AddDays(i);
-                Rectangle cr = new Rectangle(startX + i * cellW + 2, y, cellW - 4, 58);
+                Rectangle cr = new Rectangle(calX + i * cellW + 1, calY, cellW - 2, 54);
                 bool today = d.Date == now.Date;
-                using (GraphicsPath tp = GdiPool.MakeRoundRect(cr, 12))
-                    g.FillPath(today ? _bRed : _bHover, tp);
-                g.DrawString(d.ToString("ddd").ToUpperInvariant(), _fTiny, today ? _bWhite : _bMuted, new RectangleF(cr.X, cr.Y + 8, cr.Width, 16), _sfCenter);
-                g.DrawString(d.Day.ToString(), _fTitle, _bWhite, new RectangleF(cr.X, cr.Y + 28, cr.Width, 22), _sfCenter);
+                using (GraphicsPath tp = GdiPool.MakeRoundRect(cr, 9))
+                {
+                    g.FillPath(today ? (Brush)_bAccentGradV : _bWell, tp);
+                    if (!today) g.DrawPath(_pWellBorder, tp);
+                }
+                string dow = d.ToString("ddd", ci);
+                if (dow.Length > 2) dow = dow.Substring(0, 2);
+                g.DrawString(dow.ToUpper(ci), _fTiny, today ? _bWhite : _bDim, new RectangleF(cr.X, cr.Y + 7, cr.Width, 14), _sfCenter);
+                g.DrawString(d.Day.ToString(), _fSmall, _bWhite, new RectangleF(cr.X, cr.Y + 25, cr.Width, 20), _sfCenter);
             }
+
+            // Subtle vertical divider
+            g.DrawLine(_pWellBorder, card.X + 228, card.Y + 18, card.X + 228, card.Bottom - 18);
+
+            // Right column: Focus / Pomodoro circular progress ring + presets + Start/Pause/Reset
+            int rx = card.X + 236;
+            int rw = card.Right - rx - 14;
+            g.DrawString(T("FOCUS TIMER", "ФОКУС-ТАЙМЕР", "ФОКУС-ТАЙМЕР"), _fTinyBold, GdiPool.GetBrush(SecondaryAccent), rx + 2, card.Y + 14);
+
+            // 4 Preset pills: 5m, 15m, 25m, 45m
+            string minSuffix = T("m", "м", "хв");
+            int pillW = (rw - 9) / 4;
+            for (int i = 0; i < 4; i++)
+            {
+                Rectangle pr = new Rectangle(rx + i * (pillW + 3), card.Y + 32, pillW, 19);
+                int hitId = 400 + i;
+                _hitZones.Add(Tuple.Create(pr, hitId));
+                bool sel = (_focusPresetMin == FocusPresets[i]);
+                using (GraphicsPath pp = GdiPool.MakeRoundRect(pr, 6))
+                {
+                    g.FillPath(sel ? _bPillActive : (_hoverHit == hitId ? _bHover : _bWell), pp);
+                    if (sel) g.DrawPath(GdiPool.GetPen(Color.FromArgb(140, AccentColor), 1f), pp);
+                }
+                g.DrawString(FocusPresets[i] + minSuffix, _fTiny, sel ? _bWhite : _bMuted, pr, _sfCenter);
+            }
+
+            // Glowing circular progress ring
+            float remSec = GetFocusRemainingSec();
+            float frac = (_focusTotalSec > 0f) ? MotionCurves.Clamp01(remSec / _focusTotalSec) : 0f;
+            int ringSz = 78;
+            Rectangle ringRect = new Rectangle(rx + (rw - ringSz) / 2, card.Y + 59, ringSz, ringSz);
+            g.DrawEllipse(GdiPool.GetPen(Color.FromArgb(42, 175, 160, 255), 4.2f), ringRect);
+            if (frac > 0.005f)
+            {
+                g.DrawArc(GdiPool.GetRoundPen(Color.FromArgb(55, AccentColor), 8f), ringRect, -90f, 360f * frac);
+                g.DrawArc(_pFocusArc, ringRect, -90f, 360f * frac);
+            }
+
+            int remInt = (int)Math.Ceiling(remSec);
+            string timeText = (remInt / 60).ToString("D2") + ":" + (remInt % 60).ToString("D2");
+            g.DrawString(timeText, _fTimer, _bWhite, ringRect, _sfCenter);
+
+            // Start/Pause + Reset controls
+            Rectangle btnPlay = new Rectangle(rx, card.Bottom - 36, rw - 44, 24);
+            Rectangle btnReset = new Rectangle(btnPlay.Right + 6, card.Bottom - 36, 38, 24);
+            _hitZones.Add(Tuple.Create(btnPlay, 410));
+            _hitZones.Add(Tuple.Create(btnReset, 411));
+
+            using (GraphicsPath bp = GdiPool.MakeRoundRect(btnPlay, 8))
+            {
+                g.FillPath(_hoverHit == 410 ? _bPillActive : _bHover, bp);
+                g.DrawPath(GdiPool.GetPen(Color.FromArgb(130, _focusRunning ? SecondaryAccent : AccentColor), 1f), bp);
+            }
+            string playLbl = _focusRunning ? T("Pause", "Пауза", "Пауза") : T("Start", "Старт", "Старт");
+            g.DrawString(playLbl, _fTinyBold, _bWhite, btnPlay, _sfCenter);
+
+            using (GraphicsPath rp = GdiPool.MakeRoundRect(btnReset, 8))
+            {
+                g.FillPath(_hoverHit == 411 ? _bPillActive : _bWell, rp);
+                g.DrawPath(_pWellBorder, rp);
+            }
+            g.DrawString("↻", _fSmall, _bMuted, btnReset, _sfCenter);
         }
 
-        private static readonly string[] VizNames = new string[] { "Dot-Matrix Torus", "Ringed Saturn", "Warp Starfield", "Aurora Borealis" };
-        private static readonly string[] VizSubs = new string[] { "3D Nothing LED", "3D Gas Giant", "Golden Hyperdrive", "Northern Lights" };
-
-        private void PaintVisualizersTab(Graphics g, Rectangle card)
+        private void PaintControlsVisualizersTab(Graphics g, Rectangle card)
         {
-            g.DrawString("FAMILIAR 2.0 · LIVE VISUALIZERS", _fTiny, _bRed, card.X + 18, card.Y + 14);
+            g.DrawString(T("CONTROLS & 3D VISUALIZERS", "УПРАВЛЕНИЕ И 3D-ВИЗУАЛИЗАТОРЫ", "КЕРУВАННЯ ТА 3D-ВІЗУАЛІЗАТОРИ"), _fTinyBold, GdiPool.GetBrush(SecondaryAccent), card.X + 18, card.Y + 13);
+            g.DrawString("CPU " + _cpuPct + "% · RAM " + _ramPct + "%", _fTiny, _bDim, card.Right - 122, card.Y + 13);
+
+            // Smooth spring Volume bar + Mute + Settings
+            g.DrawString(T("Vol", "Звук", "Звук") + " " + _volumePct + "%", _fTiny, _bWhite, card.X + 18, card.Y + 35);
+            _volTrackRect = new Rectangle(card.X + 76, card.Y + 38, card.Width - 208, 7);
+            using (GraphicsPath tp = GdiPool.MakeRoundRect(_volTrackRect, 4))
+                g.FillPath(_bWell, tp);
+
+            float smoothVol = Math.Max(0f, Math.Min(100f, _volSpring.Value));
+            float fillW = Math.Max(7f, _volTrackRect.Width * (smoothVol / 100f));
+            using (GraphicsPath fp = GdiPool.MakeRoundRectF(new RectangleF(_volTrackRect.X, _volTrackRect.Y, fillW, _volTrackRect.Height), 3.5f))
+                g.FillPath(_bAccentGradH, fp);
+            g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(72, SecondaryAccent)), _volTrackRect.X + fillW - 9f, _volTrackRect.Y - 5f, 18f, 18f);
+            g.FillEllipse(_bWhite, _volTrackRect.X + fillW - 6f, _volTrackRect.Y - 2.5f, 12f, 12f);
+
+            Rectangle rMute = new Rectangle(card.Right - 120, card.Y + 31, 48, 22);
+            Rectangle rSet = new Rectangle(card.Right - 66, card.Y + 31, 48, 22);
+            _hitZones.Add(Tuple.Create(rMute, 20));
+            _hitZones.Add(Tuple.Create(rSet, 21));
+
+            using (GraphicsPath mp = GdiPool.MakeRoundRect(rMute, 7))
+            {
+                g.FillPath(_hoverHit == 20 ? _bPillActive : _bWell, mp);
+                g.DrawPath(_pWellBorder, mp);
+            }
+            g.DrawString(_volumePct == 0 ? "🔇" : "🔊", _fTiny, _bWhite, rMute, _sfCenter);
+
+            using (GraphicsPath sp = GdiPool.MakeRoundRect(rSet, 7))
+            {
+                g.FillPath(_hoverHit == 21 ? _bPillActive : _bWell, sp);
+                g.DrawPath(_pWellBorder, sp);
+            }
+            g.DrawString("⚙", _fSmall, _bWhite, rSet, _sfCenter);
+
+            // 2x2 AuraWall 3D Visualizer preset cards
             for (int i = 0; i < 4; i++)
             {
                 int col = i % 2;
                 int row = i / 2;
-                Rectangle r = new Rectangle(card.X + 18 + col * 178, card.Y + 38 + row * 62, 168, 52);
+                Rectangle r = new Rectangle(card.X + 18 + col * 190, card.Y + 64 + row * 60, 182, 52);
                 int hitId = 30 + i;
                 _hitZones.Add(Tuple.Create(r, hitId));
                 using (GraphicsPath rp = GdiPool.MakeRoundRect(r, 12))
                 {
-                    g.FillPath(_hoverHit == hitId ? _bPillActive : _bHover, rp);
-                    g.DrawPath(_pBorder, rp);
+                    g.FillPath(_hoverHit == hitId ? _bHover : _bWell, rp);
+                    g.DrawPath(_hoverHit == hitId ? GdiPool.GetPen(Color.FromArgb(145, AccentColor), 1f) : _pWellBorder, rp);
                 }
-                g.FillEllipse(_bRed, r.X + 12, r.Y + 21, 8, 8);
-                g.DrawString(VizNames[i], _fSmall, _bWhite, r.X + 26, r.Y + 10);
-                g.DrawString(VizSubs[i], _fTiny, _bMuted, r.X + 26, r.Y + 28);
+
+                Color dotCol = (i % 2 == 0) ? AccentColor : SecondaryAccent;
+                g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(55, dotCol)), r.X + 9, r.Y + 18, 14, 14);
+                g.FillEllipse(GdiPool.GetBrush(dotCol), r.X + 12, r.Y + 21, 8, 8);
+
+                string name = GetVizName(i);
+                string sub = GetVizSub(i);
+                g.DrawString(name, _fSmall, _bWhite, new RectangleF(r.X + 28, r.Y + 9, r.Width - 34, 18), _sfEllipsis);
+                g.DrawString(sub, _fTiny, _bMuted, new RectangleF(r.X + 28, r.Y + 28, r.Width - 34, 15), _sfEllipsis);
             }
+        }
+
+        private static string GetVizName(int idx)
+        {
+            if (idx == 0) return T("Dot-Matrix Torus", "Матричный Тор", "Матричний Тор");
+            if (idx == 1) return T("Ringed Saturn", "Кольца Сатурна", "Кільця Сатурна");
+            if (idx == 2) return T("Warp Starfield", "Варп-Звёзды", "Варп-Зірки");
+            return T("Aurora Borealis", "Северное Сияние", "Північне Сяйво");
+        }
+
+        private static string GetVizSub(int idx)
+        {
+            if (idx == 0) return T("3D Luminous LED", "3D LED-сфера", "3D LED-сфера");
+            if (idx == 1) return T("3D Gas Giant", "3D Космос", "3D Космос");
+            if (idx == 2) return T("Hyperdrive Flow", "Гипердрайв", "Гіпердрайв");
+            return T("Northern Lights", "Сияние неба", "Сяйво неба");
         }
 
         private void DrawTransportGlyph(Graphics g, Rectangle r, int idx)
@@ -721,7 +1389,7 @@ namespace AuraWall
             int cy = r.Y + r.Height / 2;
             if (idx == 0) // Shuffle
             {
-                Pen p = _shuffleOn ? _pWave : _pIconDim;
+                Pen p = _shuffleOn ? GdiPool.GetRoundPen(SecondaryAccent, 1.8f) : _pIconDim;
                 g.DrawLine(p, cx - 7, cy - 4, cx + 7, cy + 4);
                 g.DrawLine(p, cx - 7, cy + 4, cx + 7, cy - 4);
             }
@@ -742,9 +1410,9 @@ namespace AuraWall
                 }
                 else
                 {
-                    _triPts[0] = new Point(cx - 5, cy - 8);
-                    _triPts[1] = new Point(cx + 8, cy);
-                    _triPts[2] = new Point(cx - 5, cy + 8);
+                    _triPts[0] = new Point(cx - 4, cy - 7);
+                    _triPts[1] = new Point(cx + 7, cy);
+                    _triPts[2] = new Point(cx - 4, cy + 7);
                     g.FillPolygon(_bWhite, _triPts);
                 }
             }
@@ -758,7 +1426,7 @@ namespace AuraWall
             }
             else if (idx == 4) // Repeat
             {
-                Pen p = _repeatOn ? _pWave : _pIconDim;
+                Pen p = _repeatOn ? GdiPool.GetRoundPen(SecondaryAccent, 1.8f) : _pIconDim;
                 g.DrawArc(p, cx - 6, cy - 5, 12, 10, 20, 310);
             }
         }
@@ -766,31 +1434,47 @@ namespace AuraWall
         private void DrawDockletIcon(Graphics g, Rectangle r, int idx, bool active)
         {
             Pen p = active ? _pIcon : _pIconDim;
+            Brush b = active ? _bWhite : _bMuted;
             int cx = r.X + r.Width / 2;
             int cy = r.Y + r.Height / 2;
-            if (idx == 0) // Music note
+
+            if (idx == 0) // Media note
             {
                 g.DrawLine(p, cx - 2, cy + 4, cx - 2, cy - 5);
                 g.DrawLine(p, cx - 2, cy - 5, cx + 5, cy - 7);
                 g.DrawLine(p, cx + 5, cy - 7, cx + 5, cy + 2);
-                g.FillEllipse(active ? _bWhite : _bMuted, cx - 6, cy + 2, 5, 4);
-                g.FillEllipse(active ? _bWhite : _bMuted, cx + 1, cy, 5, 4);
+                g.FillEllipse(b, cx - 6, cy + 2, 5, 4);
+                g.FillEllipse(b, cx + 1, cy, 5, 4);
             }
-            else if (idx == 1) // Sliders
+            else if (idx == 1) // File Shelf tray
+            {
+                g.DrawRectangle(p, cx - 6, cy - 4, 12, 9);
+                g.DrawLine(p, cx - 6, cy - 1, cx - 2, cy - 1);
+                g.DrawLine(p, cx + 2, cy - 1, cx + 6, cy - 1);
+                if (_shelfFiles.Count > 0)
+                    g.FillEllipse(GdiPool.GetBrush(SecondaryAccent), cx + 4, cy - 7, 4, 4);
+            }
+            else if (idx == 2) // Clipboard Vault
+            {
+                g.DrawRectangle(p, cx - 5, cy - 5, 10, 11);
+                g.DrawLine(p, cx - 2, cy - 6, cx + 2, cy - 6);
+                g.DrawLine(p, cx - 2, cy - 1, cx + 2, cy - 1);
+                g.DrawLine(p, cx - 2, cy + 2, cx + 2, cy + 2);
+            }
+            else if (idx == 3) // Focus / Pomodoro clock
+            {
+                g.DrawEllipse(p, cx - 6, cy - 6, 12, 12);
+                g.DrawLine(p, cx, cy, cx, cy - 3);
+                g.DrawLine(p, cx, cy, cx + 3, cy + 1);
+                if (_focusRunning)
+                    g.FillEllipse(GdiPool.GetBrush(SecondaryAccent), cx + 4, cy - 7, 4, 4);
+            }
+            else // Controls & 3D Visualizers sliders
             {
                 g.DrawLine(p, cx - 6, cy - 3, cx + 6, cy - 3);
                 g.DrawLine(p, cx - 6, cy + 3, cx + 6, cy + 3);
-                g.FillEllipse(active ? _bWhite : _bMuted, cx - 3, cy - 5, 4, 4);
-                g.FillEllipse(active ? _bWhite : _bMuted, cx + 1, cy + 1, 4, 4);
-            }
-            else if (idx == 2) // Moon / Calendar
-            {
-                g.DrawArc(p, cx - 5, cy - 5, 10, 10, 40, 260);
-            }
-            else // Screen / Visualizers
-            {
-                g.DrawRectangle(p, cx - 6, cy - 5, 12, 8);
-                g.DrawLine(p, cx - 3, cy + 5, cx + 3, cy + 5);
+                g.FillEllipse(b, cx - 3, cy - 5, 4, 4);
+                g.FillEllipse(b, cx + 1, cy + 1, 4, 4);
             }
         }
 
@@ -799,10 +1483,14 @@ namespace AuraWall
             if (disposing)
             {
                 UnsubscribeClock();
-                try { _waveActivePath.Dispose(); _waveRestPath.Dispose(); _bArtGrad.Dispose(); _sfEllipsis.Dispose(); _sfCenter.Dispose(); } catch { }
-                try { _fTitle.Dispose(); _fSub.Dispose(); _fTiny.Dispose(); _fSmall.Dispose(); _fBigClock.Dispose(); } catch { }
-                try { _bCardBg.Dispose(); _bDockBg.Dispose(); _bWhite.Dispose(); _bMuted.Dispose(); _bDim.Dispose(); _bRed.Dispose(); _bRedGlow.Dispose(); _bHover.Dispose(); _bPillActive.Dispose(); } catch { }
-                try { _pBorder.Dispose(); _pRimTop.Dispose(); _pWaveGlow.Dispose(); _pWave.Dispose(); _pWaveMuted.Dispose(); _pIcon.Dispose(); _pIconDim.Dispose(); } catch { }
+                DisposeAccentResources();
+                try { if (_layerBmp != null) { _layerBmp.Dispose(); _layerBmp = null; } } catch { }
+                try { if (_bCardGrad != null) { _bCardGrad.Dispose(); _bCardGrad = null; } } catch { }
+                try { if (_bDockGrad != null) { _bDockGrad.Dispose(); _bDockGrad = null; } } catch { }
+                try { _waveActivePath.Dispose(); _waveRestPath.Dispose(); _sfEllipsis.Dispose(); _sfCenter.Dispose(); _sfLeftMid.Dispose(); } catch { }
+                try { _fTitle.Dispose(); _fSub.Dispose(); _fTiny.Dispose(); _fTinyBold.Dispose(); _fSmall.Dispose(); _fBigClock.Dispose(); _fTimer.Dispose(); } catch { }
+                try { _bWhite.Dispose(); _bMuted.Dispose(); _bDim.Dispose(); _bWell.Dispose(); _bHover.Dispose(); _bPillActive.Dispose(); _bShadowOuter.Dispose(); _bShadowInner.Dispose(); } catch { }
+                try { _pGlassRim.Dispose(); _pRimTop.Dispose(); _pWellBorder.Dispose(); _pWaveMuted.Dispose(); _pIcon.Dispose(); _pIconDim.Dispose(); _pDashed.Dispose(); } catch { }
             }
             base.Dispose(disposing);
         }

@@ -858,7 +858,7 @@ window.__auraDispose = function() {
 window.addEventListener('beforeunload', window.__auraDispose);
 </script>";
 
-        private const string PresetsStampSuffix = "_perf2";
+        private const string PresetsStampSuffix = "_perf3";
 
         public static List<WallpaperItem> EnsureBuiltInPresets()
         {
@@ -1586,28 +1586,28 @@ window.addEventListener('beforeunload', window.__auraDispose);
                 Params = DefaultParams("primaryColor", "#38bdf8", "highlightColor", "#e0f2fe", "speed", 1.0, "audioBoost", 1.4)
             });
 
-            // 13. Familiar 2.0: 3D Dot-Matrix Torus (Nothing OS LED aesthetic)
+            // 13. Familiar 2.0: 3D Dot-Matrix Torus (AuraWall Midnight Violet + Electric Cyan aesthetic)
             string fTorusPath = Path.Combine(presetsDir, "familiar_torus.html");
             if (needsWrite || !File.Exists(fTorusPath)) File.WriteAllText(fTorusPath, GetFamiliarTorusHtml(), Encoding.UTF8);
             items.Add(new WallpaperItem
             {
                 Id = "familiar_torus",
-                Title = "Dot-Matrix Torus 3D (Familiar)",
+                Title = "Dot-Matrix Torus 3D (AuraWall)",
                 Type = "audio",
                 Category = "Аудио-реактивные",
                 Author = "AuraWall · Familiar",
-                Description = "3D матричный тор из светящихся LED-точек с алым контуром и пульсирующим ядром в стиле Nothing / Familiar 2.0.",
+                Description = "3D матричный тор из светящихся LED-точек с фиолетово-циановым контуром и пульсирующим ядром в стиле AuraWall.",
                 EntryPath = fTorusPath,
-                AccentColor = "#ff2e43",
+                AccentColor = "#8b5cf6",
                 IsBuiltIn = true,
                 IsAudioReactive = true,
                 ParamSchema = new List<ParamDef>
                 {
-                    Color("accentColor", "Цвет контура", "#ff2e43"),
+                    Color("accentColor", "Цвет контура", "#8b5cf6"),
                     Range("speed", "Скорость", 0.2, 2.5, 0.1, 1.0),
                     Range("audioBoost", "Реакция на бас", 0.0, 2.5, 0.1, 1.3)
                 },
-                Params = DefaultParams("accentColor", "#ff2e43", "speed", 1.0, "audioBoost", 1.3)
+                Params = DefaultParams("accentColor", "#8b5cf6", "speed", 1.0, "audioBoost", 1.3)
             });
 
             // 14. Familiar 2.0: 3D Ringed Saturn Planet
@@ -1616,13 +1616,13 @@ window.addEventListener('beforeunload', window.__auraDispose);
             items.Add(new WallpaperItem
             {
                 Id = "familiar_saturn",
-                Title = "Ringed Saturn 3D (Familiar)",
+                Title = "Ringed Saturn 3D (AuraWall)",
                 Type = "audio",
                 Category = "Аудио-реактивные",
                 Author = "AuraWall · Familiar",
-                Description = "3D планета с кольцами в глубоком космосе и аудио-реактивным сиянием орбиты.",
+                Description = "3D планета с кольцами в глубоком фиолетово-космическом пространстве и циановым сиянием орбиты.",
                 EntryPath = fSaturnPath,
-                AccentColor = "#f59e0b",
+                AccentColor = "#38bdf8",
                 IsBuiltIn = true,
                 IsAudioReactive = true,
                 ParamSchema = new List<ParamDef>
@@ -1633,19 +1633,19 @@ window.addEventListener('beforeunload', window.__auraDispose);
                 Params = DefaultParams("speed", 1.0, "audioBoost", 1.2)
             });
 
-            // 15. Familiar 2.0: Golden Warp Starfield
+            // 15. Familiar 2.0: Hyperdrive Starfield
             string fWarpPath = Path.Combine(presetsDir, "familiar_warp.html");
             if (needsWrite || !File.Exists(fWarpPath)) File.WriteAllText(fWarpPath, GetFamiliarWarpHtml(), Encoding.UTF8);
             items.Add(new WallpaperItem
             {
                 Id = "familiar_warp",
-                Title = "Golden Warp Starfield (Familiar)",
+                Title = "Hyperdrive Starfield (AuraWall)",
                 Type = "audio",
                 Category = "Аудио-реактивные",
                 Author = "AuraWall · Familiar",
-                Description = "Сверхсветовой полёт сквозь золотые звёзды с центральным ядром и аудио-ускорением.",
+                Description = "Сверхсветовой полёт сквозь фиолетово-циановые звёзды с центральным ядром и аудио-ускорением.",
                 EntryPath = fWarpPath,
-                AccentColor = "#fbbf24",
+                AccentColor = "#a78bfa",
                 IsBuiltIn = true,
                 IsAudioReactive = true,
                 ParamSchema = new List<ParamDef>
@@ -4352,7 +4352,7 @@ requestAnimationFrame(loop);
 
         private static string GetFamiliarTorusHtml()
         {
-            return @"<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#040407;}</style>" + CommonBridgeScript + @"</head><body><canvas id='c'></canvas><script>
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#060510;}</style>" + CommonBridgeScript + @"</head><body><canvas id='c'></canvas><script>
 var cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: false });
 var W = 0, H = 0;
 function resize(){
@@ -4365,7 +4365,7 @@ window.addEventListener('resize', resize); resize();
 
 // Pre-allocated TypedArrays for all 1,188 3D Torus vertices (zero per-frame allocations)
 var U = 54, V = 22, N = U * V;
-var ptU = new Float32Array(N), ptV = new Float32Array(N), ptCosU = new Float32Array(N), ptSinU = new Float32Array(N), ptRed = new Uint8Array(N);
+var ptU = new Float32Array(N), ptV = new Float32Array(N), ptCosU = new Float32Array(N), ptSinU = new Float32Array(N), ptKind = new Uint8Array(N);
 var idx = 0;
 for (var i = 0; i < U; i++) {
   var uVal = (i / U) * 6.2831853;
@@ -4373,50 +4373,55 @@ for (var i = 0; i < U; i++) {
   for (var j = 0; j < V; j++) {
     ptU[idx] = uVal; ptV[idx] = (j / V) * 6.2831853;
     ptCosU[idx] = cu; ptSinU[idx] = su;
-    ptRed[idx] = (j === 0 || j === 11) ? 1 : 0;
+    ptKind[idx] = (j === 0) ? 1 : ((j === 11) ? 2 : 0);
     idx++;
   }
 }
 
-// 12 white depth buckets + 8 accent depth buckets (20 batched fills vs 1,188 individual fills!)
-var WB = 12, RB = 8, TB = WB + RB;
+// 12 silver-lavender depth buckets + 8 accent-violet buckets + 8 electric-cyan buckets (28 batched fills vs 1,188!)
+var WB = 12, AB = 8, CB = 8, TB = WB + AB + CB;
 var bX = new Float32Array(TB * N), bY = new Float32Array(TB * N), bR = new Float32Array(TB * N);
 var bCnt = new Int32Array(TB);
-var PAL_W = new Array(WB), PAL_R = new Array(RB);
+var PAL_W = new Array(WB), PAL_A = new Array(AB), PAL_C = new Array(CB);
 for (var bi = 0; bi < WB; bi++) {
   var d0 = 0.12 + (bi / (WB - 1)) * 0.88;
-  var lum = Math.floor(140 + d0 * 115);
-  PAL_W[bi] = 'rgba(' + lum + ',' + lum + ',' + Math.min(255, lum + 8) + ',' + (d0 * 0.88).toFixed(2) + ')';
+  var lum = Math.floor(146 + d0 * 104);
+  PAL_W[bi] = 'rgba(' + lum + ',' + Math.min(255, lum + 4) + ',' + Math.min(255, lum + 20) + ',' + (d0 * 0.86).toFixed(2) + ')';
+}
+for (var ci = 0; ci < CB; ci++) {
+  var dc = 0.18 + (ci / (CB - 1)) * 0.82;
+  PAL_C[ci] = 'rgba(56,189,248,' + (dc * 0.94).toFixed(2) + ')';
 }
 
-// Pre-baked central glowing orb sprite (rebuilt only when accentColor changes)
+// Pre-baked Electric Violet + Cyan glowing central orb sprite (rebuilt only when accentColor changes)
 var orbCv = document.createElement('canvas'); orbCv.width = 128; orbCv.height = 128;
 var orbCtx = orbCv.getContext('2d');
 var lastAccHex = '';
 function rebuildAccent(hex) {
-  hex = (hex || '#ff2e43').replace('#', '');
-  if (hex.length !== 6) hex = 'ff2e43';
+  hex = (hex || '#8b5cf6').replace('#', '');
+  if (hex.length !== 6) hex = '8b5cf6';
   var n = parseInt(hex, 16);
   var cr = (n >> 16) & 255, cg = (n >> 8) & 255, cb = n & 255;
-  for (var ri = 0; ri < RB; ri++) {
-    var d1 = 0.16 + (ri / (RB - 1)) * 0.84;
-    PAL_R[ri] = 'rgba(' + cr + ',' + Math.min(255, cg + 12) + ',' + Math.min(255, cb + 5) + ',' + (d1 * 0.92).toFixed(2) + ')';
+  for (var ri = 0; ri < AB; ri++) {
+    var d1 = 0.18 + (ri / (AB - 1)) * 0.82;
+    PAL_A[ri] = 'rgba(' + Math.min(255, cr + 18) + ',' + Math.min(255, cg + 16) + ',' + Math.min(255, cb + 10) + ',' + (d1 * 0.94).toFixed(2) + ')';
   }
   orbCtx.clearRect(0, 0, 128, 128);
   var gr = orbCtx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(' + Math.min(255, cr + 20) + ',' + Math.min(255, cg + 49) + ',' + Math.min(255, cb + 27) + ',0.95)');
-  gr.addColorStop(0.25, 'rgba(' + cr + ',' + cg + ',' + cb + ',0.42)');
+  gr.addColorStop(0, 'rgba(224,242,254,0.96)');
+  gr.addColorStop(0.18, 'rgba(56,189,248,0.72)');
+  gr.addColorStop(0.45, 'rgba(' + cr + ',' + cg + ',' + cb + ',0.44)');
   gr.addColorStop(1, 'rgba(' + cr + ',' + cg + ',' + cb + ',0)');
   orbCtx.fillStyle = gr; orbCtx.fillRect(0, 0, 128, 128);
 }
-rebuildAccent('#ff2e43'); lastAccHex = '#ff2e43';
+rebuildAccent('#8b5cf6'); lastAccHex = '#8b5cf6';
 
 var t = 0;
 function loop(now){
   window.__aura.rafId = requestAnimationFrame(loop);
   if (!window.__auraShouldRender(now)) return;
   var p = window.__aura.params || {};
-  var acc = p.accentColor || '#ff2e43';
+  var acc = p.accentColor || '#8b5cf6';
   if (acc !== lastAccHex) { lastAccHex = acc; rebuildAccent(acc); }
   var spd = p.speed !== undefined ? p.speed : 1.0;
   var boost = p.audioBoost !== undefined ? p.audioBoost : 1.3;
@@ -4425,9 +4430,9 @@ function loop(now){
 
   var w = W, h = H, cx = w * 0.5, cy = h * 0.5;
   var scale = Math.min(w, h) * 0.27;
-  ctx.fillStyle = '#040407'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#060510'; ctx.fillRect(0, 0, w, h);
 
-  var orbRad = scale * (0.14 + bass * 0.08) * 3.2;
+  var orbRad = scale * (0.15 + bass * 0.085) * 3.2;
   ctx.drawImage(orbCv, cx - orbRad, cy - orbRad, orbRad * 2, orbRad * 2);
 
   var mx = (window.__aura.mouse.x - 0.5) * 0.7, my = (window.__aura.mouse.y - 0.5) * 0.7;
@@ -4451,9 +4456,11 @@ function loop(now){
     var depth = (z2 + 1.6) * 0.35714286;
     if (depth < 0.12) depth = 0.12; else if (depth > 1.0) depth = 1.0;
     var rad = (1.3 + depth * 2.4) * persp * 0.85;
-    var bIdx = ptRed[k]
-      ? (WB + Math.min(RB - 1, ((depth - 0.12) * 1.13636 * RB) | 0))
-      : Math.min(WB - 1, ((depth - 0.12) * 1.13636 * WB) | 0);
+    var kd = ptKind[k];
+    var norm = (depth - 0.12) * 1.13636;
+    var bIdx = kd === 0
+      ? Math.min(WB - 1, (norm * WB) | 0)
+      : (kd === 1 ? (WB + Math.min(AB - 1, (norm * AB) | 0)) : (WB + AB + Math.min(CB - 1, (norm * CB) | 0)));
     var pos = bIdx * N + bCnt[bIdx]++;
     bX[pos] = sx; bY[pos] = sy; bR[pos] = rad;
   }
@@ -4461,7 +4468,7 @@ function loop(now){
   for (var bi = 0; bi < TB; bi++) {
     var cnt = bCnt[bi];
     if (cnt === 0) continue;
-    ctx.fillStyle = bi < WB ? PAL_W[bi] : PAL_R[bi - WB];
+    ctx.fillStyle = bi < WB ? PAL_W[bi] : (bi < WB + AB ? PAL_A[bi - WB] : PAL_C[bi - WB - AB]);
     ctx.beginPath();
     var base = bi * N;
     for (var m = 0; m < cnt; m++) {
@@ -4478,7 +4485,7 @@ requestAnimationFrame(loop);
 
         private static string GetFamiliarSaturnHtml()
         {
-            return @"<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#03040a;}</style>" + CommonBridgeScript + @"</head><body><canvas id='c'></canvas><script>
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#060510;}</style>" + CommonBridgeScript + @"</head><body><canvas id='c'></canvas><script>
 var cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: false });
 var W = 0, H = 0;
 function resize(){
@@ -4494,19 +4501,32 @@ var NS = 240, NR = 900;
 var stX = new Float32Array(NS), stY = new Float32Array(NS), stS = new Float32Array(NS), stP = new Float32Array(NS);
 for (var i = 0; i < NS; i++) { stX[i] = Math.random(); stY[i] = Math.random(); stS[i] = 0.6 + Math.random() * 1.4; stP[i] = Math.random() * 6.2831853; }
 var rA = new Float32Array(NR), rR = new Float32Array(NR), rSz = new Float32Array(NR), rC = new Uint8Array(NR);
-for (var j = 0; j < NR; j++) { rA[j] = Math.random() * 6.2831853; rR[j] = 1.45 + Math.random() * 1.05; rSz[j] = 0.8 + Math.random() * 1.5; rC[j] = Math.random() > 0.68 ? 1 : 0; }
+for (var j = 0; j < NR; j++) { rA[j] = Math.random() * 6.2831853; rR[j] = 1.45 + Math.random() * 1.05; rSz[j] = 0.8 + Math.random() * 1.5; rC[j] = Math.random() > 0.56 ? 1 : 0; }
 var bX0 = new Float32Array(NR), bY0 = new Float32Array(NR), bS0 = new Float32Array(NR);
 var bX1 = new Float32Array(NR), bY1 = new Float32Array(NR), bS1 = new Float32Array(NR);
 var fX0 = new Float32Array(NR), fY0 = new Float32Array(NR), fS0 = new Float32Array(NR);
 var fX1 = new Float32Array(NR), fY1 = new Float32Array(NR), fS1 = new Float32Array(NR);
 
-// Pre-allocated star alpha LUT & pre-baked planet sphere sprite
+// Pre-allocated star alpha LUT + pre-baked violet-cyan aura & planet sphere sprites
 var STAR_PAL = new Array(16);
-for (var si = 0; si < 16; si++) STAR_PAL[si] = 'rgba(225,235,255,' + (0.35 + (si / 15) * 0.55).toFixed(2) + ')';
+for (var si = 0; si < 16; si++) STAR_PAL[si] = 'rgba(218,234,255,' + (0.35 + (si / 15) * 0.55).toFixed(2) + ')';
+
+var haloCv = document.createElement('canvas'); haloCv.width = 256; haloCv.height = 256;
+var hCtx = haloCv.getContext('2d');
+var hg = hCtx.createRadialGradient(128, 128, 28, 128, 128, 128);
+hg.addColorStop(0, 'rgba(56,189,248,0.28)');
+hg.addColorStop(0.45, 'rgba(139,92,246,0.18)');
+hg.addColorStop(1, 'rgba(139,92,246,0)');
+hCtx.fillStyle = hg; hCtx.fillRect(0, 0, 256, 256);
+
 var planetCv = document.createElement('canvas'); planetCv.width = 256; planetCv.height = 256;
 var pCtx = planetCv.getContext('2d');
-var pg = pCtx.createRadialGradient(128 - 124 * 0.32, 128 - 124 * 0.28, 12.4, 128, 128, 124);
-pg.addColorStop(0, '#f3d7a8'); pg.addColorStop(0.45, '#c69358'); pg.addColorStop(0.82, '#5e3c26'); pg.addColorStop(1, '#150d0c');
+var pg = pCtx.createRadialGradient(128 - 124 * 0.34, 128 - 124 * 0.30, 10, 128, 128, 124);
+pg.addColorStop(0, '#e0f2fe');
+pg.addColorStop(0.28, '#7dd3fc');
+pg.addColorStop(0.58, '#6d28d9');
+pg.addColorStop(0.86, '#1e1342');
+pg.addColorStop(1, '#080614');
 pCtx.fillStyle = pg; pCtx.beginPath(); pCtx.arc(128, 128, 124, 0, 6.2831853); pCtx.fill();
 
 var t = 0;
@@ -4518,7 +4538,10 @@ function loop(now){
   var bass = ((window.__aura.audio && window.__aura.audio.bass) || 0) * (p.audioBoost !== undefined ? p.audioBoost : 1.2);
   t += (window.__aura.dt || 0.016) * spd;
   var w = W, h = H, cx = w * 0.5, cy = h * 0.5, R = Math.min(w, h) * (0.17 + bass * 0.015);
-  ctx.fillStyle = '#03040a'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#060510'; ctx.fillRect(0, 0, w, h);
+
+  var haloR = R * (2.6 + bass * 0.45);
+  ctx.drawImage(haloCv, cx - haloR, cy - haloR, haloR * 2, haloR * 2);
 
   var t16 = t * 1.6;
   for (var i = 0; i < NS; i++) {
@@ -4549,20 +4572,20 @@ function loop(now){
     }
   }
 
-  // Back half of rings (only 2 fillStyle changes)
-  ctx.fillStyle = 'rgba(210,185,155,0.34)';
+  // Back half of rings (Midnight Violet + Electric Cyan)
+  ctx.fillStyle = 'rgba(167,139,250,0.36)';
   for (var k = 0; k < bc0; k++) ctx.fillRect(bX0[k], bY0[k], bS0[k], bS0[k]);
-  ctx.fillStyle = 'rgba(245,190,115,0.52)';
+  ctx.fillStyle = 'rgba(56,189,248,0.52)';
   for (var k = 0; k < bc1; k++) ctx.fillRect(bX1[k], bY1[k], bS1[k], bS1[k]);
 
   // Planet sphere from cached GPU texture sprite
   var dR = R * (128 / 124);
   ctx.drawImage(planetCv, cx - dR, cy - dR, dR * 2, dR * 2);
 
-  // Front half of rings (only 2 fillStyle changes)
-  ctx.fillStyle = 'rgba(225,200,170,0.50)';
+  // Front half of rings (Luminous Violet-Silver + Electric Cyan)
+  ctx.fillStyle = 'rgba(196,181,253,0.54)';
   for (var k = 0; k < fc0; k++) ctx.fillRect(fX0[k], fY0[k], fS0[k], fS0[k]);
-  ctx.fillStyle = 'rgba(255,215,145,0.78)';
+  ctx.fillStyle = 'rgba(125,211,252,0.82)';
   for (var k = 0; k < fc1; k++) ctx.fillRect(fX1[k], fY1[k], fS1[k], fS1[k]);
 }
 requestAnimationFrame(loop);
@@ -4571,7 +4594,7 @@ requestAnimationFrame(loop);
 
         private static string GetFamiliarWarpHtml()
         {
-            return @"<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#030306;}</style>" + CommonBridgeScript + @"</head><body><canvas id='c'></canvas><script>
+            return @"<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#060510;}</style>" + CommonBridgeScript + @"</head><body><canvas id='c'></canvas><script>
 var cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: false });
 var W = 0, H = 0;
 function resize(){
@@ -4584,27 +4607,30 @@ window.addEventListener('resize', resize); resize();
 
 // Pre-allocated TypedArrays + 8-bucket depth/color batching (16 strokes vs 340, zero strings!)
 var N = 340, B = 8, TB = B * 2;
-var stX = new Float32Array(N), stY = new Float32Array(N), stZ = new Float32Array(N), stGold = new Uint8Array(N);
+var stX = new Float32Array(N), stY = new Float32Array(N), stZ = new Float32Array(N), stViolet = new Uint8Array(N);
 for (var i = 0; i < N; i++) {
   stX[i] = (Math.random() - 0.5) * 2; stY[i] = (Math.random() - 0.5) * 2;
-  stZ[i] = Math.random() * 0.98 + 0.02; stGold[i] = Math.random() > 0.35 ? 1 : 0;
+  stZ[i] = Math.random() * 0.98 + 0.02; stViolet[i] = Math.random() > 0.42 ? 1 : 0;
 }
 var segX1 = new Float32Array(TB * N), segY1 = new Float32Array(TB * N), segX2 = new Float32Array(TB * N), segY2 = new Float32Array(TB * N);
 var bCnt = new Int32Array(TB);
-var PAL_G = new Array(B), PAL_I = new Array(B), LW = new Float32Array(B);
+var PAL_V = new Array(B), PAL_C = new Array(B), LW = new Float32Array(B);
 for (var bi = 0; bi < B; bi++) {
   var prog = (bi + 0.5) / B;
   var al = Math.min(1, prog * 1.35).toFixed(2);
-  PAL_G[bi] = 'rgba(253,210,110,' + al + ')';
-  PAL_I[bi] = 'rgba(240,246,255,' + al + ')';
+  PAL_V[bi] = 'rgba(167,139,250,' + al + ')';
+  PAL_C[bi] = 'rgba(125,211,252,' + al + ')';
   LW[bi] = 0.8 + prog * 2.1;
 }
 
-// Pre-baked golden core glow sprite
+// Pre-baked Electric Cyan + Midnight Violet hyperdrive core sprite
 var coreCv = document.createElement('canvas'); coreCv.width = 128; coreCv.height = 128;
 var cCtx = coreCv.getContext('2d');
 var cg = cCtx.createRadialGradient(64, 64, 0, 64, 64, 64);
-cg.addColorStop(0, 'rgba(255,244,205,0.92)'); cg.addColorStop(0.32, 'rgba(251,191,36,0.35)'); cg.addColorStop(1, 'rgba(251,191,36,0)');
+cg.addColorStop(0, 'rgba(224,242,254,0.95)');
+cg.addColorStop(0.24, 'rgba(56,189,248,0.58)');
+cg.addColorStop(0.55, 'rgba(139,92,246,0.34)');
+cg.addColorStop(1, 'rgba(139,92,246,0)');
 cCtx.fillStyle = cg; cCtx.fillRect(0, 0, 128, 128);
 
 function loop(now){
@@ -4616,9 +4642,9 @@ function loop(now){
   var dt = (window.__aura.dt || 0.016) * (0.45 + bass * 1.35) * spd;
   var w = W, h = H, hw = w * 0.52, hh = h * 0.52;
   var cx = w * (0.5 + (window.__aura.mouse.x - 0.5) * 0.14), cy = h * (0.5 + (window.__aura.mouse.y - 0.5) * 0.14);
-  ctx.fillStyle = 'rgba(3,3,6,0.34)'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(6,5,16,0.34)'; ctx.fillRect(0, 0, w, h);
 
-  var coreRad = Math.min(w, h) * (0.09 + bass * 0.06) * 2.4;
+  var coreRad = Math.min(w, h) * (0.10 + bass * 0.065) * 2.4;
   ctx.drawImage(coreCv, cx - coreRad, cy - coreRad, coreRad * 2, coreRad * 2);
 
   bCnt.fill(0);
@@ -4630,7 +4656,7 @@ function loop(now){
     var x1 = cx + stX[i] * invP * hw, y1 = cy + stY[i] * invP * hh;
     var x2 = cx + stX[i] * invZ * hw, y2 = cy + stY[i] * invZ * hh;
     var bi = Math.min(B - 1, Math.max(0, ((1 - z) * B) | 0));
-    var bIdx = stGold[i] ? bi : (B + bi);
+    var bIdx = stViolet[i] ? bi : (B + bi);
     var off = bIdx * N + bCnt[bIdx]++;
     segX1[off] = x1; segY1[off] = y1; segX2[off] = x2; segY2[off] = y2;
   }
@@ -4638,8 +4664,8 @@ function loop(now){
   for (var bi = 0; bi < TB; bi++) {
     var cnt = bCnt[bi];
     if (cnt === 0) continue;
-    var isG = bi < B, lvl = isG ? bi : (bi - B);
-    ctx.strokeStyle = isG ? PAL_G[lvl] : PAL_I[lvl];
+    var isV = bi < B, lvl = isV ? bi : (bi - B);
+    ctx.strokeStyle = isV ? PAL_V[lvl] : PAL_C[lvl];
     ctx.lineWidth = LW[lvl];
     ctx.beginPath();
     var base = bi * N;
