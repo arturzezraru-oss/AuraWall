@@ -17,9 +17,9 @@
         <div class="boot-monogram">
           <svg class="boot-logo-svg" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <linearGradient id="awLeft" x1="230" y1="785" x2="530" y2="215" gradientUnits="userSpaceOnUse"><stop stop-color="#0369a1"/><stop offset="0.5" stop-color="#0ea5e9"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
-              <linearGradient id="awRight" x1="480" y1="205" x2="770" y2="785" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="0.3" stop-color="#e0f2fe"/><stop offset="0.7" stop-color="#38bdf8"/><stop offset="1" stop-color="#0284c7"/></linearGradient>
-              <linearGradient id="awWave" x1="340" y1="612" x2="684" y2="612" gradientUnits="userSpaceOnUse"><stop stop-color="#0ea5e9"/><stop offset="0.5" stop-color="#ffffff"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
+              <linearGradient id="awLeft" x1="230" y1="785" x2="530" y2="215" gradientUnits="userSpaceOnUse"><stop stop-color="#E0F2FE"/><stop offset="0.5" stop-color="#F5F3FF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+              <linearGradient id="awRight" x1="480" y1="205" x2="770" y2="785" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset="0.4" stop-color="#EDE9FE"/><stop offset="1" stop-color="#BAE6FD"/></linearGradient>
+              <linearGradient id="awWave" x1="340" y1="612" x2="684" y2="612" gradientUnits="userSpaceOnUse"><stop stop-color="#DDD6FE"/><stop offset="0.5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#BAE6FD"/></linearGradient>
             </defs>
             <path d="M 454 226 C 476 182 548 182 570 226 L 376 742 C 362 778 328 796 290 796 L 246 796 C 214 796 196 764 210 734 Z" fill="url(#awLeft)"/>
             <path d="M 352 606 C 446 566 578 566 672 606 C 692 616 694 646 674 656 C 580 622 444 622 350 656 C 330 646 332 616 352 606 Z" fill="url(#awWave)"/>
@@ -73,11 +73,11 @@
     <header class="topbar glass-surface">
       <div class="brand">
         <div class="brand-logo">
-          <svg viewBox="0 0 1024 1024" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;position:relative;z-index:1;filter:drop-shadow(0 2px 6px rgba(2,6,23,0.75));">
+          <svg viewBox="0 0 1024 1024" width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;position:relative;z-index:1;filter:drop-shadow(0 2px 5px rgba(14,12,29,0.45));">
             <defs>
-              <linearGradient id="tbLeft" x1="230" y1="785" x2="530" y2="215" gradientUnits="userSpaceOnUse"><stop stop-color="#0369a1"/><stop offset="0.5" stop-color="#0ea5e9"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
-              <linearGradient id="tbRight" x1="480" y1="205" x2="770" y2="785" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset="0.28" stop-color="#e0f2fe"/><stop offset="0.66" stop-color="#38bdf8"/><stop offset="1" stop-color="#0284c7"/></linearGradient>
-              <linearGradient id="tbWave" x1="340" y1="612" x2="684" y2="612" gradientUnits="userSpaceOnUse"><stop stop-color="#0ea5e9"/><stop offset="0.5" stop-color="#ffffff"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
+              <linearGradient id="tbLeft" x1="230" y1="785" x2="530" y2="215" gradientUnits="userSpaceOnUse"><stop stop-color="#E0F2FE"/><stop offset="0.5" stop-color="#F5F3FF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+              <linearGradient id="tbRight" x1="480" y1="205" x2="770" y2="785" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset="0.35" stop-color="#EDE9FE"/><stop offset="1" stop-color="#BAE6FD"/></linearGradient>
+              <linearGradient id="tbWave" x1="340" y1="612" x2="684" y2="612" gradientUnits="userSpaceOnUse"><stop stop-color="#DDD6FE"/><stop offset="0.5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#BAE6FD"/></linearGradient>
             </defs>
             <path d="M 454 226 C 476 182 548 182 570 226 L 376 742 C 362 778 328 796 290 796 L 246 796 C 214 796 196 764 210 734 Z" fill="url(#tbLeft)"/>
             <path d="M 352 606 C 446 566 578 566 672 606 C 692 616 694 646 674 656 C 580 622 444 622 350 656 C 330 646 332 616 352 606 Z" fill="url(#tbWave)"/>
@@ -186,14 +186,14 @@
         </div>
 
         <div class="sidebar-footer">
-          <button type="button" class="donate-rail-btn" id="btnOpenDonate">
-            <span class="donate-heart">♥</span>
-            <span data-i18n="btnDonate">Поддержать проект</span>
-          </button>
           <div class="status-pill" id="statusPill">
             <span class="dot"></span>
             <span id="statusText" data-i18n="statusActive">Движок активен</span>
           </div>
+          <button type="button" class="donate-rail-btn" id="btnOpenDonate">
+            <span class="donate-heart">♥</span>
+            <span data-i18n="btnDonate">Поддержать проект</span>
+          </button>
           <div class="shortcut-hint"><kbd>Space</kbd> <span data-i18n="hintPeek">просмотр</span> · <kbd>Ctrl+K</kbd> <span data-i18n="hintCmd">команды</span></div>
         </div>
       </aside>
@@ -837,8 +837,8 @@
             <div class="form-group" style="max-width: 340px;">
               <label><span data-i18n="lblAudioSens">Чувствительность аудио</span>: <span id="setAudioSensVal">1.0</span>x</label>
               <input type="range" id="setAudioSens" min="0.2" max="3.0" step="0.1" value="1.0" />
-              <div style="height:6px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden;margin-top:6px;">
-                <div id="audioPeakBar" style="height:100%;width:100%;transform-origin:left center;transform:scaleX(0);background:var(--grad-prism);transition:transform 140ms var(--ease-out);"></div>
+              <div style="height:6px;border-radius:99px;background:rgba(175,160,255,0.14);overflow:hidden;margin-top:6px;">
+                <div id="audioPeakBar" style="height:100%;width:100%;transform-origin:left center;transform:scaleX(0);background:var(--grad-accent);transition:transform 140ms var(--ease-out);"></div>
               </div>
             </div>
             <div class="form-row">
@@ -1430,18 +1430,20 @@
             <button class="btn btn-danger full-w" id="btnDeleteSelected" style="display:none; margin-top:8px;" data-i18n="btnDelete">Удалить из библиотеки</button>
           </div>
           <hr class="sep" />
-          <div class="insp-params-title" data-i18n="lblSceneParams">ПАРАМЕТРЫ СЦЕНЫ</div>
-          <div id="inspGrades" class="grade-pills" style="display:none; margin-bottom:14px;"></div>
-          <div id="focusBrushBox" style="display:none; margin-bottom:14px; padding:10px; border-radius:12px; background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.2);">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:11px; color:var(--neon-cyan);" data-i18n="brushHint">Нарисуйте маску блюра (белое = размыто, ластик = в фокусе)</div>
-            <canvas id="focusBrushCanvas" width="240" height="135" style="width:100%; height:auto; border-radius:8px; background:#03050c; border:1px solid rgba(255,255,255,0.12); cursor:crosshair; display:block;"></canvas>
-            <div style="display:flex; gap:6px; margin-top:8px; align-items:center;">
-              <button class="btn btn-primary" id="btnBrushPaint" style="padding:4px 9px; font-size:11px;" data-i18n="btnBrushPaint">🖌 Блюр</button>
-              <button class="btn btn-ghost" id="btnBrushErase" style="padding:4px 9px; font-size:11px;" data-i18n="btnBrushErase">🧽 Фокус</button>
-              <button class="btn btn-ghost" id="btnBrushClear" style="padding:4px 9px; font-size:11px; margin-left:auto;" data-i18n="btnBrushClear">Очистить</button>
+          <div class="insp-params-card">
+            <div class="insp-params-title" data-i18n="lblSceneParams">ПАРАМЕТРЫ СЦЕНЫ</div>
+            <div id="inspGrades" class="grade-pills" style="display:none; margin-bottom:14px;"></div>
+            <div id="focusBrushBox" style="display:none; margin-bottom:14px; padding:10px; border-radius:12px; background:rgba(14,12,29,0.72); border:1px solid rgba(175,160,255,0.18);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:11px; color:var(--accent-cyan);" data-i18n="brushHint">Нарисуйте маску блюра (белое = размыто, ластик = в фокусе)</div>
+              <canvas id="focusBrushCanvas" width="240" height="135" style="width:100%; height:auto; border-radius:8px; background:#080712; border:1px solid rgba(175,160,255,0.18); cursor:crosshair; display:block;"></canvas>
+              <div style="display:flex; gap:6px; margin-top:8px; align-items:center;">
+                <button class="btn btn-primary" id="btnBrushPaint" style="padding:4px 9px; font-size:11px;" data-i18n="btnBrushPaint">🖌 Блюр</button>
+                <button class="btn btn-ghost" id="btnBrushErase" style="padding:4px 9px; font-size:11px;" data-i18n="btnBrushErase">🧽 Фокус</button>
+                <button class="btn btn-ghost" id="btnBrushClear" style="padding:4px 9px; font-size:11px; margin-left:auto;" data-i18n="btnBrushClear">Очистить</button>
+              </div>
             </div>
+            <div id="inspParams"></div>
           </div>
-          <div id="inspParams"></div>
         </div>
       </aside>
     </div>
