@@ -1128,7 +1128,7 @@ namespace AuraWall
                     string mwJson = localJson.Serialize(new
                     {
                         lang = langCode,
-                        nowPlaying = npEnabled && !string.IsNullOrEmpty(npTrack),
+                        nowPlaying = false,
                         track = npTrack,
                         source = npSrc,
                         isPaused = npIsPaused,
