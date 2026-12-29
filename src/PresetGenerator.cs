@@ -10,6 +10,18 @@ namespace AuraWall
         private const string CommonBridgeScript = @"
 <style>html{background:#03050c;}body{animation:__auraFadeIn 420ms ease-out both;}@keyframes __auraFadeIn{from{opacity:0;}to{opacity:1;}}</style>
 <script>
+(function(){
+  if (location.hash === '#thumb') {
+    var origGetCtx = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, attrs) {
+      if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+        attrs = Object.assign({}, attrs || {}, { preserveDrawingBuffer: true });
+      }
+      return origGetCtx.call(this, type, attrs);
+    };
+    window.__auraThumbMode = true;
+  }
+})();
 window.__aura = {
   params: {},
   audio: { bands: new Float32Array(32), bass: 0, mid: 0, treble: 0, peak: 0 },
@@ -81,6 +93,7 @@ window.__auraDispose = function() {
   if (window.__aura._visRaf) cancelAnimationFrame(window.__aura._visRaf);
   if (window.__aura._clkInt) clearInterval(window.__aura._clkInt);
   if (window.__aura._dimInt) clearInterval(window.__aura._dimInt);
+  if (window.__aura._thumbAudInt) clearInterval(window.__aura._thumbAudInt);
   try {
     document.querySelectorAll('video').forEach(function(v){ v.pause(); v.removeAttribute('src'); v.load(); });
     document.querySelectorAll('canvas').forEach(function(cv){
@@ -855,10 +868,56 @@ window.__auraDispose = function() {
   window.__aura._clkInt = setInterval(function(){ if (!window.__aura.paused && clkCfg && clkCfg.Enabled) tickClockText(); }, 500);
 })();
 
+window.__auraCaptureThumb = function(tw, th) {
+  try {
+    var list = document.querySelectorAll('canvas');
+    var best = null, bestArea = 0;
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      var area = (c.width || 0) * (c.height || 0);
+      if (area > bestArea) { best = c; bestArea = area; }
+    }
+    if (!best || bestArea < 64) return '';
+    var w = tw || 480, h = th || 270;
+    var out = document.createElement('canvas');
+    out.width = w; out.height = h;
+    var ctx = out.getContext('2d');
+    ctx.fillStyle = '#060812';
+    ctx.fillRect(0, 0, w, h);
+    var sw = best.width, sh = best.height;
+    var scale = Math.max(w / sw, h / sh);
+    var dw = sw * scale, dh = sh * scale;
+    ctx.drawImage(best, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+    return out.toDataURL('image/jpeg', 0.86);
+  } catch (e) { return ''; }
+};
+if (window.__auraThumbMode) {
+  (function(){
+    var ph = 0.6;
+    function pumpSyntheticAudio() {
+      if (window.__aura.disposed) return;
+      ph += 0.18;
+      var bands = window.__aura.audio.bands;
+      for (var i = 0; i < 32; i++) {
+        var norm = i / 31;
+        bands[i] = Math.max(0.08, Math.min(0.95, 0.52 + 0.34 * Math.sin(ph + i * 0.42) * (1.0 - norm * 0.35)));
+      }
+      window.__aura.audio.bass = 0.66 + 0.14 * Math.sin(ph);
+      window.__aura.audio.mid = 0.54 + 0.12 * Math.cos(ph * 1.3);
+      window.__aura.audio.treble = 0.46 + 0.10 * Math.sin(ph * 1.7);
+      window.__aura.audio.peak = 0.72;
+      if (typeof window.onAuraAudio === 'function') {
+        try { window.onAuraAudio(window.__aura.audio); } catch(e){}
+      }
+    }
+    setTimeout(pumpSyntheticAudio, 60);
+    window.__aura._thumbAudInt = setInterval(pumpSyntheticAudio, 75);
+  })();
+}
 window.addEventListener('beforeunload', window.__auraDispose);
 </script>";
 
-        private const string PresetsStampSuffix = "_perf4";
+        private const string PresetsStampSuffix = "_thumb5";
 
         public static List<WallpaperItem> EnsureBuiltInPresets()
         {

@@ -43,6 +43,8 @@ namespace AuraWall
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
         private readonly object _metaCacheLock = new object();
         private readonly Dictionary<string, CachedFileMeta> _fileMetaCache = new Dictionary<string, CachedFileMeta>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _thumbExtractQueued = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly string ThumbCacheDir = Path.Combine(ConfigStore.DataDir, "thumb_cache");
         public bool StartMinimizedOnLaunch { get; set; }
 
         private sealed class CachedFileMeta
@@ -1561,6 +1563,28 @@ namespace AuraWall
                         if (clk != null) _engine.UpdateClockSettings(clk);
                         break;
 
+                    case "saveThumbCache":
+                        try
+                        {
+                            string tId = msg.ContainsKey("id") ? Convert.ToString(msg["id"]) : "";
+                            string tData = msg.ContainsKey("dataUrl") ? Convert.ToString(msg["dataUrl"]) : "";
+                            if (!string.IsNullOrWhiteSpace(tId) && !string.IsNullOrWhiteSpace(tData))
+                            {
+                                string capId = tId;
+                                string capData = tData;
+                                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                                {
+                                    string savedUrl = SaveThumbDataUrlToDisk(capId, capData);
+                                    if (!string.IsNullOrEmpty(savedUrl) && !IsDisposed && _uiReady && IsHandleCreated)
+                                    {
+                                        try { BeginInvoke(new Action(delegate { SendToUi(new { type = "thumbReady", id = capId, url = savedUrl }); })); } catch { }
+                                    }
+                                });
+                            }
+                        }
+                        catch { }
+                        break;
+
                     case "openCatalog":
                         string siteUrl = msg.ContainsKey("url") ? Convert.ToString(msg["url"]) : "https://moewalls.com/";
                         OpenWebCatalog(siteUrl);
@@ -1680,12 +1704,20 @@ namespace AuraWall
                     if (pushSeq != _pushStateSeq) return; // Coalesce superseded state pushes
                     Dictionary<string, string> fileSizes = new Dictionary<string, string>();
                     Dictionary<string, string> previewUrls = new Dictionary<string, string>();
+                    Dictionary<string, string> thumbUrls = new Dictionary<string, string>();
+                    List<WallpaperItem> videosNeedingThumb = new List<WallpaperItem>();
                     DateTime nowUtc = DateTime.UtcNow;
 
                     foreach (WallpaperItem w in snapshot)
                     {
                         try
                         {
+                            string cachedThumbPath = GetThumbCachePath(w.Id);
+                            if (File.Exists(cachedThumbPath) && new FileInfo(cachedThumbPath).Length > 1024)
+                            {
+                                thumbUrls[w.Id] = new Uri(cachedThumbPath).AbsoluteUri;
+                            }
+
                             string ep = w.EntryPath;
                             if (string.IsNullOrEmpty(ep) || w.Type == "url")
                             {
@@ -1703,6 +1735,8 @@ namespace AuraWall
                             {
                                 fileSizes[w.Id] = cached.SizeLabel;
                                 if (!string.IsNullOrEmpty(cached.PreviewUrl)) previewUrls[w.Id] = cached.PreviewUrl;
+                                if (w.Type == "video" && !thumbUrls.ContainsKey(w.Id) && File.Exists(ep))
+                                    videosNeedingThumb.Add(w);
                                 continue;
                             }
 
@@ -1717,6 +1751,8 @@ namespace AuraWall
                                     : "";
                                 fileSizes[w.Id] = szLbl;
                                 if (!string.IsNullOrEmpty(pUrl)) previewUrls[w.Id] = pUrl;
+                                if (w.Type == "video" && !thumbUrls.ContainsKey(w.Id))
+                                    videosNeedingThumb.Add(w);
                                 lock (_metaCacheLock)
                                 {
                                     _fileMetaCache[ep] = new CachedFileMeta { SizeLabel = szLbl, PreviewUrl = pUrl, CachedUtc = nowUtc };
@@ -1728,6 +1764,11 @@ namespace AuraWall
                             }
                         }
                         catch { fileSizes[w.Id] = "—"; }
+                    }
+
+                    if (videosNeedingThumb.Count > 0)
+                    {
+                        QueueBackgroundVideoShellThumbs(videosNeedingThumb);
                     }
 
                     if (pushSeq != _pushStateSeq || IsDisposed || !_uiReady) return;
@@ -1742,7 +1783,8 @@ namespace AuraWall
                         state = stateRef,
                         monitors = monitors,
                         fileSizes = fileSizes,
-                        previewUrls = previewUrls
+                        previewUrls = previewUrls,
+                        thumbUrls = thumbUrls
                     });
 
                     if (pushSeq != _pushStateSeq || IsDisposed || !_uiReady || !IsHandleCreated) return;
@@ -1754,6 +1796,81 @@ namespace AuraWall
                     }));
                 }
                 catch { }
+            });
+        }
+
+        private static string GetThumbCachePath(string wallpaperId)
+        {
+            string safe = wallpaperId ?? "wp";
+            StringBuilder sb = new StringBuilder(safe.Length);
+            for (int i = 0; i < safe.Length; i++)
+            {
+                char ch = safe[i];
+                if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_' || ch == '-')
+                    sb.Append(ch);
+                else
+                    sb.Append('_');
+            }
+            return Path.Combine(ThumbCacheDir, sb.ToString() + ".jpg");
+        }
+
+        private static string SaveThumbDataUrlToDisk(string wallpaperId, string dataUrl)
+        {
+            try
+            {
+                int comma = dataUrl.IndexOf(',');
+                string b64 = (comma >= 0) ? dataUrl.Substring(comma + 1) : dataUrl;
+                byte[] bytes = Convert.FromBase64String(b64);
+                if (bytes == null || bytes.Length < 1024) return "";
+                if (!Directory.Exists(ThumbCacheDir)) Directory.CreateDirectory(ThumbCacheDir);
+                string dst = GetThumbCachePath(wallpaperId);
+                string tmp = dst + ".tmp";
+                File.WriteAllBytes(tmp, bytes);
+                if (File.Exists(dst)) { try { File.Delete(dst); } catch { } }
+                File.Move(tmp, dst);
+                return new Uri(dst).AbsoluteUri;
+            }
+            catch
+            {
+                return "";
+            }
+        }
+
+        private void QueueBackgroundVideoShellThumbs(List<WallpaperItem> items)
+        {
+            List<WallpaperItem> toRun = new List<WallpaperItem>();
+            lock (_thumbExtractQueued)
+            {
+                for (int i = 0; i < items.Count; i++)
+                {
+                    WallpaperItem w = items[i];
+                    if (w == null || string.IsNullOrEmpty(w.Id) || string.IsNullOrEmpty(w.EntryPath)) continue;
+                    if (_thumbExtractQueued.Add(w.Id)) toRun.Add(w);
+                }
+            }
+            if (toRun.Count == 0) return;
+
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                for (int i = 0; i < toRun.Count; i++)
+                {
+                    if (IsDisposed || _allowExit) break;
+                    WallpaperItem w = toRun[i];
+                    try
+                    {
+                        string dst = GetThumbCachePath(w.Id);
+                        if (!File.Exists(dst) && IconEngine.TryExtractFileThumbnailJpeg(w.EntryPath, dst, 480, 270))
+                        {
+                            string url = new Uri(dst).AbsoluteUri;
+                            string capId = w.Id;
+                            if (!IsDisposed && _uiReady && IsHandleCreated)
+                            {
+                                try { BeginInvoke(new Action(delegate { SendToUi(new { type = "thumbReady", id = capId, url = url }); })); } catch { }
+                            }
+                        }
+                    }
+                    catch { }
+                }
             });
         }
 

@@ -3,6 +3,12 @@
   var monitors = [];
   var fileSizes = {};
   var previewUrls = {};
+  var thumbUrls = {};
+  var thumbCapturedSet = {};
+  var thumbQueue = [];
+  var thumbQueueActive = false;
+  var thumbCaptureFrame = null;
+  var thumbCaptureVideo = null;
   var selectedWpId = null;
   var activeCategory = 'Все';
   var editingSceneId = '';
@@ -2854,11 +2860,27 @@
         applyUiTheme(tk, data.theme);
         return;
       }
+      if (data.type === 'thumbReady') {
+        if (data.id && data.url) {
+          thumbUrls[data.id] = data.url;
+          thumbCapturedSet[data.id] = true;
+          applyCardThumbInPlace(data.id, data.url);
+        }
+        return;
+      }
       if (data.type === 'state') {
         appState = data.state;
         monitors = data.monitors || [];
         fileSizes = data.fileSizes || {};
         previewUrls = data.previewUrls || {};
+        if (data.thumbUrls) {
+          Object.keys(data.thumbUrls).forEach(function (k) {
+            if (data.thumbUrls[k]) {
+              thumbUrls[k] = data.thumbUrls[k];
+              thumbCapturedSet[k] = true;
+            }
+          });
+        }
         if (data.theme) {
           applyUiTheme((appState && appState.Settings && appState.Settings.UiTheme) || data.theme.key || 'violet', data.theme);
         }
@@ -2958,6 +2980,7 @@
         }
       } else if (data.type === 'uiVisibility') {
         uiHidden = !!data.hidden;
+        if (!uiHidden) pumpThumbCaptureQueue();
         syncAmbientState(60);
         var frame = document.getElementById('ambientPreview');
         if (uiHidden) {
@@ -3363,37 +3386,49 @@
       card.setAttribute('data-wp-id', w.Id);
       renderedCount++;
 
+      card.setAttribute('data-wp-id', w.Id);
+
       var icon = w.Type === 'video' ? '🎬' : w.Type === 'audio' ? '🎵' : w.Type === 'shader' ? '🌌' : w.Type === 'image' ? '🖼' : '✦';
       var sz = fileSizes[w.Id] || '—';
       var isMissing = (!w.IsBuiltIn && w.Type !== 'url' && sz === '—');
       var mediaUrl = previewUrls[w.Id] || '';
+      var thumbUrl = thumbUrls[w.Id] || (w.Type === 'image' ? mediaUrl : '');
 
-      var visualHtml = '<span style="opacity:0.75;">' + icon + '</span>';
-      if (w.Type === 'video' && mediaUrl) {
-        visualHtml = '<span style="opacity:0.65;pointer-events:none;">🎬</span><video class="wp-media-thumb" data-src="' + mediaUrl + '" muted playsinline preload="none" loop></video>';
-      } else if (w.Type === 'image' && mediaUrl) {
-        visualHtml = '<img class="wp-media-thumb" src="' + mediaUrl + '" loading="lazy" decoding="async" />';
-      } else if (w.Id === 'preset_neon_audio') {
-        visualHtml = '<div class="mini-vis"><div class="mini-bars"><span></span><span></span><span></span><span></span><span></span></div></div>';
-      } else if (w.Id === 'preset_blackhole') {
-        visualHtml = '<div class="mini-vis"><div class="mini-ring"></div></div>';
+      var fallbackHtml = '<span class="wp-fallback-vis" style="opacity:0.75;">' + icon + '</span>';
+      if (w.Id === 'preset_neon_audio') {
+        fallbackHtml = '<div class="mini-vis wp-fallback-vis"><div class="mini-bars"><span></span><span></span><span></span><span></span><span></span></div></div>';
+      } else if (w.Id === 'preset_blackhole' || w.Id === 'preset_warp' || w.Id === 'preset_isometric' || w.Id === 'preset_eclipse' || w.Id === 'preset_cyber_horizon' || w.Id === 'preset_dna_helix' || w.Id === 'preset_neural' || w.Id === 'preset_orbital' || w.Id === 'preset_wormhole' || w.Id === 'preset_aura_x') {
+        fallbackHtml = '<div class="mini-vis wp-fallback-vis"><div class="mini-ring"></div></div>';
       } else if (w.Id === 'preset_synthwave') {
-        visualHtml = '<div class="mini-vis"><div class="mini-sun"></div></div>';
+        fallbackHtml = '<div class="mini-vis wp-fallback-vis"><div class="mini-sun"></div></div>';
       } else if (w.Id === 'preset_plasma' || w.Id === 'preset_ink' || w.Id === 'preset_mercury' || w.Id === 'preset_deep_nebula' || w.Id === 'preset_quantum_waves' || w.Id === 'preset_crystal' || w.Id === 'preset_biolum') {
-        visualHtml = '<div class="mini-vis"><div class="mini-plasma"></div></div>';
+        fallbackHtml = '<div class="mini-vis wp-fallback-vis"><div class="mini-plasma"></div></div>';
       } else if (w.Id === 'preset_aurora' || w.Id === 'preset_ocean' || w.Id === 'preset_topography' || w.Id === 'preset_cyber_rain' || w.Id === 'preset_cyber_city' || w.Id === 'preset_snowfall') {
-        visualHtml = '<div class="mini-vis"><div class="mini-aurora"></div></div>';
-      } else if (w.Id === 'preset_warp' || w.Id === 'preset_isometric' || w.Id === 'preset_eclipse' || w.Id === 'preset_cyber_horizon' || w.Id === 'preset_dna_helix' || w.Id === 'preset_neural' || w.Id === 'preset_orbital' || w.Id === 'preset_wormhole' || w.Id === 'preset_aura_x') {
-        visualHtml = '<div class="mini-vis"><div class="mini-ring"></div></div>';
+        fallbackHtml = '<div class="mini-vis wp-fallback-vis"><div class="mini-aurora"></div></div>';
       } else if (w.Id === 'preset_glass_hud') {
         var now = new Date();
         var hh = (now.getHours() < 10 ? '0' : '') + now.getHours();
         var mm = (now.getMinutes() < 10 ? '0' : '') + now.getMinutes();
-        visualHtml = '<div class="mini-vis"><div class="mini-clock">' + hh + ':' + mm + '</div></div>';
+        fallbackHtml = '<div class="mini-vis wp-fallback-vis"><div class="mini-clock">' + hh + ':' + mm + '</div></div>';
       }
 
+      var visualHtml = fallbackHtml;
+      if (w.Type === 'video' && mediaUrl) {
+        visualHtml =
+          fallbackHtml +
+          '<img class="wp-media-thumb wp-poster' + (thumbUrl ? ' is-loaded' : '') + '"' + (thumbUrl ? (' src="' + thumbUrl + '"') : '') + ' decoding="async" />' +
+          '<video class="wp-media-thumb wp-hover-vid" data-src="' + mediaUrl + '" muted playsinline preload="none" loop></video>';
+      } else if (w.Type === 'image' && mediaUrl) {
+        visualHtml = '<img class="wp-media-thumb wp-poster is-loaded" src="' + mediaUrl + '" loading="lazy" decoding="async" />';
+      } else if (mediaUrl) {
+        visualHtml =
+          fallbackHtml +
+          '<img class="wp-media-thumb wp-poster' + (thumbUrl ? ' is-loaded' : '') + '"' + (thumbUrl ? (' src="' + thumbUrl + '"') : '') + ' decoding="async" />';
+      }
+
+      var hasReadyThumb = !!thumbUrl;
       card.innerHTML =
-        '<div class="wp-thumb" style="background: radial-gradient(circle at 30% 25%, rgba(56,189,248,0.16), rgba(5,8,17,0.94) 78%);">' +
+        '<div class="wp-thumb' + (hasReadyThumb ? ' has-thumb' : '') + '">' +
           visualHtml +
           '<div class="wp-badge">' + escapeHtml(translateCategory(w.Category || w.Type)) + '</div>' +
           (isMissing ? '<div class="wp-missing-tag">MISSING</div>' : (isActive ? '<div class="wp-active-tag">' + activeLabel + '</div>' : '')) +
@@ -3416,18 +3451,29 @@
           send('toggleFavorite', { id: w.Id });
         });
       }
-      var thumbVid = card.querySelector('video.wp-media-thumb');
+      var thumbVid = card.querySelector('video.wp-hover-vid');
       if (thumbVid) {
         card.addEventListener('mouseenter', function () {
           var ds = thumbVid.getAttribute('data-src');
           if (ds && !thumbVid.getAttribute('src')) thumbVid.src = ds;
-          thumbVid.play().catch(function () {});
+          thumbVid.play().then(function () {
+            thumbVid.classList.add('is-playing');
+          }).catch(function () {});
         });
         card.addEventListener('mouseleave', function () {
+          thumbVid.classList.remove('is-playing');
           thumbVid.pause();
           thumbVid.removeAttribute('src');
           thumbVid.load();
         });
+      }
+
+      if (!thumbUrl && mediaUrl && !thumbCapturedSet[w.Id]) {
+        if (w.Type === 'video') {
+          enqueueThumbCapture(w.Id, 'video', mediaUrl);
+        } else if (w.Type !== 'image' && w.Type !== 'url') {
+          enqueueThumbCapture(w.Id, 'scene', mediaUrl);
+        }
       }
 
       card.addEventListener('click', function () {
@@ -3489,6 +3535,222 @@
 
     grid.innerHTML = '';
     grid.appendChild(gridFrag);
+    pumpThumbCaptureQueue();
+  }
+
+  function applyCardThumbInPlace(wpId, srcUrl) {
+    if (!wpId || !srcUrl) return;
+    var grid = document.getElementById('wallpaperGrid');
+    if (!grid) return;
+    var card = grid.querySelector('.wp-card[data-wp-id="' + wpId.replace(/"/g, '\\"') + '"]');
+    if (!card) return;
+    var thumbEl = card.querySelector('.wp-thumb');
+    var img = card.querySelector('img.wp-poster');
+    if (!img && thumbEl) {
+      img = document.createElement('img');
+      img.className = 'wp-media-thumb wp-poster';
+      img.decoding = 'async';
+      thumbEl.insertBefore(img, thumbEl.firstChild);
+    }
+    if (img) {
+      img.onload = function () {
+        img.classList.add('is-loaded');
+        if (thumbEl) thumbEl.classList.add('has-thumb');
+      };
+      img.src = srcUrl;
+      if (img.complete && img.naturalWidth > 0) {
+        img.classList.add('is-loaded');
+        if (thumbEl) thumbEl.classList.add('has-thumb');
+      }
+    }
+  }
+
+  function enqueueThumbCapture(id, kind, url) {
+    if (!id || !url || thumbUrls[id] || thumbCapturedSet[id]) return;
+    for (var i = 0; i < thumbQueue.length; i++) {
+      if (thumbQueue[i].id === id) return;
+    }
+    thumbQueue.push({ id: id, kind: kind, url: url });
+  }
+
+  function prioritizeVisibleThumbQueue() {
+    if (thumbQueue.length <= 1) return;
+    var grid = document.getElementById('wallpaperGrid');
+    if (!grid) return;
+    var vh = window.innerHeight || 900;
+    thumbQueue.sort(function (a, b) {
+      var ca = grid.querySelector('.wp-card[data-wp-id="' + a.id.replace(/"/g, '\\"') + '"]');
+      var cb = grid.querySelector('.wp-card[data-wp-id="' + b.id.replace(/"/g, '\\"') + '"]');
+      var ra = ca ? ca.getBoundingClientRect() : null;
+      var rb = cb ? cb.getBoundingClientRect() : null;
+      var va = ra && ra.bottom > 0 && ra.top < vh ? 0 : 1;
+      var vb = rb && rb.bottom > 0 && rb.top < vh ? 0 : 1;
+      if (va !== vb) return va - vb;
+      // Prioritize videos before shader scenes so local downloaded videos appear first
+      if (a.kind !== b.kind) return a.kind === 'video' ? -1 : 1;
+      return 0;
+    });
+  }
+
+  function cleanupThumbCapturersIfIdle() {
+    if (thumbQueueActive || thumbQueue.length > 0) return;
+    if (thumbCaptureFrame) {
+      try {
+        if (thumbCaptureFrame.contentWindow && thumbCaptureFrame.contentWindow.__auraDispose)
+          thumbCaptureFrame.contentWindow.__auraDispose();
+      } catch (e) {}
+      try { thumbCaptureFrame.remove(); } catch (e) {}
+      thumbCaptureFrame = null;
+    }
+    if (thumbCaptureVideo) {
+      try { thumbCaptureVideo.pause(); thumbCaptureVideo.removeAttribute('src'); thumbCaptureVideo.load(); } catch (e) {}
+      try { thumbCaptureVideo.remove(); } catch (e) {}
+      thumbCaptureVideo = null;
+    }
+  }
+
+  function pumpThumbCaptureQueue() {
+    if (thumbQueueActive || uiHidden) return;
+    if (thumbQueue.length === 0) {
+      cleanupThumbCapturersIfIdle();
+      return;
+    }
+    prioritizeVisibleThumbQueue();
+    var job = thumbQueue.shift();
+    if (!job || thumbUrls[job.id] || thumbCapturedSet[job.id]) {
+      setTimeout(pumpThumbCaptureQueue, 16);
+      return;
+    }
+    thumbQueueActive = true;
+    if (job.kind === 'video') {
+      captureVideoThumbJob(job, function () {
+        thumbQueueActive = false;
+        setTimeout(pumpThumbCaptureQueue, 40);
+      });
+    } else {
+      captureSceneThumbJob(job, function () {
+        thumbQueueActive = false;
+        setTimeout(pumpThumbCaptureQueue, 60);
+      });
+    }
+  }
+
+  function captureVideoThumbJob(job, done) {
+    var finished = false;
+    function finish(dataUrl) {
+      if (finished) return;
+      finished = true;
+      thumbCapturedSet[job.id] = true;
+      if (thumbCaptureVideo) {
+        try { thumbCaptureVideo.pause(); thumbCaptureVideo.removeAttribute('src'); thumbCaptureVideo.load(); } catch (e) {}
+      }
+      if (dataUrl && dataUrl.length > 1400) {
+        thumbUrls[job.id] = dataUrl;
+        applyCardThumbInPlace(job.id, dataUrl);
+        send('saveThumbCache', { id: job.id, dataUrl: dataUrl });
+      }
+      done();
+    }
+
+    if (!thumbCaptureVideo) {
+      thumbCaptureVideo = document.createElement('video');
+      thumbCaptureVideo.muted = true;
+      thumbCaptureVideo.playsInline = true;
+      thumbCaptureVideo.preload = 'auto';
+      thumbCaptureVideo.style.cssText = 'position:fixed;left:0;top:0;width:480px;height:270px;opacity:0.001;pointer-events:none;z-index:-1;';
+      document.body.appendChild(thumbCaptureVideo);
+    }
+
+    var v = thumbCaptureVideo;
+    var timer = setTimeout(function () { finish(''); }, 3200);
+    var grabbed = false;
+
+    function grabFrame() {
+      if (grabbed || finished) return;
+      if (!v.videoWidth || !v.videoHeight) return;
+      grabbed = true;
+      clearTimeout(timer);
+      try {
+        var tw = 480, th = 270;
+        var cv = document.createElement('canvas');
+        cv.width = tw; cv.height = th;
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#060812';
+        ctx.fillRect(0, 0, tw, th);
+        var scale = Math.max(tw / v.videoWidth, th / v.videoHeight);
+        var dw = v.videoWidth * scale, dh = v.videoHeight * scale;
+        ctx.drawImage(v, (tw - dw) * 0.5, (th - dh) * 0.5, dw, dh);
+        finish(cv.toDataURL('image/jpeg', 0.85));
+      } catch (e) {
+        finish('');
+      }
+    }
+
+    v.onloadedmetadata = function () {
+      try {
+        var dur = (isFinite(v.duration) && v.duration > 0) ? v.duration : 0;
+        var seekTo = dur > 2.0 ? Math.min(1.2, dur * 0.18) : (dur > 0.3 ? dur * 0.3 : 0.05);
+        v.currentTime = seekTo;
+      } catch (e) {
+        setTimeout(grabFrame, 120);
+      }
+    };
+    v.onseeked = function () { setTimeout(grabFrame, 40); };
+    v.onloadeddata = function () {
+      if (v.currentTime === 0) setTimeout(grabFrame, 280);
+    };
+    v.onerror = function () { clearTimeout(timer); finish(''); };
+    v.src = job.url;
+    try { v.load(); } catch (e) {}
+  }
+
+  function captureSceneThumbJob(job, done) {
+    var finished = false;
+    function finish(dataUrl) {
+      if (finished) return;
+      finished = true;
+      thumbCapturedSet[job.id] = true;
+      if (thumbCaptureFrame) {
+        try {
+          if (thumbCaptureFrame.contentWindow && thumbCaptureFrame.contentWindow.__auraDispose)
+            thumbCaptureFrame.contentWindow.__auraDispose();
+        } catch (e) {}
+        try { thumbCaptureFrame.src = 'about:blank'; } catch (e) {}
+      }
+      if (dataUrl && dataUrl.length > 1400) {
+        thumbUrls[job.id] = dataUrl;
+        applyCardThumbInPlace(job.id, dataUrl);
+        send('saveThumbCache', { id: job.id, dataUrl: dataUrl });
+      }
+      done();
+    }
+
+    if (!thumbCaptureFrame) {
+      thumbCaptureFrame = document.createElement('iframe');
+      thumbCaptureFrame.setAttribute('aria-hidden', 'true');
+      thumbCaptureFrame.style.cssText = 'position:fixed;left:0;top:0;width:480px;height:270px;border:none;opacity:0.001;pointer-events:none;z-index:-1;';
+      document.body.appendChild(thumbCaptureFrame);
+    }
+
+    var fr = thumbCaptureFrame;
+    var timer = setTimeout(function () { finish(''); }, 2600);
+    fr.onload = function () {
+      if (finished) return;
+      setTimeout(function () {
+        if (finished) return;
+        clearTimeout(timer);
+        var dataUrl = '';
+        try {
+          var cw = fr.contentWindow;
+          if (cw && typeof cw.__auraCaptureThumb === 'function') {
+            dataUrl = cw.__auraCaptureThumb(480, 270) || '';
+          }
+        } catch (e) {}
+        finish(dataUrl);
+      }, 560);
+    };
+    fr.onerror = function () { clearTimeout(timer); finish(''); };
+    fr.src = job.url + '#thumb';
   }
 
   var pendingParamWpId = null;

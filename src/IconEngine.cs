@@ -2360,6 +2360,99 @@ namespace AuraWall
         // WIN32 SHELL & COM EXTRACTION (ZERO HANDLE / COM LEAKS)
         // =====================================================================
 
+        /// <summary>
+        /// Extracts a true Windows Shell thumbnail (video frame or photo) via IShellItemImageFactory
+        /// using SIIGBF_THUMBNAILONLY (never falls back to a generic file icon) and saves as JPEG.
+        /// </summary>
+        public static bool TryExtractFileThumbnailJpeg(string filePath, string outJpgPath, int width, int height)
+        {
+            if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath) || string.IsNullOrEmpty(outJpgPath))
+                return false;
+
+            IShellItemImageFactory factory = null;
+            IntPtr hBmp = IntPtr.Zero;
+            bool comInit = false;
+            try
+            {
+                Guid iid = IID_IShellItemImageFactory;
+                int hrCreate = SHCreateItemFromParsingName(filePath, IntPtr.Zero, ref iid, out factory);
+                if (hrCreate == unchecked((int)0x800401F0))
+                {
+                    int coHr = CoInitializeEx(IntPtr.Zero, COINIT_MULTITHREADED);
+                    comInit = (coHr == 0 || coHr == 1);
+                    hrCreate = SHCreateItemFromParsingName(filePath, IntPtr.Zero, ref iid, out factory);
+                }
+                if (hrCreate != 0 || factory == null) return false;
+
+                int reqW = Math.Max(160, Math.Min(640, width));
+                int reqH = Math.Max(90, Math.Min(360, height));
+                NATIVE_SIZE sz = new NATIVE_SIZE { cx = reqW, cy = reqH };
+                // SIIGBF_THUMBNAILONLY (0x08) | SIIGBF_BIGGERSIZEOK (0x01) = 0x09
+                int hr = factory.GetImage(sz, 0x09, out hBmp);
+                if (hr != 0 || hBmp == IntPtr.Zero) return false;
+
+                // Use GDI Image.FromHbitmap for opaque video/photo thumbnails so top-down vs bottom-up
+                // DIB orientation from Windows thumbnail providers is ALWAYS preserved upright!
+                using (Bitmap raw = Image.FromHbitmap(hBmp))
+                {
+                    if (raw == null || raw.Width < 32 || raw.Height < 32) return false;
+                    string dir = Path.GetDirectoryName(outJpgPath);
+                    if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                    string tmp = outJpgPath + ".tmp";
+                    using (Bitmap dst = new Bitmap(reqW, reqH, PixelFormat.Format24bppRgb))
+                    {
+                        using (Graphics g = Graphics.FromImage(dst))
+                        {
+                            g.Clear(Color.FromArgb(8, 10, 20));
+                            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                            g.SmoothingMode = SmoothingMode.HighQuality;
+                            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                            float scale = Math.Max((float)reqW / raw.Width, (float)reqH / raw.Height);
+                            float dw = raw.Width * scale;
+                            float dh = raw.Height * scale;
+                            g.DrawImage(raw, (reqW - dw) * 0.5f, (reqH - dh) * 0.5f, dw, dh);
+                        }
+                        ImageCodecInfo jpgCodec = GetJpegCodec();
+                        if (jpgCodec != null)
+                        {
+                            using (EncoderParameters ep = new EncoderParameters(1))
+                            {
+                                ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 85L);
+                                dst.Save(tmp, jpgCodec, ep);
+                            }
+                        }
+                        else
+                        {
+                            dst.Save(tmp, ImageFormat.Jpeg);
+                        }
+                    }
+                    if (File.Exists(outJpgPath)) { try { File.Delete(outJpgPath); } catch { } }
+                    File.Move(tmp, outJpgPath);
+                    return true;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+            finally
+            {
+                if (hBmp != IntPtr.Zero) { try { DeleteObject(hBmp); } catch { } }
+                if (factory != null) { try { Marshal.ReleaseComObject(factory); } catch { } }
+                if (comInit) { try { CoUninitialize(); } catch { } }
+            }
+        }
+
+        private static ImageCodecInfo GetJpegCodec()
+        {
+            ImageCodecInfo[] codecs = ImageCodecInfo.GetImageEncoders();
+            for (int i = 0; i < codecs.Length; i++)
+            {
+                if (codecs[i].FormatID == ImageFormat.Jpeg.Guid) return codecs[i];
+            }
+            return null;
+        }
+
         private static Bitmap ExtractShellItemImage(string parsingName, int targetSize)
         {
             IShellItemImageFactory factory = null;
