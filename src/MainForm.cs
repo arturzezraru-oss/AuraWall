@@ -39,6 +39,7 @@ namespace AuraWall
         private Timer _watchdogTimer;
         private Timer _telemetryTimer;
         private Timer _hibernateTimer;
+        private Action _onThemeChanged;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
         private readonly object _metaCacheLock = new object();
         private readonly Dictionary<string, CachedFileMeta> _fileMetaCache = new Dictionary<string, CachedFileMeta>(StringComparer.OrdinalIgnoreCase);
@@ -126,6 +127,19 @@ namespace AuraWall
 
             _engine.OnStateChanged += delegate { PushFullState(); };
             _engine.OnExitRequested += delegate { ForceExit(); };
+            _onThemeChanged = delegate
+            {
+                if (IsDisposed || !_uiReady) return;
+                try
+                {
+                    if (InvokeRequired)
+                        BeginInvoke(new Action(PushThemeToUi));
+                    else
+                        PushThemeToUi();
+                }
+                catch { }
+            };
+            AuraTheme.ThemeChanged += _onThemeChanged;
             _engine.EnsureTray();
 
             this.HandleCreated += delegate
@@ -222,6 +236,28 @@ namespace AuraWall
                 System.Threading.ThreadPool.QueueUserWorkItem(delegate { Win32Desktop.TrimMemory(); });
             }
             SendToUi(new { type = "uiVisibility", hidden = hidden });
+            if (!hidden) PushThemeToUi();
+        }
+
+        private void PushThemeToUi()
+        {
+            if (!_uiReady || IsDisposed || _webView == null || _webView.IsDisposed) return;
+            try
+            {
+                string uiTheme = (_engine != null && _engine.State != null && _engine.State.Settings != null)
+                    ? _engine.State.Settings.UiTheme : AuraTheme.Current.Key;
+                string dockAccent = (_engine != null && _engine.State != null && _engine.State.Settings != null &&
+                    _engine.State.Settings.DesktopShell != null && _engine.State.Settings.DesktopShell.Dock != null)
+                    ? _engine.State.Settings.DesktopShell.Dock.AccentColor : AuraTheme.Current.PrimaryHex;
+                SendToUi(new
+                {
+                    type = "themeChanged",
+                    uiTheme = uiTheme,
+                    dockAccent = dockAccent,
+                    theme = AuraTheme.BuildWebPayload()
+                });
+            }
+            catch { }
         }
 
         public void BeginBackgroundInit()
@@ -728,10 +764,17 @@ namespace AuraWall
                         break;
 
                     case "updateDesktopShell":
+                        string prevDockAccent = (_engine.State.Settings.DesktopShell != null && _engine.State.Settings.DesktopShell.Dock != null)
+                            ? (_engine.State.Settings.DesktopShell.Dock.AccentColor ?? "") : "";
                         DesktopShellSettings shCfg = _json.Deserialize<DesktopShellSettings>(_json.Serialize(msg["shell"]));
                         if (shCfg != null)
                         {
                             _engine.State.Settings.DesktopShell = shCfg;
+                            string newDockAccent = (shCfg.Dock != null) ? (shCfg.Dock.AccentColor ?? "") : "";
+                            if (!string.IsNullOrWhiteSpace(newDockAccent) && !string.Equals(prevDockAccent, newDockAccent, StringComparison.OrdinalIgnoreCase))
+                            {
+                                AuraTheme.Apply("dynamic", newDockAccent);
+                            }
                             ConfigStore.SaveDebounced(_engine.State);
                             if (_engine.DesktopShell != null) BeginInvoke(new Action(delegate { if (!IsDisposed && _engine.DesktopShell != null) _engine.DesktopShell.SyncAll(); }));
                             PushFullState();
@@ -742,7 +785,7 @@ namespace AuraWall
                         string fTitle = msg.ContainsKey("title") ? Convert.ToString(msg["title"]) : "Apps";
                         string fMode = msg.ContainsKey("mode") ? Convert.ToString(msg["mode"]) : "manual";
                         string fPath = msg.ContainsKey("portalPath") ? Convert.ToString(msg["portalPath"]) : "";
-                        string fAcc = msg.ContainsKey("accentColor") ? Convert.ToString(msg["accentColor"]) : "#38bdf8";
+                        string fAcc = msg.ContainsKey("accentColor") ? Convert.ToString(msg["accentColor"]) : AuraTheme.Current.PrimaryHex;
                         string fView = msg.ContainsKey("viewMode") ? Convert.ToString(msg["viewMode"]) : "grid";
                         string fRuleExt = msg.ContainsKey("ruleExtensions") ? Convert.ToString(msg["ruleExtensions"]) : "";
                         if (fPath == "__DOWNLOADS__")
@@ -1695,6 +1738,7 @@ namespace AuraWall
                     {
                         type = "state",
                         version = AppUpdater.CurrentVersion,
+                        theme = AuraTheme.BuildWebPayload(),
                         state = stateRef,
                         monitors = monitors,
                         fileSizes = fileSizes,
@@ -1921,13 +1965,7 @@ namespace AuraWall
             List<string> files = (explicitFiles != null && explicitFiles.Count > 0)
                 ? explicitFiles
                 : BrowserDropHandler.GetActiveExplorerOrClipboardFiles();
-            Color acc = Color.FromArgb(56, 189, 248);
-            try
-            {
-                if (_engine.State.Settings.DesktopShell != null && _engine.State.Settings.DesktopShell.Dock != null && !string.IsNullOrEmpty(_engine.State.Settings.DesktopShell.Dock.AccentColor))
-                    acc = ColorTranslator.FromHtml(_engine.State.Settings.DesktopShell.Dock.AccentColor);
-            }
-            catch { }
+            Color acc = AuraTheme.Current.Primary;
             HashSet<string> disabledDom = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (_engine.State.Settings.Converter != null && _engine.State.Settings.Converter.DisabledDomains != null)
             {
@@ -2325,6 +2363,11 @@ namespace AuraWall
         public void ForceExit()
         {
             _allowExit = true;
+            if (_onThemeChanged != null)
+            {
+                AuraTheme.ThemeChanged -= _onThemeChanged;
+                _onThemeChanged = null;
+            }
             UnregisterAllHotkeys();
             if (_watchdogTimer != null) _watchdogTimer.Dispose();
             if (_telemetryTimer != null) _telemetryTimer.Dispose();

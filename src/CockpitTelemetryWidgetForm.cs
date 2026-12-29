@@ -82,6 +82,7 @@ namespace AuraWall
 
         private Color _cachedA1 = Color.Empty;
         private Color _cachedA2 = Color.Empty;
+        private int _cachedThemeVer = -1;
         private LinearGradientBrush _bLeftArcGrad;
         private LinearGradientBrush _bRightArcGrad;
         private Pen _pLeftArc;
@@ -90,23 +91,19 @@ namespace AuraWall
 
         private readonly SolidBrush _bShadowOuter = new SolidBrush(Color.FromArgb(30, 4, 3, 12));
         private readonly SolidBrush _bShadowInner = new SolidBrush(Color.FromArgb(58, 5, 4, 16));
-        private readonly SolidBrush _bDialWell = new SolidBrush(Color.FromArgb(148, 8, 7, 20));
-        private readonly SolidBrush _bStripWell = new SolidBrush(Color.FromArgb(142, 8, 7, 20));
+        private SolidBrush _bDialWell;
+        private SolidBrush _bStripWell;
         private readonly SolidBrush _bWhite = new SolidBrush(Color.FromArgb(246, 245, 255));
-        private readonly SolidBrush _bMuted = new SolidBrush(Color.FromArgb(162, 157, 194));
-        private readonly SolidBrush _bNetText = new SolidBrush(Color.FromArgb(222, 238, 255));
+        private SolidBrush _bMuted;
+        private SolidBrush _bNetText;
 
-        private readonly Pen _pRim = new Pen(Color.FromArgb(68, 175, 160, 255), 1f);
-        private readonly Pen _pRimTop = new Pen(Color.FromArgb(114, 215, 205, 255), 1f);
-        private readonly Pen _pDialBezel = new Pen(Color.FromArgb(38, 175, 160, 255), 1f);
-        private readonly Pen _pDialTick = new Pen(Color.FromArgb(56, 198, 192, 245), 1f);
-        private readonly Pen _pTrackArc = new Pen(Color.FromArgb(46, 175, 160, 255), 6.2f)
-        {
-            StartCap = LineCap.Round,
-            EndCap = LineCap.Round
-        };
-        private readonly Pen _pStripBorder = new Pen(Color.FromArgb(36, 175, 160, 255), 1f);
-        private readonly Pen _pDivider = new Pen(Color.FromArgb(44, 175, 160, 255), 1f);
+        private Pen _pRim;
+        private Pen _pRimTop;
+        private Pen _pDialBezel;
+        private Pen _pDialTick;
+        private Pen _pTrackArc;
+        private Pen _pStripBorder;
+        private Pen _pDivider;
 
         public CockpitTelemetryWidgetForm()
             : this(null)
@@ -116,6 +113,9 @@ namespace AuraWall
         public CockpitTelemetryWidgetForm(Action<Point> onMoved)
         {
             _onMoved = onMoved;
+            AuraThemePalette pal = AuraTheme.Current;
+            AccentColor = pal.Primary;
+            SecondaryAccent = pal.Secondary;
 
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
@@ -150,7 +150,7 @@ namespace AuraWall
             bool textChanged = !string.Equals(_weatherShort, wStr, StringComparison.Ordinal) ||
                                !string.Equals(_netShort, nStr, StringComparison.Ordinal);
             bool pctChanged = (cCpu != _cpuPct || cRam != _ramPct);
-            bool accentChanged = (_cachedA1 != AccentColor || _cachedA2 != SecondaryAccent);
+            bool accentChanged = (_cachedA1 != AccentColor || _cachedA2 != SecondaryAccent || _cachedThemeVer != AuraTheme.Version);
 
             _cpuPct = cCpu;
             _ramPct = cRam;
@@ -273,59 +273,114 @@ namespace AuraWall
             }
         }
 
+        public void RefreshTheme()
+        {
+            AuraThemePalette pal = AuraTheme.Current;
+            AccentColor = pal.Primary;
+            SecondaryAccent = pal.Secondary;
+            _cachedThemeVer = -1;
+            if (Visible && !IsDisposed && IsHandleCreated)
+            {
+                RedrawLayered();
+            }
+        }
+
+        private void DisposeThemeResources()
+        {
+            try { if (_bCardGrad != null) { _bCardGrad.Dispose(); _bCardGrad = null; } } catch { }
+            try { if (_bInnerGlow != null) { _bInnerGlow.Dispose(); _bInnerGlow = null; } } catch { }
+            try { if (_innerGlowPath != null) { _innerGlowPath.Dispose(); _innerGlowPath = null; } } catch { }
+            try { if (_bDialWell != null) { _bDialWell.Dispose(); _bDialWell = null; } } catch { }
+            try { if (_bStripWell != null) { _bStripWell.Dispose(); _bStripWell = null; } } catch { }
+            try { if (_bMuted != null) { _bMuted.Dispose(); _bMuted = null; } } catch { }
+            try { if (_bNetText != null) { _bNetText.Dispose(); _bNetText = null; } } catch { }
+            try { if (_pRim != null) { _pRim.Dispose(); _pRim = null; } } catch { }
+            try { if (_pRimTop != null) { _pRimTop.Dispose(); _pRimTop = null; } } catch { }
+            try { if (_pDialBezel != null) { _pDialBezel.Dispose(); _pDialBezel = null; } } catch { }
+            try { if (_pDialTick != null) { _pDialTick.Dispose(); _pDialTick = null; } } catch { }
+            try { if (_pTrackArc != null) { _pTrackArc.Dispose(); _pTrackArc = null; } } catch { }
+            try { if (_pStripBorder != null) { _pStripBorder.Dispose(); _pStripBorder = null; } } catch { }
+            try { if (_pDivider != null) { _pDivider.Dispose(); _pDivider = null; } } catch { }
+        }
+
         private void EnsureGdiResources()
         {
-            if (_bCardGrad == null)
+            int ver = AuraTheme.Version;
+            bool themeDirty = (_cachedThemeVer != ver || _bCardGrad == null);
+            bool accentDirty = (_cachedA1 != AccentColor || _cachedA2 != SecondaryAccent || _pLeftArc == null);
+            if (!themeDirty && !accentDirty)
+                return;
+
+            if (themeDirty)
             {
+                _cachedThemeVer = ver;
+                DisposeThemeResources();
+                AuraThemePalette pal = AuraTheme.Current;
+
                 Rectangle card = new Rectangle(Pad, Pad, CardW, CardH);
                 _bCardGrad = new LinearGradientBrush(
                     card,
-                    Color.FromArgb(224, 16, 13, 32),  // #100D20 @ ~88% alpha
-                    Color.FromArgb(232, 10, 9, 21),   // #0A0915 @ ~91% alpha
+                    Color.FromArgb(224, pal.GlassDeepTop.R, pal.GlassDeepTop.G, pal.GlassDeepTop.B),
+                    Color.FromArgb(232, pal.GlassDeepBot.R, pal.GlassDeepBot.G, pal.GlassDeepBot.B),
                     105f);
-            }
-            if (_bInnerGlow == null)
-            {
+
                 _innerGlowPath = new GraphicsPath();
                 _innerGlowPath.AddEllipse(Pad + 12, Pad - 14, CardW - 24, CardH);
                 _bInnerGlow = new PathGradientBrush(_innerGlowPath);
                 _bInnerGlow.CenterPoint = new PointF(FormW * 0.5f, Pad + 24f);
-                _bInnerGlow.CenterColor = Color.FromArgb(30, 168, 146, 255);
-                _bInnerGlow.SurroundColors = new Color[] { Color.FromArgb(0, 14, 12, 28) };
+                _bInnerGlow.CenterColor = Color.FromArgb(30, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B);
+                _bInnerGlow.SurroundColors = new Color[] { Color.FromArgb(0, pal.GlassDeepBot.R, pal.GlassDeepBot.G, pal.GlassDeepBot.B) };
+
+                _bDialWell = new SolidBrush(Color.FromArgb(152, pal.BgVoid.R, pal.BgVoid.G, pal.BgVoid.B));
+                _bStripWell = new SolidBrush(Color.FromArgb(146, pal.BgVoid.R, pal.BgVoid.G, pal.BgVoid.B));
+                _bMuted = new SolidBrush(pal.TextMuted);
+                _bNetText = new SolidBrush(pal.TextSecondary);
+
+                _pRim = new Pen(Color.FromArgb(68, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1f);
+                _pRimTop = new Pen(Color.FromArgb(114, pal.TopSpecular.R, pal.TopSpecular.G, pal.TopSpecular.B), 1f);
+                _pDialBezel = new Pen(Color.FromArgb(38, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1f);
+                _pDialTick = new Pen(Color.FromArgb(56, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1f);
+                _pTrackArc = new Pen(Color.FromArgb(46, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 6.2f)
+                {
+                    StartCap = LineCap.Round,
+                    EndCap = LineCap.Round
+                };
+                _pStripBorder = new Pen(Color.FromArgb(36, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1f);
+                _pDivider = new Pen(Color.FromArgb(44, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1f);
             }
 
-            if (_cachedA1 == AccentColor && _cachedA2 == SecondaryAccent && _pLeftArc != null)
-                return;
-
-            _cachedA1 = AccentColor;
-            _cachedA2 = SecondaryAccent;
-            DisposeAccentResources();
-
-            float cy = Pad + 55f;
-            float leftCx = Pad + 63f;
-            float rightCx = Pad + CardW - 63f;
-
-            RectangleF leftBox = new RectangleF(leftCx - DialArcR - 4f, cy - DialArcR - 4f, (DialArcR + 4f) * 2f, (DialArcR + 4f) * 2f);
-            RectangleF rightBox = new RectangleF(rightCx - DialArcR - 4f, cy - DialArcR - 4f, (DialArcR + 4f) * 2f, (DialArcR + 4f) * 2f);
-
-            _bLeftArcGrad = new LinearGradientBrush(leftBox, AccentColor, SecondaryAccent, 18f);
-            _bRightArcGrad = new LinearGradientBrush(rightBox, AccentColor, SecondaryAccent, 18f);
-
-            _pLeftArc = new Pen(_bLeftArcGrad, 6.2f)
+            if (accentDirty || themeDirty)
             {
-                StartCap = LineCap.Round,
-                EndCap = LineCap.Round
-            };
-            _pRightArc = new Pen(_bRightArcGrad, 6.2f)
-            {
-                StartCap = LineCap.Round,
-                EndCap = LineCap.Round
-            };
-            _pArcGlow = new Pen(Color.FromArgb(52, AccentColor), 10.6f)
-            {
-                StartCap = LineCap.Round,
-                EndCap = LineCap.Round
-            };
+                _cachedA1 = AccentColor;
+                _cachedA2 = SecondaryAccent;
+                DisposeAccentResources();
+
+                float cy = Pad + 55f;
+                float leftCx = Pad + 63f;
+                float rightCx = Pad + CardW - 63f;
+
+                RectangleF leftBox = new RectangleF(leftCx - DialArcR - 4f, cy - DialArcR - 4f, (DialArcR + 4f) * 2f, (DialArcR + 4f) * 2f);
+                RectangleF rightBox = new RectangleF(rightCx - DialArcR - 4f, cy - DialArcR - 4f, (DialArcR + 4f) * 2f, (DialArcR + 4f) * 2f);
+
+                _bLeftArcGrad = new LinearGradientBrush(leftBox, AccentColor, SecondaryAccent, 18f);
+                _bRightArcGrad = new LinearGradientBrush(rightBox, AccentColor, SecondaryAccent, 18f);
+
+                _pLeftArc = new Pen(_bLeftArcGrad, 6.2f)
+                {
+                    StartCap = LineCap.Round,
+                    EndCap = LineCap.Round
+                };
+                _pRightArc = new Pen(_bRightArcGrad, 6.2f)
+                {
+                    StartCap = LineCap.Round,
+                    EndCap = LineCap.Round
+                };
+                _pArcGlow = new Pen(Color.FromArgb(52, AccentColor), 10.6f)
+                {
+                    StartCap = LineCap.Round,
+                    EndCap = LineCap.Round
+                };
+            }
         }
 
         private void DisposeAccentResources()
@@ -498,14 +553,11 @@ namespace AuraWall
             {
                 UnsubscribeClock();
                 DisposeAccentResources();
+                DisposeThemeResources();
                 try { if (_layerBmp != null) { _layerBmp.Dispose(); _layerBmp = null; } } catch { }
-                try { if (_bCardGrad != null) { _bCardGrad.Dispose(); _bCardGrad = null; } } catch { }
-                try { if (_bInnerGlow != null) { _bInnerGlow.Dispose(); _bInnerGlow = null; } } catch { }
-                try { if (_innerGlowPath != null) { _innerGlowPath.Dispose(); _innerGlowPath = null; } } catch { }
                 try { _fPct.Dispose(); _fLabel.Dispose(); _fStrip.Dispose(); } catch { }
                 try { _sfCenter.Dispose(); _sfLeft.Dispose(); _sfRight.Dispose(); } catch { }
-                try { _bShadowOuter.Dispose(); _bShadowInner.Dispose(); _bDialWell.Dispose(); _bStripWell.Dispose(); _bWhite.Dispose(); _bMuted.Dispose(); _bNetText.Dispose(); } catch { }
-                try { _pRim.Dispose(); _pRimTop.Dispose(); _pDialBezel.Dispose(); _pDialTick.Dispose(); _pTrackArc.Dispose(); _pStripBorder.Dispose(); _pDivider.Dispose(); } catch { }
+                try { _bShadowOuter.Dispose(); _bShadowInner.Dispose(); _bWhite.Dispose(); } catch { }
             }
             base.Dispose(disposing);
         }

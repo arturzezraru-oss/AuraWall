@@ -121,29 +121,30 @@ namespace AuraWall
         private readonly Font _fTimer = new Font("Consolas", 11.0f, FontStyle.Bold);
 
         private readonly SolidBrush _bWhite = new SolidBrush(Color.FromArgb(246, 245, 255));
-        private readonly SolidBrush _bMuted = new SolidBrush(Color.FromArgb(169, 164, 196));
-        private readonly SolidBrush _bDim = new SolidBrush(Color.FromArgb(114, 108, 145));
-        private readonly SolidBrush _bWell = new SolidBrush(Color.FromArgb(148, 9, 8, 22));
-        private readonly SolidBrush _bHover = new SolidBrush(Color.FromArgb(36, 175, 160, 255));
-        private readonly SolidBrush _bPillActive = new SolidBrush(Color.FromArgb(56, 165, 145, 255));
+        private SolidBrush _bMuted;
+        private SolidBrush _bDim;
+        private SolidBrush _bWell;
+        private SolidBrush _bHover;
+        private SolidBrush _bPillActive;
         private readonly SolidBrush _bShadowOuter = new SolidBrush(Color.FromArgb(32, 4, 3, 12));
         private readonly SolidBrush _bShadowInner = new SolidBrush(Color.FromArgb(62, 5, 4, 16));
 
-        private readonly Pen _pGlassRim = new Pen(Color.FromArgb(66, 175, 160, 255), 1f);
-        private readonly Pen _pRimTop = new Pen(Color.FromArgb(108, 215, 205, 255), 1f);
-        private readonly Pen _pWellBorder = new Pen(Color.FromArgb(40, 175, 160, 255), 1f);
-        private readonly Pen _pWaveMuted = new Pen(Color.FromArgb(68, 190, 182, 235), 1.8f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
+        private Pen _pGlassRim;
+        private Pen _pRimTop;
+        private Pen _pWellBorder;
+        private Pen _pWaveMuted;
         private readonly Pen _pIcon = new Pen(Color.FromArgb(238, 236, 255), 1.6f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
-        private readonly Pen _pIconDim = new Pen(Color.FromArgb(136, 132, 168), 1.5f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
-        private readonly Pen _pDashed = new Pen(Color.FromArgb(95, 165, 145, 255), 1.2f) { DashStyle = DashStyle.Dash };
+        private Pen _pIconDim;
+        private Pen _pDashed;
 
         private readonly StringFormat _sfEllipsis = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
         private readonly StringFormat _sfCenter = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
         private readonly StringFormat _sfLeftMid = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
 
-        // Cached gradient brushes (invalidated only if AccentColor/SecondaryAccent changes)
+        // Cached gradient brushes (invalidated only if AuraTheme.Version or AccentColor/SecondaryAccent changes)
         private Color _cachedAccent1 = Color.Empty;
         private Color _cachedAccent2 = Color.Empty;
+        private int _cachedThemeVer = -1;
         private LinearGradientBrush _bCardGrad;
         private LinearGradientBrush _bDockGrad;
         private LinearGradientBrush _bArtGrad;
@@ -212,6 +213,10 @@ namespace AuraWall
 
         public FamiliarIslandForm()
         {
+            AuraThemePalette pal = AuraTheme.Current;
+            AccentColor = pal.Primary;
+            SecondaryAccent = pal.Secondary;
+
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             TopMost = true;
@@ -270,61 +275,120 @@ namespace AuraWall
             return CultureInfo.InvariantCulture;
         }
 
+        public void RefreshTheme()
+        {
+            AuraThemePalette pal = AuraTheme.Current;
+            AccentColor = pal.Primary;
+            SecondaryAccent = pal.Secondary;
+            _cachedThemeVer = -1;
+            if (Visible && !IsDisposed && IsHandleCreated)
+            {
+                RedrawLayered();
+            }
+        }
+
+        private void DisposeThemeResources()
+        {
+            try { if (_bCardGrad != null) { _bCardGrad.Dispose(); _bCardGrad = null; } } catch { }
+            try { if (_bDockGrad != null) { _bDockGrad.Dispose(); _bDockGrad = null; } } catch { }
+            try { if (_bMuted != null) { _bMuted.Dispose(); _bMuted = null; } } catch { }
+            try { if (_bDim != null) { _bDim.Dispose(); _bDim = null; } } catch { }
+            try { if (_bWell != null) { _bWell.Dispose(); _bWell = null; } } catch { }
+            try { if (_bHover != null) { _bHover.Dispose(); _bHover = null; } } catch { }
+            try { if (_bPillActive != null) { _bPillActive.Dispose(); _bPillActive = null; } } catch { }
+            try { if (_pGlassRim != null) { _pGlassRim.Dispose(); _pGlassRim = null; } } catch { }
+            try { if (_pRimTop != null) { _pRimTop.Dispose(); _pRimTop = null; } } catch { }
+            try { if (_pWellBorder != null) { _pWellBorder.Dispose(); _pWellBorder = null; } } catch { }
+            try { if (_pWaveMuted != null) { _pWaveMuted.Dispose(); _pWaveMuted = null; } } catch { }
+            try { if (_pIconDim != null) { _pIconDim.Dispose(); _pIconDim = null; } } catch { }
+            try { if (_pDashed != null) { _pDashed.Dispose(); _pDashed = null; } } catch { }
+        }
+
         private void EnsureAccentResources()
         {
-            if (_bCardGrad == null)
-            {
-                Rectangle card = new Rectangle(Pad, Pad, CardW, CardH);
-                _bCardGrad = new LinearGradientBrush(card, Color.FromArgb(228, 16, 13, 32), Color.FromArgb(238, 10, 9, 21), 90f);
-                Rectangle dock = new Rectangle(Pad + (CardW - DockW) / 2, card.Bottom + DockGap, DockW, DockH);
-                _bDockGrad = new LinearGradientBrush(dock, Color.FromArgb(226, 17, 14, 34), Color.FromArgb(236, 11, 10, 22), 90f);
-            }
-
-            if (_cachedAccent1 == AccentColor && _cachedAccent2 == SecondaryAccent && _bAccentGradH != null)
+            int ver = AuraTheme.Version;
+            bool themeDirty = (_cachedThemeVer != ver || _bCardGrad == null);
+            bool accentDirty = (_cachedAccent1 != AccentColor || _cachedAccent2 != SecondaryAccent || _bAccentGradH == null);
+            if (!themeDirty && !accentDirty)
                 return;
 
-            _cachedAccent1 = AccentColor;
-            _cachedAccent2 = SecondaryAccent;
+            AuraThemePalette pal = AuraTheme.Current;
+            Rectangle card = new Rectangle(Pad, Pad, CardW, CardH);
 
-            DisposeAccentResources();
-
-            Rectangle cardRect = new Rectangle(Pad, Pad, CardW, CardH);
-            Rectangle artRect = new Rectangle(cardRect.X + 18, cardRect.Y + 18, 54, 54);
-            _bArtGrad = new LinearGradientBrush(
-                artRect,
-                Color.FromArgb(145, AccentColor.R / 2 + 18, AccentColor.G / 2 + 12, AccentColor.B / 2 + 28),
-                Color.FromArgb(215, 16, 18, 36),
-                135f);
-
-            _bAccentGradH = new LinearGradientBrush(
-                new Rectangle(cardRect.X + 18, cardRect.Y, CardW - 36, 40),
-                AccentColor,
-                SecondaryAccent,
-                0f);
-
-            _bAccentGradV = new LinearGradientBrush(
-                new Rectangle(cardRect.Right - 56, cardRect.Y + 24, 40, 40),
-                SecondaryAccent,
-                AccentColor,
-                90f);
-
-            _pAccentWave = new Pen(_bAccentGradH, 2.2f)
+            if (themeDirty)
             {
-                LineJoin = LineJoin.Round,
-                StartCap = LineCap.Round,
-                EndCap = LineCap.Round
-            };
-            _pAccentWaveGlow = new Pen(Color.FromArgb(72, AccentColor), 5.2f)
+                _cachedThemeVer = ver;
+                DisposeThemeResources();
+
+                _bCardGrad = new LinearGradientBrush(
+                    card,
+                    Color.FromArgb(228, pal.GlassDeepTop.R, pal.GlassDeepTop.G, pal.GlassDeepTop.B),
+                    Color.FromArgb(238, pal.GlassDeepBot.R, pal.GlassDeepBot.G, pal.GlassDeepBot.B),
+                    90f);
+                Rectangle dock = new Rectangle(Pad + (CardW - DockW) / 2, card.Bottom + DockGap, DockW, DockH);
+                _bDockGrad = new LinearGradientBrush(
+                    dock,
+                    Color.FromArgb(226, pal.GlassDeepTop.R, pal.GlassDeepTop.G, pal.GlassDeepTop.B),
+                    Color.FromArgb(236, pal.GlassDeepBot.R, pal.GlassDeepBot.G, pal.GlassDeepBot.B),
+                    90f);
+
+                _bMuted = new SolidBrush(pal.TextMuted);
+                _bDim = new SolidBrush(pal.TextDim);
+                _bWell = new SolidBrush(Color.FromArgb(156, pal.BgVoid.R, pal.BgVoid.G, pal.BgVoid.B));
+                _bHover = new SolidBrush(Color.FromArgb(36, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B));
+                _bPillActive = new SolidBrush(Color.FromArgb(56, pal.Primary.R, pal.Primary.G, pal.Primary.B));
+
+                _pGlassRim = new Pen(Color.FromArgb(66, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1f);
+                _pRimTop = new Pen(Color.FromArgb(108, pal.TopSpecular.R, pal.TopSpecular.G, pal.TopSpecular.B), 1f);
+                _pWellBorder = new Pen(Color.FromArgb(40, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1f);
+                _pWaveMuted = new Pen(Color.FromArgb(68, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1.8f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
+                _pIconDim = new Pen(Color.FromArgb(136, pal.TextMuted.R, pal.TextMuted.G, pal.TextMuted.B), 1.5f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
+                _pDashed = new Pen(Color.FromArgb(95, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1.2f) { DashStyle = DashStyle.Dash };
+            }
+
+            if (accentDirty || themeDirty)
             {
-                LineJoin = LineJoin.Round,
-                StartCap = LineCap.Round,
-                EndCap = LineCap.Round
-            };
-            _pFocusArc = new Pen(_bAccentGradH, 4.2f)
-            {
-                StartCap = LineCap.Round,
-                EndCap = LineCap.Round
-            };
+                _cachedAccent1 = AccentColor;
+                _cachedAccent2 = SecondaryAccent;
+                DisposeAccentResources();
+
+                Rectangle artRect = new Rectangle(card.X + 18, card.Y + 18, 54, 54);
+                _bArtGrad = new LinearGradientBrush(
+                    artRect,
+                    Color.FromArgb(145, AccentColor.R / 2 + 18, AccentColor.G / 2 + 12, AccentColor.B / 2 + 28),
+                    Color.FromArgb(215, pal.GlassCardOpaque.R, pal.GlassCardOpaque.G, pal.GlassCardOpaque.B),
+                    135f);
+
+                _bAccentGradH = new LinearGradientBrush(
+                    new Rectangle(card.X + 18, card.Y, CardW - 36, 40),
+                    AccentColor,
+                    SecondaryAccent,
+                    0f);
+
+                _bAccentGradV = new LinearGradientBrush(
+                    new Rectangle(card.Right - 56, card.Y + 24, 40, 40),
+                    SecondaryAccent,
+                    AccentColor,
+                    90f);
+
+                _pAccentWave = new Pen(_bAccentGradH, 2.2f)
+                {
+                    LineJoin = LineJoin.Round,
+                    StartCap = LineCap.Round,
+                    EndCap = LineCap.Round
+                };
+                _pAccentWaveGlow = new Pen(Color.FromArgb(72, AccentColor), 5.2f)
+                {
+                    LineJoin = LineJoin.Round,
+                    StartCap = LineCap.Round,
+                    EndCap = LineCap.Round
+                };
+                _pFocusArc = new Pen(_bAccentGradH, 4.2f)
+                {
+                    StartCap = LineCap.Round,
+                    EndCap = LineCap.Round
+                };
+            }
         }
 
         private void DisposeAccentResources()
@@ -1444,7 +1508,8 @@ namespace AuraWall
                         int trackX = box.Right - 7;
                         int trackY = box.Y + 8;
                         int trackH = box.Height - 16;
-                        g.FillRectangle(GdiPool.GetBrush(Color.FromArgb(34, 175, 160, 255)), trackX, trackY, 3, trackH);
+                        Color rb = AuraTheme.Current.RimBase;
+                        g.FillRectangle(GdiPool.GetBrush(Color.FromArgb(34, rb.R, rb.G, rb.B)), trackX, trackY, 3, trackH);
                         float frac = MotionCurves.Clamp01(_lyricsScrollSpring.Value / _lyricsMaxScroll);
                         int thumbH = Math.Max(14, (int)Math.Round(trackH * (LyricViewportH / (LyricViewportH + _lyricsMaxScroll))));
                         int thumbY = trackY + (int)Math.Round((trackH - thumbH) * frac);
@@ -1798,7 +1863,8 @@ namespace AuraWall
             float frac = (_focusTotalSec > 0f) ? MotionCurves.Clamp01(remSec / _focusTotalSec) : 0f;
             int ringSz = 78;
             Rectangle ringRect = new Rectangle(rx + (rw - ringSz) / 2, card.Y + 59, ringSz, ringSz);
-            g.DrawEllipse(GdiPool.GetPen(Color.FromArgb(42, 175, 160, 255), 4.2f), ringRect);
+            Color rbRing = AuraTheme.Current.RimBase;
+            g.DrawEllipse(GdiPool.GetPen(Color.FromArgb(42, rbRing.R, rbRing.G, rbRing.B), 4.2f), ringRect);
             if (frac > 0.005f)
             {
                 g.DrawArc(GdiPool.GetRoundPen(Color.FromArgb(55, AccentColor), 8f), ringRect, -90f, 360f * frac);
@@ -1869,6 +1935,13 @@ namespace AuraWall
             g.DrawString("⚙", _fSmall, _bWhite, rSet, _sfCenter);
 
             // 2x2 One-Click Full Desktop Setup cards ("One click. NEW SETUP.")
+            string activeKey = AuraTheme.Current.Key ?? "";
+            int activeSetupIdx = -1;
+            if (string.Equals(activeKey, "violet", StringComparison.OrdinalIgnoreCase)) activeSetupIdx = 0;
+            else if (string.Equals(activeKey, "magenta", StringComparison.OrdinalIgnoreCase)) activeSetupIdx = 1;
+            else if (string.Equals(activeKey, "ice", StringComparison.OrdinalIgnoreCase)) activeSetupIdx = 2;
+            else if (string.Equals(activeKey, "silver", StringComparison.OrdinalIgnoreCase)) activeSetupIdx = 3;
+
             for (int i = 0; i < 4; i++)
             {
                 int col = i % 2;
@@ -1877,18 +1950,33 @@ namespace AuraWall
                 int hitId = 30 + i;
                 _hitZones.Add(Tuple.Create(r, hitId));
                 Color dotCol = GetSetupColor(i);
+                bool isActiveSetup = (i == activeSetupIdx);
                 using (GraphicsPath rp = GdiPool.MakeRoundRect(r, 12))
                 {
                     g.FillPath(_hoverHit == hitId ? _bHover : _bWell, rp);
-                    g.DrawPath(_hoverHit == hitId ? GdiPool.GetPen(Color.FromArgb(165, dotCol), 1f) : _pWellBorder, rp);
+                    if (isActiveSetup)
+                    {
+                        g.FillPath(GdiPool.GetBrush(Color.FromArgb(36, dotCol)), rp);
+                        g.DrawPath(GdiPool.GetPen(Color.FromArgb(215, dotCol), 1.4f), rp);
+                    }
+                    else
+                    {
+                        g.DrawPath(_hoverHit == hitId ? GdiPool.GetPen(Color.FromArgb(165, dotCol), 1f) : _pWellBorder, rp);
+                    }
                 }
 
                 g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(62, dotCol)), r.X + 9, r.Y + 18, 14, 14);
                 g.FillEllipse(GdiPool.GetBrush(dotCol), r.X + 12, r.Y + 21, 8, 8);
 
+                if (isActiveSetup)
+                {
+                    g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(68, dotCol)), r.Right - 16, r.Y + 7, 10, 10);
+                    g.FillEllipse(GdiPool.GetBrush(dotCol), r.Right - 13.5f, r.Y + 9.5f, 5f, 5f);
+                }
+
                 string name = GetSetupName(i);
                 string sub = GetSetupSub(i);
-                g.DrawString(name, _fSmall, _bWhite, new RectangleF(r.X + 28, r.Y + 9, r.Width - 34, 18), _sfEllipsis);
+                g.DrawString(name, _fSmall, _bWhite, new RectangleF(r.X + 28, r.Y + 9, r.Width - (isActiveSetup ? 44 : 34), 18), _sfEllipsis);
                 g.DrawString(sub, _fTiny, _bMuted, new RectangleF(r.X + 28, r.Y + 28, r.Width - 34, 15), _sfEllipsis);
             }
         }
@@ -1896,9 +1984,9 @@ namespace AuraWall
         private static Color GetSetupColor(int idx)
         {
             if (idx == 0) return Color.FromArgb(139, 92, 246);  // Aura Violet
-            if (idx == 1) return Color.FromArgb(232, 74, 214);  // Neon Ribbons (Magenta/Violet)
-            if (idx == 2) return Color.FromArgb(56, 189, 248);  // Cosmic Cyan
-            return Color.FromArgb(203, 213, 225);               // Minimal Focus
+            if (idx == 1) return Color.FromArgb(232, 121, 249); // Neon Ribbons (#E879F9)
+            if (idx == 2) return Color.FromArgb(56, 189, 248);  // Glacial Ice (#38BDF8)
+            return Color.FromArgb(226, 232, 240);               // Platinum Silver (#E2E8F0)
         }
 
         private static string GetSetupName(int idx)
@@ -1913,8 +2001,8 @@ namespace AuraWall
         {
             if (idx == 0) return T("Torus 3D · Violet", "Тор 3D · Фиолетовый", "Тор 3D · Фіолетовий");
             if (idx == 1) return T("Energy Ribbons · Magenta", "Ленты · Маджента", "Стрічки · Маджента");
-            if (idx == 2) return T("Saturn 3D · Cyan", "Сатурн 3D · Циан", "Сатурн 3D · Ціан");
-            return T("Clean Focus Mode", "Чистый фокус-режим", "Чистий фокус-режим");
+            if (idx == 2) return T("Saturn 3D · Glacial Ice", "Сатурн 3D · Лёд", "Сатурн 3D · Лід");
+            return T("Platinum Silver · Focus", "Платиновый фокус", "Платиновий фокус");
         }
 
         private void DrawMiniTransportGlyph(Graphics g, Rectangle r, int idx)
@@ -2055,13 +2143,12 @@ namespace AuraWall
             {
                 UnsubscribeClock();
                 DisposeAccentResources();
+                DisposeThemeResources();
                 try { if (_layerBmp != null) { _layerBmp.Dispose(); _layerBmp = null; } } catch { }
-                try { if (_bCardGrad != null) { _bCardGrad.Dispose(); _bCardGrad = null; } } catch { }
-                try { if (_bDockGrad != null) { _bDockGrad.Dispose(); _bDockGrad = null; } } catch { }
                 try { _waveActivePath.Dispose(); _waveRestPath.Dispose(); _sfEllipsis.Dispose(); _sfCenter.Dispose(); _sfLeftMid.Dispose(); } catch { }
                 try { _fTitle.Dispose(); _fSub.Dispose(); _fTiny.Dispose(); _fTinyBold.Dispose(); _fSmall.Dispose(); _fLyric.Dispose(); _fLyricBold.Dispose(); _fBigClock.Dispose(); _fTimer.Dispose(); } catch { }
-                try { _bWhite.Dispose(); _bMuted.Dispose(); _bDim.Dispose(); _bWell.Dispose(); _bHover.Dispose(); _bPillActive.Dispose(); _bShadowOuter.Dispose(); _bShadowInner.Dispose(); } catch { }
-                try { _pGlassRim.Dispose(); _pRimTop.Dispose(); _pWellBorder.Dispose(); _pWaveMuted.Dispose(); _pIcon.Dispose(); _pIconDim.Dispose(); _pDashed.Dispose(); } catch { }
+                try { _bWhite.Dispose(); _bShadowOuter.Dispose(); _bShadowInner.Dispose(); } catch { }
+                try { _pIcon.Dispose(); } catch { }
             }
             base.Dispose(disposing);
         }

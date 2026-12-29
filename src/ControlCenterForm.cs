@@ -217,6 +217,7 @@ namespace AuraWall
         private Bitmap _shellCacheBmp;
         private int _shellCacheH = -1;
         private int _shellCacheAccent = 0;
+        private int _cachedThemeVer = -1;
         private IntPtr _cachedHBitmap = IntPtr.Zero;
         private bool _contentDirty = true;
 
@@ -244,6 +245,7 @@ namespace AuraWall
 
         public ControlCenterForm()
         {
+            AccentColor = AuraTheme.Current.Primary;
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             TopMost = true;
@@ -470,6 +472,17 @@ namespace AuraWall
                 _contentDirty = true;
                 if (_isPlaying) EnsureClock();
                 else if (!_clockSubscribed) RedrawLayered();
+            }
+        }
+
+        public void RefreshTheme()
+        {
+            AccentColor = AuraTheme.Current.Primary;
+            _contentDirty = true;
+            _cachedThemeVer = -1;
+            if (Visible && !IsDisposed && IsHandleCreated)
+            {
+                RedrawLayered();
             }
         }
 
@@ -2277,7 +2290,8 @@ namespace AuraWall
         private void EnsureShellCache(int drawH, Color violet)
         {
             int argb = violet.ToArgb();
-            if (_shellCacheBmp != null && _shellCacheH == drawH && _shellCacheAccent == argb) return;
+            int themeVer = AuraTheme.Version;
+            if (_shellCacheBmp != null && _shellCacheH == drawH && _shellCacheAccent == argb && _cachedThemeVer == themeVer) return;
 
             if (_shellCacheBmp == null || _shellCacheBmp.Width != CanvasW || _shellCacheBmp.Height != MaxCanvasH)
             {
@@ -2296,6 +2310,7 @@ namespace AuraWall
 
             _shellCacheH = drawH;
             _shellCacheAccent = argb;
+            _cachedThemeVer = themeVer;
         }
 
         private void RedrawLayered()
@@ -2318,7 +2333,7 @@ namespace AuraWall
                 int slideOffset = (int)Math.Round(10f * (1f - openRaw));
                 int curWinTop = desiredWinTop - slideOffset;
 
-                if (_contentDirty || _cachedHBitmap == IntPtr.Zero)
+                if (_contentDirty || _cachedHBitmap == IntPtr.Zero || _cachedThemeVer != AuraTheme.Version)
                 {
                     Color violet = ShellDesign.ResolveViolet(AccentColor);
                     EnsureShellCache(drawH, violet);
@@ -2408,13 +2423,14 @@ namespace AuraWall
                 g.FillPath(GdiPool.GetBrush(Color.FromArgb(24, violet)), hp2);
             }
 
-            // 3. Midnight Violet-Obsidian Glass Shell (#0E0C1D, R=24px)
+            // 3. Theme-tinted Dark Glass Shell (R=24px)
+            AuraThemePalette pal = AuraTheme.Current;
             using (GraphicsPath shellPath = GdiPool.MakeRoundRectF(r, ShellRadius))
             {
                 using (LinearGradientBrush bg = new LinearGradientBrush(
                     r,
-                    Color.FromArgb(246, 17, 14, 34),
-                    Color.FromArgb(244, 12, 10, 26),
+                    Color.FromArgb(246, pal.GlassDeepTop.R, pal.GlassDeepTop.G, pal.GlassDeepTop.B),
+                    Color.FromArgb(244, pal.GlassDeepBot.R, pal.GlassDeepBot.G, pal.GlassDeepBot.B),
                     90f))
                 {
                     g.FillPath(bg, shellPath);
@@ -2456,10 +2472,11 @@ namespace AuraWall
                 float maxPillW = cyanDot ? 136f : 152f;
                 pillW = Math.Max(78f, Math.Min(maxPillW, sz.Width + (cyanDot ? 26f : 20f)));
                 RectangleF pr = new RectangleF(ContentX + ContentW - pillW, hy + 2f, pillW, 24f);
+                AuraThemePalette pal = AuraTheme.Current;
                 using (GraphicsPath pp = GdiPool.MakeRoundRectF(pr, 12f))
                 {
-                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(216, 20, 17, 40)), pp);
-                    using (LinearGradientBrush gb = new LinearGradientBrush(pr, Color.FromArgb(48, violet), Color.FromArgb(30, ShellDesign.Cyan), 0f))
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(216, pal.GlassCardOpaque.R, pal.GlassCardOpaque.G, pal.GlassCardOpaque.B)), pp);
+                    using (LinearGradientBrush gb = new LinearGradientBrush(pr, Color.FromArgb(48, violet), Color.FromArgb(30, pal.Secondary), 0f))
                     {
                         g.FillPath(gb, pp);
                     }
@@ -2536,10 +2553,11 @@ namespace AuraWall
                     }
                 }
 
-                // Border: luminous violet when active, #AFA0FF @ 16% rim when inactive
+                // Border: luminous accent when active, theme rim when inactive
+                AuraThemePalette pal = AuraTheme.Current;
                 Color bdrCol = (act > 0.04f)
                     ? BlendColorQuantized(ShellDesign.RimSoft, Color.FromArgb(Math.Min(230, (int)(168 + 32 * hov)), violet), act)
-                    : BlendColorQuantized(ShellDesign.RimSoft, Color.FromArgb(88, 175, 160, 255), hov);
+                    : BlendColorQuantized(ShellDesign.RimSoft, Color.FromArgb(88, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), hov);
                 g.DrawPath(GdiPool.GetPen(bdrCol, 1f), gp);
 
                 // Subtle top specular inner line on active/hovered tile
@@ -2547,7 +2565,7 @@ namespace AuraWall
                 if (shine > 0.1f && r.Width > 32f)
                 {
                     int sa = (int)Math.Round((22f + 26f * shine) / 6f) * 6;
-                    g.DrawLine(GdiPool.GetPen(Color.FromArgb(Math.Min(80, sa), 212, 202, 255), 1f), r.X + 14f, r.Y + 1.1f, r.Right - 14f, r.Y + 1.1f);
+                    g.DrawLine(GdiPool.GetPen(Color.FromArgb(Math.Min(80, sa), pal.TopSpecular.R, pal.TopSpecular.G, pal.TopSpecular.B), 1f), r.X + 14f, r.Y + 1.1f, r.Right - 14f, r.Y + 1.1f);
                 }
             }
 
@@ -2623,12 +2641,13 @@ namespace AuraWall
         private void DrawRecessedCard(Graphics g, RectangleF r, float radius)
         {
             if (r.Width < 4f || r.Height < 4f) return;
+            AuraThemePalette pal = AuraTheme.Current;
             using (GraphicsPath p = GdiPool.MakeRoundRectF(r, radius))
             {
                 using (LinearGradientBrush br = new LinearGradientBrush(
                     r,
-                    Color.FromArgb(234, 25, 22, 47),
-                    Color.FromArgb(232, 20, 17, 38),
+                    Color.FromArgb(234, pal.GlassCardOpaque.R, pal.GlassCardOpaque.G, pal.GlassCardOpaque.B),
+                    Color.FromArgb(232, pal.GlassDeepTop.R, pal.GlassDeepTop.G, pal.GlassDeepTop.B),
                     90f))
                 {
                     g.FillPath(br, p);
@@ -2636,7 +2655,7 @@ namespace AuraWall
                 g.DrawPath(GdiPool.GetPen(ShellDesign.RimSoft, 1f), p);
                 if (r.Width > radius * 2f)
                 {
-                    g.DrawLine(GdiPool.GetPen(Color.FromArgb(28, 200, 185, 255), 1f), r.X + radius, r.Y + 1.1f, r.Right - radius, r.Y + 1.1f);
+                    g.DrawLine(GdiPool.GetPen(Color.FromArgb(28, pal.TopSpecular.R, pal.TopSpecular.G, pal.TopSpecular.B), 1f), r.X + radius, r.Y + 1.1f, r.Right - radius, r.Y + 1.1f);
                 }
             }
         }
@@ -2646,8 +2665,9 @@ namespace AuraWall
             DrawRecessedCard(g, _audioCardRect, 16f);
 
             // 1. Clickable Audio Output Device Selector Pill
+            AuraThemePalette pal = AuraTheme.Current;
             float pillHov = MotionCurves.Clamp01(_devPillHovSpring.Value);
-            Color pillBg = BlendColorQuantized(Color.FromArgb(228, 17, 14, 34), ShellDesign.GlassHover, pillHov);
+            Color pillBg = BlendColorQuantized(Color.FromArgb(228, pal.GlassDeepTop.R, pal.GlassDeepTop.G, pal.GlassDeepTop.B), ShellDesign.GlassHover, pillHov);
             Color pillBdr = BlendColorQuantized(ShellDesign.RimSoft, Color.FromArgb(148, violet), pillHov);
 
             using (GraphicsPath pp = GdiPool.MakeRoundRectF(_devPillRect, 10f))
@@ -2720,9 +2740,10 @@ namespace AuraWall
         {
             if (_drawerClipRect.Width <= 6f || _drawerClipRect.Height <= 6f) return;
 
+            AuraThemePalette pal = AuraTheme.Current;
             using (GraphicsPath well = GdiPool.MakeRoundRectF(_drawerClipRect, 10f))
             {
-                g.FillPath(GdiPool.GetBrush(Color.FromArgb(196, 14, 12, 29)), well);
+                g.FillPath(GdiPool.GetBrush(Color.FromArgb(196, pal.GlassDeepBot.R, pal.GlassDeepBot.G, pal.GlassDeepBot.B)), well);
 
                 GraphicsState st = g.Save();
                 RectangleF innerClip = new RectangleF(_drawerClipRect.X + 1f, _drawerClipRect.Y + 2f, _drawerClipRect.Width - 2f, Math.Max(1f, _drawerClipRect.Height - 4f));
@@ -2745,7 +2766,7 @@ namespace AuraWall
                     }
                 }
 
-                // Thin Violet->Cyan scrollbar when content overflows
+                // Thin Primary->Secondary scrollbar when content overflows
                 float maxScroll = Math.Max(0f, _drawerContentH - _drawerClipRect.Height);
                 if (maxScroll > 1f && _drawerClipRect.Height > 20f)
                 {
@@ -2755,7 +2776,7 @@ namespace AuraWall
                 g.Restore(st);
 
                 // Draw crisp outer well border on top so scrolled rows never break the rounded rim
-                g.DrawPath(GdiPool.GetPen(Color.FromArgb(34, 175, 160, 255), 1f), well);
+                g.DrawPath(GdiPool.GetPen(Color.FromArgb(34, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1f), well);
             }
         }
 
@@ -2763,12 +2784,13 @@ namespace AuraWall
         {
             if (r.Width < 12f || r.Height < 10f) return;
 
+            AuraThemePalette pal = AuraTheme.Current;
             RectangleF pillR = new RectangleF(r.X + 3f, r.Y, Math.Max(8f, r.Width - 6f), r.Height);
             using (GraphicsPath rp = GdiPool.MakeRoundRectF(pillR, 8f))
             {
                 if (dev.IsDefault)
                 {
-                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(225, 24, 21, 46)), rp);
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(225, pal.GlassCardOpaque.R, pal.GlassCardOpaque.G, pal.GlassCardOpaque.B)), rp);
                     using (LinearGradientBrush gb = new LinearGradientBrush(pillR, Color.FromArgb(isHov ? 88 : 68, violet), Color.FromArgb(isHov ? 76 : 56, ShellDesign.Cyan), 0f))
                     {
                         g.FillPath(gb, rp);
@@ -2778,11 +2800,11 @@ namespace AuraWall
                 else if (isHov)
                 {
                     g.FillPath(GdiPool.GetBrush(ShellDesign.GlassHover), rp);
-                    g.DrawPath(GdiPool.GetPen(Color.FromArgb(62, 175, 160, 255), 1f), rp);
+                    g.DrawPath(GdiPool.GetPen(Color.FromArgb(62, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1f), rp);
                 }
                 else
                 {
-                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(140, 17, 14, 34)), rp);
+                    g.FillPath(GdiPool.GetBrush(Color.FromArgb(140, pal.GlassDeepTop.R, pal.GlassDeepTop.G, pal.GlassDeepTop.B)), rp);
                 }
             }
 
@@ -2803,12 +2825,12 @@ namespace AuraWall
             }
             else
             {
-                g.DrawEllipse(GdiPool.GetPen(Color.FromArgb(110, 158, 155, 189), 1.25f), cx - 2.8f, cy - 2.8f, 5.6f, 5.6f);
+                g.DrawEllipse(GdiPool.GetPen(Color.FromArgb(110, pal.TextMuted.R, pal.TextMuted.G, pal.TextMuted.B), 1.25f), cx - 2.8f, cy - 2.8f, 5.6f, 5.6f);
             }
 
             string tag = dev.IsDefault ? ShellL10n.T("active") : (dev.IsCapture ? "MIC" : "OUT");
             float tagW = dev.IsDefault ? 56f : 32f;
-            Color nameCol = dev.IsDefault ? Color.White : (isHov ? ShellDesign.TextPrimary : Color.FromArgb(215, 212, 238));
+            Color nameCol = dev.IsDefault ? Color.White : (isHov ? ShellDesign.TextPrimary : pal.TextSecondary);
             g.DrawString(dev.Name ?? "Audio", dev.IsDefault ? _fDeviceBold : _fDevice, GdiPool.GetBrush(nameCol),
                 new RectangleF(pillR.X + 24f, pillR.Y, Math.Max(30f, pillR.Width - 28f - tagW), pillR.Height), _sfLeft);
 
@@ -2866,9 +2888,10 @@ namespace AuraWall
             float frac = MotionCurves.Clamp01(springPct / 100f);
             float fillW = tr.Width * frac;
 
+            AuraThemePalette pal = AuraTheme.Current;
             using (GraphicsPath tp = GdiPool.MakeRoundRectF(tr, trackH * 0.5f))
             {
-                g.FillPath(GdiPool.GetBrush(Color.FromArgb(200, 39, 34, 68)), tp);
+                g.FillPath(GdiPool.GetBrush(Color.FromArgb(200, pal.GlassHoverOpaque.R, pal.GlassHoverOpaque.G, pal.GlassHoverOpaque.B)), tp);
 
                 if (fillW > 1f)
                 {
@@ -2888,7 +2911,7 @@ namespace AuraWall
                     g.Restore(st);
                 }
 
-                g.DrawPath(GdiPool.GetPen(Color.FromArgb(34, 175, 160, 255), 1f), tp);
+                g.DrawPath(GdiPool.GetPen(Color.FromArgb(34, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1f), tp);
             }
 
             // Crisp 14px white knob (expands to 15.6px on hover/drag) with 2px Violet ring
@@ -2912,7 +2935,8 @@ namespace AuraWall
         {
             if (isHov)
             {
-                g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(44, 175, 160, 255)), r.X + 1f, r.Y + 1f, r.Width - 2f, r.Height - 2f);
+                Color rb = AuraTheme.Current.RimBase;
+                g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(44, rb.R, rb.G, rb.B)), r.X + 1f, r.Y + 1f, r.Width - 2f, r.Height - 2f);
             }
 
             float cx = r.X + r.Width * 0.5f;
@@ -3187,11 +3211,12 @@ namespace AuraWall
                 g.Restore(st);
             }
 
-            // Animated 4-bar Violet -> Cyan Equalizer box
+            // Animated 4-bar Primary -> Secondary Equalizer box
+            AuraThemePalette pal = AuraTheme.Current;
             RectangleF eqBox = new RectangleF(_npCardRect.X + 12f, _npCardRect.Y + 9f, 28f, 28f);
             using (GraphicsPath ep = GdiPool.MakeRoundRectF(eqBox, 8f))
             {
-                g.FillPath(GdiPool.GetBrush(Color.FromArgb(228, 16, 13, 32)), ep);
+                g.FillPath(GdiPool.GetBrush(Color.FromArgb(228, pal.GlassDeepTop.R, pal.GlassDeepTop.G, pal.GlassDeepTop.B)), ep);
                 g.DrawPath(GdiPool.GetPen(_isPlaying ? Color.FromArgb(128, violet) : ShellDesign.RimSoft, 1f), ep);
             }
 
@@ -3248,11 +3273,11 @@ namespace AuraWall
                         {
                             g.FillPath(gb, bp);
                         }
-                        g.DrawPath(GdiPool.GetPen(Color.FromArgb(145, 225, 218, 255), 1f), bp);
+                        g.DrawPath(GdiPool.GetPen(Color.FromArgb(145, pal.TopSpecular.R, pal.TopSpecular.G, pal.TopSpecular.B), 1f), bp);
                     }
                     else
                     {
-                        Color fill = BlendColorQuantized(Color.FromArgb(220, 17, 14, 34), ShellDesign.GlassHover, hov);
+                        Color fill = BlendColorQuantized(Color.FromArgb(220, pal.GlassDeepTop.R, pal.GlassDeepTop.G, pal.GlassDeepTop.B), ShellDesign.GlassHover, hov);
                         Color bdr = BlendColorQuantized(ShellDesign.RimSoft, Color.FromArgb(148, violet), hov);
                         g.FillPath(GdiPool.GetBrush(fill), bp);
                         g.DrawPath(GdiPool.GetPen(bdr, 1f), bp);

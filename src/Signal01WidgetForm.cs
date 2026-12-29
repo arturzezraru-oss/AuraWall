@@ -70,24 +70,25 @@ namespace AuraWall
         private LinearGradientBrush _bTapeGrad;
         private Color _cachedA1 = Color.Empty;
         private Color _cachedA2 = Color.Empty;
+        private int _cachedThemeVer = -1;
 
         private readonly SolidBrush _bShadowOuter = new SolidBrush(Color.FromArgb(30, 4, 3, 12));
         private readonly SolidBrush _bShadowInner = new SolidBrush(Color.FromArgb(58, 5, 4, 16));
-        private readonly SolidBrush _bMatrixBg = new SolidBrush(Color.FromArgb(228, 7, 6, 17));
-        private readonly SolidBrush _bCassetteBg = new SolidBrush(Color.FromArgb(156, 9, 8, 22));
-        private readonly SolidBrush _bDotOff = new SolidBrush(Color.FromArgb(26, 200, 195, 255));
-        private readonly SolidBrush _bDotDim = new SolidBrush(Color.FromArgb(100, 210, 215, 255));
-        private readonly SolidBrush _bDotMid = new SolidBrush(Color.FromArgb(180, 232, 238, 255));
+        private SolidBrush _bMatrixBg;
+        private SolidBrush _bCassetteBg;
+        private SolidBrush _bDotOff;
+        private SolidBrush _bDotDim;
+        private SolidBrush _bDotMid;
         private readonly SolidBrush _bDotOn = new SolidBrush(Color.FromArgb(248, 250, 255));
         private readonly SolidBrush _bWhite = new SolidBrush(Color.FromArgb(246, 245, 255));
-        private readonly SolidBrush _bMuted = new SolidBrush(Color.FromArgb(154, 150, 184));
-        private readonly SolidBrush _bHover = new SolidBrush(Color.FromArgb(38, 175, 160, 255));
-        private readonly SolidBrush _bPillActive = new SolidBrush(Color.FromArgb(62, 165, 145, 255));
-        private readonly Pen _pRim = new Pen(Color.FromArgb(66, 175, 160, 255), 1f);
-        private readonly Pen _pRimBright = new Pen(Color.FromArgb(108, 215, 205, 255), 1f);
-        private readonly Pen _pMatrixRing = new Pen(Color.FromArgb(44, 175, 160, 255), 1f);
-        private readonly Pen _pReel = new Pen(Color.FromArgb(196, 194, 228), 1.4f);
-        private readonly Pen _pReelSpoke = new Pen(Color.FromArgb(128, 126, 162), 1.2f);
+        private SolidBrush _bMuted;
+        private SolidBrush _bHover;
+        private SolidBrush _bPillActive;
+        private Pen _pRim;
+        private Pen _pRimBright;
+        private Pen _pMatrixRing;
+        private Pen _pReel;
+        private Pen _pReelSpoke;
 
         public Signal01WidgetForm(Action onPrev, Action onPlayPause, Action onNext, Action<Point> onMoved)
         {
@@ -95,6 +96,9 @@ namespace AuraWall
             _onPlayPause = onPlayPause;
             _onNext = onNext;
             _onMoved = onMoved;
+            AuraThemePalette pal = AuraTheme.Current;
+            AccentColor = pal.Primary;
+            SecondaryAccent = pal.Secondary;
 
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
@@ -132,14 +136,71 @@ namespace AuraWall
             return en;
         }
 
+        public void RefreshTheme()
+        {
+            AuraThemePalette pal = AuraTheme.Current;
+            AccentColor = pal.Primary;
+            SecondaryAccent = pal.Secondary;
+            _cachedThemeVer = -1;
+            if (Visible && !IsDisposed && IsHandleCreated)
+            {
+                RedrawLayered();
+            }
+        }
+
+        private void DisposeThemeResources()
+        {
+            try { if (_bCardGrad != null) { _bCardGrad.Dispose(); _bCardGrad = null; } } catch { }
+            try { if (_bMatrixBg != null) { _bMatrixBg.Dispose(); _bMatrixBg = null; } } catch { }
+            try { if (_bCassetteBg != null) { _bCassetteBg.Dispose(); _bCassetteBg = null; } } catch { }
+            try { if (_bDotOff != null) { _bDotOff.Dispose(); _bDotOff = null; } } catch { }
+            try { if (_bDotDim != null) { _bDotDim.Dispose(); _bDotDim = null; } } catch { }
+            try { if (_bDotMid != null) { _bDotMid.Dispose(); _bDotMid = null; } } catch { }
+            try { if (_bMuted != null) { _bMuted.Dispose(); _bMuted = null; } } catch { }
+            try { if (_bHover != null) { _bHover.Dispose(); _bHover = null; } } catch { }
+            try { if (_bPillActive != null) { _bPillActive.Dispose(); _bPillActive = null; } } catch { }
+            try { if (_pRim != null) { _pRim.Dispose(); _pRim = null; } } catch { }
+            try { if (_pRimBright != null) { _pRimBright.Dispose(); _pRimBright = null; } } catch { }
+            try { if (_pMatrixRing != null) { _pMatrixRing.Dispose(); _pMatrixRing = null; } } catch { }
+            try { if (_pReel != null) { _pReel.Dispose(); _pReel = null; } } catch { }
+            try { if (_pReelSpoke != null) { _pReelSpoke.Dispose(); _pReelSpoke = null; } } catch { }
+        }
+
         private void EnsureGradients()
         {
-            if (_bCardGrad == null)
+            int ver = AuraTheme.Version;
+            bool themeDirty = (_cachedThemeVer != ver || _bCardGrad == null);
+            bool accentDirty = (_cachedA1 != AccentColor || _cachedA2 != SecondaryAccent || _bTapeGrad == null);
+
+            if (themeDirty)
             {
+                _cachedThemeVer = ver;
+                DisposeThemeResources();
+                AuraThemePalette pal = AuraTheme.Current;
+
                 Rectangle card = new Rectangle(Pad, Pad, CardW, CardH);
-                _bCardGrad = new LinearGradientBrush(card, Color.FromArgb(220, 16, 13, 32), Color.FromArgb(232, 10, 9, 21), 90f);
+                _bCardGrad = new LinearGradientBrush(
+                    card,
+                    Color.FromArgb(220, pal.GlassDeepTop.R, pal.GlassDeepTop.G, pal.GlassDeepTop.B),
+                    Color.FromArgb(232, pal.GlassDeepBot.R, pal.GlassDeepBot.G, pal.GlassDeepBot.B),
+                    90f);
+
+                _bMatrixBg = new SolidBrush(Color.FromArgb(228, pal.BgVoid.R, pal.BgVoid.G, pal.BgVoid.B));
+                _bCassetteBg = new SolidBrush(Color.FromArgb(164, pal.BgVoid.R, pal.BgVoid.G, pal.BgVoid.B));
+                _bDotOff = new SolidBrush(Color.FromArgb(26, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B));
+                _bDotDim = new SolidBrush(Color.FromArgb(100, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B));
+                _bDotMid = new SolidBrush(Color.FromArgb(180, pal.TextSecondary.R, pal.TextSecondary.G, pal.TextSecondary.B));
+                _bMuted = new SolidBrush(pal.TextMuted);
+                _bHover = new SolidBrush(Color.FromArgb(38, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B));
+                _bPillActive = new SolidBrush(Color.FromArgb(62, pal.Primary.R, pal.Primary.G, pal.Primary.B));
+                _pRim = new Pen(Color.FromArgb(66, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1f);
+                _pRimBright = new Pen(Color.FromArgb(108, pal.TopSpecular.R, pal.TopSpecular.G, pal.TopSpecular.B), 1f);
+                _pMatrixRing = new Pen(Color.FromArgb(44, pal.RimBase.R, pal.RimBase.G, pal.RimBase.B), 1f);
+                _pReel = new Pen(Color.FromArgb(196, pal.TextSecondary.R, pal.TextSecondary.G, pal.TextSecondary.B), 1.4f);
+                _pReelSpoke = new Pen(Color.FromArgb(128, pal.TextMuted.R, pal.TextMuted.G, pal.TextMuted.B), 1.2f);
             }
-            if (_cachedA1 != AccentColor || _cachedA2 != SecondaryAccent || _bTapeGrad == null)
+
+            if (accentDirty || themeDirty)
             {
                 _cachedA1 = AccentColor;
                 _cachedA2 = SecondaryAccent;
@@ -628,11 +689,10 @@ namespace AuraWall
                     UiFrameClock.Unsubscribe(_frameHandler);
                 }
                 try { if (_layerBmp != null) { _layerBmp.Dispose(); _layerBmp = null; } } catch { }
-                try { if (_bCardGrad != null) { _bCardGrad.Dispose(); _bCardGrad = null; } } catch { }
+                DisposeThemeResources();
                 try { if (_bTapeGrad != null) { _bTapeGrad.Dispose(); _bTapeGrad = null; } } catch { }
                 try { _fBrand.Dispose(); _fTab.Dispose(); _fTrack.Dispose(); _fMono.Dispose(); _sfTrack.Dispose(); } catch { }
-                try { _bShadowOuter.Dispose(); _bShadowInner.Dispose(); _bMatrixBg.Dispose(); _bCassetteBg.Dispose(); _bDotOff.Dispose(); _bDotDim.Dispose(); _bDotMid.Dispose(); _bDotOn.Dispose(); _bWhite.Dispose(); _bMuted.Dispose(); _bHover.Dispose(); _bPillActive.Dispose(); } catch { }
-                try { _pRim.Dispose(); _pRimBright.Dispose(); _pMatrixRing.Dispose(); _pReel.Dispose(); _pReelSpoke.Dispose(); } catch { }
+                try { _bShadowOuter.Dispose(); _bShadowInner.Dispose(); _bDotOn.Dispose(); _bWhite.Dispose(); } catch { }
             }
             base.Dispose(disposing);
         }

@@ -91,6 +91,7 @@ namespace AuraWall
                 State = loaded;
                 MergeBuiltInPresets();
                 EnsureDefaultPlaylist();
+                ApplyThemeUnified(State.Settings != null ? State.Settings.UiTheme : "violet", false);
                 _dataLoaded = true;
             });
         }
@@ -1455,16 +1456,7 @@ namespace AuraWall
                             anchor.BeginInvoke(new Action(delegate
                             {
                                 captured.AccentColor = dynHex;
-                                if (State.Settings.Clock != null)
-                                {
-                                    State.Settings.Clock.GlowColor = dynHex;
-                                    State.Settings.Clock.VisualizerColor = dynHex;
-                                    State.Settings.Clock.CursorColor = dynHex;
-                                    foreach (WallpaperHostForm h in Hosts)
-                                    {
-                                        if (h != null && !h.IsDisposed) h.UpdateClock(State.Settings.Clock);
-                                    }
-                                }
+                                ApplyDynamicAccentEverywhere(dynHex);
                                 ConfigStore.SaveDebounced(State, 200);
                                 if (OnStateChanged != null) OnStateChanged();
                             }));
@@ -1475,16 +1467,7 @@ namespace AuraWall
                 {
                     string dynHex = ExtractDominantHex(item);
                     item.AccentColor = dynHex;
-                    if (State.Settings.Clock != null)
-                    {
-                        State.Settings.Clock.GlowColor = dynHex;
-                        State.Settings.Clock.VisualizerColor = dynHex;
-                        State.Settings.Clock.CursorColor = dynHex;
-                        foreach (WallpaperHostForm h in Hosts)
-                        {
-                            if (h != null && !h.IsDisposed) h.UpdateClock(State.Settings.Clock);
-                        }
-                    }
+                    ApplyDynamicAccentEverywhere(dynHex);
                 }
             }
 
@@ -1897,11 +1880,86 @@ namespace AuraWall
             ApplyWallpaper(pick.Id, -1);
         }
 
+        private string ResolveActiveWallpaperAccentHex()
+        {
+            try
+            {
+                string wpId = null;
+                if (State != null && State.Settings != null && State.Settings.MonitorWallpapers != null)
+                    State.Settings.MonitorWallpapers.TryGetValue("0", out wpId);
+                WallpaperItem active = null;
+                if (!string.IsNullOrEmpty(wpId) && State.Library != null)
+                    active = State.Library.FirstOrDefault(x => x.Id == wpId);
+                if (active == null && State.Library != null && State.Library.Count > 0)
+                    active = State.Library[0];
+                if (active != null)
+                    return ExtractDominantHex(active);
+            }
+            catch { }
+            return "#8B5CF6";
+        }
+
+        private void ApplyDynamicAccentEverywhere(string dynHex)
+        {
+            AuraThemePalette pal = AuraTheme.Apply("dynamic", dynHex);
+            SyncPaletteToSettingsAndShell(pal, true);
+        }
+
+        private void SyncPaletteToSettingsAndShell(AuraThemePalette pal, bool syncShell)
+        {
+            if (pal == null || State == null || State.Settings == null) return;
+            if (State.Settings.DesktopShell != null)
+            {
+                if (State.Settings.DesktopShell.Dock != null)
+                    State.Settings.DesktopShell.Dock.AccentColor = pal.PrimaryHex;
+                if (State.Settings.DesktopShell.Containers != null)
+                {
+                    for (int i = 0; i < State.Settings.DesktopShell.Containers.Count; i++)
+                    {
+                        State.Settings.DesktopShell.Containers[i].AccentColor = pal.PrimaryHex;
+                    }
+                }
+            }
+            if (State.Settings.Clock != null)
+            {
+                State.Settings.Clock.GlowColor = pal.PrimaryHex;
+                State.Settings.Clock.VisualizerColor = pal.PrimaryHex;
+                State.Settings.Clock.CursorColor = pal.SecondaryHex;
+                if (Hosts != null)
+                {
+                    for (int i = 0; i < Hosts.Count; i++)
+                    {
+                        if (Hosts[i] != null && !Hosts[i].IsDisposed)
+                            Hosts[i].UpdateClock(State.Settings.Clock);
+                    }
+                }
+            }
+            if (syncShell && DesktopShell != null)
+            {
+                DesktopShell.SyncThemeOnly();
+            }
+        }
+
+        public void ApplyThemeUnified(string themeKey, bool syncShell)
+        {
+            string key = AuraTheme.NormalizeKey(themeKey);
+            if (State != null && State.Settings != null)
+                State.Settings.UiTheme = key;
+
+            string dynHex = null;
+            if (key == "dynamic")
+                dynHex = ResolveActiveWallpaperAccentHex();
+
+            AuraThemePalette pal = AuraTheme.Apply(key, dynHex);
+            SyncPaletteToSettingsAndShell(pal, syncShell);
+        }
+
         public void UpdateSettings(AppSettings s)
         {
             bool audioChanged = State.Settings.AudioReactiveEnabled != s.AudioReactiveEnabled;
             bool fpsChanged = State.Settings.FpsLimit != s.FpsLimit;
             bool spanChanged = State.Settings.SpanMonitors != s.SpanMonitors;
+            string prevTheme = State.Settings.UiTheme ?? "";
 
             State.Settings.FullscreenAction = s.FullscreenAction;
             State.Settings.PauseOnMaximized = s.PauseOnMaximized;
@@ -1921,7 +1979,18 @@ namespace AuraWall
             State.Settings.AutoUpdateEnabled = s.AutoUpdateEnabled;
             State.Settings.IdleCinemaMinutes = Math.Max(0, s.IdleCinemaMinutes);
             if (!string.IsNullOrWhiteSpace(s.Language)) State.Settings.Language = s.Language;
-            if (!string.IsNullOrWhiteSpace(s.UiTheme)) State.Settings.UiTheme = s.UiTheme;
+            bool themeChanged = false;
+            if (!string.IsNullOrWhiteSpace(s.UiTheme))
+            {
+                string normTheme = AuraTheme.NormalizeKey(s.UiTheme);
+                themeChanged = !string.Equals(prevTheme, normTheme, StringComparison.OrdinalIgnoreCase) ||
+                               !string.Equals(AuraTheme.Current.Key, normTheme, StringComparison.OrdinalIgnoreCase);
+                State.Settings.UiTheme = normTheme;
+            }
+            if (themeChanged)
+            {
+                ApplyThemeUnified(State.Settings.UiTheme, true);
+            }
             if (!string.IsNullOrWhiteSpace(s.TransitionStyle) && State.Settings.TransitionStyle != s.TransitionStyle)
             {
                 State.Settings.TransitionStyle = s.TransitionStyle;

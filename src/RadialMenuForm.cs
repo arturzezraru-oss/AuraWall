@@ -39,7 +39,7 @@ namespace AuraWall
 
         private readonly ConverterService _converter;
         private readonly Action<List<string>> _onOpenInStudio;
-        private Color _accent = Color.FromArgb(56, 189, 248);
+        private Color _accent = AuraTheme.Current.Primary;
 
         private readonly List<string> _files = new List<string>();
         private HashSet<string> _disabledDomains;
@@ -195,7 +195,7 @@ namespace AuraWall
         {
             bool interruptingClose = Visible && _closing;
 
-            _accent = accent;
+            _accent = (accent.A == 0) ? AuraTheme.Current.Primary : accent;
             _disabledDomains = disabledDomains;
             _openedDuringDrag = duringDrag;
             _isBackSide = false;
@@ -842,12 +842,17 @@ namespace AuraWall
                             cx - Ring1R - 6f, cy - Ring1R - 6f, (Ring1R + 6f) * 2f, (Ring1R + 6f) * 2f);
                     }
 
-                    Color baseFill = Color.FromArgb(228, 19, 22, 31);
-                    Color hovFill = Color.FromArgb(238, Math.Min(255, 24 + _accent.R / 5), Math.Min(255, 28 + _accent.G / 5), Math.Min(255, 42 + _accent.B / 5));
-                    Color baseBorder = Color.FromArgb(46, 255, 255, 255);
-                    Color hovBorder = Color.FromArgb(215, _accent);
-                    Color baseText = Color.FromArgb(236, 242, 250);
-                    Color baseSub = Color.FromArgb(145, 160, 182);
+                    AuraThemePalette pal = AuraTheme.Current;
+                    Color acc = (_accent.A == 0) ? pal.Primary : _accent;
+                    Color baseFill = Color.FromArgb(232, pal.GlassCardOpaque.R, pal.GlassCardOpaque.G, pal.GlassCardOpaque.B);
+                    Color hovFill = Color.FromArgb(240,
+                        Math.Min(255, pal.GlassHoverOpaque.R + acc.R / 6),
+                        Math.Min(255, pal.GlassHoverOpaque.G + acc.G / 6),
+                        Math.Min(255, pal.GlassHoverOpaque.B + acc.B / 6));
+                    Color baseBorder = pal.Rim;
+                    Color hovBorder = Color.FromArgb(215, acc);
+                    Color baseText = pal.TextPrimary;
+                    Color baseSub = pal.TextMuted;
 
                     List<RadialSector> secs = ActiveSectors();
                     if (secs.Count > 0)
@@ -896,8 +901,8 @@ namespace AuraWall
 
                             int subBgA = (int)Math.Round(226f * subProg / 12f) * 12;
                             int subPenA = (int)Math.Round(95f * subProg / 12f) * 12;
-                            Color subBgCol = Color.FromArgb(Math.Max(0, Math.Min(255, subBgA)), 24, 28, 40);
-                            Color subPenCol = Color.FromArgb(Math.Max(0, Math.Min(255, subPenA)), _accent);
+                            Color subBgCol = Color.FromArgb(Math.Max(0, Math.Min(255, subBgA)), pal.GlassHoverOpaque.R, pal.GlassHoverOpaque.G, pal.GlassHoverOpaque.B);
+                            Color subPenCol = Color.FromArgb(Math.Max(0, Math.Min(255, subPenA)), acc);
 
                             for (int si = 0; si < subs.Count; si++)
                             {
@@ -920,22 +925,22 @@ namespace AuraWall
 
                     // Center Hub Disk + Progress Arc
                     RectangleF hub = new RectangleF(cx - InnerR, cy - InnerR, InnerR * 2f, InnerR * 2f);
-                    g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(244, 15, 18, 26)), hub);
-                    g.DrawEllipse(GdiPool.GetPen(_dragOver ? _accent : Color.FromArgb(62, 255, 255, 255), _dragOver ? 2f : 1.2f), hub);
+                    g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(244, pal.GlassDeepOpaque.R, pal.GlassDeepOpaque.G, pal.GlassDeepOpaque.B)), hub);
+                    g.DrawEllipse(GdiPool.GetPen(_dragOver ? acc : pal.Rim, _dragOver ? 2f : 1.2f), hub);
 
                     if (_isBusy || _isDone)
                     {
-                        Color arcCol = _isDone ? Color.FromArgb(52, 211, 153) : _accent;
+                        Color arcCol = _isDone ? Color.FromArgb(52, 211, 153) : acc;
                         g.DrawArc(GdiPool.GetRoundPen(arcCol, 3.6f), cx - InnerR + 4f, cy - InnerR + 4f, (InnerR - 4f) * 2f, (InnerR - 4f) * 2f, -90f, 360f * (_busyPct / 100f));
                         g.DrawString(_isDone ? "✓" : (_busyPct + "%"), _fCenter, GdiPool.GetBrush(arcCol), new RectangleF(cx - 44f, cy - 16f, 88f, 20f), _sfC);
-                        g.DrawString(_busySubText, _fCenterSub, GdiPool.GetBrush(Color.FromArgb(170, 185, 205)), new RectangleF(cx - 44f, cy + 5f, 88f, 16f), _sfC);
+                        g.DrawString(_busySubText, _fCenterSub, GdiPool.GetBrush(pal.TextMuted), new RectangleF(cx - 44f, cy + 5f, 88f, 16f), _sfC);
                     }
                     else
                     {
                         string topLbl = _dragOver ? "DROP" : (_files.Count > 0 ? (_files.Count + " file" + (_files.Count == 1 ? "" : "s")) : "DROP");
                         string botLbl = (_flipSpring.Value >= 0.5f) ? "TOOLS · Tab" : "FORMAT · Tab";
-                        g.DrawString(topLbl, _fCenter, GdiPool.GetBrush(Color.White), new RectangleF(cx - 46f, cy - 15f, 92f, 18f), _sfC);
-                        g.DrawString(botLbl, _fCenterSub, GdiPool.GetBrush(_accent), new RectangleF(cx - 46f, cy + 5f, 92f, 14f), _sfC);
+                        g.DrawString(topLbl, _fCenter, GdiPool.GetBrush(pal.TextPrimary), new RectangleF(cx - 46f, cy - 15f, 92f, 18f), _sfC);
+                        g.DrawString(botLbl, _fCenterSub, GdiPool.GetBrush(pal.Secondary), new RectangleF(cx - 46f, cy + 5f, 92f, 14f), _sfC);
                     }
                 }
 
