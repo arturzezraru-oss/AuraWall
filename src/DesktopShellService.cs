@@ -13705,6 +13705,7 @@ namespace AuraWall
                 CloseControlCenterIfOpen();
                 if (_islandForm == null || _islandForm.IsDisposed) _islandForm = new FamiliarIslandForm();
                 _islandForm.AccentColor = GetShellAccent();
+                _islandForm.SetMediaMetadata(_engine.CurrentTrackSource, _engine.CurrentMediaPositionSec, _engine.CurrentMediaDurationSec, _engine.CurrentMediaThumbnail);
                 int curVol = 70; bool curMute = false;
                 try { CoreAudioVolume.GetMasterVolumeAndMute(out curVol, out curMute); } catch { }
                 List<Tuple<string, string>> outs = new List<Tuple<string, string>>();
@@ -13967,6 +13968,7 @@ namespace AuraWall
 
                 if (_islandForm != null && !_islandForm.IsDisposed && _islandForm.Visible)
                 {
+                    _islandForm.SetMediaMetadata(_engine.CurrentTrackSource, _engine.CurrentMediaPositionSec, _engine.CurrentMediaDurationSec, _engine.CurrentMediaThumbnail);
                     _islandForm.UpdateLiveMedia(_engine.CurrentTrack, _engine.IsMediaPlaying, _cachedMuted ? 0 : _cachedVol, _cachedCpu, _cachedRam);
                 }
 

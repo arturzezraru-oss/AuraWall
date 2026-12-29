@@ -178,6 +178,26 @@ namespace AuraWall
         private int _hoverHit = -1;
         private bool _draggingVol = false;
         private float _fakeTrackPos = 0.62f;
+        private string _mediaSourceName = "";
+        private int _realPosSec = 0;
+        private int _realDurSec = 0;
+        private DateTime _realPosAnchorUtc = DateTime.MinValue;
+        private Bitmap _mediaThumb = null;
+        public Action<string> OnSelectMediaSource = null;
+
+        public void SetMediaMetadata(string sourceName, int posSec, int durSec, Bitmap thumbnail)
+        {
+            _mediaSourceName = sourceName ?? "";
+            _realPosSec = Math.Max(0, posSec);
+            _realDurSec = Math.Max(0, durSec);
+            _realPosAnchorUtc = DateTime.UtcNow;
+            _mediaThumb = thumbnail;
+            if (_realDurSec > 0)
+            {
+                _fakeTrackPos = Math.Max(0.02f, Math.Min(0.99f, (float)_realPosSec / (float)_realDurSec));
+            }
+            if (Visible && !IsDisposed && _activeTab == 0) RedrawLayered();
+        }
 
         private readonly List<Tuple<Rectangle, int>> _hitZones = new List<Tuple<Rectangle, int>>();
         private Rectangle _volTrackRect = Rectangle.Empty;
@@ -507,7 +527,7 @@ namespace AuraWall
                 _rawArtist = "";
                 _rawTitle = "";
                 _trackTitle = T("No Media Playing", "Нет активного медиа", "Медіа не відтворюється");
-                _trackArtist = T("Ready · Click Play or open Spotify", "Готово · Нажмите Play или Spotify", "Готово · Натисніть Play або Spotify");
+                _trackArtist = T("YouTube · Browsers · Spotify · VLC", "YouTube · Браузеры · Spotify · VLC", "YouTube · Браузери · Spotify · VLC");
                 return;
             }
             _hasRealTrack = true;
@@ -1309,22 +1329,41 @@ namespace AuraWall
 
         private void PaintMediaTab(Graphics g, Rectangle card)
         {
-            // 1) Album art rounded square (54x54) with Electric Violet -> Cyan disc glow
+            // 1) Album art rounded square (54x54) — real YouTube/Spotify/Browser cover when available, else Violet -> Cyan disc glow
             Rectangle art = new Rectangle(card.X + 18, card.Y + 18, 54, 54);
             using (GraphicsPath ap = GdiPool.MakeRoundRect(art, 13))
             {
-                g.FillPath(_bArtGrad, ap);
-                g.DrawPath(_pGlassRim, ap);
+                if (_mediaThumb != null)
+                {
+                    GraphicsState artSaved = g.Save();
+                    try
+                    {
+                        g.SetClip(ap);
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.DrawImage(_mediaThumb, art);
+                    }
+                    catch { g.FillPath(_bArtGrad, ap); }
+                    finally { g.Restore(artSaved); }
+                    g.DrawPath(_pGlassRim, ap);
+                }
+                else
+                {
+                    g.FillPath(_bArtGrad, ap);
+                    g.DrawPath(_pGlassRim, ap);
+                    g.DrawEllipse(GdiPool.GetPen(Color.FromArgb(190, SecondaryAccent), 2f), art.X + 12, art.Y + 12, 30, 30);
+                    g.DrawEllipse(GdiPool.GetPen(Color.FromArgb(130, AccentColor), 1.4f), art.X + 17, art.Y + 17, 20, 20);
+                    g.FillEllipse(GdiPool.GetBrush(AccentColor), art.X + 23, art.Y + 23, 8, 8);
+                }
             }
-            g.DrawEllipse(GdiPool.GetPen(Color.FromArgb(190, SecondaryAccent), 2f), art.X + 12, art.Y + 12, 30, 30);
-            g.DrawEllipse(GdiPool.GetPen(Color.FromArgb(130, AccentColor), 1.4f), art.X + 17, art.Y + 17, 20, 20);
-            g.FillEllipse(GdiPool.GetBrush(AccentColor), art.X + 23, art.Y + 23, 8, 8);
 
-            // 2) Track title & artist
+            // 2) Track title & artist (with active browser/player source badge)
             int textX = art.Right + 14;
             int textW = card.Right - textX - 58;
-            g.DrawString(_trackTitle, _fTitle, _bWhite, new RectangleF(textX, card.Y + 22, textW, 24), _sfEllipsis);
-            g.DrawString(_trackArtist, _fSub, _bMuted, new RectangleF(textX, card.Y + 46, textW, 20), _sfEllipsis);
+            g.DrawString(_trackTitle, _fTitle, _bWhite, new RectangleF(textX, card.Y + 21, textW, 24), _sfEllipsis);
+            string subLine = !string.IsNullOrEmpty(_mediaSourceName) && _hasRealTrack
+                ? (_trackArtist + "  ·  " + _mediaSourceName)
+                : _trackArtist;
+            g.DrawString(subLine, _fSub, _bMuted, new RectangleF(textX, card.Y + 45, textW, 20), _sfEllipsis);
 
             // 3) 4-bar Violet -> Cyan animated equalizer on top-right
             int eqX = card.Right - 48;
@@ -1454,9 +1493,19 @@ namespace AuraWall
                 g.FillEllipse(GdiPool.GetBrush(Color.FromArgb(62, SecondaryAccent)), head.X - 7.5f, head.Y - 7.5f, 15f, 15f);
                 g.FillEllipse(GdiPool.GetBrush(SecondaryAccent), head.X - 3.5f, head.Y - 3.5f, 7f, 7f);
 
-                // Elapsed / remaining timestamps
-                int totalSec = 204;
-                int curSec = (int)(totalSec * _fakeTrackPos);
+                // Elapsed / remaining timestamps (real SMTC timeline when available!)
+                int totalSec = _realDurSec > 0 ? _realDurSec : 204;
+                int curSec;
+                if (_realDurSec > 0)
+                {
+                    double liveSec = _realPosSec + (_isPlaying && _realPosAnchorUtc != DateTime.MinValue ? Math.Max(0.0, (DateTime.UtcNow - _realPosAnchorUtc).TotalSeconds) : 0.0);
+                    curSec = Math.Max(0, Math.Min(totalSec, (int)Math.Round(liveSec)));
+                    _fakeTrackPos = Math.Max(0.02f, Math.Min(0.99f, (float)curSec / (float)totalSec));
+                }
+                else
+                {
+                    curSec = (int)(totalSec * _fakeTrackPos);
+                }
                 int remSec = Math.Max(0, totalSec - curSec);
                 string sCur = (curSec / 60) + ":" + (curSec % 60).ToString("D2");
                 string sRem = "-" + (remSec / 60) + ":" + (remSec % 60).ToString("D2");

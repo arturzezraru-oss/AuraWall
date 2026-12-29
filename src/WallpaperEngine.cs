@@ -58,6 +58,9 @@ namespace AuraWall
         private bool _dataLoaded;
         private string _lastNpTrack = "";
         private string _lastNpSource = "";
+        private int _lastNpPosSec = 0;
+        private int _lastNpDurSec = 0;
+        private System.Drawing.Bitmap _lastNpThumb = null;
         private DateTime _lastNpSeenUtc = DateTime.MinValue;
         private DateTime _lastAudioActiveUtc = DateTime.MinValue;
         private bool _browserPausedHint = false;
@@ -67,6 +70,9 @@ namespace AuraWall
 
         public string CurrentTrack { get { return _lastNpTrack; } }
         public string CurrentTrackSource { get { return _lastNpSource; } }
+        public int CurrentMediaPositionSec { get { return _lastNpPosSec; } }
+        public int CurrentMediaDurationSec { get { return _lastNpDurSec; } }
+        public System.Drawing.Bitmap CurrentMediaThumbnail { get { return _lastNpThumb; } }
         public string CurrentWeatherShort { get { return _weatherHasData ? (_weatherIcon + " " + (_weatherTempC > 0 ? "+" : "") + Math.Round(_weatherTempC) + "°C") : ""; } }
         public void RequestShowMainWindow() { if (OnShowMainWindow != null) OnShowMainWindow(); }
 
@@ -999,13 +1005,15 @@ namespace AuraWall
         private void PollMediaAndWeather(bool forceSend)
         {
             ClockSettings clk = State.Settings.Clock;
-            if (clk == null || (!clk.NowPlayingEnabled && !clk.WeatherEnabled))
+            DesktopShellSettings sh = State.Settings.DesktopShell;
+            bool shellWantsMedia = sh != null && ((sh.TopBar != null && sh.TopBar.Enabled) || (sh.Dock != null && sh.Dock.Enabled) || (sh.Widgets != null && sh.Widgets.ShowMediaCard));
+            bool npEnabled = (clk != null && clk.NowPlayingEnabled) || shellWantsMedia;
+            bool wthEnabled = clk != null && clk.WeatherEnabled;
+            if (!npEnabled && !wthEnabled)
                 return;
 
-            bool npEnabled = clk.NowPlayingEnabled;
-            bool wthEnabled = clk.WeatherEnabled;
             string reqCity = wthEnabled ? (clk.WeatherCity ?? "").Trim() : "";
-            string unitPref = clk.WeatherUnit;
+            string unitPref = clk != null ? clk.WeatherUnit : "C";
             string langCode = (State.Settings != null && !string.IsNullOrEmpty(State.Settings.Language))
                 ? State.Settings.Language.ToLowerInvariant()
                 : "ru";
@@ -1026,7 +1034,29 @@ namespace AuraWall
                     bool npIsPaused = false;
                     if (npEnabled)
                     {
-                        if (Win32Desktop.GetNowPlayingTrack(out npTrack, out npSrc) && !string.IsNullOrEmpty(npTrack))
+                        // 1) Primary: Native Windows 10/11 SMTC (works for YouTube, ALL browsers incl. background tabs, Spotify, VLC, Telegram, etc.)
+                        MediaSessionSnapshot smtc = SmtcMediaService.GetActiveSession(PreferredMediaSource);
+                        if (smtc != null && !string.IsNullOrEmpty(smtc.FullTrack))
+                        {
+                            npTrack = smtc.FullTrack;
+                            npSrc = smtc.SourceName;
+                            _lastNpTrack = npTrack;
+                            _lastNpSource = npSrc;
+                            _lastNpPosSec = smtc.PositionSec;
+                            _lastNpDurSec = smtc.DurationSec;
+                            _lastNpThumb = smtc.Thumbnail;
+                            _lastNpSeenUtc = DateTime.UtcNow;
+                            if (DateTime.UtcNow < _browserHintUntilUtc)
+                            {
+                                npIsPaused = _browserPausedHint;
+                            }
+                            else
+                            {
+                                npIsPaused = !smtc.IsPlaying;
+                                _browserPausedHint = npIsPaused;
+                            }
+                        }
+                        else if (Win32Desktop.GetNowPlayingTrack(out npTrack, out npSrc) && !string.IsNullOrEmpty(npTrack))
                         {
                             if (npTrack != _lastNpTrack)
                             {
@@ -1035,6 +1065,9 @@ namespace AuraWall
                             }
                             _lastNpTrack = npTrack;
                             _lastNpSource = npSrc;
+                            _lastNpPosSec = 0;
+                            _lastNpDurSec = 0;
+                            _lastNpThumb = null;
                             _lastNpSeenUtc = DateTime.UtcNow;
 
                             if (IsBrowserMediaSource(npSrc))
@@ -1066,6 +1099,16 @@ namespace AuraWall
                             npTrack = _lastNpTrack;
                             npSrc = _lastNpSource;
                             npIsPaused = true;
+                            _browserPausedHint = true;
+                        }
+                        else
+                        {
+                            _lastNpTrack = "";
+                            _lastNpSource = "";
+                            _lastNpPosSec = 0;
+                            _lastNpDurSec = 0;
+                            _lastNpThumb = null;
+                            _browserPausedHint = true;
                         }
                     }
 
@@ -1151,11 +1194,12 @@ namespace AuraWall
         {
             string src = !string.IsNullOrEmpty(PreferredMediaSource) ? PreferredMediaSource : _lastNpSource;
             _browserPausedHint = false;
-            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(2.0);
+            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(1.8);
             RaiseMediaStateChanged();
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_PREVIOUSTRACK, Win32Desktop.VK_MEDIA_PREV_TRACK);
+                if (!SmtcMediaService.SendCommand(PreferredMediaSource, "prev"))
+                    Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_PREVIOUSTRACK, Win32Desktop.VK_MEDIA_PREV_TRACK);
             });
             ScheduleFastMediaPoll(220);
         }
@@ -1163,11 +1207,12 @@ namespace AuraWall
         {
             string src = !string.IsNullOrEmpty(PreferredMediaSource) ? PreferredMediaSource : _lastNpSource;
             _browserPausedHint = !_browserPausedHint;
-            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(2.5);
+            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(2.0);
             RaiseMediaStateChanged();
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_PLAY_PAUSE, Win32Desktop.VK_MEDIA_PLAY_PAUSE);
+                if (!SmtcMediaService.SendCommand(PreferredMediaSource, "playPause"))
+                    Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_PLAY_PAUSE, Win32Desktop.VK_MEDIA_PLAY_PAUSE);
             });
             ScheduleFastMediaPoll(260);
         }
@@ -1175,11 +1220,12 @@ namespace AuraWall
         {
             string src = !string.IsNullOrEmpty(PreferredMediaSource) ? PreferredMediaSource : _lastNpSource;
             _browserPausedHint = false;
-            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(2.0);
+            _browserHintUntilUtc = DateTime.UtcNow.AddSeconds(1.8);
             RaiseMediaStateChanged();
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_NEXTTRACK, Win32Desktop.VK_MEDIA_NEXT_TRACK);
+                if (!SmtcMediaService.SendCommand(PreferredMediaSource, "next"))
+                    Win32Desktop.SendMediaCommand(src, Win32Desktop.APPCOMMAND_MEDIA_NEXTTRACK, Win32Desktop.VK_MEDIA_NEXT_TRACK);
             });
             ScheduleFastMediaPoll(220);
         }

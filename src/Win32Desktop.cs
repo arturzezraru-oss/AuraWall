@@ -154,8 +154,29 @@ namespace AuraWall
 
         private static readonly string[] _browserMusicTags = new string[]
         {
-            " - YouTube Music", " - YouTube", " | SoundCloud", " - SoundCloud", " — Яндекс Музыка", " - Spotify"
+            " - YouTube Music",
+            " - YouTube",
+            " | SoundCloud",
+            " - SoundCloud",
+            " — Яндекс Музыка",
+            " - Яндекс Музыка",
+            " | Spotify",
+            " - Spotify",
+            " - Twitch",
+            " - Apple Music",
+            " | Apple Music",
+            " - Deezer",
+            " - VK Музыка",
+            " | VK Музыка"
         };
+
+        private static bool IsSupportedBrowserProcess(string proc)
+        {
+            return proc == "chrome" || proc == "msedge" || proc == "brave" || proc == "opera" ||
+                   proc == "opera_gx" || proc == "firefox" || proc == "vivaldi" || proc == "zen" ||
+                   proc == "arc" || proc == "floorp" || proc == "waterfox" || proc == "librewolf" ||
+                   proc == "thorium" || proc == "chromium" || proc == "browser";
+        }
 
         /// <summary>
         /// Zero-stutter PID -> lowercase process name lookup (direct Win32 QueryFullProcessImageName + 15s cache, zero Process handle leaks).
@@ -280,11 +301,18 @@ namespace AuraWall
                     {
                         if (hasDash) { foundTrack = title; foundSource = "AIMP"; return false; }
                     }
-                    else if (proc == "foobar2000")
+                    else if (proc == "foobar2000" || proc == "musicbee" || proc == "tidal" || proc == "deezer" || proc == "ytmdesktop" || proc == "pear-desktop")
                     {
-                        if (hasDash) { foundTrack = title; foundSource = "FOOBAR2000"; return false; }
+                        if (hasDash) { foundTrack = title; foundSource = proc.ToUpperInvariant(); return false; }
                     }
-                    else if (proc == "chrome" || proc == "msedge" || proc == "brave" || proc == "opera" || proc == "firefox")
+                    else if (proc == "vlc" || proc == "potplayermini64" || proc == "potplayermini" || proc == "mpv" || proc == "mpc-hc64" || proc == "mpc-be64")
+                    {
+                        int vlcIdx = title.LastIndexOf(" - VLC", StringComparison.OrdinalIgnoreCase);
+                        foundTrack = vlcIdx > 2 ? title.Substring(0, vlcIdx).Trim() : title;
+                        foundSource = proc == "vlc" ? "VLC" : proc.ToUpperInvariant();
+                        return false;
+                    }
+                    else if (IsSupportedBrowserProcess(proc))
                     {
                         for (int ti = 0; ti < _browserMusicTags.Length; ti++)
                         {
@@ -293,7 +321,7 @@ namespace AuraWall
                             if (idx > 2)
                             {
                                 foundTrack = title.Substring(0, idx).Trim();
-                                foundSource = ti == 0 ? "YT MUSIC" : (ti == 2 || ti == 3 ? "SOUNDCLOUD" : (ti == 5 ? "SPOTIFY WEB" : (ti == 4 ? "YANDEX MUSIC" : "YOUTUBE")));
+                                foundSource = ti == 0 ? "YT MUSIC" : (ti == 1 ? "YOUTUBE" : (ti == 2 || ti == 3 ? "SOUNDCLOUD" : (ti == 6 || ti == 7 ? "SPOTIFY WEB" : (ti == 8 ? "TWITCH" : (ti == 9 || ti == 10 ? "APPLE MUSIC" : (ti == 11 ? "DEEZER" : (ti == 12 || ti == 13 ? "VK MUSIC" : "YANDEX MUSIC")))))));
                                 return false;
                             }
                         }
