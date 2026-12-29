@@ -1517,18 +1517,23 @@ namespace AuraWall
             return res;
         }
 
+        [DllImport("gdi32.dll")]
+        public static extern IntPtr CreateRoundRectRgn(int nLeftRect, int nTopRect, int nRightRect, int nBottomRect, int nWidthEllipse, int nHeightEllipse);
+
         public static void ApplyWin11Glass(IntPtr hwnd, bool rounded)
         {
+            if (hwnd == IntPtr.Zero) return;
             try
             {
                 int dark = 1;
-                DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int));
-                int corner = rounded ? 2 : 0; // DWMWCP_ROUND = 2
-                DwmSetWindowAttribute(hwnd, 33, ref corner, sizeof(int));
-                int borderCol = 0x0034302C; // subtle dark obsidian border (BGR)
-                DwmSetWindowAttribute(hwnd, 34, ref borderCol, sizeof(int));
-                int backdrop = 3; // TransientWindow / Acrylic
-                DwmSetWindowAttribute(hwnd, 38, ref backdrop, sizeof(int));
+                DwmSetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref dark, sizeof(int));
+                // Disable Win11 DWM Acrylic backdrop & rectangular border so DWM NEVER bleeds square translucent corners outside our custom R=16..24px rounded shells!
+                int corner = 1; // DWMWCP_DONOTROUND (custom Region + DrawGlassShell owns exact rounded silhouette)
+                DwmSetWindowAttribute(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, ref corner, sizeof(int));
+                int borderCol = unchecked((int)0xFFFFFFFE); // DWMWA_COLOR_NONE
+                DwmSetWindowAttribute(hwnd, 34 /* DWMWA_BORDER_COLOR */, ref borderCol, sizeof(int));
+                int backdrop = 1; // DWMSBT_NONE (eliminates rectangular Acrylic corner halo)
+                DwmSetWindowAttribute(hwnd, 38 /* DWMWA_SYSTEMBACKDROP_TYPE */, ref backdrop, sizeof(int));
             }
             catch { }
         }
@@ -1771,13 +1776,8 @@ namespace AuraWall
             try
             {
                 if (Width <= 8 || Height <= 8) return;
-                float r = GetFenceRadius();
-                using (GraphicsPath p = MakeR(new RectangleF(0, 0, Width, Height), r))
-                {
-                    Region oldReg = this.Region;
-                    this.Region = new Region(p);
-                    if (oldReg != null) oldReg.Dispose();
-                }
+                int r = (int)Math.Round(GetFenceRadius());
+                ShellDesign.ApplyRoundedRegion(this, r);
             }
             catch { }
         }
@@ -3503,16 +3503,25 @@ namespace AuraWall
         public static void ApplyRoundedRegion(Form form, int radius)
         {
             if (form == null || form.IsDisposed || form.Width <= 4 || form.Height <= 4) return;
+            IntPtr hrgn = IntPtr.Zero;
             try
             {
-                using (GraphicsPath p = GdiPool.MakeRoundRect(new Rectangle(0, 0, form.Width, form.Height), radius))
+                if (form.IsHandleCreated) ShellNative.ApplyWin11Glass(form.Handle, false);
+                int d = Math.Max(4, Math.Min(radius * 2 + 1, Math.Min(form.Width, form.Height)));
+                hrgn = ShellNative.CreateRoundRectRgn(0, 0, form.Width + 1, form.Height + 1, d, d);
+                if (hrgn != IntPtr.Zero)
                 {
+                    Region newReg = Region.FromHrgn(hrgn);
                     Region oldReg = form.Region;
-                    form.Region = new Region(p);
+                    form.Region = newReg;
                     if (oldReg != null) oldReg.Dispose();
                 }
             }
             catch { }
+            finally
+            {
+                if (hrgn != IntPtr.Zero) try { ShellNative.DeleteObject(hrgn); } catch { }
+            }
         }
 
         public static void DrawGlassShell(Graphics g, int width, int height, float radius)
