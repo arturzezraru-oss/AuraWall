@@ -1657,6 +1657,10 @@ namespace AuraWall
                     case "winClose":
                         this.Close();
                         break;
+
+                    case "exitApp":
+                        ForceExit();
+                        break;
                 }
             }
             catch { }
@@ -2485,13 +2489,15 @@ namespace AuraWall
                 AuraTheme.ThemeChanged -= _onThemeChanged;
                 _onThemeChanged = null;
             }
+            try { ShellNative.SetWindowsTaskbarVisible(true); } catch { }
             UnregisterAllHotkeys();
             if (_watchdogTimer != null) _watchdogTimer.Dispose();
             if (_telemetryTimer != null) _telemetryTimer.Dispose();
             if (_hibernateTimer != null) _hibernateTimer.Dispose();
             if (_radialMenu != null && !_radialMenu.IsDisposed) { try { _radialMenu.Close(); _radialMenu.Dispose(); } catch { } }
             DismissBootOverlay();
-            _engine.Dispose();
+            try { _engine.Dispose(); } catch { }
+            try { ShellNative.SetWindowsTaskbarVisible(true); } catch { }
             Application.Exit();
         }
     }

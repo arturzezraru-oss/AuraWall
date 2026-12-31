@@ -127,6 +127,9 @@
         <button class="btn btn-icon" id="btnMute" title="Звук вкл/выкл">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         </button>
+        <button class="btn btn-icon btn-exit-top" id="btnExitAppTop" title="Повністю вимкнути AuraWall (повернути панель Windows)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+        </button>
         <div class="divider-v"></div>
         <div class="win-controls">
           <button class="win-btn" id="btnWinMin" title="Minimize">
@@ -936,9 +939,10 @@
               </label>
             </div>
 
-            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 16px;">
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 16px; align-items:center;">
               <button class="btn btn-primary" id="btnSaveSettings" data-i18n="btnSaveSettings">Применить настройки</button>
               <button class="btn btn-ghost" id="btnOpenChangelogTab" data-i18n="navUpdates">Что нового</button>
+              <button class="btn btn-danger-soft" id="btnExitAppSettings" style="margin-left:auto;" data-i18n="btnExitApp">⏻ Повністю вимкнути AuraWall</button>
             </div>
 
             <details class="insp-group" style="margin-top: 16px;">

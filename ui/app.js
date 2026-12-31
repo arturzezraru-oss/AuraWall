@@ -75,7 +75,7 @@
       secSystem: 'Система та Мова', lblLanguage: 'Мова інтерфейсу / Language', themeDynamic: '✦ Авто-колір під шпалери (Dynamic)',
       idleTitle: 'Скрінсейвер при простої (Idle Cinema)', idle3: 'Через 3 хвилини', idle5: 'Через 5 хвилин', idle10: 'Через 10 хвилин', idle15: 'Через 15 хвилин', idle30: 'Через 30 хвилин',
       lblAutostart: 'Запускати AuraWall автоматично разом із Windows', lblMinimized: 'Запускати згорнутим у системний трей',
-      stabHibernate: 'UI Гібернація (0 MB у треї)', btnTrimRam: 'Стиснути ОЗП зараз', btnSaveSettings: 'Застосувати налаштування',
+      stabHibernate: 'UI Гібернація (0 MB у треї)', btnTrimRam: 'Стиснути ОЗП зараз', btnSaveSettings: 'Застосувати налаштування', btnExitApp: '⏻ Повністю вимкнути AuraWall',
       secUpdater: 'Оновлення програми', updHint: 'Натисніть «Перевірити оновлення» або оновіться в 1 клік.',
       lblUpdateSource: 'Папка проєкту (для локального оновлення)', lblUpdateUrl: 'URL маніфесту (update.json або GitHub Releases)',
       btnCheckUpd: 'Перевірити оновлення', btnLocalUpd: 'Оновити та перезапустити (1 клік)', btnRemoteUpd: 'Завантажити та встановити',
@@ -147,7 +147,7 @@
       secSystem: 'Система и Язык', lblLanguage: 'Язык интерфейса / Language', themeDynamic: '✦ Авто-цвет под обои (Dynamic)',
       idleTitle: 'Скринсейвер при простое (Idle Cinema)', idle3: 'Через 3 минуты', idle5: 'Через 5 минут', idle10: 'Через 10 минут', idle15: 'Через 15 минут', idle30: 'Через 30 минут',
       lblAutostart: 'Запускать AuraWall автоматически вместе с Windows', lblMinimized: 'Запускать свёрнутым в системный трей',
-      stabHibernate: 'UI Гибернация (0 MB в трее)', btnTrimRam: 'Сжать ОЗУ сейчас', btnSaveSettings: 'Применить настройки',
+      stabHibernate: 'UI Гибернация (0 MB в трее)', btnTrimRam: 'Сжать ОЗУ сейчас', btnSaveSettings: 'Применить настройки', btnExitApp: '⏻ Полностью выключить AuraWall',
       secUpdater: 'Обновление приложения', updHint: 'Нажмите «Проверить обновления» или обновите в 1 клик.',
       lblUpdateSource: 'Папка проекта (для локального обновления)', lblUpdateUrl: 'URL манифеста (update.json или GitHub Releases)',
       btnCheckUpd: 'Проверить обновления', btnLocalUpd: 'Обновить и перезапустить (1 клик)', btnRemoteUpd: 'Скачать и установить',
@@ -219,7 +219,7 @@
       secSystem: 'System & Language', lblLanguage: 'Interface Language', themeDynamic: '✦ Auto-Match Wallpaper (Dynamic)',
       idleTitle: 'Idle Screensaver (Idle Cinema)', idle3: 'After 3 minutes', idle5: 'After 5 minutes', idle10: 'After 10 minutes', idle15: 'After 15 minutes', idle30: 'After 30 minutes',
       lblAutostart: 'Start AuraWall automatically with Windows', lblMinimized: 'Start minimized to system tray',
-      stabHibernate: 'UI Hibernation (0 MB in tray)', btnTrimRam: 'Trim RAM now', btnSaveSettings: 'Apply Settings',
+      stabHibernate: 'UI Hibernation (0 MB in tray)', btnTrimRam: 'Trim RAM now', btnSaveSettings: 'Apply Settings', btnExitApp: '⏻ Quit AuraWall Completely',
       secUpdater: 'App Updates', updHint: 'Click Check Updates or update in 1 click.',
       lblUpdateSource: 'Project folder (1-click local update)', lblUpdateUrl: 'Manifest URL (update.json or GitHub Releases)',
       btnCheckUpd: 'Check Updates', btnLocalUpd: 'Update & Restart (1 click)', btnRemoteUpd: 'Download & Install',
@@ -2379,6 +2379,10 @@
   if (btnWinMax) btnWinMax.addEventListener('click', function () { send('winMax'); });
   var btnWinClose = document.getElementById('btnWinClose');
   if (btnWinClose) btnWinClose.addEventListener('click', function () { send('winClose'); });
+  var btnExitAppTop = document.getElementById('btnExitAppTop');
+  if (btnExitAppTop) btnExitAppTop.addEventListener('click', function () { send('exitApp'); });
+  var btnExitAppSettings = document.getElementById('btnExitAppSettings');
+  if (btnExitAppSettings) btnExitAppSettings.addEventListener('click', function () { send('exitApp'); });
 
   // Topbar actions (unified + Add dropdown menu)
   var btnAddMenu = document.getElementById('btnAddMenu');

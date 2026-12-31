@@ -404,6 +404,28 @@ body.peeking .peek-indicator {
   border-color: rgba(var(--accent-1-rgb), 0.48);
   color: var(--accent-cyan);
 }
+.topbar-controls .btn-icon.btn-exit-top {
+  color: #FDA4AF;
+  border-color: rgba(244, 63, 94, 0.28);
+  background: rgba(244, 63, 94, 0.09);
+}
+.topbar-controls .btn-icon.btn-exit-top:hover {
+  color: #FFFFFF;
+  border-color: rgba(244, 63, 94, 0.78);
+  background: rgba(244, 63, 94, 0.30);
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.34);
+}
+.btn-danger-soft {
+  background: rgba(244, 63, 94, 0.14);
+  border: 1px solid rgba(244, 63, 94, 0.42);
+  color: #FDA4AF;
+  font-weight: 600;
+}
+.btn-danger-soft:hover {
+  background: rgba(244, 63, 94, 0.28);
+  border-color: rgba(244, 63, 94, 0.78);
+  color: #FFFFFF;
+}
 .topbar-controls .btn-icon:hover svg {
   transform: scale(1.08);
 }

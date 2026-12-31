@@ -61,6 +61,7 @@ namespace AuraWall
             add("sleep", "Sleep", "Сон", "Сон", "Uśpij", "Schlaf", "Veille", "Susp.", "Sosp.", "スリープ", "절전");
             add("restart", "Restart", "Перезагр.", "Перезав.", "Restart", "Neustart", "Redém.", "Reiniciar", "Riavvia", "再起動", "다시 시작");
             add("shutdown", "Shutdown", "Выкл.", "Вимкн.", "Wyłącz", "Aus", "Éteindre", "Apagar", "Spegni", "終了", "종료");
+            add("exitAuraWall", "Exit AuraWall", "Выйти из AuraWall", "Вийти з AuraWall", "Zamknij AuraWall", "AuraWall beenden", "Quitter AuraWall", "Salir de AuraWall", "Esci da AuraWall", "AuraWall を終了", "AuraWall 종료");
             add("power", "Power", "Питание", "Живлення", "Zasil.", "Strom", "Alim.", "Apagar", "Spegni", "電源", "전원");
             add("downloads", "Downloads", "Загрузки", "Завантаж.", "Pobrane", "Downloads", "Téléch.", "Descargas", "Download", "ダウンロード", "다운로드");
             add("confirmRestart", "Restart PC?", "Перезагрузить ПК?", "Перезавантажити ПК?", "Uruchomić ponownie PC?", "PC neu starten?", "Redémarrer le PC ?", "¿Reiniciar el PC?", "Riavviare il PC?", "PCを再起動しますか？", "PC를 다시 시작할까요?");
@@ -13890,7 +13891,9 @@ namespace AuraWall
                     new GlassMenuItem { Text = ShellL10n.T("lock"), Click = delegate { ShellNative.LockWorkStation(); } },
                     new GlassMenuItem { Text = ShellL10n.T("sleep"), Click = delegate { ShellNative.SetSuspendState(false, false, false); } },
                     new GlassMenuItem { Text = ShellL10n.T("restart"), Click = delegate { if (MessageBox.Show(ShellL10n.T("confirmRestart"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/r /t 0"); } },
-                    new GlassMenuItem { Text = ShellL10n.T("shutdown"), IsDanger = true, Click = delegate { if (MessageBox.Show(ShellL10n.T("confirmShutdown"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/s /t 0"); } }
+                    new GlassMenuItem { Text = ShellL10n.T("shutdown"), IsDanger = true, Click = delegate { if (MessageBox.Show(ShellL10n.T("confirmShutdown"), "AuraWall", MessageBoxButtons.YesNo) == DialogResult.Yes) Process.Start("shutdown", "/s /t 0"); } },
+                    new GlassMenuItem { IsSeparator = true },
+                    new GlassMenuItem { Text = "⏻  " + ShellL10n.T("exitAuraWall"), IsDanger = true, Click = delegate { _engine.RequestExit(); } }
                 };
                 if (_dockCtxMenu == null || _dockCtxMenu.IsDisposed) _dockCtxMenu = new GlassContextMenuForm();
                 _dockCtxMenu.ShowAt(new Point(_topLeftForm.Left + 8, _topLeftForm.Bottom + 4), GetShellAccent(), items);

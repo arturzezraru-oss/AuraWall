@@ -75,6 +75,7 @@ namespace AuraWall
         public System.Drawing.Bitmap CurrentMediaThumbnail { get { return _lastNpThumb; } }
         public string CurrentWeatherShort { get { return _weatherHasData ? (_weatherIcon + " " + (_weatherTempC > 0 ? "+" : "") + Math.Round(_weatherTempC) + "°C") : ""; } }
         public void RequestShowMainWindow() { if (OnShowMainWindow != null) OnShowMainWindow(); }
+        public void RequestExit() { if (OnExitRequested != null) OnExitRequested(); }
 
         public WallpaperEngine()
         {
